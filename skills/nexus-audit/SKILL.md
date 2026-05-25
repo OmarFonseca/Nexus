@@ -61,6 +61,9 @@ objective_check:
   - rule: convention_compliance_checked
     check: "every project_convention referenced in audit (compliant or violation)"
     severity_if_fail: important
+  - rule: modeled_units_fully_audited
+    check: "units_audited == count(ledger modeled_partial + modeled_confident) OR every gap explicitly declared"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - mode_ambiguous
@@ -99,14 +102,24 @@ scope_limits:
 
 **P.5 — Suppressions check (M4).** Cargar `_state.yaml#audit_suppressions[]`. Incrementar
 `runs_since_declaration`. Expiradas → finding re-aparece. Aplicar activas como filtro.
+Supresiones con `runs_since_declaration > 5` → emitir warning informational: "suppression
+<id> lleva N corridas — considera resolverla o extender explícitamente".
 
 **P.6 — Inicializar six-hats** (cargar `evaluation_protocol.md`).
 
 ### Fase 1 — Cargar contexto operacional
 
 `operational_map.yaml` (criticality, fan_in, blast_radius por unit), `flows.yaml`,
+`architecture.yaml` (`pattern_confidence` — informa la calibración del sombrero negro),
 `registry/` si existe, `_state.yaml#project_conventions[]` (convenciones del cliente —
 input, no criterio que AUDIT redefine).
+
+**Pre-check de sombrero negro (kill-check).** Antes de evaluar findings individuales: si
+`architecture.yaml#pattern_confidence == HIPOTESIS` → emitir finding global de dimensión
+`fragilidad` severity `important`: "la topología entera se construyó sobre un patrón
+HIPOTESIS — todos los findings estructurales heredan esa incertidumbre". Este finding
+precede a los de Fase 2 y lleva `cascade: true` en el output; el architect lo ve antes
+de cualquier finding de dimensión.
 
 ### Fase 2 — Análisis por las 5 dimensiones (mutuamente excluyentes)
 
@@ -173,7 +186,8 @@ findings:
     recommendation_owner: {kind, reasoning}
     severity_calibration: {current_severity, historical_acceptance_rate, suggestion}
 statistics: {by_dimension, by_severity, cross_flow_consistency, convention_compliance}
-coverage: {units_modeled, units_modeled_audited, units_unknown_declared, audit_completeness}
+coverage: {units_modeled, units_modeled_audited, units_unknown_declared, audit_completeness,
+           units_skipped_suppressed, suppression_staleness_warnings, pattern_confidence_cascade}
 delta_vs_previous: {...}
 ```
 
@@ -200,7 +214,9 @@ Al terminar — en cualquier outcome — AUDIT rinde:
 │    ✓ false_positive_survival_rate     ≥ 0.80                   │
 │    ✓ affected_units_exist                                      │
 │    ✓ convention_compliance_checked                             │
-│ 3. ¿QUÉ NO SÉ?   units unknown declaradas como gap (no audit.) │
+│    ✓ modeled_units_fully_audited       <N>/<N> modeladas       │
+│ 3. ¿QUÉ NO SÉ?   units unknown (gap) · <N>% coverage ·        │
+│    supresiones con >5 runs (stale) · dispatch HIPOTESIS cascade│
 │ 4. EVIDENCIA   audit.yaml                                      │
 │ 5. ¿QUÉ SIGUE?   findings blocker/critical → architect         │
 └─────────────────────────────────────────────────────────────────┘

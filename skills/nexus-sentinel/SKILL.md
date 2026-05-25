@@ -39,6 +39,7 @@ exit_gates:
   - downstream_triggers_set: true
   - drift_yaml_updated: true
   - reconciliation_entry_opened: true            # solo si detect_and_invalidate
+  - sentinel_last_run_recorded: true              # S-02 — escribe pipeline.sentinel.last_run en _state.yaml
   - atomic_write_succeeded: true
 objective_check:
   - rule: impact_set_derivation_consistent
@@ -91,6 +92,12 @@ scope_limits:
 **P.5 — Scope.** `full_tree` | `path:<sub>` | `since_hash:<hash>`. Cargar
 `_state.yaml#sentinel_config` (drift_policies, thresholds, external_drift_sources).
 
+**P.6 — `sentinel_pending` (integración con CORRECT).** Leer `_state.yaml#sentinel_pending`.
+Si existe: los archivos en `sentinel_pending.files_modified` se incluyen en el scope de
+detección aunque no aparezcan en el diff de git (el fix fue aplicado al working tree pero
+no commiteado — SENTINEL detecta el diff del FS). Al terminar la corrida, limpiar
+`sentinel_pending` de `_state.yaml`.
+
 ### Fase 1 — Detección de cambios
 
 **1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
@@ -101,11 +108,13 @@ potentially new:** aplicar detection rules a `added` files; matches de endpoint/
 
 ### Fase 2 — Clasificación (3 ejes)
 
-Por archivo `changed`: **`change_type`** (behavioral/structural/cosmetic/dependency/
-configuration/test_only) · **`change_intent`** (bugfix/feature/refactor/optimization/
-security_patch/unknown — heurística sobre el commit message) · **`drift_severity`**
-(none/low/medium/high/critical). Indeterminable con confidence ≥ INFERIDA → halt
-`classification_indeterminate`. **Batching (M3):** > `batch_threshold` cambios mismo
+Por cada archivo `changed`, `added` o `removed`: **`change_type`** (behavioral/structural/
+cosmetic/dependency/configuration/test_only) · **`change_intent`** (bugfix/feature/
+refactor/optimization/security_patch/unknown — heurística sobre el commit message) ·
+**`drift_severity`** (none/low/medium/high/critical). Escalation rule (A-05): archivos con
+`operational_criticality: critical` en el map y sin señal clara de intención →
+`change_type: structural` por default (falso negativo más seguro que falso positivo).
+Indeterminable con confidence ≥ INFERIDA → halt `classification_indeterminate`. **Batching (M3):** > `batch_threshold` cambios mismo
 type bajo severity → 1 drift_event `batch_event`. **Severity calibration (M4):** si
 >80% de units afectadas son `operational_criticality: critical` → bump severity.
 
@@ -142,8 +151,9 @@ impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre). Crear
 ### Fase 6 — Manual drift + Write + Report
 
 **6.1 — Manual drift (M5):** `--declare-drift "<desc>"` → drift_event `detected_by:
-architect`; architect provee classification + units. **6.2 — Atomic write** `drift.yaml`
-+ `_state.yaml` (backup antes). **6.3 — Forecasting (M6):** hot_spots + trending de
+architect`; architect provee classification + units. **6.2 — Atomic write** `drift.yaml` + `_state.yaml` (backup antes); escribir
+`pipeline.sentinel.last_run: <timestamp>` y `pipeline.sentinel.last_run_hash: <git HEAD
+hash>` — gate S-02 de freshness para CORRECT. **6.3 — Forecasting (M6):** hot_spots + trending de
 `drift_history/` — informational. **6.4** Log + engram. Liberar lock. Report.
 
 ## Schema de `drift.yaml` (condensado)

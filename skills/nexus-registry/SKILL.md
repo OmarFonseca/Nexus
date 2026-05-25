@@ -71,6 +71,15 @@ objective_check:
   - rule: tc_outcome_linkage
     check: "every TC.derived_from_outcome exists in operational_map.outcomes[]"
     severity_if_fail: critical
+  - rule: no_hypothesis_rules_frozen
+    check: "no BR has confidence: HIPOTESIS (HIPOTESIS is not promotable to canon)"
+    severity_if_fail: critical
+  - rule: pending_brs_have_no_derived_acs
+    check: "no AC.derived_from_br where that BR.verification_status == pending (AC Dependency Gate)"
+    severity_if_fail: critical
+  - rule: rule_enums_in_vocabulary
+    check: "every BR.severity and BR.blast_radius ∈ CORE §21.1 enums"
+    severity_if_fail: important
   - rule: semver_consistency
     check: "rule_version increments coherent with semantic_version bumps"
     severity_if_fail: important
@@ -137,25 +146,35 @@ cualquier `br.evidence[].file in audit_critical_by_file`. Recolectar todos los
 ### Fase 1 — Cargar candidatos
 
 Reglas `business_logic[]` de los target flows + `inherited_brs[]` +
-`cross_flow_presence`. Outcomes del map → candidatos a TCs.
+`cross_flow_presence`. Outcomes del map → candidatos a TCs. Flows con
+`map_linkage.dispatch_confidence: HIPOTESIS` → BRs candidatas a
+`pending_reason: dispatch_unconfirmed` (modelo unificado, Fase 2).
 
 ### Fase 2 — Promotion classification
 
 | Origen | Acción |
 |---|---|
-| `EXPLICITA` / `INFERIDA` | promover → BR `active` |
-| `CONDICIONAL` | promover → BR `active` + `verification_status: pending` |
+| `EXPLICITA` / `INFERIDA` | promover → BR con `verification_status: active` |
+| `CONDICIONAL` | promover → BR con `verification_status: pending, pending_reasons: [condicional_flag]` |
 | `HIPOTESIS` | NO se congela |
 | `_superseded_by != null` | NO — rama muerta |
 | `rule_origin: unrelated` | halt `rule_origin_unrelated_detected` |
 | `rule_origin: inherited` | NO duplicar — variation referencia vía `inherited_brs` |
 
-**Audit override (post-clasificación).** Para toda BR promovida como `active`:
-ejecutar lookup dual (by_flow + by_file como se definió en P.6). Si hay match →
-forzar `verification_status: pending` + `audit_finding_refs: [<finding_id>, ...]`.
-Aplica incluso a BRs `EXPLICITA` — el audit detectó un riesgo que el architect debe
-revisar antes de que los ACs derivados puedan generarse. Si no hay índice (audit.yaml
-ausente) → no aplicar override, continuar normalmente.
+**Modelo unificado de `verification_status: pending`.** Una BR queda `pending` por
+cualquiera de estas 4 fuentes (acumulativas — `pending_reasons` es una lista):
+
+- `condicional_flag` — la regla era `CONDICIONAL` en EXTRACT (tabla de clasificación).
+- `audit_finding` — lookup dual (by_flow + by_file, P.6) matchea ≥1 finding blocker/critical.
+  Aplica incluso a BRs `EXPLICITA` — el audit detectó un riesgo que el architect debe
+  revisar antes de que los ACs derivados puedan generarse. Requiere índice audit.yaml.
+- `dispatch_unconfirmed` — el flow tiene `map_linkage.dispatch_confidence: HIPOTESIS`.
+  La regla depende de un dispatch no confirmado en runtime.
+- `coverage_insufficient` — la evidencia de la BR cubre < 60% de los paths del flow
+  (umbral configurable en `_state.yaml#registry_config.coverage_threshold`).
+
+Si `pending_reasons` es no vacía → `verification_status: pending`. El architect revisa
+y promueve a `active` (o descarta) en la Registry Promotion Review (§9.6).
 
 ### Fase 3 — BRs (Business Rules)
 
@@ -163,6 +182,12 @@ ausente) → no aplicar override, continuar normalmente.
 (MAJOR invalida ACs · MINOR agrega · PATCH clarifica). Metadata: `ownership`,
 `severity` (CORE §21.1), `blast_radius`, evidencia. Reglas con `cross_flow_presence`
 ≥2 → candidatas a INV.
+
+Campos de estado por BR: `confidence` (EXPLICITA|INFERIDA|CONDICIONAL — heredado de
+EXTRACT, no modificar) · `verification_status` (active|pending) · `pending_reasons`
+(lista — vacía si active; valores: condicional_flag · audit_finding · dispatch_unconfirmed
+· coverage_insufficient) · `audit_finding_refs` (AF-NNN lista — presentes si
+audit_finding ∈ `pending_reasons`).
 
 BRs con `audit_finding_refs` deben incluir en el reporte de Registry Promotion Review
 (§9.6) una sección "BRs con riesgo audit pendiente" — listadas por finding_id, título y
@@ -200,17 +225,27 @@ Re-procesar BRs existentes: cambio de evidencia → PATCH; cambio que invalida A
 MAJOR (requiere architect approval). Diff `description`/`evidence` > 30% tokens → halt
 `description_significant_drift` con comparación side-by-side.
 
+**Regla huérfana.** Antes de escribir, verificar que cada BR tiene ≥1 `evidence[].file`
+que existe en `inventory.yaml`. BR sin evidencia viva → `lifecycle_status:
+orphan_candidate` + warning al architect en la Registry Promotion Review (§9.6). No
+bloquea la corrida.
+
 ### Fase 9 — Lifecycle + Write + Report
 
 **9.0 — Auto-deprecation (M2).** BRs `superseded` ≥10 sentinel runs sin reactivación →
 `archive_candidate: true`. **9.1 — Secret scrubbing.** **9.2 — Atomic write** a
 `.nexus_preview/registry/*.yaml`. **9.3 — Diff report** (vs corrida previa). **9.4 —
-Health metrics (M4):** BRs activas/deprecated/pending, ACs sin test, INVs sin coverage,
-TCs sin consumers, deuda. **9.5 — _state.yaml** → `pipeline.registry.status =
+Health metrics (M4):** BRs activas/deprecated/pending (desglose de `pending_reasons`:
+condicional_flag · audit_finding · dispatch_unconfirmed · coverage_insufficient), ACs sin
+test, INVs sin coverage, TCs sin consumers, deuda. Si `dispatch_unconfirmed > 0` → nota
+HVP: "N BRs dependen de dispatch no confirmado — correlacionar con MAP pending_completion".
+**9.5 — _state.yaml** → `pipeline.registry.status =
 review_pending`; backup antes. Log + engram. Liberar lock.
 
 **9.6 — STOP — Registry Promotion Review.** Architect: `approve` · `reject_with_feedback`
-· `request_changes` · `approve_partial`.
+· `request_changes` · `approve_partial` (subconjunto cerrado: toda AC de una BR aprobada
+solo puede referenciar BRs también aprobadas en este parcial — no se acepta una AC que
+dependa de una BR `pending` del mismo batch).
 
 ## Lo que REGISTRY NO hace
 
