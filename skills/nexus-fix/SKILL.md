@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -44,7 +44,12 @@ inputs: {bug_id: {required: false}, request: {required: false}, confirm: {requir
 preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
   - bug_source_present                # si ninguna fuente tiene bugs → halt no_bugs_found
   - sentinel_freshness: {threshold_hours: 48, on_stale: warn_and_stamp}
-scope_limits: {no_code_modification: true, no_runtime_execution: true, no_implementation_prompt: true}
+scope_limits:
+  no_code_modification: true
+  no_runtime_execution: true
+  no_implementation_prompt: true
+  deletion: propose_only
+  git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Invocación

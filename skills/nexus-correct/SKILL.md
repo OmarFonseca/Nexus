@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
@@ -48,6 +48,8 @@ preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
 scope_limits:
   code_modification: {permitted: true, constraints: [apply_mode_only, preview_approved, working_tree_only, no_commit, no_push, validation_gated]}
   no_registry_modification: true
+  deletion: propose_only
+  git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Precondición

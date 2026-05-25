@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -34,7 +34,11 @@ requires: [nexus-fix]
 produces: [.nexus/fix_log.yaml#debug, _state.yaml#knowledge_layer.fix.progress]
 inputs: {fix_id: {required: true}, mode: {required: false}}
 preconditions: [fix_status_proposed]
-scope_limits: {no_code_modification: true, no_implementation_prompt: true}
+scope_limits:
+  no_code_modification: true
+  no_implementation_prompt: true
+  deletion: propose_only
+  git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Precondición

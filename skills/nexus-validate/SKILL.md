@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -42,7 +42,12 @@ requires: [nexus-registry]
 produces: [.nexus/validation.yaml, .nexus/validation_gaps.yaml, _state.yaml#knowledge_layer.validate]
 inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}}
 preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_freshness: {threshold_hours: 48, on_stale: degrade}]
-scope_limits: {no_code_modification: true, no_registry_modification: true, no_runtime_execution: true}
+scope_limits:
+  no_code_modification: true
+  no_registry_modification: true
+  no_runtime_execution: true
+  deletion: propose_only
+  git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Inputs
@@ -150,6 +155,7 @@ Opciones:
   [c] continuar   — retomar desde BR-<siguiente> (modo anterior)
   [i] incremental — solo delta_changed + pendientes (<N> BRs, ~<X>h)
   [r] reiniciar   — borrar todo el progreso y empezar desde cero
+                    → Esto eliminará N anotaciones de sesión. ¿Confirmar? [s/n]
 ```
 
 Si `--resume` → continuar directamente sin preguntar.

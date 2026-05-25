@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 6 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.3.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.4.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.3.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.4.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -83,6 +83,8 @@ scope_limits:
   no_framework_modification: true               # read-only del framework
   no_project_writes: true                       # NO escribe en .nexus/ de proyectos
   no_skill_invocation_with_side_effects: true
+  deletion: propose_only
+  git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Verdict
@@ -252,7 +254,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.3.0` + comply CORE.
+- [x] `nexus_core_version: 1.4.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 6 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack) + vocabulario §21 + anti-acreción §19.
 - [x] Verdict explícito (HEALTHY/DEGRADED/UNHEALTHY) — sin falsa positividad.
