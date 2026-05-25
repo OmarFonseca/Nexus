@@ -1,0 +1,36 @@
+﻿# ============================================================================
+# NEXUS Stack Profile Registry — Índice de perfiles disponibles
+# Leído por: nexus-inventory (Fase 2.1), nexus-discover, nexus-map
+# ============================================================================
+#
+# Este archivo es la fuente de verdad de qué perfiles están instalados.
+# nexus-inventory lo lee con Read tool (path absoluto, igual que CORE.md) en
+# lugar de intentar un glob del directorio — el glob falla en entornos donde
+# el directorio de framework está fuera del repo activo.
+#
+# Mantenimiento: el instalador (migrate_from_aegis.ps1 / update_map_hints.ps1)
+# lo actualiza automáticamente. Para agregar un perfil manualmente, agregar
+# una entrada a la lista `profiles` y copiar el archivo .yaml correspondiente.
+# ============================================================================
+
+schema_version: 1
+artifact_type: stack_profile_index
+nexus_core_version: 1.3.0
+last_updated: "2026-05-20T00:00:00Z"
+
+profiles:
+  - profile_id: python-fastapi
+    file: python-fastapi.yaml
+    language: python
+    framework: fastapi
+    status: active
+  - profile_id: python-flask
+    file: python-flask.yaml
+    language: python
+    framework: flask
+    status: active
+  - profile_id: node-express
+    file: node-express.yaml
+    language: javascript
+    framework: express
+    status: active

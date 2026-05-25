@@ -1,0 +1,96 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.2.0
+run_id: health-20260525-021
+run_at: 2026-05-25T00:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 18 (nexus-fix — MODO RESOLUCIÓN executor):
+  E1 frontmatter "Capa K" + ejecutor de ciclo cerrado; E2 executes: MODO_RESOLUCION;
+  E3 inputs +request; E4 produces +_state.yaml#resolution; E5 banner "Capa K";
+  E6 detección de modo +request en lenguaje natural; E7 sección ## MODO RESOLUCIÓN
+  con R.0–R.6 completos. Versión 1.2.0 intacta (1 ocurrencia en nexus-fix, 8 en CORE).
+  INFO-003 corregido: 7 skills sin rev-parse (nexus-prepare ganó la referencia en Tanda 14;
+  conteo previo 8 era inexacto). 3 notas informativas persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-020
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - artifact: skills/nexus-fix/SKILL.md
+      edits:
+        - "E1: frontmatter description — Capa K + ejecutor ciclo cerrado (MODO RESOLUCIÓN)"
+        - "E2: nexus_contract — +executes: MODO_RESOLUCION"
+        - "E3: nexus_contract — inputs +request: {required: false}"
+        - "E4: nexus_contract — produces +_state.yaml#resolution"
+        - "E5: banner P.0 — 'Capa 3' → 'Capa K'; +MODO RESOLUCIÓN en modo list"
+        - "E6: detección de modo P.0 — +request en lenguaje natural → MODO RESOLUCIÓN"
+        - "E7: +sección ## MODO RESOLUCIÓN con R.0 Intake, R.1 Clasificación, R.2 Trazado, R.3 Confirmación, R.4 Sello, R.5 Acción, R.6 Cierre"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  version_check: "14/14 skills declaran nexus_core_version: 1.2.0 — sin version_mismatch"
+  all_14_skills: version_1_2_0_intact
+  capa_k_check: "4/4 Capa K skills: runtime_mode interactive — nexus-fix: +executes, +request, +resolution"
+
+framework_files:
+  CORE.md: {version: "1.2.0", fix_n_count: 0, ver_1_3_0: absent}
+  architecture_decisions.md: {nexus_core_version: "1.2.0", adr_011_historic_v1_1_0: preserved}
+  INSTALL.md: {version: "1.2.0"}
+  operational_map.contract.md: {nexus_core_version: "1.2.0", map_schema_version: 2}
+  error_templates.yaml: {nexus_core_version: "1.2.0", modo_resolucion_templates: 3}
+  coverage_ledger.contract.md: {nexus_core_version: "1.2.0"}
+  stack_profile.contract.md: {nexus_core_version: "1.2.0"}
+  evaluation_protocol.md: {nexus_core_version: "1.2.0"}
+  framework_invariants.yaml: {nexus_core_version: "1.2.0"}
+  stack_profiles: {_index: "1.2.0", node-express: "1.2.0", python-fastapi: "1.2.0", python-flask: "1.2.0"}
+
+objective_check:
+  verdict_derivable_from_rules: pass
+  every_skill_checked: "14/14"
+  all_invariants_validated: "6/6 NEXUS-INVs"
+  no_language_hardcoding: "14/14 skills limpias (hits en health/inventory son metacomentario, no conductual)"
+  pipeline_skills_objective_check: "10/10 con ≥3 rules"
+  capa_k_runtime_interactive: "4/4"
+  every_skill_renders_report_card: "14/14"
+
+invariants:
+  INV-001: {status: PASS, note: "Project Isolation — sin leaks de paths hardcodeados"}
+  INV-002: {status: PASS, note: "extract requires map, skeleton ≥0.85, gate en prepare"}
+  INV-003: {status: PASS, note: "HVP + confidence en skills que producen afirmaciones"}
+  INV-004: {status: PASS, note: "inventory enforces gitignore/dockerignore"}
+  INV-005: {status: PASS, note: "scrubbing en extract/audit + exclusiones en inventory"}
+  INV-006: {status: PASS, note: "sin hardcoding de stack en SKILL.md — reglas en perfiles"}
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "7 skills sin referencia textual a git rev-parse (corregido de 8: nexus-prepare ganó ref en Tanda 14)"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016", "health-20260524-017",
+         "health-20260524-018", "health-20260524-019", "health-20260524-020",
+         "health-20260525-021"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions: []

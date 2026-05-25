@@ -1,0 +1,76 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-018
+run_at: 2026-05-24T17:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 15 (3 archivos del framework):
+  CORE.md §21.2 — agrega verification_status (active·pending) y pending_reason
+  (condicional_flag·audit_finding·coverage_insufficient·dispatch_unconfirmed)
+  como enums skill-specific de nexus-registry (resuelve INFO-005 e INFO-006).
+  error_templates.yaml — nuevo template endpoint_reconciliation_incomplete con
+  body, placeholders y architect_options (S-03). operational_map.contract.md —
+  nueva §12 endpoint_reconciliation (cross-walk INVENTORY→MAP explícito y
+  verificable, halt endpoint_reconciliation_incomplete, resuelve S-03),
+  §13 Schema header renumerada, §14 Garantías renumerada, map_schema_version
+  bumpeado de 1 a 2. 3 notas informativos persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-017
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - artifact: CORE.md
+      edits:
+        - "§21.2: +verification_status (registry, active·pending)"
+        - "§21.2: +pending_reason (registry, condicional_flag·audit_finding·coverage_insufficient·dispatch_unconfirmed)"
+      impact: none_on_verdict
+    - artifact: error_templates.yaml
+      edits:
+        - "nuevo template: endpoint_reconciliation_incomplete (S-03)"
+      impact: none_on_verdict
+    - artifact: operational_map.contract.md
+      edits:
+        - "nueva §12: endpoint_reconciliation — cross-walk INVENTORY→MAP (S-03)"
+        - "§12→§13: Schema header renumerada, map_schema_version 1→2"
+        - "§13→§14: Garantías renumerada"
+        - "frontmatter: map_schema_version 1→2"
+      impact: none_on_verdict
+  resolved_findings:
+    - id: INFO-005
+      resolution: "pending_reason agregado a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·coverage_insufficient·dispatch_unconfirmed"
+    - id: INFO-006
+      resolution: "verification_status agregado a CORE §21.2: dueña nexus-registry, valores active·pending"
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  all_14_skills: unchanged_from_run_017
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016", "health-20260524-017",
+         "health-20260524-018"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions: []

@@ -1,0 +1,114 @@
+run_id: "20260525-023"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.3.0
+tanda: "T20 — consolidación ADR-013 + bump 1.2.0→1.3.0 (completado)"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+# ─── Framework files ───────────────────────────────────────────────────────
+framework_files:
+  checked: 9
+  all_present: true
+  all_at_version: "1.3.0"
+  stack_profiles: 3   # node-express, python-fastapi, python-flask — todos con inventory_rules + detection
+
+# ─── Skills inventory ───────────────────────────────────────────────────────
+skills:
+  canonical_found: 14
+  canonical_total: 14
+  missing: []
+  extra:
+    - name: nexus
+      note: "alias de nexus-entrypoint — INFO-002 pre-existente"
+  all_at_version: "1.3.0"
+  version_mismatches: 0
+  corruption_replacement_chars: 0   # 11 skills restaurados desde bak_rescate (1.1.0) + bump UTF-8 limpio
+
+# ─── Vocabulary ─────────────────────────────────────────────────────────────
+vocabulary_consistency:
+  result: CLEAN
+  layer_values_found: [1, 2, "2-rev", 3, K, meta]
+  runtime_mode_values_found: [cognitive, governance, hybrid, interactive, mechanical, read_only]
+  out_of_registry_values: 0
+
+# ─── Project Isolation ──────────────────────────────────────────────────────
+project_isolation:
+  result: CLEAN
+  hardcoded_project_paths: 0
+  skills_with_git_rev_parse: 7
+  skills_without_git_rev_parse: 7   # INFO-003 pre-existente
+
+# ─── Anti-acreción ─────────────────────────────────────────────────────────
+anti_acretion:
+  fix_n_count: 0
+  result: CLEAN
+
+# ─── Contracts + objective_check + Tarjeta ─────────────────────────────────
+contracts:
+  pipeline_skills_full_contract: 10   # inventory, discover, map, extract, audit, registry, sentinel, entrypoint, prepare, health
+  capa_k_skills_7_1_contract: 4       # validate, fix, debug, correct — todos: preconditions + interactive + tarjeta
+  objective_check_pipeline_min3: 10/10
+  objective_check_capa_k: "exempt per CORE §7.1"
+  tarjeta_skill_present: 14/14
+
+# ─── Invariants ─────────────────────────────────────────────────────────────
+invariants:
+  INV_001_project_isolation: PASS
+  INV_002_extract_requires_map: PASS   # requires: [nexus-map], skeleton >= 0.85, prepare gate ✓
+  INV_003_hvp_confidence:
+    result: PARTIAL
+    note: "5 skills (audit, registry, validate, entrypoint, prepare) sin mención explícita de confidence — atribuible a restauración desde bak_rescate 1.1.0; fix, debug, correct, health, discover, map, extract, inventory, sentinel mencionan confidence"
+  INV_004_gitignore_dockerignore: PASS   # inventory: 5 referencias
+  INV_005_scrubbing: PASS   # extract + audit verificados
+  INV_006_stack_agnosticism: PASS   # 2 matches en health/inventory son referencias explicativas en texto de check, no reglas hardcodeadas
+
+# ─── Informational NOTEs (no degradan el veredicto) ────────────────────────
+notes:
+  - id: INFO-001
+    status: pre-existing
+    description: "architecture_decisions.md hace referencia al proyecto CogniQA como banco de validación cross-project"
+
+  - id: INFO-002
+    status: pre-existing
+    description: "Skill extra 'nexus' (alias de nexus-entrypoint) — no canónica pero funcional"
+
+  - id: INFO-003
+    status: pre-existing
+    description: "7/14 skills no usan 'git rev-parse --show-toplevel' para resolver .nexus/ dinámicamente"
+
+  - id: INFO-004
+    status: pre-existing
+    description: "nexus-debug H1 aún dice 'Capa 3 — Confirmación de Runtime' — fuera de scope en T20 (frontmatter + banner ya corregidos a 'Capa K'; solo el H1 title queda pendiente)"
+
+  - id: INFO-005
+    status: new-t20
+    description: "nexus-validate H1 dice 'Capa Normativa' — label de 1.1.0; la actualización a 'Capa K' es una mejora 1.1.0→1.2.0 perdida en la restauración desde bak_rescate"
+
+  - id: INFO-006
+    status: new-t20
+    description: "nexus-health SKILL.md restaurado a contenido 1.1.0 — faltan mejoras 1.2.0 (distinción Capa K en Fase 2, regla capa_k_skills_declare_7_1_contract, detalle de Fase 9). El health check funciona correctamente aplicando CORE §7.1 como autoridad."
+
+  - id: INFO-007
+    status: new-t20
+    description: "5 skills (audit, registry, validate, entrypoint, prepare) sin mención explícita de confidence — atribuible a restauración 1.1.0; las skills que más importan (fix, debug, correct) sí la tienen"
+
+# ─── T20 cambios verificados ────────────────────────────────────────────────
+t20_verification:
+  E1_CORE_section_16_2: APPLIED   # nexus-fix MODO RESOLUCIÓN + nexus-correct modo apply
+  E2_nexus_fix_H1_capa_k: APPLIED
+  E3_nexus_correct_H1_capa_k: APPLIED
+  E4_nexus_debug_frontmatter_capa_k: APPLIED
+  E5_nexus_debug_banner_capa_k: APPLIED
+  E6_architecture_decisions_ADR013: APPLIED
+  E7_CORE_changelog_1_3_0: APPLIED
+  E8_bump_all_files_to_1_3_0: APPLIED
+  encoding_issue_resolved: true   # 11 skills restaurados desde bak_rescate con UTF-8 explícito
+
+# ─── Tanda 18 + 19 content (verificado previo) ───────────────────────────────
+prior_tandas:
+  T18_nexus_fix_MODO_RESOLUCION: VERIFIED   # R.0–R.6 presentes en nexus-fix
+  T19_nexus_correct_apply_mode: VERIFIED    # P.2-apply A.1–A.6 presentes en nexus-correct

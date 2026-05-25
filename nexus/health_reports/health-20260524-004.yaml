@@ -1,0 +1,52 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-004
+run_at: 2026-05-24T03:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Único cambio: nexus-discover Tanda 2
+  (3 ediciones internas — verification_depth_lines 100→2500, check
+  pattern_verification_consistency endurecido con Brazo B, §3.3 reescrita
+  con verificación de dos brazos). Ningún cambio afecta contratos, vocabulario
+  ni checks del framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-003
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-discover
+      edits:
+        - "E1: verification_depth_lines default 100→2500 + comentario tope de seguridad"
+        - "E2: pattern_verification_consistency check + Brazo B + lecturas truncadas"
+        - "E3: §3.3 reescrita — verificación Brazo A (archivo completo) + Brazo B (grafo de deps)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_discover:
+    obj_check_rules: 5   # sin cambio en conteo
+    version: "1.1.0"
+    runtime_mode: cognitive
+  other_13_skills: unchanged_from_run_003
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+
+trend:
+  runs: ["health-20260520-001", "health-20260520-002", "health-20260524-001", "health-20260524-002", "health-20260524-003", "health-20260524-004"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY]

@@ -1,0 +1,77 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-015
+run_at: 2026-05-24T14:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 12 (nexus-health ×4): E1 resuelve
+  INFO-004 — regla every_skill_declares_objective_check sustituida por dos reglas
+  separadas: pipeline_skills_declare_objective_check (layer∈{1,2,2-rev,3,meta}
+  exige ≥3 rules) y capa_k_skills_declare_7_1_contract (layer:K exige contrato
+  §7.1 runtime_mode interactive + preconditions; NO objective_check), total 7
+  reglas objective_check. E2 Fase 2 — validación de contrato diferenciada por
+  capa: §7 completo (exit_gates/objective_check/failure_gates/role/scope_limits)
+  para pipeline; §7.1 ligero (requires/produces/inputs/preconditions) para Capa K
+  sin falso negativo. E3 Fase 6 — contratos + Tarjeta según su capa; objective_check
+  solo exigido a pipeline. E4 Fase 7 INV-003 — scope extendido a «pipeline + Capa K»
+  para skills que producen afirmaciones. 5 notas informativos persistentes (INFO-004
+  resuelto en esta corrida).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-014
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-health
+      edits:
+        - "E1: objective_check — every_skill_declares → pipeline_skills_declare + capa_k_skills_declare_7_1_contract (7 reglas)"
+        - "E2: Fase 2 — validación de contrato según capa: §7 pipeline / §7.1 Capa K (sin falso negativo)"
+        - "E3: Fase 6 — contratos + Tarjeta según su capa; objective_check solo para pipeline"
+        - "E4: Fase 7 INV-003 — confidence en «pipeline + Capa K» (skills que producen afirmaciones)"
+      impact: none_on_verdict
+  resolved_findings:
+    - id: INFO-004
+      resolution: "Regla every_skill_declares_objective_check reemplazada por dos reglas que distinguen pipeline (≥3 rules) vs Capa K (§7.1, sin objective_check requerido)"
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_health:
+    obj_check_rules: 7
+    version: "1.1.0"
+    runtime_mode: read_only
+    layer: meta
+  other_13_skills: unchanged_from_run_014
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"

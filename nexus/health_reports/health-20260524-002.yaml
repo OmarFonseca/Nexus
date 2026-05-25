@@ -1,0 +1,184 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-002
+run_at: 2026-05-24T01:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERDICT
+# ─────────────────────────────────────────────────────────────────────────────
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical findings. 0 important findings. 0 Fix-N. Los 4 CRITICAL del run
+  anterior (health-20260524-001) están resueltos: las 4 skills de Capa K tienen
+  nexus_contract conforme a §7.1 con nexus_core_version: 1.1.0 y runtime_mode:
+  interactive. CORE formaliza la Capa K en §1, §6.4, §7, §7.1, §11, §16, §21.1.
+  4 findings informativos — ninguno degrada.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DELTA vs PREVIOUS RUN (M2) — health-20260524-001
+# ─────────────────────────────────────────────────────────────────────────────
+delta_vs_previous:
+  previous_run_id: health-20260524-001
+  previous_verdict: UNHEALTHY
+  verdict_change: "UNHEALTHY → HEALTHY"
+  resolved_findings:
+    - finding_id: CRITICAL-001
+      description: "nexus-validate sin nexus_contract + nexus_core_version"
+      resolution: "Agregado nexus_contract completo (§7.1): layer:K, runtime_mode:interactive, nexus_core_version:1.1.0"
+    - finding_id: CRITICAL-002
+      description: "nexus-fix sin nexus_contract + nexus_core_version"
+      resolution: "Ídem"
+    - finding_id: CRITICAL-003
+      description: "nexus-debug nexus_contract parcial, sin nexus_core_version"
+      resolution: "nexus_contract reemplazado: nexus_core_version:1.1.0, layer:K, runtime_mode:interactive"
+    - finding_id: CRITICAL-004
+      description: "nexus-correct ídem nexus-debug"
+      resolution: "Ídem"
+    - finding_id: IMPORTANT-001
+      description: "nexus-debug runtime_mode: read_and_reproduce (inválido)"
+      resolution: "Corregido a interactive — valor válido per §21.1 actualizado"
+    - finding_id: IMPORTANT-002
+      description: "nexus-correct runtime_mode: generate_validate_document (inválido)"
+      resolution: "Corregido a interactive"
+    - finding_id: IMPORTANT-003
+      description: "8 skills sin referencia a git rev-parse --show-toplevel"
+      resolution: >-
+        Reclasificado a informacional (INFO-003): el gate project_isolation_leak_detected
+        dispara por paths hardcodeados, no por ausencia de referencia textual. 0 leaks
+        conductuales confirmados. Documentación gap, no violación de INV-001.
+  new_findings: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 1 — Framework files + Stack Profiles
+# ─────────────────────────────────────────────────────────────────────────────
+framework_files:
+  CORE.md:
+    status: present
+    version: 1.1.0
+    parseable: true
+    new_sections: ["Capa K en §1", "knowledge_layer/sentinel_pending en §6.4", "§7.1 Contrato Capa K", "Capa K cláusula en §11", "§16.1+§16.2", "interactive en §21.1"]
+  coverage_ledger.contract.md:  {status: present, parseable: true, version: 1.1.0}
+  operational_map.contract.md:  {status: present, parseable: true, version: 1.1.0}
+  stack_profile.contract.md:    {status: present, parseable: true, version: 1.1.0}
+  framework_invariants.yaml:    {status: present, parseable: true, invariant_count: 6, version: 1.1.0}
+  evaluation_protocol.md:       {status: present, parseable: true, version: 1.1.0}
+  error_templates.yaml:         {status: present, parseable: true}
+  architecture_decisions.md:    {status: present, parseable: true, version: 1.1.0}
+  INSTALL.md:                   {status: present, parseable: true, version: 1.1.0}
+
+stack_profiles:
+  count: 3
+  all_parseable: true
+  all_compliant: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 2 — Skills inventory
+# ─────────────────────────────────────────────────────────────────────────────
+skills:
+  canonical_count: 14
+  found_count: 14
+  missing: []
+  extra:
+    - {name: nexus, severity: informational, nature: "alias thin a nexus-entrypoint"}
+  per_skill:
+    nexus-inventory:  {version: "1.1.0", layer: "1",    mode: mechanical,  nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+    nexus-discover:   {version: "1.1.0", layer: "2",    mode: cognitive,   nexus_contract: full,    obj_check: "YES(5)",  report_card: true}
+    nexus-map:        {version: "1.1.0", layer: "2",    mode: hybrid,      nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+    nexus-extract:    {version: "1.1.0", layer: "2",    mode: cognitive,   nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+    nexus-audit:      {version: "1.1.0", layer: "2-rev",mode: read_only,   nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+    nexus-registry:   {version: "1.1.0", layer: "2",    mode: cognitive,   nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+    nexus-validate:   {version: "1.1.0", layer: "K",    mode: interactive, nexus_contract: "full(§7.1)", obj_check: "EXEMPT(K)", report_card: true}
+    nexus-fix:        {version: "1.1.0", layer: "K",    mode: interactive, nexus_contract: "full(§7.1)", obj_check: "EXEMPT(K)", report_card: true}
+    nexus-debug:      {version: "1.1.0", layer: "K",    mode: interactive, nexus_contract: "full(§7.1)", obj_check: "EXEMPT(K)", report_card: true}
+    nexus-correct:    {version: "1.1.0", layer: "K",    mode: interactive, nexus_contract: "full(§7.1)", obj_check: "EXEMPT(K)", report_card: true}
+    nexus-sentinel:   {version: "1.1.0", layer: "3",    mode: governance,  nexus_contract: full,    obj_check: "YES(5)",  report_card: true}
+    nexus-entrypoint: {version: "1.1.0", layer: "3",    mode: read_only,   nexus_contract: full,    obj_check: "YES(3)",  report_card: true}
+    nexus-prepare:    {version: "1.1.0", layer: "3",    mode: governance,  nexus_contract: full,    obj_check: "YES(5)",  report_card: true}
+    nexus-health:     {version: "1.1.0", layer: "meta", mode: read_only,   nexus_contract: full,    obj_check: "YES(6)",  report_card: true}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 3 — Vocabulary consistency
+# ─────────────────────────────────────────────────────────────────────────────
+vocabulary_consistency:
+  runtime_mode_valid_values: "mechanical·cognitive·hybrid·read_only·governance·promote·interactive"
+  violations: []
+  note: "interactive añadido a §21.1 en esta sesión — 4 skills Capa K lo usan correctamente"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 4 — Project Isolation (INV-001)
+# ─────────────────────────────────────────────────────────────────────────────
+project_isolation:
+  behavioral_leaks: 0
+  halt_gate_triggered: false
+  informational:
+    - id: INFO-001
+      file: architecture_decisions.md
+      nature: "Referencia histórica a CogniQA en ADR — no conductual"
+    - id: INFO-003
+      nature: >-
+        8 skills (audit, registry, validate, fix, debug, correct, sentinel, entrypoint)
+        no referencian 'git rev-parse --show-toplevel' textualmente en su SKILL.md.
+        Documentación gap — el gate project_isolation_leak_detected no dispara por esto.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 5 — Anti-acreción
+# ─────────────────────────────────────────────────────────────────────────────
+anti_acretion:
+  fix_n_pattern_count: 0
+  status: pass
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
+# ─────────────────────────────────────────────────────────────────────────────
+cross_skill_contracts:
+  pipeline_skills_with_full_contract: 10   # §7 estándar
+  capa_k_skills_with_k_contract: 4         # §7.1 ligero — exentas de objective_check
+  objective_check_pipeline: "10/10"
+  objective_check_capa_k: "EXEMPT per §7.1"
+  report_card_compliant: "14/14"
+  informational:
+    - id: INFO-004
+      description: >-
+        La regla objective_check de nexus-health/SKILL.md dice 'every nexus-*.SKILL.md
+        has an objective_check block' sin mencionar la exención de Capa K (§7.1).
+        El texto del check necesita actualización en la próxima edición de nexus-health.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 7 — Invariants compliance
+# ─────────────────────────────────────────────────────────────────────────────
+invariants_compliance:
+  INV-001: {status: pass, note: "0 leaks conductuales; INFO-001/INFO-003 son documentación"}
+  INV-002: {status: pass, evidence: "nexus-extract precondition skeleton>=0.85; nexus-prepare gate"}
+  INV-003: {status: pass, evidence: "CORE §2.3 HVP presente; confidence model en skills"}
+  INV-004: {status: pass, evidence: "nexus-inventory declara gitignore/dockerignore enforcement"}
+  INV-005: {status: pass, evidence: "nexus-inventory/extract/audit declaran secret scrubbing"}
+  INV-006: {status: pass, evidence: "0 patrones de detección hardcodeados en SKILL.md files (confirmado run anterior + sin cambios en skills de pipeline)"}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FINDINGS CATALOG
+# ─────────────────────────────────────────────────────────────────────────────
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR architecture_decisions.md"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule description no menciona exención Capa K (§7.1)"}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TREND
+# ─────────────────────────────────────────────────────────────────────────────
+trend:
+  runs: [health-20260520-001, health-20260520-002, health-20260524-001, health-20260524-002]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY]
+  ascii: |
+    UNHEALTHY  ●
+    DEGRADED   ●                             ●
+    HEALTHY        ●                               ●
+               001  002  003  004
+  note: "Regresión por 4 skills nuevas (run-003) corregida en run-004 con Capa K formalizada."

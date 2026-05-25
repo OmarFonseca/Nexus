@@ -1,0 +1,215 @@
+---
+name: nexus-prepare
+description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
+---
+
+# NEXUS-PREPARE v1.1.0 (Capa 3 — planner)
+
+> **Comply with NEXUS-CORE v1.1.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+
+PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
+preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
+
+NO produce conocimiento — orquesta a las skills que sí. Automatiza secuenciación y
+handoffs (la parte frágil), nunca las decisiones del architect (las pausa). Es la
+encarnación operacional de la doctrina NEXUS: el orden se respeta, los gates se honran,
+la atención del architect se enfoca solo donde es irreducible.
+
+## nexus_contract
+
+```yaml
+nexus_core_version: 1.1.0
+skill_name: nexus-prepare
+layer: 3
+runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
+role: planner
+requires: []                                   # entry point — DRIVES el pipeline
+produces:
+  - _state.yaml#pipeline.*
+  - _state.yaml#review_queue
+  - _state.yaml#reconciliation[]
+  - _state.yaml#pending_completion[]            # vista consolidada
+  - _state.yaml#halt_recovery_context[]
+inputs:
+  repo_path: {required: false, default: "git rev-parse --show-toplevel"}
+  target_flows: {required: false}               # default: criticality_ranking del map
+  activate_registry: {required: false, default: false}
+  skip: {required: false}                       # M4 — skip permissions con justificación
+exit_gates:
+  - mode_determined: true                       # CADENA | CICLO | READY
+  - sequence_computed: true
+  - handoff_verifications_executed: true        # cada skill done verificada (CORE §11)
+  - operational_skeleton_gate_enforced: true    # NEXUS-INV-002
+  - progress_persisted: true
+  - gates_respected: true                       # NO bypass sin override
+objective_check:
+  - rule: pipeline_transitions_valid
+    check: "no impossible status transitions in this run (CORE §6.2)"
+    severity_if_fail: critical
+  - rule: handoff_verification_executed
+    check: "every skill marked done has handoff_verification.verified_at populated"
+    severity_if_fail: critical
+  - rule: review_queue_consistency
+    check: "every review_queue[] item references existing skill + valid action set"
+    severity_if_fail: critical
+  - rule: reconciliation_entries_valid
+    check: "every reconciliation entry references existing drift_event_id"
+    severity_if_fail: critical
+  - rule: no_gate_bypass_without_audit_trail
+    check: "any gate bypass has corresponding decisions[] entry"
+    severity_if_fail: critical
+failure_gates:
+  - core_unreadable
+  - not_a_git_repo
+  - concurrent_invocation_detected
+  - pre_v1_nexus_dir
+  - migration_required
+  - child_skill_halted                          # skill hija halt → PREPARE pausa + escala
+  - child_skill_done_corrupted                  # handoff verification falló
+  - gate_bypass_attempted                       # bypass sin override declarado
+  - reconciliation_blocked
+  - atomic_write_failed
+exhaustiveness_threshold: pipeline_to_target    # corre hasta READY o hasta un gate de pausa
+retry_policy:
+  enabled: true
+  max_retries: 1
+  retry_eligible: [atomic_write_failed]
+  retry_blocked: [child_skill_halted, gate_bypass_attempted]
+scope_limits:
+  no_code_modification: true
+  no_git_writes: true
+  no_knowledge_production: true
+  no_gate_bypass_without_override: true
+  no_skill_skip_silent: true
+```
+
+## Modos
+
+```
+¿existe <repo>/.nexus/ ?
+  NO  → MODO CADENA   inventory → discover → map → extract → audit → registry?
+  SÍ  → SENTINEL detect_only:
+          sin drift → MODO READY    (reportar coverage, fin)
+          con drift → MODO CICLO    (re-sync desde reconciliation)
+```
+
+## Procedimiento
+
+### Pre-fase — Sanity + Lock + Mode
+
+**P.1 — CORE check. P.2 — Git root.** **P.3 — Lock** (CORE §13): PREPARE adquiere el
+**pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
+
+**P.4 — Estado del `.nexus/`.** Ausente → CADENA. Presente pre-v1 → halt
+`pre_v1_nexus_dir`. Version menor → halt `migration_required`.
+
+**P.5 — Drift check.** Invocar `nexus-sentinel --mode=detect_only`. Sin drift +
+0 reconciliation → READY. Con drift → CICLO.
+
+**P.6 — Cargar `_state.yaml`** — reconstituir pipeline, review_queue,
+pending_completion, reconciliation, halt_recovery_context. PREPARE es resumible.
+
+### Fase 1 — MODO CADENA
+
+Secuencia rígida no negociable: `inventory → discover → map → extract → audit →
+[registry si --activate]`. Por cada skill:
+
+**1.1 — Resume check.** `done` @ HEAD → skip. `review_pending` → pausa. `halted` → halt
+recovery. `incomplete` → manejo de incomplete.
+
+**1.2 — Blocked check** (CORE §6.3) — `requires` satisfechos.
+
+**1.3 — Invocar la skill** (Skill tool), bajo el pipeline lock.
+
+**1.4 — Handoff verification (CORE §11, mecanismo 1).** Tras `done`: artifact existe,
+schema valida, `last_run_hash == HEAD`, exit_gates re-evaluables, cross-references
+válidas. **Ejecutar el `objective_check` de la skill (mecanismo 2).** Cualquier falla
+`critical` → skill marcada `done_corrupted` → halt `child_skill_done_corrupted`.
+
+**1.5 — Gates epistémicos:**
+- post-INVENTORY: `inventory_coverage == 1.0` o halt.
+- post-DISCOVER: **Profile Review Session** (pausa).
+- post-MAP: **gate NEXUS-INV-002** — `operational_skeleton_coverage ≥ 0.85` o halt
+  `operational_skeleton_below_threshold`. Luego **Map Review Session** (pausa).
+- durante EXTRACT (por flujo, priorizado por `criticality_ranking`): confirmación de
+  `flow_kind` (pausa).
+- post-AUDIT: si finding `blocker`/`critical` (pausa).
+- post-REGISTRY: **Registry Promotion Review** (pausa).
+
+**1.6 — Promoción.** Tras aprobación del architect en una Review Session, PREPARE
+ejecuta la acción `promote` (CORE §7, §9): mueve `.nexus_preview/` → `.nexus/` atomic.
+
+### Fase 2 — MODO CICLO
+
+Driven by `_state.yaml#reconciliation[]`. Por cada entry: ejecutar `pending_steps` en
+orden (re_inventory → re_map → re_discover si flagged → re_extract → re_registry →
+re_audit), con scope acotado al `impact_set`. Mismos gates que CADENA. Cerrar la
+reconciliation cuando todos los steps son `resolved`.
+
+### Fase 3 — Chain integrity (CORE §11)
+
+**Halt recovery (mecanismo 4).** Skill hija `halted` → poblar
+`halt_recovery_context[]` con opciones: `resolve` · `skip_with_justification` (→
+`skipped`) · `declare_irrecoverable` (→ `permanently_blocked`) · `manual_override`.
+Reportar, persistir, terminar. Re-invocación resume desde el halt point.
+
+**Incomplete (mecanismo 3).** Skill `incomplete` → reportar `pending_completion`;
+architect: `resume_with_input` · `accept_partial` (override + audit trail) · `abort`.
+
+**Retry (mecanismo 5).** Halt con causa en `retry_eligible` de la skill → retry
+automático (max 1, backoff). Causas estructurales no son elegibles.
+
+**Skip permissions (M4).** `inputs.skip` permitido solo para audit/registry/extract-per-flow
+con justificación registrada en `decisions[]`. INVENTORY/DISCOVER/MAP nunca skippeables.
+
+### Fase 4 — Report
+
+Markdown con visualización del pipeline (M2: barras de progreso), coverage
+multidimensional, estimación de trabajo restante (M3), review_queue, pending_completion,
+reconciliations. Approval batching (M5): ≥3 review_pending del mismo tipo → presentar
+en batch. Backup de `_state.yaml` antes de cada modificación. Log + engram. Liberar el
+pipeline lock.
+
+## Gates donde PREPARE SIEMPRE pausa
+
+Profile Review · Map Review · gate skeleton < 0.85 · confirmación flow_kind por flujo ·
+per-flow Review · finding blocker/critical de AUDIT · Registry Promotion Review ·
+cualquier `halt`/`done_corrupted` de skill hija · `pending_completion` crítico. En cada
+pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
+
+## Lo que PREPARE NO hace
+
+- No produce conocimiento (governance). No modifica código. No ejecuta git.
+- NUNCA saltea un gate de review. NUNCA bypass de NEXUS-INV-002 sin override registrado.
+- No re-corre skills `done` @ HEAD actual. No invoca skills bloqueadas.
+- No produce reports parciales sin declarar el estado del pipeline completo.
+
+## Tarjeta de Skill (CORE §22)
+
+Al terminar — en cualquier outcome — PREPARE rinde:
+
+```
+┌─ NEXUS-PREPARE  ·  outcome: <status> ──────────────────────────┐
+│ 1. ¿QUÉ HICE?   Orquesté el pipeline; verifiqué cada handoff.  │
+│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  │
+│    ✓ pipeline_transitions_valid                                │
+│    ✓ handoff_verification_executed     cada skill done         │
+│    ✓ review_queue_consistency                                  │
+│    ✓ reconciliation_entries_valid                              │
+│    ✓ no_gate_bypass_without_audit_trail                        │
+│ 3. ¿QUÉ NO SÉ?   gates pendientes de architect · pending_compl │
+│ 4. EVIDENCIA   _state.yaml#pipeline                            │
+│ 5. ¿QUÉ SIGUE?   próxima skill, gate de pausa, o READY         │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Compliance (CORE §18)
+
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] `nexus_core_version: 1.1.0` + comply CORE. Pipeline lock (CORE §13).
+- [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
+- [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
+- [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.
+- [x] Handoff verification + objective_check de cada skill hija.
+- [x] State-aware y resumible vía `_state.yaml`. `_state.yaml.backup` antes de modificar.
+- [x] Project Isolation; engram `project:<id>`.

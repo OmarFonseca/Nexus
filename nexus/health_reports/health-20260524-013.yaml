@@ -1,0 +1,69 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-013
+run_at: 2026-05-24T12:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 10 (nexus-debug ×2): E1 bloque
+  «Alternativas en juego (A-08 — anti-anclaje)» en L.1 carga
+  fix_log#hypothesis.alternatives_discarded y las presenta al architect antes
+  de iniciar investigación — modo live investiga, no ratifica, sin anclarse
+  a la hipótesis de FIX. E2 backup de _state.yaml antes de modificar
+  debug_done (CORE §17). 6 notas informativos persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-012
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-debug
+      edits:
+        - "E1: L.1 + bloque anti-anclaje A-08 — carga alternatives_discarded de FIX y las expone antes de investigar"
+        - "E2: debug_done increment + backup _state.yaml antes de modificar (CORE §17)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_debug:
+    version: "1.1.0"
+    layer: K
+    runtime_mode: interactive
+    objective_check: "EXEMPT(§7.1)"
+    report_card: true
+  other_13_skills: unchanged_from_run_012
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

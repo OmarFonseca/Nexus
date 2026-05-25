@@ -1,0 +1,76 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-009
+run_at: 2026-05-24T08:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 7 (nexus-audit ×7): +1 regla
+  objective_check modeled_units_fully_audited (6→7 reglas), suppressions >5 runs
+  reportadas en Tarjeta parte 3, architecture.yaml cargado en Fase 1
+  (pattern_confidence → Fase 3), pre-check sombrero negro aislado anti-confirmación
+  + dependencia del patrón en fragilidad/deuda_arquitectonica, schema coverage
+  extendido con total_units + operational_modeling_at_audit +
+  audit_completeness_of_modeled + audit_completeness_of_system, Tarjeta §2 +1 línea
+  modeled_units_fully_audited, Tarjeta §3 reescrita con % cobertura + suppressions.
+  6 notas informativos persistentes (no degradan). Sin cambios en contratos,
+  vocabulario ni checks del framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-008
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-audit
+      edits:
+        - "E1: objective_check +1 regla modeled_units_fully_audited (6→7 reglas)"
+        - "E2: P.5 suppressions >5 runs reportadas en Tarjeta parte 3 (vigencia visible)"
+        - "E3: Fase 1 — architecture.yaml cargado (pattern_confidence → Fase 3)"
+        - "E4: Fase 3 — pre-check negro aislado (kill-check anti-confirmación) + dependencia pattern_confidence en deuda_arquitectonica/fragilidad"
+        - "E5: schema coverage — +total_units, +operational_modeling_at_audit, audit_completeness_of_modeled, audit_completeness_of_system"
+        - "E6: Tarjeta §2 +1 línea modeled_units_fully_audited 100% de lo modelado"
+        - "E7: Tarjeta §3 reescrita — cubre <X>% (operational_modeling) · unknown=gap · suppressions +5 runs:<N>"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_audit:
+    obj_check_rules: 7
+    version: "1.1.0"
+    runtime_mode: read_only
+    layer: "2-rev"
+  other_13_skills: unchanged_from_run_008
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

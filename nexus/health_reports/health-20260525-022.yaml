@@ -1,0 +1,98 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.2.0
+run_id: health-20260525-022
+run_at: 2026-05-25T01:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 19 (nexus-correct — modo apply):
+  E1 frontmatter "Capa K" + modo apply; E2 inputs +deliver; E3 produces +working-tree-changes;
+  E4 scope_limits: code_modification {permitted, constraints} reemplaza no_code_modification;
+  E5 P.2 reencuadre "Construcción y entrega"; E6 gate [p]/[a] insertado; E7 sección
+  ## P.2-apply (A.1–A.6 completos); E8 banner "Capa K". Versión 1.2.0 intacta (1 occ en
+  nexus-correct, 1 en nexus-fix — la mención v1.3.0 en nexus-fix línea 147 es prosa
+  forward-reference ADR-013, no declaración de versión). 4 notas informativas (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260525-021
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - artifact: skills/nexus-correct/SKILL.md
+      edits:
+        - "E1: frontmatter — Capa 3→Capa K; +modo apply en description"
+        - "E2: inputs +deliver: {required: false}"
+        - "E3: produces +working-tree-changes"
+        - "E4: scope_limits — code_modification {permitted:true, constraints:[...]} reemplaza no_code_modification:true"
+        - "E5: ## P.2 — Construcción y entrega de la corrección (reencuadre)"
+        - "E6: Gate de entrega [p]/[a] insertado tras párrafo de Confianza"
+        - "E7: +sección ## P.2-apply (A.1 pre-check, A.2 implementar, A.3 preview, A.4 write, A.5 validar, A.6 outcome)"
+        - "E8: banner P.0 — Capa 3→Capa K"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings:
+    - {id: INFO-004, description: "Capa 3 residual en H1/frontmatter de nexus-debug (3 ocurrencias) y H1 de nexus-fix, nexus-correct (1 c/u) — cosmético, no conductual; layer: K correcto en contratos"}
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  version_check: "14/14 skills declaran nexus_core_version: 1.2.0 — sin version_mismatch"
+  capa_k_check: "4/4 Capa K skills: runtime_mode interactive — nexus-correct: +deliver, +working-tree-changes, +code_modification permitted, +P.2-apply A.1-A.6"
+
+framework_files:
+  CORE.md: {version: "1.2.0", fix_n_count: 0, ver_1_3_0: absent}
+  error_templates.yaml: {nexus_core_version: "1.2.0", modo_resolucion_templates: 3}
+  architecture_decisions.md: {nexus_core_version: "1.2.0"}
+  stack_profiles: {node-express: "1.2.0", python-fastapi: "1.2.0", python-flask: "1.2.0"}
+
+objective_check:
+  verdict_derivable_from_rules: pass
+  every_skill_checked: "14/14"
+  all_invariants_validated: "6/6 NEXUS-INVs"
+  no_language_hardcoding: "14/14 skills limpias (metacomentario en health/inventory no conductual)"
+  pipeline_skills_objective_check: "10/10 con ≥3 rules"
+  capa_k_runtime_interactive: "4/4"
+  every_skill_renders_report_card: "14/14"
+
+invariants:
+  INV-001: {status: PASS, note: "Project Isolation — sin leaks"}
+  INV-002: {status: PASS, note: "extract requires map, skeleton gate en prepare"}
+  INV-003: {status: PASS, note: "HVP + confidence en skills que producen afirmaciones"}
+  INV-004: {status: PASS, note: "inventory enforces gitignore/dockerignore"}
+  INV-005: {status: PASS, note: "scrubbing en extract/audit"}
+  INV-006: {status: PASS, note: "sin hardcoding de stack — reglas en perfiles"}
+
+notes:
+  v1_3_0_prose_in_nexus_fix: >-
+    nexus-fix línea 147 contiene 'v1.3.0' como prosa forward-reference ADR-013
+    ("el ciclo cerrado v1.3.0 cubre solo `defecto`") — no es declaración de versión;
+    el campo nexus_core_version sigue siendo 1.2.0. Intencional.
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "7 skills sin referencia textual a git rev-parse (corrección de conteo desde run-021)"}
+    - {id: INFO-004, description: "Capa 3 residual en H1/frontmatter nexus-debug (3 occ) y H1 nexus-fix, nexus-correct (1 c/u) — cosmético, layer: K correcto en contratos"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016", "health-20260524-017",
+         "health-20260524-018", "health-20260524-019", "health-20260524-020",
+         "health-20260525-021", "health-20260525-022"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions: []

@@ -1,0 +1,176 @@
+﻿---
+name: nexus-entrypoint
+description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
+---
+
+# NEXUS-ENTRYPOINT v1.3.0 (Capa 3 — gateway)
+
+> **Comply with NEXUS-CORE v1.3.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+
+ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
+es la siguiente acción razonable?"*
+
+Es la encarnación del cambio cultural de NEXUS: **no es un menú de skills, es un
+explorador del mapa**. La cara del sistema es el conocimiento (map, coverage, estado);
+las acciones aparecen porque son lo siguiente lógico. Cuando el architect no sabe qué
+hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
+
+## nexus_contract
+
+```yaml
+nexus_core_version: 1.3.0
+skill_name: nexus-entrypoint
+layer: 3
+runtime_mode: read_only
+role: gateway
+requires: []
+produces:
+  - _state.yaml#entrypoint.last_run            # tracking metadata mínimo
+  - ~/.claude/nexus/registry_of_projects.yaml  # update last_seen
+inputs:
+  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health
+  drill_into: {required: false}                # unit_id | flow_slug | path_id
+  bookmark: {required: false}                  # M1 — saved view
+  format: {required: false, default: markdown} # markdown | json
+exit_gates:
+  - attached_or_first_time: true
+  - state_replayed: true
+  - integrity_verified: true
+  - route_proposed: true
+objective_check:
+  - rule: read_only_invariant
+    check: "no writes except entrypoint.last_run + registry_of_projects.last_seen"
+    severity_if_fail: critical
+  - rule: state_completeness_shown
+    check: "report includes pipeline state for all pipeline + knowledge_layer entries in _state.yaml (count dinámico, no hardcoded)"
+    severity_if_fail: important
+  - rule: drill_views_valid
+    check: "if drill_into provided → resolves to existing unit/flow/path"
+    severity_if_fail: important
+failure_gates:
+  - core_unreadable
+  - not_a_git_repo
+  - concurrent_invocation_detected
+  - registry_corrupted                         # _state.yaml o ledger corrupto
+  - baseline_integrity_failed                  # profile_hash mismatch sin drift correspondiente
+  - drift_critical_blocks_menu                 # drift critical → HALT, sin menú
+  - atomic_write_failed                        # falla al escribir tracking metadata
+exhaustiveness_threshold: full_state           # el replay cubre el estado completo
+retry_policy:
+  enabled: false                               # read-only, sin efectos a reintentar
+scope_limits:
+  no_code_modification: true
+  no_knowledge_production: true
+  no_skill_invocation_silent: true             # invoca otra skill SOLO con architect-driven action
+  no_writes_except_tracking_metadata: true
+```
+
+## Las 4 acciones (todas read-only)
+
+```
+ATTACH   git rev-parse + leer .nexus/ + registrar proyecto
+REPLAY   state report — MAP-CENTRIC (el mapa es la cara)
+VERIFY   profile_hash recompute, baseline integrity, drift critical
+ROUTE    acciones contextuales derivadas del estado — NO menú estático
+```
+
+## Procedimiento
+
+### Pre-fase — Sanity + Lock
+
+**P.1 — CORE check. P.2 — Git root** (falla → halt `not_a_git_repo`, mensaje claro).
+**P.3 — Lock** (CORE §13) — read_only pero adquiere lock para lectura consistente.
+
+**P.4 — `.nexus/` ausente → First-time experience.** Welcome screen: explica que el
+proyecto no tiene `.nexus/`, propone `/nexus-prepare`, describe qué obtendrá y estima
+el trabajo. Fin.
+
+### Fase 1 — ATTACH
+
+**1.1 — Cargar artifacts:** `_state.yaml`, `inventory.yaml`, `coverage_ledger.yaml`,
+`project/architecture/project_profile.yaml`, `operational_map.yaml` (si existe),
+`flows.yaml`, `registry/`, `drift.yaml`, `audit.yaml`. Faltante con state `done` → halt
+`registry_corrupted` (ofrecer fallback a `_state.yaml.backup`). **1.2 — Update
+`registry_of_projects.yaml`** (`last_seen`, `last_nexus_action: entrypoint`).
+
+### Fase 2 — REPLAY (map-centric)
+
+**2.1 — View solicitada** (`dashboard` default). **2.2 — Dashboard:** pipeline state
+(todas las entries de `_state.yaml#pipeline`, count dinámico) · **knowledge_layer
+state** (leer `_state.yaml#knowledge_layer` — si la sección no existe en `_state.yaml`,
+omitir silenciosamente esta sección del dashboard; si existe, mostrar estado de validate
+y fix con progress incluyendo `tier1_pending` y `tier2_pending` — si `tier2_pending > 0`
+mostrar: "Tier 2 pendiente: N BRs (sin señales detectables — revisión diferida)"; si
+`tier1_pending > 0` mostrar advertencia: "⚠ N BRs de Tier 1 sin revisar"; si existe
+pero validate nunca corrió, mostrar sugerencia: "Registry completo — considera
+`/nexus-validate` para validar intención") · coverage
+multidimensional (5 dimensiones, visual) · operational_map top críticos + snapshot
+ASCII (M5) · gates activos (review_queue) · orphans/disconnected · recent activity
+(de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)**. **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+de un command/flow/path. **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
+view de `_state.yaml#entrypoint.saved_views`.
+
+### Fase 3 — VERIFY
+
+**3.1 — Profile hash.** Recomputar (serialización canónica). Mismatch sin drift
+correspondiente → halt `baseline_integrity_failed`. **3.2 — Drift critical.** Invocar
+`nexus-sentinel --mode=detect_only`. Drift `critical` → halt `drift_critical_blocks_menu`
+(sin menú hasta que el architect resuelva). **3.3 — Pipeline integrity.** Cada skill
+`done` tiene su artifact; cada `review_pending` tiene su promotion_request.
+
+### Fase 4 — ROUTE (contextual)
+
+Acciones derivadas del estado, NO menú estático:
+
+| Estado | Acciones |
+|---|---|
+| `.nexus/` ausente | `/nexus-prepare` |
+| pipeline incompleto | `/nexus-prepare` (continuar) |
+| review_queue con items | `architect resolve <item>` |
+| pending_completion con items | `architect address <id>` |
+| reconciliation activa | `/nexus-prepare` (CICLO) |
+| READY + 0 review_queue | extract more · activate registry · audit · drill |
+
+Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto → mostrar
+project switching (M6). Si el architect selecciona una acción → invocar la skill
+(registrar en `entrypoint.last_run.architect_selected`); el control pasa a la skill.
+
+### Fase 5 — Tracking + completion
+
+Actualizar `entrypoint.last_run` (timestamp, view, action). Engram. **Read-only — sin
+más escrituras.** Liberar lock.
+
+## Lo que ENTRYPOINT NO hace
+
+- No produce conocimiento. No modifica código. No ejecuta git.
+- No invoca skills en silencio — solo cuando el architect selecciona una acción.
+- No escribe knowledge artifacts (read_only).
+- No bypass de gates — un review_queue critical se muestra como gate, no como sugerencia.
+- No promueve, no re-corre skills (PREPARE), no invalida (SENTINEL).
+
+## Tarjeta de Skill (CORE §22)
+
+Al terminar — en cualquier outcome — ENTRYPOINT rinde:
+
+```
+┌─ NEXUS-ENTRYPOINT  ·  outcome: <status> ───────────────────────┐
+│ 1. ¿QUÉ HICE?   ATTACH + REPLAY (dashboard) + VERIFY + ROUTE.  │
+│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  │
+│    ✓ read_only_invariant       solo tracking metadata escrito  │
+│    ✓ state_completeness_shown  las 10 skills en el report      │
+│    ✓ drill_views_valid                                         │
+│ 3. ¿QUÉ NO SÉ?   drift no-critical · pending_completion        │
+│ 4. EVIDENCIA   dashboard renderizado · _state.yaml             │
+│ 5. ¿QUÉ SIGUE?   acción contextual elegida por el architect    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Compliance (CORE §18)
+
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] `nexus_core_version: 1.3.0` + comply CORE. Lock (CORE §13).
+- [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
+- [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
+- [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
+- [x] Siempre reconstruye desde `_state.yaml` — el chat nunca es memoria.
+- [x] Project Isolation; multi-proyecto vía `registry_of_projects.yaml`.

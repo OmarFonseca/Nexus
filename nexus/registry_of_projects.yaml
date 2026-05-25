@@ -1,0 +1,36 @@
+﻿schema_version: 1
+artifact_type: registry_of_projects
+nexus_core_version: 1.1.0
+last_updated: 2026-05-20T00:00:00Z
+projects:
+  - project_id: adv
+    repo_root: C:/Proyectos_MOFV/asistente-voz
+    registered_at: "2026-05-21T16:56:20Z"
+    last_inventory_hash: f717542f66ab01dbdbb483124b6bfa89e953afe9
+    last_inventory_run_id: inv-20260523-001
+    last_seen: "2026-05-23T03:00:00Z"
+    last_nexus_action: audit
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done   # AUDIT-2026-05-23-001
+      registry: done
+      sentinel: done
+    stack_profiles_applied:
+      - python-fastapi
+    mode: profile
+  - project_id: cogniqa_clean
+    repo_root: C:/Proyectos_MOFV/CogniQA/cogniqa-clean
+    registered_at: 2026-05-20T00:00:00Z
+    last_inventory_hash: c5621e7965d52902128fd21cb7f24012eb0554f7
+    last_inventory_run_id: inv-20260520-002
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+    stack_profiles_applied:
+      - node-express
+    mode: profile

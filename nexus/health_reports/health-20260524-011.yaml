@@ -1,0 +1,81 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-011
+run_at: 2026-05-24T10:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 9 (nexus-fix ×8): preconditions
+  expandida a multi-línea con sentinel_freshness {threshold_hours:48,
+  on_stale:warn_and_stamp} + bug_source_present con halt no_bugs_found (C1),
+  status `escalated` en P.0b update sync con nota deuda estructural (C2), P.1
+  heading con «precondición auto-enforced» + texto absorbido (C3), gate lee
+  _state.yaml#pipeline.sentinel.last_run (C4), knowledge_freshness:stale
+  reemplazado por evidence_freshness object {status,sentinel_last_run,
+  repo_hash_at_analysis} con sello S-06 a fix_log.yaml → CORRECT (C5), tabla
+  bugs 5→6 columnas +Confianza del architect de validate con leyenda
+  high/medium/low/— (C6), prompt «critical + low confianza tiene prioridad
+  máxima» (C7), P.4.1 registra verification_status de BRs del mismo flow
+  marcando pending como «⚠ regla no validada» I-05 (C8). 6 notas informativos
+  persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-010
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-fix
+      edits:
+        - "C1: preconditions multi-línea — bug_source_present (halt no_bugs_found) + sentinel_freshness {48h, warn_and_stamp}"
+        - "C2: P.0b update +status escalated → pending_fix:false, linked_fix:null, nota deuda estructural"
+        - "C3: P.1 heading → «Gate de Sentinel (precondición auto-enforced)» + absorbe «Verificar cuándo…»"
+        - "C4: P.1 gate lee _state.yaml#pipeline.sentinel.last_run (S-02)"
+        - "C5: P.1 stale stamp → evidence_freshness {status, sentinel_last_run, repo_hash_at_analysis} (S-06)"
+        - "C6: tabla bugs 5→6 columnas + columna Confianza con leyenda high/medium/low/—"
+        - "C7: prompt selección → «critical + low confianza tiene prioridad máxima» (I-05)"
+        - "C8: P.4.1 BRs mismo flow — registrar verification_status; pending → «⚠ regla no validada» (I-05)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_fix:
+    version: "1.1.0"
+    layer: K
+    runtime_mode: interactive
+    objective_check: "EXEMPT(§7.1)"
+    report_card: true
+  other_13_skills: unchanged_from_run_010
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

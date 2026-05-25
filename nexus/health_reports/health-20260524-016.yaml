@@ -1,0 +1,78 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-016
+run_at: 2026-05-24T15:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 13 (nexus-entrypoint ×6): E1 nueva
+  regla objective_check knowledge_layer_consistency critical (knowledge_layer con
+  brs_total>0 requiere pipeline.registry.status==done — H-01), total 4 reglas.
+  E2 pipeline state renderiza accept_partial como «done (parcial — accept_partial
+  · operational_modeling <X>%)», nunca «done» pelado (S-04). E3 coverage como
+  cadena de dependencia con operational_modeling como restricción vinculante y
+  línea de honestidad «comportamiento documentado ≈ operational_modeling ×
+  branch_coverage_promedio» (I-09). E4 dashboard + frescura de SENTINEL
+  (pipeline.sentinel.last_run, S-02) + drift conocido pendiente si
+  sentinel_pending existe (I-08). E5 sección 3.4 knowledge_layer consistency
+  como gate visible en dashboard no halt (H-01). E6 nueva fila en tabla ROUTE
+  para SENTINEL stale o sentinel_pending (S-02/I-08). 5 notas informativos
+  persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-015
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-entrypoint
+      edits:
+        - "E1: +regla knowledge_layer_consistency (critical, H-01) — 3→4 reglas objective_check"
+        - "E2: pipeline state — accept_partial cualificado, nunca done pelado (S-04)"
+        - "E3: coverage — 5 dimensiones como cadena de dependencia + línea de honestidad (I-09)"
+        - "E4: dashboard — frescura SENTINEL (S-02) + sentinel_pending (I-08)"
+        - "E5: Fase 3.4 — knowledge_layer consistency gate en dashboard (H-01)"
+        - "E6: tabla ROUTE — fila SENTINEL stale/sentinel_pending → /nexus-sentinel (S-02/I-08)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_entrypoint:
+    obj_check_rules: 4
+    version: "1.1.0"
+    runtime_mode: read_only
+    layer: "3"
+  other_13_skills: unchanged_from_run_015
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"

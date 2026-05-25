@@ -1,0 +1,73 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-008
+run_at: 2026-05-24T07:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 6 (nexus-validate ×6): preconditions
+  expandidas a 3 entradas (br_source_is_nexus_registry + sentinel_freshness
+  threshold/degrade), nueva sección P.0.5 gate auto-enforced (registry_not_done +
+  br_source_not_nexus_registry + brs_source en _state.yaml), P.1.1 fuente de BRs
+  cambiada a registry/business_rules.yaml (flows.yaml solo contexto), iteración
+  por ownership.owner_flow en lugar de flows.yaml, señal Tier 1
+  verification_status:pending con pending_reason, tabla P.2 agrupa desde registry.
+  6 informationals como notas (no degradan per verdict_notes). Sin cambios en
+  contratos, vocabulario ni checks del framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-007
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-validate
+      edits:
+        - "C1: preconditions expandidas — br_source_is_nexus_registry añadida, sentinel_freshness con threshold_hours:48 + on_stale:degrade"
+        - "C2: nueva sección P.0.5 — gate auto-enforced: registry.status, br_source, brs_source en _state.yaml"
+        - "C3: P.1.1 fuente de BRs — registry/business_rules.yaml (frozen, BR-NNN estable); flows.yaml solo contexto"
+        - "C4: P.1.3 iteración — 'Por cada flow en flows.yaml' → agrupando por ownership.owner_flow"
+        - "C5: P.1b Tier 1 — nueva señal: verification_status:pending (cualquier pending_reason, CORE §21.2)"
+        - "C6: P.2 tabla — 'Construir desde flows.yaml' → agrupando BRs del registry por ownership.owner_flow"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_validate:
+    version: "1.1.0"
+    layer: K
+    runtime_mode: interactive
+    objective_check: "EXEMPT(§7.1)"
+    report_card: true
+  other_13_skills: unchanged_from_run_007
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

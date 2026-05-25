@@ -1,0 +1,150 @@
+﻿# ============================================================================
+# NEXUS Stack Profile — Node.js + Express
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 2
+artifact_type: stack_profile
+nexus_core_version: 1.3.0
+profile_id: node-express
+language: javascript
+framework: express
+status: active
+last_updated: 2026-05-20T00:00:00Z
+
+# — cómo INVENTORY/DISCOVER identifican este stack (determinista) —
+detection:
+  manifest_files:
+    - package.json
+  manifest_dependency_names:
+    - express
+  signature_patterns:
+    - "require\\('express'\\)"
+    - "from 'express'"
+    - 'express\(\)'
+  priority: 10
+
+# — reglas mecánicas de la Capa 1 (INVENTORY) —
+inventory_rules:
+  language_extensions:
+    '.js': javascript
+    '.mjs': javascript
+    '.cjs': javascript
+    '.jsx': javascript
+    '.ts': typescript
+    '.tsx': typescript
+  module_markers:
+    - {marker_kind: file, pattern: 'package.json'}  # raíz de paquete
+    - {marker_kind: file, pattern: 'index.js'}      # directorio requerible como módulo
+  generated_patterns:
+    - '*.min.js'
+    - '*.min.css'
+    - '*.bundle.js'
+  endpoint_rules:
+    - rule_id: RULE-EP-EXPRESS-METHOD
+      kind: endpoint
+      classification_confidence: medium     # sin decorador — `app.get(` es menos inequívoco que `@app.get(`
+      pattern: '(app|router|api)\.(get|post|put|delete|patch|all)\('
+    - rule_id: RULE-EP-EXPRESS-ROUTE
+      kind: endpoint
+      classification_confidence: medium
+      pattern: '(app|router)\.route\('
+  handler_hint_patterns:
+    - 'function\s+\w+\s*\('
+    - '(const|let)\s+\w+\s*=\s*(async\s*)?\('
+    - '\w+\s*:\s*(async\s*)?\(.*\)\s*=>'
+
+# — señales para la fase cognitiva (DISCOVER) —
+discover_hints:
+  dependency_manifests:
+    - package.json
+  dynamic_dispatch_signals:
+    - '\.use\('                         # middleware — Express compone vía app.use/router.use
+    - 'require\([^)]*\+'                # require dinámico (concatenación en el path)
+    - 'app\[\w+\]\('
+
+# — patrones de enumeración de command kinds para MAP Fase 1 —
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-NODE-COMMANDER-CMD
+      pattern: '\.command\([''"][\w\s<>\[\]|]+[''"]'
+      confidence: high
+      notes: >-
+        Comando Commander.js — `.command('nombre [args]')`. DISCOVER confirma
+        que el receiver es instancia de Command (commander import).
+    - rule_id: MAP-CLI-NODE-COMMANDER-ACTION
+      pattern: '\.action\s*\('
+      confidence: medium
+      notes: Handler de acción de un comando Commander — empareja con el .command() padre.
+    - rule_id: MAP-CLI-NODE-YARGS-CMD
+      pattern: '\.command\s*\(\s*[''"]'
+      confidence: medium
+      notes: >-
+        Comando Yargs — mismo patrón que Commander; DISCOVER distingue por import
+        (`yargs` vs `commander`).
+    - rule_id: MAP-CLI-NODE-YARGS-ARGV
+      pattern: 'yargs\s*\('
+      confidence: medium
+      notes: Yargs builder estilo fluent — trazar chain para enumerar comandos.
+    - rule_id: MAP-CLI-NODE-PROCESS-ARGV
+      pattern: 'process\.argv'
+      confidence: low
+      notes: Parsing manual de argv — cognición bajo HVP para determinar estructura.
+
+  worker_patterns:
+    - rule_id: MAP-WRK-NODE-BULL-PROCESS
+      pattern: '\.process\s*\('
+      confidence: medium
+      notes: >-
+        Bull/BullMQ processor — `queue.process(handler)`. DISCOVER confirma que
+        el receiver es instancia Bull/Queue.
+    - rule_id: MAP-WRK-NODE-BULLMQ-WORKER
+      pattern: 'new\s+Worker\s*\('
+      confidence: medium
+      notes: BullMQ Worker — `new Worker('queue-name', handler)`.
+    - rule_id: MAP-WRK-NODE-AGENDA-DEFINE
+      pattern: '\.define\s*\(\s*[''"]'
+      confidence: medium
+      notes: >-
+        Agenda job — `agenda.define('nombre', handler)`. DISCOVER confirma
+        import de `agenda`.
+    - rule_id: MAP-WRK-NODE-BEE-QUEUE
+      pattern: 'new\s+Queue\s*\('
+      confidence: low
+      notes: bee-queue o BullMQ Queue — bajo confidence; DISCOVER distingue por import.
+    - rule_id: MAP-WRK-NODE-KUE-PROCESS
+      pattern: 'kue\.createQueue\(\)'
+      confidence: high
+      notes: Kue queue (legacy) — punto de entrada de worker.
+
+  scheduled_patterns:
+    - rule_id: MAP-SCH-NODE-NODECRON
+      pattern: 'cron\.schedule\s*\('
+      confidence: high
+      notes: node-cron — `cron.schedule('* * * * *', handler)`.
+    - rule_id: MAP-SCH-NODE-CRON-PKG
+      pattern: 'new\s+CronJob\s*\('
+      confidence: high
+      notes: Paquete `cron` — `new CronJob('expresión', handler)`.
+    - rule_id: MAP-SCH-NODE-AGENDA-EVERY
+      pattern: '\.every\s*\(\s*[''"]'
+      confidence: medium
+      notes: Agenda recurring job — `agenda.every('interval', 'nombre')`.
+    - rule_id: MAP-SCH-NODE-SETINTERVAL
+      pattern: 'setInterval\s*\('
+      confidence: low
+      notes: >-
+        setInterval nativo — bajo confidence; cognición bajo HVP para determinar
+        si es un scheduling genuino o un heartbeat temporal.
+
+notes: >-
+  Perfil para servicios Express. A diferencia de FastAPI/Flask, Express NO usa
+  decoradores: el endpoint es una llamada `app.get('/x', handler)` sin `@`, por
+  eso classification_confidence es `medium` — DISCOVER confirma cuáles `app`/
+  `router` son realmente instancias de Express. El middleware se compone vía
+  `.use()` (dispatch_signal). Cubre JS y TS; un proyecto TS puro puede ameritar
+  un perfil node-express-ts dedicado en el futuro.
+  map_hints cubre el ecosistema Node.js: Commander, Yargs, process.argv para
+  CLI; Bull, BullMQ, Agenda, Kue para workers; node-cron, cron, Agenda
+  recurring, setInterval para tareas programadas.

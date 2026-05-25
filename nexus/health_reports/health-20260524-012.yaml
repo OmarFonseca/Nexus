@@ -1,0 +1,75 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-012
+run_at: 2026-05-24T11:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 9 continuación (nexus-fix ×5):
+  P.4.4 heading simplificado «Aplicar sombreros» (C9), sombrero negro como
+  kill-check explícito antes de cerrar hipótesis con contraevidencia (C10),
+  bloque negro+verde visible al architect antes de la hipótesis con fences
+  ⚫/💚 para detectar sesgo de confirmación (C11), P.5 intro ordena presentar
+  negro+verde primero y esperar corrección antes del cuadro completo (C12),
+  CONFIANZA dual (causa raíz vs global) con nota para CORRECT + BRs EN RIESGO
+  marcados ⚠ si verification_status:pending (C13 A-07). 6 notas informativos
+  persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-011
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-fix
+      edits:
+        - "C9: P.4.4 heading → «Aplicar sombreros» + «internamente» en el cuerpo (A-06)"
+        - "C10: negro → kill-check antes de cerrar hipótesis, exige contraevidencia activa (A-06)"
+        - "C11: bloque negro+verde visible al architect (⚫/💚) antes de hipótesis; resto interno (A-06)"
+        - "C12: P.5 intro — presentar negro+verde primero, esperar ajuste antes del cuadro (A-06)"
+        - "C13: CONFIANZA dual causa_raíz/global + BRs EN RIESGO con ⚠ si pending (A-07)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_fix:
+    version: "1.1.0"
+    layer: K
+    runtime_mode: interactive
+    objective_check: "EXEMPT(§7.1)"
+    report_card: true
+  other_13_skills: unchanged_from_run_011
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

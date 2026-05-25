@@ -1,0 +1,73 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-007
+run_at: 2026-05-24T06:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 5 (nexus-registry ×8): +3 reglas
+  objective_check (no_hypothesis_rules_frozen, pending_brs_have_no_derived_acs,
+  rule_enums_in_vocabulary → 6→9 reglas), dispatch_confidence propagado en Fase 1,
+  tabla clasificación corregida (active→verification_status:active, CONDICIONAL→pending
+  + pending_reason), modelo unificado de pending con 4 fuentes tipadas, metadata BR
+  extendida con confidence + pending_reason[] + pending_since, regla huérfana CORE §2
+  R7, health metrics desglosadas por pending_reason con HVP note, approve_partial
+  especificado con closed-by-references. 2 nuevos gaps documentales (INFO-05/06):
+  pending_reason y verification_status no registrados en §21.2 — enums auto-declarados
+  en la skill, requieren actualización §21.2 en tanda posterior. Ningún cambio degrada
+  el framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-006
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-registry
+      edits:
+        - "E1: objective_check +3 reglas (no_hypothesis_rules_frozen, pending_brs_have_no_derived_acs, rule_enums_in_vocabulary) → 6→9 reglas"
+        - "E2: Fase 1 — dispatch_confidence de map_linkage cargado con candidatos"
+        - "E3: tabla clasificación — EXPLICITA/INFERIDA→verification_status:active, CONDICIONAL→pending + pending_reason:condicional_flag"
+        - "E4: Modelo unificado de pending — 4 fuentes tipadas (condicional_flag, audit_finding, dispatch_unconfirmed, coverage_insufficient) + audit override refactorizado"
+        - "E5: metadata BR — añadir confidence (heredada EXTRACT), verification_status, pending_reason[], pending_since, branch_coverage_at_freeze"
+        - "E6: Regla huérfana (CORE §2 R7) — lifecycle_status:deprecated + deprecation_reason:source_rule_removed, SENTINEL→REGISTRY cierra"
+        - "E7: health metrics §9.4 — desglosadas por pending_reason, ordenadas por pending_since, HVP anti-auto-degradación"
+        - "E8: approve_partial — subconjunto cerrado por referencias, sin estado parcialmente promovido (CORE §6.1)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings:
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental; requiere actualización §21.2 en tanda posterior"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_registry:
+    obj_check_rules: 9
+    version: "1.1.0"
+    runtime_mode: cognitive
+  other_13_skills: unchanged_from_run_006
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental; requiere actualización §21.2 en tanda posterior"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002", "health-20260524-003", "health-20260524-004", "health-20260524-005", "health-20260524-006", "health-20260524-007"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2 con dueña: nexus-registry, valores: condicional_flag · audit_finding · dispatch_unconfirmed · coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2 con dueña: nexus-registry, valores: active · pending"

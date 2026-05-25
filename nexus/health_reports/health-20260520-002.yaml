@@ -1,0 +1,327 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260520-002
+run_at: 2026-05-20T18:30:00Z
+mode: local
+fix_suggestions: true
+first_run: false   # baseline establecida en health-20260520-001
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERDICT
+# ─────────────────────────────────────────────────────────────────────────────
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical findings. 0 important findings. 0 Fix-N patterns.
+  IMPORTANT-001 (nexus-map INV-006 partial violation) del run anterior fue
+  resuelto: nexus-map ahora lee map_hints de Stack Profiles en lugar de
+  hardcodear patrones Python.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DELTA vs PREVIOUS RUN (M2) — health-20260520-001
+# ─────────────────────────────────────────────────────────────────────────────
+delta_vs_previous:
+  previous_run_id: health-20260520-001
+  previous_verdict: DEGRADED
+  verdict_change: DEGRADED → HEALTHY
+  resolved_findings:
+    - finding_id: IMPORTANT-001
+      description: "nexus-map INV-006 partial violation — patrones Python hardcodeados"
+      resolution: >-
+        nexus-map Phase 1.2-1.3 ahora lee `map_hints.cli_patterns`,
+        `map_hints.worker_patterns`, `map_hints.scheduled_patterns` del/los
+        Stack Profile(s) activos. Cero patrones de lenguaje hardcodeados en el
+        cuerpo de la skill. El compliance block declara explícitamente INV-006.
+        Los tres Stack Profiles (python-fastapi, python-flask, node-express)
+        tienen `map_hints` completos.
+  new_findings: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 1 — Framework files + Stack Profiles
+# ─────────────────────────────────────────────────────────────────────────────
+framework_files:
+  CORE.md:                      {status: present, version: 1.1.0, parseable: true}
+  coverage_ledger.contract.md:  {status: present, parseable: true}
+  operational_map.contract.md:  {status: present, parseable: true}
+  stack_profile.contract.md:    {status: present, parseable: true}
+  framework_invariants.yaml:    {status: present, parseable: true, invariant_count: 6}
+  evaluation_protocol.md:       {status: present, parseable: true}
+  error_templates.yaml:         {status: present, parseable: true}
+  architecture_decisions.md:    {status: present, parseable: true}
+  INSTALL.md:                   {status: present, parseable: true}
+  registry_of_projects.yaml:    {status: absent, note: "informacional — se crea en el primer nexus-inventory"}
+  health_reports_dir:           {status: present, note: "creado en run-001; contiene 2 reportes"}
+  probe_history_dir:            {status: absent, note: "se crea al correr modo cross_project"}
+  migrations_dir:               {status: absent, note: "informacional — no hay migraciones MAJOR"}
+
+stack_profiles:
+  count: 3
+  minimum_required: 3
+  check: PASS
+  profiles:
+    python-fastapi:
+      status: present
+      parseable: true
+      nexus_core_version: 1.1.0
+      has_detection: true
+      has_inventory_rules: true
+      has_discover_hints: true
+      has_map_hints: true          # cli_patterns, worker_patterns, scheduled_patterns
+      contract_compliant: true
+    python-flask:
+      status: present
+      parseable: true
+      nexus_core_version: 1.1.0
+      has_detection: true
+      has_inventory_rules: true
+      has_discover_hints: true
+      has_map_hints: true
+      contract_compliant: true
+    node-express:
+      status: present
+      parseable: true
+      nexus_core_version: 1.1.0
+      has_detection: true
+      has_inventory_rules: true
+      has_discover_hints: true
+      has_map_hints: true
+      contract_compliant: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 2 — Skills inventory (10/10 esperadas)
+# ─────────────────────────────────────────────────────────────────────────────
+skills_inventory:
+  count: 10
+  expected: 10
+  check: PASS
+  skills:
+    nexus-inventory:
+      nexus_core_version: 1.1.0
+      layer: 1
+      runtime_mode: mechanical
+      role: executor
+      requires: []
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-discover:
+      nexus_core_version: 1.1.0
+      layer: 2
+      runtime_mode: cognitive
+      role: executor
+      requires: [nexus-inventory]
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-map:
+      nexus_core_version: 1.1.0
+      layer: 2
+      runtime_mode: hybrid
+      role: executor
+      requires: [nexus-discover]
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+      inv_006_compliant: true      # compliance block actualizado; map_hints en perfiles
+    nexus-extract:
+      nexus_core_version: 1.1.0
+      layer: 2
+      runtime_mode: cognitive
+      role: executor
+      requires: [nexus-map]
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-registry:
+      nexus_core_version: 1.1.0
+      layer: 2
+      runtime_mode: cognitive
+      role: executor
+      requires: [nexus-extract, nexus-audit]
+      default_pipeline_status: dormant
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-audit:
+      nexus_core_version: 1.1.0
+      layer: 2-rev
+      runtime_mode: read_only
+      role: reviewer
+      requires: [nexus-extract]
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-sentinel:
+      nexus_core_version: 1.1.0
+      layer: 3
+      runtime_mode: governance
+      role: executor
+      requires: [nexus-inventory]
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-entrypoint:
+      nexus_core_version: 1.1.0
+      layer: 3
+      runtime_mode: read_only
+      role: gateway
+      requires: []
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-prepare:
+      nexus_core_version: 1.1.0
+      layer: 3
+      runtime_mode: governance
+      role: planner
+      requires: []
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+    nexus-health:
+      nexus_core_version: 1.1.0
+      layer: meta
+      runtime_mode: read_only
+      role: meta
+      requires: []
+      objective_check_present: true
+      tarjeta_de_skill: present
+      version_match: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 3 — Vocabulary consistency
+# ─────────────────────────────────────────────────────────────────────────────
+vocabulary_consistency:
+  check: PASS
+  violations: 0
+  enums_verified:
+    understanding:           {violations: 0}
+    confidence:              {violations: 0}
+    severity:                {violations: 0}
+    runtime_mode:            {violations: 0}
+    role:                    {violations: 0}
+    pipeline_status:         {violations: 0}
+    kind_unit:               {violations: 0}
+    blast_radius:            {violations: 0}
+    lifecycle_status:        {violations: 0}
+    architectural_pattern:   {violations: 0}
+    side_effect_kind:        {violations: 0}
+    command_kind:            {violations: 0}
+    path_kind:               {violations: 0}
+    outcome_kind:            {violations: 0}
+    plugin_kind:             {violations: 0}
+    loop_kind:               {violations: 0}
+    audit_dimension:         {violations: 0}
+    change_type:             {violations: 0}
+    verdict:                 {violations: 0}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 4 — Project Isolation
+# ─────────────────────────────────────────────────────────────────────────────
+project_isolation:
+  check: PASS
+  hardcoded_project_paths: 0
+  all_skills_use_repo_root_abstraction: true
+  cross_project_read_attempts_in_skills: 0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 5 — Anti-acreción
+# ─────────────────────────────────────────────────────────────────────────────
+anti_acretion:
+  fix_n_count_in_core: 0
+  check: PASS
+  verdict_impact: none
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
+# ─────────────────────────────────────────────────────────────────────────────
+cross_skill_contracts:
+  requires_point_to_existing_skills: true
+  all_produce_core_artifacts: true
+  objective_check_min_3_rules:     {all_10: PASS}
+  tarjeta_de_skill_compliant:      {all_10: PASS}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 7 — Invariants compliance
+# ─────────────────────────────────────────────────────────────────────────────
+invariants_compliance:
+  NEXUS-INV-001:
+    name: Project Isolation
+    status: PASS
+    evidence: "Skills usan abstracción <repo_root>; 0 paths hardcodeados a proyectos específicos"
+  NEXUS-INV-002:
+    name: Comprensión Ordenada
+    status: PASS
+    evidence: "nexus-extract requires:[nexus-map] + precondition skeleton>=0.85; nexus-prepare enforce gate post-MAP"
+  NEXUS-INV-003:
+    name: HVP
+    status: PASS
+    evidence: "CORE §2.3 Gate del HVP; confidence model §4; todas las skills cognitivas declaran niveles de confianza"
+  NEXUS-INV-004:
+    name: Inocuidad para el Repo Cliente
+    status: PASS
+    evidence: "nexus-inventory: exit_gate ignore_files_compliant; enforces .gitignore y .dockerignore"
+  NEXUS-INV-005:
+    name: Confidencialidad — Secret Scrubbing
+    status: PASS
+    evidence: "nexus-inventory excluye archivos secret; nexus-extract/audit/registry declaran secrets_scrubbed exit gate"
+  NEXUS-INV-006:
+    name: Agnosticismo de Stack
+    status: PASS
+    evidence: >-
+      10/10 skills sin patrones de lenguaje hardcodeados. nexus-map Phase 1.2-1.3
+      lee map_hints de Stack Profiles (cli_patterns, worker_patterns, scheduled_patterns).
+      Los 3 perfiles del registry tienen map_hints completos. nexus-health line 160
+      menciona ejemplos en la *descripción del check* — no es una regla de detección.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 8 — Cross_project (no aplica)
+# ─────────────────────────────────────────────────────────────────────────────
+cross_project: {mode: not_run, note: "no target_project provisto; modo local solamente"}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 9 — Performance + Regression
+# ─────────────────────────────────────────────────────────────────────────────
+performance:
+  first_run: false
+  baseline_run: health-20260520-001
+  delta_vs_previous: "2do run del día — sin métricas de tiempo previas detalladas"
+  trend: "▲ DEGRADED → HEALTHY  [001 → 002]"
+regression:
+  core_version_drift: none
+  skills_version_lag: none
+  schema_migration_pending: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FINDINGS
+# ─────────────────────────────────────────────────────────────────────────────
+findings: []
+
+notes_informational:
+  - "registry_of_projects.yaml no existe — se crea en el primer nexus-inventory (normal)"
+  - "probe_history/ no existe — se crea al correr modo cross_project"
+  - "migrations/ no existe — no hay migraciones MAJOR (v1.1.0 es el primer MINOR)"
+  - "IMPORTANT-001 del run-001 resuelto en este run; nexus-map actualizado"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# OBJECTIVE CHECK — resultados reales computados
+# ─────────────────────────────────────────────────────────────────────────────
+objective_check_results:
+  verdict_derivable_from_rules:
+    result: PASS
+    computed: "HEALTHY: 0 critical, 0 important, 0 Fix-N — todos los umbrales en cero"
+  every_skill_checked:
+    result: PASS
+    computed: "10/10 skills verificadas"
+  all_invariants_validated:
+    result: PASS
+    computed: "6/6 NEXUS-INVs — todos PASS (INV-006 resuelto)"
+  no_language_hardcoding_in_skills:
+    result: PASS
+    computed: "10/10 skills sin patrones de detección hardcodeados; nexus-health line 160 es descripción del check, no regla de detección"
+  every_skill_declares_objective_check:
+    result: PASS
+    computed: "10/10 skills con objective_check presente y >= 3 rules"
+  every_skill_renders_report_card:
+    result: PASS
+    computed: "10/10 Tarjetas de Skill conformes a CORE §22"

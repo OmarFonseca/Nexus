@@ -1,0 +1,145 @@
+﻿# ============================================================================
+# NEXUS Stack Profile — Python + Flask
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 2
+artifact_type: stack_profile
+nexus_core_version: 1.3.0
+profile_id: python-flask
+language: python
+framework: flask
+status: active
+last_updated: 2026-05-20T00:00:00Z
+
+# — cómo INVENTORY/DISCOVER identifican este stack (determinista) —
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - setup.py
+    - setup.cfg
+    - Pipfile
+  manifest_dependency_names:
+    - flask
+  signature_patterns:
+    - 'from flask import'
+    - 'import flask'
+    - 'Flask\(__name__\)'
+  priority: 20                          # desempata vs otros perfiles python
+
+# — reglas mecánicas de la Capa 1 (INVENTORY) —
+inventory_rules:
+  language_extensions:
+    '.py': python
+    '.pyi': python
+  module_markers:
+    - {marker_kind: file, pattern: '__init__.py'}
+  generated_patterns:
+    - '*_pb2.py'
+    - '*_pb2_grpc.py'
+  endpoint_rules:
+    - rule_id: RULE-EP-FLASK-ROUTE
+      kind: endpoint
+      classification_confidence: high
+      pattern: '@(app|blueprint|bp)\.route\('
+    - rule_id: RULE-EP-FLASK-METHOD
+      kind: endpoint
+      classification_confidence: high
+      pattern: '@(app|blueprint|bp)\.(get|post|put|delete|patch)\('
+    - rule_id: RULE-EP-FLASK-ADDURL
+      kind: endpoint
+      classification_confidence: medium
+      pattern: '\.add_url_rule\('
+  handler_hint_patterns:
+    - 'def\s+\w+\s*\('
+
+# — señales para la fase cognitiva (DISCOVER) —
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+  dynamic_dispatch_signals:
+    - 'getattr\('
+    - 'importlib'
+    - 'register_blueprint\('
+
+# — patrones de enumeración de command kinds para MAP Fase 1 —
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-PY-CLICK-CMD
+      pattern: '@click\.command\('
+      confidence: high
+      notes: Decorador de comando Click — punto de entrada CLI directo.
+    - rule_id: MAP-CLI-PY-CLICK-GROUP
+      pattern: '@click\.group\('
+      confidence: high
+      notes: Grupo Click — agrupa sub-comandos; enumerar sub-comandos anidados.
+    - rule_id: MAP-CLI-PY-FLASK-CLI
+      pattern: '@(app|blueprint)\.cli\.command\('
+      confidence: high
+      notes: Comando Flask CLI integrado — `flask <nombre>` vía @app.cli.command.
+    - rule_id: MAP-CLI-PY-TYPER-CMD
+      pattern: '@(app|cli)\.command\('
+      confidence: high
+      notes: Decorador de comando Typer — requiere confirmar que app/cli es instancia Typer.
+    - rule_id: MAP-CLI-PY-ARGPARSE
+      pattern: 'ArgumentParser\('
+      confidence: medium
+      notes: argparse — DISCOVER traza add_subparsers para enumerar sub-comandos.
+    - rule_id: MAP-CLI-PY-SYSARGV
+      pattern: 'sys\.argv'
+      confidence: low
+      notes: Parsing manual de argv — cognición bajo HVP para determinar estructura.
+
+  worker_patterns:
+    - rule_id: MAP-WRK-PY-CELERY-TASK
+      pattern: '@(celery|app|worker)\.task\b'
+      confidence: high
+      notes: Tarea Celery — punto de entrada de worker asíncrono.
+    - rule_id: MAP-WRK-PY-CELERY-SHARED
+      pattern: '@shared_task\b'
+      confidence: high
+      notes: Tarea Celery compartida (reusable entre apps).
+    - rule_id: MAP-WRK-PY-RQ-JOB
+      pattern: '@job\b|rq\.job\b'
+      confidence: high
+      notes: Job RQ (Redis Queue).
+    - rule_id: MAP-WRK-PY-HUEY
+      pattern: '@huey\.task\b|@(db_)?task\b'
+      confidence: medium
+      notes: Tarea Huey — confirmar import de huey antes de clasificar.
+    - rule_id: MAP-WRK-PY-DRAMATIQ
+      pattern: '@dramatiq\.actor\b'
+      confidence: high
+      notes: Actor Dramatiq.
+
+  scheduled_patterns:
+    - rule_id: MAP-SCH-PY-APSCHEDULER
+      pattern: '@scheduler\.scheduled_job\(|\.add_job\('
+      confidence: high
+      notes: APScheduler — @scheduled_job o add_job programático.
+    - rule_id: MAP-SCH-PY-CELERY-BEAT
+      pattern: 'beat_schedule\s*=|CELERYBEAT_SCHEDULE\s*='
+      confidence: high
+      notes: Celery Beat — schedule declarado en configuración; leer dict para enumerar tareas.
+    - rule_id: MAP-SCH-PY-SCHEDULE-LIB
+      pattern: 'schedule\.every\('
+      confidence: medium
+      notes: Librería `schedule` — enumerar cadena de .every().do().
+    - rule_id: MAP-SCH-PY-ASYNCIO-TASK
+      pattern: 'asyncio\.create_task\('
+      confidence: low
+      notes: >-
+        Tarea asyncio — bajo confidence porque no implica scheduling; cognición
+        bajo HVP para determinar si es periódica o one-shot.
+
+notes: >-
+  Perfil para servicios Flask. Cubre @app.route, los decoradores de método
+  (@app.get/.post… de Flask 2.0+) y add_url_rule. Los endpoints de un Blueprint
+  se registran vía register_blueprint — DISCOVER resuelve el prefijo de URL.
+  map_hints cubre el ecosistema Python estándar: Click, Typer, argparse (+ el
+  CLI integrado de Flask @app.cli.command) para CLI; Celery, RQ, Huey, Dramatiq
+  para workers; APScheduler, Celery Beat, schedule para tareas programadas.

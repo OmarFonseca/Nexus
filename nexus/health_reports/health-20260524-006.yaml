@@ -1,0 +1,53 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-006
+run_at: 2026-05-24T05:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 4 (nexus-extract ×3): objective_check
+  rule map_linkage_valid fortalecida (añade dispatch_confidence + dynamic_nodes_in_path
+  al check), Fase 1.1 calcula y fija dispatch_confidence/dynamic_nodes_in_path en
+  map_linkage al cargar el skeleton, schema map_linkage extendido con ambos campos.
+  Todos los cambios son aditivos; ninguno afecta contratos, vocabulario ni checks
+  del framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-005
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-extract
+      edits:
+        - "E1: objective_check map_linkage_valid — check string extendido con dispatch_confidence y dynamic_nodes_in_path"
+        - "E2: Fase 1.1 — propagar dispatch_confidence (mínimo de confidence de path_ids) y dynamic_nodes_in_path al cargar skeleton"
+        - "E3: schema map_linkage — añadir campos dispatch_confidence y dynamic_nodes_in_path"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_extract:
+    obj_check_rules: 6
+    version: "1.1.0"
+    runtime_mode: cognitive
+  other_13_skills: unchanged_from_run_005
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002", "health-20260524-003", "health-20260524-004", "health-20260524-005", "health-20260524-006"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]

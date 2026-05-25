@@ -1,0 +1,72 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.2.0
+run_id: health-20260524-019
+run_at: 2026-05-24T18:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 16 — bump de versión 1.1.0→1.2.0
+  completo y consistente. Paso 1: replace_all en 26 archivos, 77 reemplazos
+  (14 skills + 8 nexus files + 4 stack profiles). Paso 2: architecture_decisions.md
+  quirúrgico — solo la línea de declaración nexus_core_version; histórico ADR-011
+  (v1.1.0 con prefijo v) intacto. Paso 3: minor_1_2_0 agregado al changelog de
+  CORE.md justo bajo minor_1_1_0. Todas las skills cargan nexus_core_version 1.2.0;
+  version_mismatch: 0. 3 notas informativos persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-018
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - scope: framework-wide
+      edits:
+        - "Paso 1: replace_all 1.1.0→1.2.0 en 26 archivos (77 reemplazos)"
+        - "Paso 2: architecture_decisions.md — nexus_core_version: 1.2.0 (quirúrgico, ADR-011 histórico intacto)"
+        - "Paso 3: CORE.md — minor_1_2_0 agregado al changelog"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  version_check: "14/14 skills declaran nexus_core_version: 1.2.0 — sin version_mismatch"
+  all_14_skills: version_bumped_to_1_2_0
+
+framework_files:
+  CORE.md: {version: "1.2.0", minor_1_2_0: present}
+  architecture_decisions.md: {nexus_core_version: "1.2.0", adr_011_historic_v1_1_0: preserved}
+  INSTALL.md: {version: "1.2.0"}
+  operational_map.contract.md: {nexus_core_version: "1.2.0", map_schema_version: 2}
+  error_templates.yaml: {nexus_core_version: "1.2.0"}
+  coverage_ledger.contract.md: {nexus_core_version: "1.2.0"}
+  stack_profile.contract.md: {nexus_core_version: "1.2.0"}
+  evaluation_protocol.md: {nexus_core_version: "1.2.0"}
+  framework_invariants.yaml: {nexus_core_version: "1.2.0"}
+  stack_profiles: {_index: "1.2.0", node-express: "1.2.0", python-fastapi: "1.2.0", python-flask: "1.2.0"}
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016", "health-20260524-017",
+         "health-20260524-018", "health-20260524-019"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
+
+fix_suggestions: []

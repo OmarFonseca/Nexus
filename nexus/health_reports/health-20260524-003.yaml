@@ -1,0 +1,95 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-003
+run_at: 2026-05-24T02:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERDICT
+# ─────────────────────────────────────────────────────────────────────────────
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical findings. 0 important findings. 0 Fix-N. Único cambio respecto al
+  run anterior: nexus-inventory recibe 3 ediciones (Tanda 1) — nueva regla
+  artifact_core_version_current en objective_check (7 rules, era 6), Tarjeta §1
+  expandida con conteo de units y breakdown de kind:file, Tarjeta §2 con línea
+  artifact_core_version. Ningún cambio degrada el framework.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DELTA vs PREVIOUS RUN (M2) — health-20260524-002
+# ─────────────────────────────────────────────────────────────────────────────
+delta_vs_previous:
+  previous_run_id: health-20260524-002
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-inventory
+      edits:
+        - "E1: objective_check +1 rule 'artifact_core_version_current' (6→7 rules)"
+        - "E2: Tarjeta §1 expandida — <N> archivos · <total> units · breakdown kind:file"
+        - "E3: Tarjeta §2 +1 línea '✓ artifact_core_version <v> == SKILL.md · schema vigente'"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 2 — Skills inventory (resumen — sin cambios en 13 skills)
+# ─────────────────────────────────────────────────────────────────────────────
+skills:
+  canonical_count: 14
+  found_count: 14
+  missing: []
+  extra: [{name: nexus, severity: informational}]
+  nexus_inventory:
+    version: "1.1.0"
+    layer: "1"
+    runtime_mode: mechanical
+    nexus_contract: full
+    obj_check: "YES(7)"   # era 6, ahora 7
+    report_card: true
+  other_13_skills: unchanged_from_run_002
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASES 3-7 — sin cambios vs run-002
+# ─────────────────────────────────────────────────────────────────────────────
+vocabulary_consistency:   {violations: [], status: pass}
+anti_acretion:            {fix_n_count: 0, status: pass}
+project_isolation:        {behavioral_leaks: 0, status: pass}
+cross_skill_contracts:
+  pipeline_obj_check: "10/10"
+  capa_k_obj_check: "EXEMPT(4)"
+  report_card: "14/14"
+invariants_compliance:
+  INV-001: pass
+  INV-002: pass
+  INV-003: pass
+  INV-004: pass
+  INV-005: pass
+  INV-006: pass
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FINDINGS
+# ─────────────────────────────────────────────────────────────────────────────
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule description no menciona exención Capa K (§7.1)"}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TREND
+# ─────────────────────────────────────────────────────────────────────────────
+trend:
+  runs: [health-20260520-001, health-20260520-002, health-20260524-001, health-20260524-002, health-20260524-003]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY]
+  ascii: |
+    UNHEALTHY          ●
+    DEGRADED   ●                             ●
+    HEALTHY        ●                               ●     ●
+               001  002  003  004  005

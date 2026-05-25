@@ -1,0 +1,265 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-001
+run_at: 2026-05-24T00:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VERDICT
+# ─────────────────────────────────────────────────────────────────────────────
+verdict: UNHEALTHY
+verdict_reason: >-
+  4 critical findings en skills añadidos el 2026-05-22 (nexus-validate,
+  nexus-fix, nexus-debug, nexus-correct): faltan nexus_core_version: 1.1.0 y
+  objective_check con >=3 rules. Gates disparados: version_mismatch +
+  every_skill_declares_objective_check. Regresión desde HEALTHY (run -002).
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DELTA vs PREVIOUS RUN (M2) — health-20260520-002
+# ─────────────────────────────────────────────────────────────────────────────
+delta_vs_previous:
+  previous_run_id: health-20260520-002
+  previous_verdict: HEALTHY
+  verdict_change: "HEALTHY → UNHEALTHY"
+  regression_cause: >-
+    4 nuevas skills añadidas 2026-05-22 (nexus-validate, nexus-fix,
+    nexus-debug, nexus-correct) sin cumplir el contrato CORE v1.1.0:
+    falta nexus_contract completo, nexus_core_version, objective_check.
+  resolved_findings: []
+  new_findings:
+    - CRITICAL-001
+    - CRITICAL-002
+    - CRITICAL-003
+    - CRITICAL-004
+    - IMPORTANT-001
+    - IMPORTANT-002
+    - IMPORTANT-003
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 1 — Framework files + Stack Profiles
+# ─────────────────────────────────────────────────────────────────────────────
+framework_files:
+  CORE.md:                      {status: present, version: 1.1.0, parseable: true}
+  coverage_ledger.contract.md:  {status: present, parseable: true, version: 1.1.0}
+  operational_map.contract.md:  {status: present, parseable: true, version: 1.1.0}
+  stack_profile.contract.md:    {status: present, parseable: true, version: 1.1.0}
+  framework_invariants.yaml:    {status: present, parseable: true, invariant_count: 6, version: 1.1.0}
+  evaluation_protocol.md:       {status: present, parseable: true, version: 1.1.0}
+  error_templates.yaml:         {status: present, parseable: true}
+  architecture_decisions.md:    {status: present, parseable: true, version: 1.1.0}
+  INSTALL.md:                   {status: present, parseable: true, version: 1.1.0}
+
+stack_profiles:
+  registry_present: true
+  count: 3
+  profiles:
+    - {id: python-fastapi, parseable: true, version: 1.1.0, has_detection: true, has_inventory_rules: true}
+    - {id: python-flask,   parseable: true, version: 1.1.0, has_detection: true, has_inventory_rules: true}
+    - {id: node-express,   parseable: true, version: 1.1.0, has_detection: true, has_inventory_rules: true}
+  finding: none
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 2 — Skills inventory
+# ─────────────────────────────────────────────────────────────────────────────
+skills:
+  canonical_count: 14
+  found_count: 14
+  missing: []
+  extra:
+    - name: nexus
+      nature: "alias thin (15 líneas) a nexus-entrypoint — no es skill operacional"
+      severity: informational
+  per_skill:
+    nexus-inventory:  {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+    nexus-discover:   {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 5, report_card: true}
+    nexus-map:        {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+    nexus-extract:    {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+    nexus-audit:      {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+    nexus-registry:   {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+    nexus-validate:   {skill_md: present, version: MISSING, nexus_contract: false, objective_check: false, rules_count: 0, report_card: true, finding: CRITICAL-001}
+    nexus-fix:        {skill_md: present, version: MISSING, nexus_contract: false, objective_check: false, rules_count: 0, report_card: true, finding: CRITICAL-002}
+    nexus-debug:      {skill_md: present, version: MISSING, nexus_contract: partial, objective_check: false, rules_count: 0, report_card: true, finding: CRITICAL-003}
+    nexus-correct:    {skill_md: present, version: MISSING, nexus_contract: partial, objective_check: false, rules_count: 0, report_card: true, finding: CRITICAL-004}
+    nexus-sentinel:   {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 5, report_card: true}
+    nexus-entrypoint: {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 3, report_card: true}
+    nexus-prepare:    {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 5, report_card: true}
+    nexus-health:     {skill_md: present, version: "1.1.0", nexus_contract: true, objective_check: true, rules_count: 6, report_card: true}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 3 — Vocabulary consistency
+# ─────────────────────────────────────────────────────────────────────────────
+vocabulary_consistency:
+  enums_checked: [runtime_mode, role, layer]
+  violations:
+    - finding_id: IMPORTANT-001
+      skill: nexus-debug
+      field: runtime_mode
+      declared: "read_and_reproduce"
+      valid_values: "mechanical·cognitive·hybrid·read_only·governance·promote"
+    - finding_id: IMPORTANT-002
+      skill: nexus-correct
+      field: runtime_mode
+      declared: "generate_validate_document"
+      valid_values: "mechanical·cognitive·hybrid·read_only·governance·promote"
+  notes:
+    - "nexus-validate y nexus-fix no declaran runtime_mode (sin nexus_contract)"
+    - "nexus-debug y nexus-correct no declaran role — cubierto por CRITICAL-003/004"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 4 — Project Isolation (INV-001)
+# ─────────────────────────────────────────────────────────────────────────────
+project_isolation:
+  status: pass_with_note
+  behavioral_leaks: 0
+  findings:
+    - finding_id: INFO-001
+      severity: informational
+      file: architecture_decisions.md
+      reference: "CogniQA / cogniqa"
+      nature: >-
+        Referencia histórica en ADR §Stack-Profiles explicando la motivación
+        para INV-006: la validación cross-project usó CogniQA como banco de
+        pruebas. No es un leak conductual — el framework no ramifica comportamiento
+        por este nombre.
+  git_rev_parse_gap:
+    finding_id: IMPORTANT-003
+    severity: important
+    skills_missing_reference: [nexus-audit, nexus-registry, nexus-validate, nexus-fix, nexus-debug, nexus-correct, nexus-sentinel, nexus-entrypoint]
+    note: >-
+      8 skills no referencian 'git rev-parse --show-toplevel' en su SKILL.md.
+      Las skills que operan en .nexus/ del proyecto activo deben derivar el
+      repo_root explícitamente via este comando.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 5 — Anti-acreción
+# ─────────────────────────────────────────────────────────────────────────────
+anti_acretion:
+  fix_n_pattern_count: 0
+  status: pass
+  note: "CORE.md no contiene ningún 'Fix N' apilado — política anti-acreción cumplida."
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
+# ─────────────────────────────────────────────────────────────────────────────
+cross_skill_contracts:
+  skills_with_full_contract: 10
+  skills_with_partial_contract: 2  # nexus-debug, nexus-correct
+  skills_without_contract: 2       # nexus-validate, nexus-fix
+  objective_check_compliant: 10
+  objective_check_missing: 4       # validate, fix, debug, correct
+  report_card_compliant: 14        # todas tienen Tarjeta de Skill
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 7 — Invariants compliance
+# ─────────────────────────────────────────────────────────────────────────────
+invariants_compliance:
+  INV-001:
+    name: "Project Isolation"
+    status: pass_with_note
+    note: "Ver INFO-001 — referencia ADR no conductual en architecture_decisions.md"
+  INV-002:
+    name: "Comprensión Ordenada"
+    status: pass
+    evidence: "nexus-extract declara precondition operational_skeleton >= 0.85; nexus-prepare tiene el gate"
+  INV-003:
+    name: "HVP"
+    status: pass
+    evidence: "CORE §2.3 presente; skills usan confidence/HIPOTESIS en sus contracts"
+  INV-004:
+    name: "Inocuidad para el Repo Cliente"
+    status: pass
+    evidence: "nexus-inventory declara pre-fase de gitignore/dockerignore enforcement"
+  INV-005:
+    name: "Secret Scrubbing"
+    status: pass
+    evidence: "nexus-inventory, nexus-extract, nexus-audit declaran secret scrubbing"
+  INV-006:
+    name: "Agnosticismo de Stack"
+    status: pass
+    evidence: >-
+      Scan de 14 SKILL.md: menciones de @app.get/__init__.py/BaseModel/.py
+      son ejemplos en contexto de documentación/ADR/plantillas YAML, no
+      patrones de detección hardcodeados. 3 stack profiles activos.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FINDINGS CATALOG
+# ─────────────────────────────────────────────────────────────────────────────
+findings:
+  critical:
+    - id: CRITICAL-001
+      skill: nexus-validate
+      added: 2026-05-22
+      description: "Falta nexus_contract completo: no hay nexus_core_version: 1.1.0, layer, runtime_mode, role, ni objective_check con >=3 rules."
+      gates_triggered: [version_mismatch, every_skill_declares_objective_check]
+      fix_suggestion: "Agregar bloque nexus_contract con nexus_core_version: 1.1.0, layer: '2.5', runtime_mode: advisory, role: reviewer, y objective_check con >=3 rules."
+
+    - id: CRITICAL-002
+      skill: nexus-fix
+      added: 2026-05-22
+      description: "Falta nexus_contract completo: no hay nexus_core_version: 1.1.0, layer, runtime_mode, role, ni objective_check con >=3 rules."
+      gates_triggered: [version_mismatch, every_skill_declares_objective_check]
+      fix_suggestion: "Agregar bloque nexus_contract con nexus_core_version: 1.1.0, layer: '3', runtime_mode: cognitive, role: reviewer, y objective_check con >=3 rules."
+
+    - id: CRITICAL-003
+      skill: nexus-debug
+      added: 2026-05-22
+      description: "nexus_contract presente pero falta nexus_core_version: 1.1.0, role, y objective_check con >=3 rules."
+      gates_triggered: [version_mismatch, every_skill_declares_objective_check]
+      fix_suggestion: "Agregar nexus_core_version: 1.1.0 al nexus_contract; declarar role: executor; agregar objective_check con >=3 rules; corregir runtime_mode (ver IMPORTANT-001)."
+
+    - id: CRITICAL-004
+      skill: nexus-correct
+      added: 2026-05-22
+      description: "nexus_contract presente pero falta nexus_core_version: 1.1.0, role, y objective_check con >=3 rules."
+      gates_triggered: [version_mismatch, every_skill_declares_objective_check]
+      fix_suggestion: "Agregar nexus_core_version: 1.1.0 al nexus_contract; declarar role: executor; agregar objective_check con >=3 rules; corregir runtime_mode (ver IMPORTANT-002)."
+
+  important:
+    - id: IMPORTANT-001
+      skill: nexus-debug
+      field: runtime_mode
+      declared: "read_and_reproduce"
+      fix_suggestion: "Cambiar a runtime_mode: hybrid (lee artefactos + ejecuta reproducción) o cognitive — seleccionar el que mejor describe la skill."
+
+    - id: IMPORTANT-002
+      skill: nexus-correct
+      field: runtime_mode
+      declared: "generate_validate_document"
+      fix_suggestion: "Cambiar a runtime_mode: hybrid (genera prompt + valida con tests) — seleccionar el que mejor describe la skill."
+
+    - id: IMPORTANT-003
+      skills: [nexus-audit, nexus-registry, nexus-validate, nexus-fix, nexus-debug, nexus-correct, nexus-sentinel, nexus-entrypoint]
+      description: "8 skills no referencian 'git rev-parse --show-toplevel' en su SKILL.md."
+      fix_suggestion: "Agregar en la pre-fase de cada skill: 'REPO_ROOT = git rev-parse --show-toplevel; operar desde REPO_ROOT/.nexus/'."
+
+  informational:
+    - id: INFO-001
+      file: architecture_decisions.md
+      description: "Referencia histórica a CogniQA en ADR — contexto de motivación, no leak conductual."
+
+    - id: INFO-002
+      description: "Extra non-canonical skill 'nexus' (thin alias a nexus-entrypoint, 15 líneas, sin nexus_contract requerido)."
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FASE 9 — Performance / Regression / Trend
+# ─────────────────────────────────────────────────────────────────────────────
+performance:
+  note: "Sin instrumentación de timing en esta corrida — M3 no aplica."
+
+regression:
+  core_version_bumped: false
+  skills_lagging: 4  # validate, fix, debug, correct
+  schemas_not_migrated: 4
+
+trend:
+  runs: [health-20260520-001, health-20260520-002, health-20260524-001]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY]
+  ascii: |
+    ▲ UNHEALTHY  ●
+    ─ DEGRADED   ●
+    ▼ HEALTHY      ●
+                 001 002 003
+  note: "Regresión en run-003 por 4 skills nuevas sin contrato completo."

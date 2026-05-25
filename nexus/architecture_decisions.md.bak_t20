@@ -1,0 +1,210 @@
+# NEXUS — Architecture Decision Record
+
+```yaml
+doc: architecture_decisions
+nexus_core_version: 1.2.0
+```
+
+> Registro de las decisiones arquitectónicas del framework NEXUS. Cada ADR documenta
+> el *porqué* de una decisión — para que su evolución futura no la deshaga sin entender
+> qué resolvía. Formato: contexto · decisión · razón · consecuencias.
+
+---
+
+## ADR-001 — NEXUS es un reset conceptual de AEGIS, no una v4
+
+**Contexto.** AEGIS v3.1.0 funcionaba, pero su modo de fallo de fondo era epistemológico:
+permitía comprender flujos aislados en profundidad antes de tener el mapa global del
+sistema. El conocimiento crecía más rápido que la comprensión real → falsa sensación de
+comprensión.
+
+**Decisión.** NEXUS no es AEGIS pulido. Es un reset del center-of-gravity: el mapa
+operacional global es el artefacto primario; la comprensión profunda se prioriza con el
+mapa, no antes.
+
+**Razón.** Pulir AEGIS habría heredado el orden de pipeline defectuoso. El problema no
+era la calidad del análisis — era el orden.
+
+**Consecuencias.** AEGIS se archiva. NEXUS hereda los principios validados (HVP,
+evidence-as-impact-graph, ledger, anti-acreción) pero reordena el pipeline.
+
+---
+
+## ADR-002 — Capa MAP nueva, entre Inventario y Extracción
+
+**Contexto.** AEGIS tenía INVENTORY (qué existe) y EXTRACT (cómo funciona un flujo),
+pero ninguna skill construía la topología operacional global.
+
+**Decisión.** `nexus-map` — skill nueva que construye el esqueleto operacional
+(comandos, caminos, plugins, handlers, validators, loops, orphans, criticidad) ANTES de
+cualquier extracción profunda.
+
+**Razón.** Es la respuesta estructural directa al modo de fallo de ADR-001.
+
+**Consecuencias.** Dimensión nueva `operational_skeleton` en el coverage. EXTRACT
+bloqueado hasta `operational_skeleton ≥ 0.85` (NEXUS-INV-002).
+
+---
+
+## ADR-003 — Fusión doctor + probe en nexus-health
+
+**Contexto.** AEGIS tenía 2 skills meta: doctor (salud del framework) y probe
+(universalidad cross-stack). Ambas read-only, ambas validan el framework.
+
+**Decisión.** Una sola skill `nexus-health` con 2 modos: `local` y `cross_project`.
+
+**Razón.** Test de irreducibilidad — eran la misma función con distinto target. La
+única diferencia era qué inspeccionan, no qué hacen.
+
+**Consecuencias.** −1 skill sin pérdida funcional.
+
+---
+
+## ADR-004 — Reducción de 13 skills (AEGIS) a 10 (NEXUS)
+
+**Contexto.** AEGIS llegó a 13 skills incluyendo un alias y un stub deprecado.
+
+**Decisión.** NEXUS = 10 skills. `bootstrap` absorbido en `inventory`; `doctor`+`probe`
+fusionados (ADR-003); alias y stub eliminados; `map` agregada (ADR-002).
+
+**Razón.** Cada skill existe solo si responde una pregunta irreducible que ninguna otra
+responde. Bootstrap (un `mkdir`) no calificaba.
+
+**Consecuencias.** Menos superficie operacional, sin pérdida de función.
+
+---
+
+## ADR-005 — REGISTRY dormant por default
+
+**Contexto.** AEGIS tenía REGISTRY activa por default; congelaba reglas como parte del
+flujo normal.
+
+**Decisión.** `nexus-registry` nace `dormant`. Solo corre con `--activate` explícito,
+y antes ejecuta un readiness check.
+
+**Razón.** Congelar reglas antes de comprender el sistema es la abstracción prematura
+que contribuyó al modo de fallo de ADR-001. El dormant default es un invariante
+doctrinario: solo el architect que dice `--activate` afirma tener comprensión suficiente.
+
+**Consecuencias.** NEXUS v1.0.0 puede operar con REGISTRY apagada sin código muerto.
+
+---
+
+## ADR-006 — Los 5 mecanismos de Chain Integrity
+
+**Contexto.** En AEGIS, una skill se reportaba `done` a sí misma; la siguiente skill
+confiaba. Un bug en una skill se propagaba silencioso.
+
+**Decisión.** 5 mecanismos (CORE §11): handoff verification (PREPARE re-verifica el
+output), objective_check (verificación independiente del objetivo), estado `incomplete`
+(parcial no es `done`), halt recovery formalizado, retry policy acotada.
+
+**Razón.** "Una skill cumplió" no puede ser auto-reportado. La integridad de la cadena
+requiere verificación por un tercero (PREPARE).
+
+**Consecuencias.** 4 estados de pipeline nuevos (`incomplete`, `done_corrupted`,
+`skipped`, `permanently_blocked`). Cada SKILL.md declara `objective_check`.
+
+---
+
+## ADR-007 — Comprensión Exhaustiva (NEXUS-PRINCIPLE-001)
+
+**Contexto.** AEGIS aceptaba terminación con cobertura parcial como resultado final
+(`coverage: 0.78 → done`).
+
+**Decisión.** Las skills de análisis cubren el 100% de su scope o terminan `incomplete`
+con gap declarado. Exhaustivo en cobertura, no en confianza.
+
+**Razón.** La cobertura parcial silenciosa es indistinguible de la comprensión completa
+a los ojos del architect — reintroduce la falsa sensación de comprensión.
+
+**Consecuencias.** Cada skill declara `exhaustiveness_threshold`. `pending_completion`
+hace visible todo gap.
+
+---
+
+## ADR-008 — Los 6 gaps operacionales (concurrencia, secrets, recovery, polyglot, migración, logging)
+
+**Contexto.** Revisión crítica pre-implementación detectó 6 modos de fallo operacionales
+no cubiertos.
+
+**Decisión.** Integrar los 6: lock de concurrencia (§13), NEXUS-INV-005 confidencialidad
+(§14), `_state.yaml.backup` recovery (§17), polyglot policy (§20), migration protocol
+(§19), `invocations.log` (§5).
+
+**Razón.** Ninguno agrega capacidad cognitiva — todos cierran modos de fallo que harían
+a NEXUS fallar mal en casos edge. Sin ellos NEXUS funciona la mayor parte del tiempo y
+falla catastróficamente en los bordes.
+
+**Consecuencias.** NEXUS-INV-005 agregado (5 invariantes en total).
+
+---
+
+## ADR-009 — FORGE diferida
+
+**Contexto.** AEGIS tenía FORGE (propuestas de refactor) como contrato no construido.
+
+**Decisión.** NEXUS no incluye FORGE en v1.x. Diferida hasta que MAP esté validado en
+múltiples proyectos.
+
+**Razón.** La directiva del proyecto prohíbe FORGE hasta tener el mapa operacional
+estable. Proponer refactors sin mapa global repite el error de actuar antes de comprender.
+
+**Consecuencias.** AUDIT detecta problemas pero no propone soluciones en v1.0.0.
+
+---
+
+## ADR-010 — ENTRYPOINT map-centric, no menú de skills
+
+**Contexto.** AEGIS ENTRYPOINT mostraba un menú de 10 skills. El sistema se sentía como
+una colección de herramientas.
+
+**Decisión.** `nexus-entrypoint` muestra un dashboard map-centric: el conocimiento
+(mapa, coverage, estado) es la cara; las acciones son contextuales al estado.
+
+**Razón.** El vision document pide que NEXUS se sienta como "un sistema vivo de
+conocimiento", no como una colección de skills. La cara del sistema define la cultura
+de uso.
+
+**Consecuencias.** ROUTE deriva acciones del estado, no de un menú fijo.
+
+---
+
+## ADR-011 — Universalidad: el Modelo Operacional Universal + Stack Profiles (v1.1.0)
+
+**Contexto.** NEXUS v1.0.0 declaraba scope "Python + FastAPI/Flask" en cada skill. La
+validación `cross_project` contra CogniQA (Node/Express) y la validación conceptual
+contra Go/Java/C# revelaron que la *arquitectura* de NEXUS era universal, pero la *capa
+de detección* de `inventory` y `discover` estaba acoplada al stack piloto: reglas como
+`@app.get(` o `__init__.py` son invisibles ante otro lenguaje. La directiva del architect
+fue explícita: NEXUS debe trabajar sobre cualquier lenguaje/framework.
+
+**Decisión.** v1.1.0 introduce dos piezas. (1) El **Modelo Operacional Universal** (CORE
+§1.1): el vocabulario cerrado de conceptos — punto de entrada, handler, validación,
+estado, salida, flujo — sobre el que NEXUS razona; el núcleo nunca razona en términos de
+"Python". (2) Los **Stack Profiles** (CORE §20): adaptadores declarativos que traducen la
+sintaxis de un stack hacia el UOM. `NEXUS-INV-006` sella la regla: ninguna skill
+hardcodea patrones de detección de un lenguaje. `inventory`/`discover` pasan a
+profile-driven; un stack sin perfil degrada a comprensión cognitiva (CORE §20.5), no
+hace `halt`.
+
+**Razón.** Construir "lógica para Python, después para Java, después para Node" escala
+O(stacks) y es el modo de fallo de la acreción (ADR-001) un nivel más arriba —
+exactamente lo que NEXUS combate. Un vocabulario conceptual cerrado + adaptadores
+delgados mantiene el núcleo constante: agregar un stack es agregar un archivo de perfil,
+nunca tocar el núcleo. Esa es la condición de victoria, falsable.
+
+**Consecuencias.** CORE gana §1.1 (UOM) y §1.2 (frontera núcleo/adaptador); §20 se
+reescribe de "Polyglot Policy" a "Stack Profiles & Polyglot Policy". `NEXUS-INV-006`
+agregado (6 invariantes en total). Contrato nuevo `stack_profile.contract.md` + registry
+`stack_profiles/` (perfiles `python-fastapi`, `python-flask`, `node-express`).
+`error_raise`→`error_signal` y `command_kind` gana `ui_interaction` (hallazgos de la
+validación conceptual). Bump MINOR a v1.1.0 — aditivo, backward-compatible.
+
+---
+
+## Regla de evolución
+
+Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se
+borra: si una decisión se revierte, se agrega un ADR nuevo que lo supersede, citando el
+anterior (Regla 7 aplicada al propio framework).

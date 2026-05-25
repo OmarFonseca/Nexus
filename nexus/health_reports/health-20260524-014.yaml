@@ -1,0 +1,77 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-014
+run_at: 2026-05-24T13:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 11 (nexus-correct ×5): preconditions
+  multi-línea con fix_status_confirmed + sentinel_freshness {48h, warn_and_stamp}
+  (C1), P.1 lee _state.yaml#pipeline.sentinel.last_run + advertencia stale como
+  línea visible en el cuerpo del prompt, no footer (C2 S-02/S-06), P.2 prompt
+  declara root_cause_confidence en lugar de nivel genérico + línea OBLIGATORIA
+  debug_skipped visible + BRs pending marcadas «regla no validada» I-05 + señales
+  de riesgo en cuerpo no en footers I-07 (C3), P.2b schema prompt_evidence_freshness
+  reemplaza knowledge_freshness + backup _state.yaml antes de applied (C4 S-06),
+  P.4 verified + backup _state.yaml CORE §17 (C5). 6 notas informativos
+  persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-013
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-correct
+      edits:
+        - "C1: preconditions multi-línea — fix_status_confirmed + sentinel_freshness {48h, warn_and_stamp} (S-02)"
+        - "C2: P.1 auto-enforced — lee last_run; stale→ advertencia visible en cuerpo, no footer (S-02/S-06)"
+        - "C3: P.2 prompt — root_cause_confidence (A-07), debug_skipped visible (I-07), BR pending «⚠ provisional» (I-05)"
+        - "C4: P.2b — prompt_evidence_freshness (S-06), applied + backup _state.yaml (CORE §17)"
+        - "C5: P.4 — verified + backup _state.yaml antes de modificar (CORE §17)"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_correct:
+    version: "1.1.0"
+    layer: K
+    runtime_mode: interactive
+    objective_check: "EXEMPT(§7.1)"
+    report_card: true
+  other_13_skills: unchanged_from_run_013
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+    - {id: INFO-005, description: "nexus-registry introduce enum pending_reason (4 valores) no registrado en CORE §21.2 — gap documental"}
+    - {id: INFO-006, description: "verification_status (active|pending) referenciado en CORE §4 pero no formalizado en §21.2 como enum skill-specific de nexus-registry"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY]
+
+fix_suggestions:
+  - finding: INFO-005
+    action: "Agregar pending_reason a CORE §21.2: dueña nexus-registry, valores condicional_flag·audit_finding·dispatch_unconfirmed·coverage_insufficient"
+  - finding: INFO-006
+    action: "Agregar verification_status a CORE §21.2: dueña nexus-registry, valores active·pending"
+  - finding: INFO-004
+    action: "Actualizar nexus-health objective_check rule every_skill_declares_objective_check: añadir 'excepto Capa K (§7.1)' al check string"

@@ -1,0 +1,66 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.2.0
+run_id: health-20260524-020
+run_at: 2026-05-24T19:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 17 (andamiaje ADR-013 — CORE.md E1-E4
+  + error_templates.yaml E5): E1 §6.4 +resolution section (MODO RESOLUCIÓN);
+  E2 §7.1 +executes clave opcional en contrato Capa K; E3 §11 cláusula Capa K
+  revisada — "fuera de la cadena PREPARE", pipeline de comprensión, párrafo
+  MODO RESOLUCIÓN opt-in ADR-013; E4 §21.2 +request_kind (fix, defecto·cambio)
+  +delivery_mode (correct, prompt·applied); E5 error_templates: 3 halts nuevos
+  request_classification_indeterminate, out_of_scope_cambio, scope_underestimated.
+  Versión 1.2.0 intacta. 3 notas informativos persistentes (no degradan).
+
+delta_vs_previous:
+  previous_run_id: health-20260524-019
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - artifact: CORE.md
+      edits:
+        - "E1: §6.4 — +resolution sección en _state.yaml (ADR-013)"
+        - "E2: §7.1 — +executes clave opcional en contrato Capa K"
+        - "E3: §11 — Capa K 'fuera de la cadena PREPARE' + párrafo MODO RESOLUCIÓN opt-in"
+        - "E4: §21.2 — +request_kind (defecto·cambio) +delivery_mode (prompt·applied)"
+      impact: none_on_verdict
+    - artifact: error_templates.yaml
+      edits:
+        - "E5: +3 templates MODO RESOLUCIÓN: request_classification_indeterminate, out_of_scope_cambio, scope_underestimated"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  all_14_skills: unchanged_from_run_019
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002",
+         "health-20260524-003", "health-20260524-004", "health-20260524-005",
+         "health-20260524-006", "health-20260524-007", "health-20260524-008",
+         "health-20260524-009", "health-20260524-010", "health-20260524-011",
+         "health-20260524-012", "health-20260524-013", "health-20260524-014",
+         "health-20260524-015", "health-20260524-016", "health-20260524-017",
+         "health-20260524-018", "health-20260524-019", "health-20260524-020"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY,
+             HEALTHY, HEALTHY]
+
+fix_suggestions: []

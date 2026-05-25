@@ -1,0 +1,249 @@
+﻿---
+name: nexus-health
+description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 6 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
+---
+
+# NEXUS-HEALTH v1.3.0 (meta — reviewer del framework)
+
+> **Comply with NEXUS-CORE v1.3.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+
+HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
+
+Es la única skill cuyo target es **el framework mismo**, no un proyecto. Fusiona lo que
+sería doctor (salud) + probe (universalidad). Es el contrato de honestidad del
+framework: si HEALTH dice HEALTHY, podés confiar que NEXUS no miente en sus propios
+checks. Su read-only-ness es lo que la hace confiable.
+
+## nexus_contract
+
+```yaml
+nexus_core_version: 1.3.0
+skill_name: nexus-health
+layer: meta
+runtime_mode: read_only
+role: meta
+requires: []                                   # meta — no depende del pipeline de proyecto
+produces:
+  - ~/.claude/nexus/health_reports/health-<run_id>.yaml      # modo local
+  - ~/.claude/nexus/probe_history/probe-<run_id>.yaml        # modo cross_project
+inputs:
+  mode: {required: false, default: local}      # local | cross_project | both
+  target_project: {required: false}            # cross_project: repo no-piloto como banco
+  fix_suggestions: {required: false, default: true}
+exit_gates:
+  - mode_determined: true
+  - framework_files_checked: true
+  - skills_inventory_checked: true
+  - vocabulary_consistency_verified: true
+  - project_isolation_verified: true
+  - anti_acretion_check_passed: true
+  - cross_skill_contract_validated: true
+  - stack_profiles_validated: true              # registry de perfiles parsea + cumple contrato
+  - invariants_compliance_checked: true
+  - atomic_write_succeeded: true
+objective_check:
+  - rule: verdict_derivable_from_rules
+    check: "verdict matches verdict_rules thresholds applied to issue counts"
+    severity_if_fail: critical
+  - rule: every_skill_checked
+    check: "skills block has an entry for each skill found via ls ~/.claude/skills/nexus-*/SKILL.md (count dinámico)"
+    severity_if_fail: critical
+  - rule: all_invariants_validated
+    check: "invariants_compliance block has an entry for each of the 6 NEXUS-INVs"
+    severity_if_fail: critical
+  - rule: no_language_hardcoding_in_skills
+    check: "ningún nexus-*.SKILL.md contiene patrones de detección de un lenguaje hardcodeados (NEXUS-INV-006)"
+    severity_if_fail: important
+  - rule: every_skill_declares_objective_check
+    check: "every nexus-*.SKILL.md has an objective_check block with >= 3 rules"
+    severity_if_fail: critical
+  - rule: every_skill_renders_report_card
+    check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
+    severity_if_fail: important
+failure_gates:
+  - core_unreadable
+  - missing_framework_files
+  - missing_skills                              # < 14 skills en ~/.claude/skills/nexus-*/
+  - version_mismatch
+  - vocabulary_inconsistency_critical
+  - project_isolation_leak_detected
+  - cross_project_overfit_detected              # solo cross_project
+  - atomic_write_failed
+exhaustiveness_threshold: all_checks            # los 8 grupos de checks se ejecutan
+retry_policy:
+  enabled: true
+  max_retries: 1
+  retry_eligible: [atomic_write_failed]
+  retry_blocked: [missing_framework_files, missing_skills, version_mismatch]
+scope_limits:
+  no_code_modification: true
+  no_framework_modification: true               # read-only del framework
+  no_project_writes: true                       # NO escribe en .nexus/ de proyectos
+  no_skill_invocation_with_side_effects: true
+```
+
+## Verdict
+
+```yaml
+verdict_rules:
+  # los findings informativos se listan como NOTAS — nunca cambian el verdict.
+  # solo critical/important degradan. esto evita el falso DEGRADED perpetuo.
+  HEALTHY:   0 critical findings + 0 important findings  +  anti_acretion <= 0 "Fix N"
+  DEGRADED:  >=1 important finding  OR  >5 informational  OR  1-10 "Fix N"   # warning, no halt
+  UNHEALTHY: >=1 critical finding   OR                       >10 "Fix N"     # halt
+verdict_notes:
+  - informational findings se reportan como notas en la Tarjeta; no degradan.
+  - un framework recien instalado y consistente debe alcanzar HEALTHY.
+```
+
+## Procedimiento
+
+### Pre-fase — Sanity + Mode
+
+**P.1 — CORE check. P.2 — Determinar modo** (`local` | `cross_project` | `both`).
+**P.3 — Cross_project:** `target_project` provisto y válido, o halt.
+
+### Fase 1 — Framework files + Stack Profiles
+
+Por cada archivo de `~/.claude/nexus/` — CORE.md, los 3 contratos
+(`coverage_ledger.contract.md`, `operational_map.contract.md`, `stack_profile.contract.md`),
+`framework_invariants.yaml`, `evaluation_protocol.md`, `error_templates.yaml`,
+`architecture_decisions.md`, `INSTALL.md` — verificar existencia + parseabilidad +
+version. CORE structure: secciones core presentes (incl. §1.1 UOM, §20 Stack Profiles).
+Faltante → halt `missing_framework_files`.
+
+**Stack Profiles registry.** Verificar `~/.claude/nexus/stack_profiles/`: ≥3 perfiles,
+cada uno parsea y cumple `stack_profile.contract.md` (schema, `inventory_rules`,
+`detection`). Registry ausente o vacío → finding (no halt — la degradación cognitiva de
+DISCOVER cubre, CORE §20.5, pero un registry vacío es señal).
+
+### Fase 2 — Skills inventory
+
+Lista canónica del framework (actualizar aquí cuando se agregue una skill oficial):
+```
+canonical_skills:
+  - nexus-inventory   - nexus-discover    - nexus-map
+  - nexus-extract     - nexus-audit       - nexus-registry
+  - nexus-validate    - nexus-fix         - nexus-debug
+  - nexus-correct     - nexus-sentinel    - nexus-entrypoint
+  - nexus-prepare     - nexus-health
+```
+
+`ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
+
+Comparar contra `canonical_skills`:
+- `missing = canonical_skills - found_skills` → si no vacío → halt `missing_skills`
+  listando exactamente qué falta.
+- `extra = found_skills - canonical_skills` → si no vacío → finding `informational`
+  "skills no registradas en el framework canónico: <lista>" (no halt — pueden ser
+  skills de usuario o en desarrollo).
+
+Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`, tiene
+`nexus_contract` con todos los campos requeridos (CORE §7), `layer`/`runtime_mode`/
+`role`/`requires` válidos. Version distinta de CORE → halt `version_mismatch`.
+
+Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
+
+### Fase 3 — Vocabulary consistency
+
+Por cada enum framework-wide (CORE §21.1) y skill-specific (§21.2): verificar que cada
+SKILL.md use exactamente esos valores. Valor fuera del registro → inconsistency.
+`critical` → halt `vocabulary_inconsistency_critical`.
+
+### Fase 4 — Project Isolation
+
+Escanear framework files + SKILL.md por paths hardcoded a proyectos específicos
+(cross-referenciar `registry_of_projects.yaml`). Verificar que cada SKILL.md use
+`git rev-parse --show-toplevel`. Leaks > 0 → halt `project_isolation_leak_detected`.
+
+### Fase 5 — Anti-acreción
+
+Buscar patrón `Fix \d+` en CORE.md. 0 → ok; 1-10 → DEGRADED; > 10 → UNHEALTHY
+(coherente con `verdict_rules`).
+
+### Fase 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
+
+Por cada SKILL.md: `nexus_contract` con campos requeridos; `requires` apunta a skills
+existentes; `produces` coincide con artefactos del CORE; **`objective_check` declarado
+con ≥3 rules**; **rinde la Tarjeta de Skill conforme a CORE §22** — su fase final de
+Report es una Tarjeta de 5 partes (¿qué hice? · ¿cómo sé que está bien? con el
+objective_check visible · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report
+no sea una Tarjeta conforme → finding `report_card_non_compliant`.
+
+### Fase 7 — Invariants compliance
+
+Verificar los 6 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
+`requires: map` + precondition skeleton ≥ 0.85 + gate en prepare), INV-003 (HVP en CORE
+§2.3 + confidence en las 10 skills), INV-004 (inventory enforces gitignore/dockerignore),
+INV-005 (scrubbing en extract/audit + exclusiones en inventory), INV-006 (Agnosticismo
+de Stack — reglas de detección en perfiles, no hardcodeadas: escanear cada SKILL.md por
+patrones de sintaxis de un lenguaje — `@app.get`, `__init__.py`, `BaseModel` y similares
+— fuera de un perfil; el check `no_language_hardcoding_in_skills` es el gate).
+
+### Fase 8 — Cross_project (si aplica)
+
+Sobre `target_project` (NO modificar su `.nexus/`): pilot overfit detection, domain
+gaps, cross-project isolation real, skill behavior parity. El veredicto distingue las
+**dos capas** de NEXUS (CORE §1.2) — confundirlas es el error a evitar:
+
+- `architecture_universality`: `UNIVERSAL` | `PILOT_COUPLED` — ¿el núcleo (CORE, INVs,
+  comprensión) tiene refs hardcoded al piloto? Un acoplamiento aquí es un **defecto**.
+- `adapter_coverage`: `COVERED` | `PROFILE_MISSING` — ¿existe un Stack Profile para el
+  stack del `target_project`? Un perfil faltante es **alcance declarado, no defecto**.
+
+Verdict cross_project combinado: `UNIVERSAL` (núcleo universal + perfil disponible) ·
+`PROFILE_GAP` (núcleo universal, falta el perfil del stack — se resuelve agregando un
+perfil, NO es overfit) · `PILOT_SPECIFIC` (núcleo acoplado al piloto — defecto real) ·
+`UNCERTAIN`. La degradación cognitiva (CORE §20.5) significa que `PROFILE_MISSING` nunca
+bloquea el modelado — solo lo abarata tenerlo.
+
+### Fase 9 — Performance + Regression + Write
+
+**First-run guard.** Si `health_reports/` (o `probe_history/` en cross_project) está
+vacío — primera corrida tras instalar — M2/M3/M4 (delta, baseline, trend) NO tienen
+con qué comparar: **establecen baseline, no comparan, y NO generan findings**. La
+ausencia de historial nunca es un finding — es el estado esperado de un framework
+recién instalado.
+
+**9.1 — Performance baseline (M3):** tiempo por skill vs baseline; > 30% → warning;
+> 100% → critical. Sin baseline previo → solo registra, no compara. **9.2 — Regression
+(M5):** si CORE bumpeó, skills lagging version, schemas no migrados. **9.3 — Auto-fix suggestions** (si `fix_suggestions: true`) —
+propuestas, nunca aplicadas. **9.4 — Delta vs previous run (M2).** **9.5 — Trend (M4)**
+ASCII de las últimas 30 corridas. **9.6 — Atomic write** a `health_reports/` o
+`probe_history/`. Report con verdict.
+
+## Lo que HEALTH NO hace
+
+- No modifica framework files (read-only). No escribe en `.nexus/` de proyectos.
+- No invoca skills con side effects. No corrige issues (suggestions only).
+- No promueve nada. No depende del pipeline state de proyecto alguno.
+
+## Tarjeta de Skill (CORE §22)
+
+Al terminar — en cualquier outcome — HEALTH rinde:
+
+```
+┌─ NEXUS-HEALTH  ·  outcome: <status> ───────────────────────────┐
+│ 1. ¿QUÉ HICE?   Verifiqué la salud del framework NEXUS.        │
+│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  │
+│    ✓ verdict_derivable_from_rules                              │
+│    ✓ every_skill_checked              <N>/<N> (dinámico)       │
+│    ✓ all_invariants_validated         6/6 NEXUS-INVs           │
+│    ✓ no_language_hardcoding           <N>/<N> skills limpias   │
+│    ✓ every_skill_declares_obj_check   <N>/<N> ≥3 rules         │
+│    ✓ every_skill_renders_report_card  <N>/<N> Tarjeta conforme │
+│ 3. ¿QUÉ NO SÉ?   findings informativos · cross_project pend.   │
+│ 4. EVIDENCIA   health_reports/health-<run_id>.yaml             │
+│ 5. ¿QUÉ SIGUE?   verdict HEALTHY / DEGRADED / UNHEALTHY        │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Compliance (CORE §18)
+
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] `nexus_core_version: 1.3.0` + comply CORE.
+- [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
+- [x] Verifica los 6 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack) + vocabulario §21 + anti-acreción §19.
+- [x] Verdict explícito (HEALTHY/DEGRADED/UNHEALTHY) — sin falsa positividad.
+- [x] No escribe en proyectos ni modifica el framework.
+- [x] Atomic write a `~/.claude/nexus/health_reports/` o `probe_history/`.

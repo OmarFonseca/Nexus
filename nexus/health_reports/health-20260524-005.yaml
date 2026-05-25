@@ -1,0 +1,56 @@
+schema_version: 1
+artifact_type: nexus_health_report
+nexus_core_version: 1.1.0
+run_id: health-20260524-005
+run_at: 2026-05-24T04:00:00Z
+mode: local
+fix_suggestions: true
+first_run: false
+
+verdict: HEALTHY
+verdict_reason: >-
+  0 critical · 0 important · 0 Fix-N. Tanda 3 (nexus-map ×5): exit_gate
+  endpoint_reconciliation_complete, objective_check +1 regla
+  inventory_endpoints_reconciled (6→7), failure_gate
+  endpoint_reconciliation_incomplete, herencia pattern_confidence en P.3,
+  Fase 4.1b reconciliación INVENTORY→MAP + causa en 4.2. Todos los cambios
+  son aditivos al procedimiento; ninguno afecta contratos, vocabulario ni
+  checks del framework.
+
+delta_vs_previous:
+  previous_run_id: health-20260524-004
+  previous_verdict: HEALTHY
+  verdict_change: HEALTHY → HEALTHY
+  changes_this_run:
+    - skill: nexus-map
+      edits:
+        - "E1: exit_gate endpoint_reconciliation_complete (S-03)"
+        - "E2: objective_check +1 regla inventory_endpoints_reconciled (6→7 rules)"
+        - "E3: failure_gate endpoint_reconciliation_incomplete"
+        - "E4: P.3 hereda pattern_confidence de DISCOVER — declara dependencia epistémica"
+        - "E5: Fase 4.1b reconciliación INVENTORY→MAP + causa clasificada en 4.2"
+      impact: none_on_verdict
+  resolved_findings: []
+  new_findings: []
+
+skills_summary:
+  canonical_count: 14
+  found_count: 14
+  nexus_map:
+    obj_check_rules: 7
+    version: "1.1.0"
+    runtime_mode: hybrid
+  other_13_skills: unchanged_from_run_004
+
+findings:
+  critical: []
+  important: []
+  informational:
+    - {id: INFO-001, description: "Referencia histórica a CogniQA en ADR — no conductual"}
+    - {id: INFO-002, description: "Extra skill 'nexus' — alias thin a nexus-entrypoint"}
+    - {id: INFO-003, description: "8 skills sin referencia textual a git rev-parse — documentación gap"}
+    - {id: INFO-004, description: "nexus-health objective_check rule no menciona exención Capa K (§7.1)"}
+
+trend:
+  runs: ["...-001", "...-002", "health-20260524-001", "health-20260524-002", "health-20260524-003", "health-20260524-004", "health-20260524-005"]
+  verdicts: [DEGRADED, HEALTHY, UNHEALTHY, HEALTHY, HEALTHY, HEALTHY, HEALTHY]
