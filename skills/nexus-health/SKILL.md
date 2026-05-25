@@ -54,9 +54,12 @@ objective_check:
   - rule: no_language_hardcoding_in_skills
     check: "ningún nexus-*.SKILL.md contiene patrones de detección de un lenguaje hardcodeados (NEXUS-INV-006)"
     severity_if_fail: important
-  - rule: every_skill_declares_objective_check
-    check: "every nexus-*.SKILL.md has an objective_check block with >= 3 rules"
+  - rule: pipeline_skills_declare_objective_check
+    check: "every pipeline SKILL.md (layer ∈ {1,2,2-rev,3,meta}) has an objective_check block with >= 3 rules"
     severity_if_fail: critical
+  - rule: capa_k_skills_declare_7_1_contract
+    check: "every Capa K SKILL.md (layer: K) declara el contrato §7.1: runtime_mode interactive + preconditions auto-enforced; NO se le exige objective_check"
+    severity_if_fail: important
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
     severity_if_fail: important
@@ -138,9 +141,15 @@ Comparar contra `canonical_skills`:
   "skills no registradas en el framework canónico: <lista>" (no halt — pueden ser
   skills de usuario o en desarrollo).
 
-Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`, tiene
-`nexus_contract` con todos los campos requeridos (CORE §7), `layer`/`runtime_mode`/
-`role`/`requires` válidos. Version distinta de CORE → halt `version_mismatch`.
+Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
+`layer`/`runtime_mode`/`requires` válidos. Version distinta de CORE → halt
+`version_mismatch`. El **contrato se valida según la capa**:
+- `layer ∈ {1,2,2-rev,3,meta}` (skills del pipeline) → `nexus_contract` completo de CORE
+  §7: `exit_gates`, `objective_check`, `failure_gates`, `role`, `scope_limits`.
+- `layer: K` (skills interactivas — §16.2: validate/fix/debug/correct) → contrato ligero
+  de CORE §7.1: `requires`, `produces`, `inputs`, `preconditions` auto-enforced. NO se
+  exige `objective_check`/`exit_gates`/`role` — PREPARE no orquesta la Capa K; exigirlos
+  sería un falso negativo. Sí se exige `runtime_mode: interactive` y la Tarjeta §22.
 
 Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
 
@@ -163,18 +172,20 @@ Buscar patrón `Fix \d+` en CORE.md. 0 → ok; 1-10 → DEGRADED; > 10 → UNHEA
 
 ### Fase 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
 
-Por cada SKILL.md: `nexus_contract` con campos requeridos; `requires` apunta a skills
-existentes; `produces` coincide con artefactos del CORE; **`objective_check` declarado
-con ≥3 rules**; **rinde la Tarjeta de Skill conforme a CORE §22** — su fase final de
-Report es una Tarjeta de 5 partes (¿qué hice? · ¿cómo sé que está bien? con el
-objective_check visible · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report
-no sea una Tarjeta conforme → finding `report_card_non_compliant`.
+Por cada SKILL.md: `nexus_contract` con los campos de **su capa** (§7 pipeline / §7.1
+Capa K — ver Fase 2); `requires` apunta a skills o artefactos existentes; `produces`
+coincide con artefactos del CORE §5; **rinde la Tarjeta de Skill conforme a CORE §22**
+— su fase final de Report es una Tarjeta de 5 partes (¿qué hice? · ¿cómo sé que está
+bien? · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report no sea una Tarjeta
+conforme → finding `report_card_non_compliant`. **Solo para skills del pipeline:**
+`objective_check` declarado con ≥3 rules — las skills de la Capa K no lo declaran por
+diseño (§7.1: no las orquesta PREPARE, no hay tercero que lo ejecute).
 
 ### Fase 7 — Invariants compliance
 
 Verificar los 6 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
 `requires: map` + precondition skeleton ≥ 0.85 + gate en prepare), INV-003 (HVP en CORE
-§2.3 + confidence en las 10 skills), INV-004 (inventory enforces gitignore/dockerignore),
+§2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory enforces gitignore/dockerignore),
 INV-005 (scrubbing en extract/audit + exclusiones en inventory), INV-006 (Agnosticismo
 de Stack — reglas de detección en perfiles, no hardcodeadas: escanear cada SKILL.md por
 patrones de sintaxis de un lenguaje — `@app.get`, `__init__.py`, `BaseModel` y similares

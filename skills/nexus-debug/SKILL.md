@@ -11,7 +11,7 @@ description: >
   status: proposed.
 ---
 
-# NEXUS-DEBUG · Capa 3 — Confirmación de Runtime
+# NEXUS-DEBUG · Capa K — Confirmación de Runtime
 
 ## Propósito
 

@@ -1,0 +1,69 @@
+run_id: "20260525-026"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.3.0
+tanda: "Batch 3 — health/entrypoint/prepare a contenido v1.2.0 + debug H1 Capa K"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 9
+  all_at_version: "1.3.0"
+  stack_profiles: 3
+
+skills:
+  canonical_found: 14
+  all_at_version: "1.3.0"
+  version_mismatches: 0
+  corruption_replacement_chars: 0
+  obj_rules_delta:
+    nexus-health: "6→7 (reemplaza every_skill_declares_objective_check por pipeline_skills_declare_objective_check + agrega capa_k_skills_declare_7_1_contract)"
+    nexus-entrypoint: "3→4 (+knowledge_layer_consistency)"
+
+vocabulary_consistency: CLEAN
+project_isolation: CLEAN
+anti_acretion: CLEAN
+
+batch_3_edits_verified:
+  h-1_pipeline_vs_capak_obj_check_rules: present
+  h-2_contract_validation_by_layer: present
+  h-3_fase6_capak_aware: present
+  h-4_inv003_pipeline_plus_capak: present
+  ent-1_knowledge_layer_consistency_obj_check: present
+  ent-2_accept_partial_qualified_state: present
+  ent-3_coverage_dependency_chain_honesty: present
+  ent-4_sentinel_freshness_and_pending: present
+  ent-5_h01_knowledge_layer_gate: present
+  ent-6_sentinel_stale_route_row: present
+  pre-1_modo_ready_comprehension_check: present
+  pre-2_modo_ready_section: present
+  pre-3_no_hace_capa_k_no_ready_sin_check: present
+  dbg-1_h1_capa3_to_capak: present
+
+resolved_notes:
+  - id: INFO-004
+    resolution: "nexus-debug H1 ahora dice 'Capa K — Confirmación de Runtime' (dbg-1)"
+  - id: INFO-006
+    resolution: "nexus-health restaurado a contenido v1.2.0 (h-1 a h-4): distinción pipeline vs Capa K formalizada"
+  - id: INFO-007
+    resolution: "h-1 codifica la excepción formalmente: capa_k_skills_declare_7_1_contract verifica el contrato §7.1 sin exigir objective_check"
+
+notes:
+  - id: INFO-001
+    status: pre-existing
+    description: "architecture_decisions.md referencia CogniQA como banco de validación"
+  - id: INFO-002
+    status: pre-existing
+    description: "Skill extra 'nexus' (alias no canónico)"
+  - id: INFO-003
+    status: pre-existing
+    description: "7/14 skills sin git rev-parse"
+  - id: INFO-005
+    status: pre-existing
+    description: "nexus-validate H1 dice 'Capa Normativa' y description dice 'Capa 2.5' (pendiente Batch 3b)"
+  - id: INFO-INV006-FP
+    status: pre-existing
+    description: "nexus-health y nexus-inventory mencionan '@app.get', '__init__.py', 'BaseModel' como ejemplos de lo que escanear — no son patrones hardcodeados de detección"

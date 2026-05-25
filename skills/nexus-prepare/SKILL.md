@@ -89,7 +89,7 @@ scope_limits:
 ¿existe <repo>/.nexus/ ?
   NO  → MODO CADENA   inventory → discover → map → extract → audit → registry?
   SÍ  → SENTINEL detect_only:
-          sin drift → MODO READY    (reportar coverage, fin)
+          sin drift → MODO READY    (comprehension check + reportar, fin — ver abajo)
           con drift → MODO CICLO    (re-sync desde reconciliation)
 ```
 
@@ -146,6 +146,34 @@ orden (re_inventory → re_map → re_discover si flagged → re_extract → re_
 re_audit), con scope acotado al `impact_set`. Mismos gates que CADENA. Cerrar la
 reconciliation cuando todos los steps son `resolved`.
 
+### MODO READY — comprehension check (S-04 · I-10)
+
+`.nexus/` presente + SENTINEL sin drift + 0 reconciliation → MODO READY. Pero READY
+**no se declara como "terreno preparado" sin un comprehension check explícito** — un
+pipeline `done` NO equivale a un sistema comprendido (CORE §1: inventariar ≠ comprender).
+
+El reporte de READY muestra, de forma prominente:
+- `operational_modeling` (CORE §15) — el % del comportamiento realmente modelado.
+- Línea de honestidad: `comportamiento documentado ≈ operational_modeling ×
+  branch_coverage_promedio`.
+- Frescura de SENTINEL: `pipeline.sentinel.last_run` — lo escribió el drift check de P.5
+  (S-02); si stale, decirlo.
+
+**READY cualificado.** Si algún `pipeline.*` tiene `override: accept_partial`, o
+`operational_modeling < 0.50`, READY se rinde **cualificado**, nunca pelado:
+
+```
+⚠ READY (parcial) — el pipeline se ejecutó, pero la comprensión es parcial:
+  operational_modeling: <X> · <N> flow(s) con accept_partial.
+  "Preparado" aquí significa "pipeline corrido", no "sistema comprendido":
+  el <N>% del comportamiento NO está modelado. Desarrollar o corregir bugs
+  sobre esa zona es trabajar a ciegas.
+```
+
+Solo con `operational_modeling` alto y sin overrides `accept_partial` se rinde un
+`✓ READY` limpio. PREPARE nunca esconde la diferencia entre "ejecuté el pipeline" y
+"el sistema está comprendido".
+
 ### Fase 3 — Chain integrity (CORE §11)
 
 **Halt recovery (mecanismo 4).** Skill hija `halted` → poblar
@@ -183,6 +211,9 @@ pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
 - NUNCA saltea un gate de review. NUNCA bypass de NEXUS-INV-002 sin override registrado.
 - No re-corre skills `done` @ HEAD actual. No invoca skills bloqueadas.
 - No produce reports parciales sin declarar el estado del pipeline completo.
+- No orquesta la Capa K (validate/fix/debug/correct) — son interactivas y
+  architect-invocadas; la cadena de PREPARE termina en `registry` (CORE §7.1, §11, §16.2).
+- No declara READY sin el comprehension check — "pipeline corrido" ≠ "sistema comprendido".
 
 ## Tarjeta de Skill (CORE §22)
 

@@ -47,6 +47,9 @@ objective_check:
   - rule: drill_views_valid
     check: "if drill_into provided → resolves to existing unit/flow/path"
     severity_if_fail: important
+  - rule: knowledge_layer_consistency
+    check: "si knowledge_layer.validate tiene progreso (brs_total > 0) → pipeline.registry.status == done — un knowledge_layer poblado con registry no-done es estado inconsistente (H-01)"
+    severity_if_fail: critical
 failure_gates:
   - core_unreadable
   - not_a_git_repo
@@ -96,7 +99,9 @@ el trabajo. Fin.
 ### Fase 2 — REPLAY (map-centric)
 
 **2.1 — View solicitada** (`dashboard` default). **2.2 — Dashboard:** pipeline state
-(todas las entries de `_state.yaml#pipeline`, count dinámico) · **knowledge_layer
+(todas las entries de `_state.yaml#pipeline`, count dinámico — si una entry tiene
+`override: accept_partial`, renderizar el estado **cualificado**: `done (parcial —
+accept_partial · operational_modeling <X>%)`, nunca `done` pelado — S-04) · **knowledge_layer
 state** (leer `_state.yaml#knowledge_layer` — si la sección no existe en `_state.yaml`,
 omitir silenciosamente esta sección del dashboard; si existe, mostrar estado de validate
 y fix con progress incluyendo `tier1_pending` y `tier2_pending` — si `tier2_pending > 0`
@@ -104,9 +109,15 @@ mostrar: "Tier 2 pendiente: N BRs (sin señales detectables — revisión diferi
 `tier1_pending > 0` mostrar advertencia: "⚠ N BRs de Tier 1 sin revisar"; si existe
 pero validate nunca corrió, mostrar sugerencia: "Registry completo — considera
 `/nexus-validate` para validar intención") · coverage
-multidimensional (5 dimensiones, visual) · operational_map top críticos + snapshot
+multidimensional — las 5 dimensiones como **cadena de dependencia** (cada una exige θ de
+la anterior, CORE §15), con `operational_modeling` marcado como la **restricción
+vinculante**; línea de honestidad: `comportamiento documentado ≈ operational_modeling ×
+branch_coverage_promedio` (I-09) · operational_map top críticos + snapshot
 ASCII (M5) · gates activos (review_queue) · orphans/disconnected · recent activity
-(de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)**. **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+(de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)** ·
+**frescura de SENTINEL** (`pipeline.sentinel.last_run` — si null o >48h: `⚠ SENTINEL
+stale`, S-02) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
+`⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path. **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
 view de `_state.yaml#entrypoint.saved_views`.
 
@@ -117,6 +128,12 @@ correspondiente → halt `baseline_integrity_failed`. **3.2 — Drift critical.*
 `nexus-sentinel --mode=detect_only`. Drift `critical` → halt `drift_critical_blocks_menu`
 (sin menú hasta que el architect resuelva). **3.3 — Pipeline integrity.** Cada skill
 `done` tiene su artifact; cada `review_pending` tiene su promotion_request.
+
+**3.4 — Knowledge_layer consistency (H-01).** Si `knowledge_layer.validate` tiene
+progreso (`brs_total > 0` o artefactos listados) pero `pipeline.registry.status != done`
+→ estado inconsistente: VALIDATE no pudo correr legítimamente sin un registry `done`.
+Mostrarlo como gate en el dashboard — no halt: ENTRYPOINT es read-only y la resolución
+es del architect: `⚠ knowledge_layer poblado sin registry done — revisar el origen`.
 
 ### Fase 4 — ROUTE (contextual)
 
@@ -129,6 +146,7 @@ Acciones derivadas del estado, NO menú estático:
 | review_queue con items | `architect resolve <item>` |
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
+| SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
 | READY + 0 review_queue | extract more · activate registry · audit · drill |
 
 Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto → mostrar
