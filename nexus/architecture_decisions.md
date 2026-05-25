@@ -2,7 +2,7 @@
 
 ```yaml
 doc: architecture_decisions
-nexus_core_version: 1.3.0
+nexus_core_version: 1.4.0
 ```
 
 > Registro de las decisiones arquitectónicas del framework NEXUS. Cada ADR documenta
@@ -232,6 +232,38 @@ fuera de la cadena PREPARE); §16.2 actualizado; §21.2 gana `request_kind` y
 `delivery_mode`. `error_templates.yaml` gana 3 halts. Bump MINOR a v1.3.0 — aditivo,
 backward-compatible. Faseado fuera de alcance: el ciclo para `cambio`/mejora (ADR-014);
 la inferencia de `project_conventions` por DISCOVER; la vista Mermaid de ENTRYPOINT.
+
+---
+
+## ADR-015 — Política de acciones destructivas: propose-only y commit gated (v1.4.0)
+
+**Contexto.** NEXUS podía ejecutar acciones destructivas o de git de forma autónoma.
+ADR-013 ya estableció el principio correcto en CORRECT (`no_commit`/`no_push`, preview
+antes de escribir), pero ese principio vivía en una sola skill. Tras dos episodios de
+pérdida de datos durante el desarrollo del framework, el architect pidió elevarlo a
+política de todo NEXUS.
+
+**Decisión.** Dos reglas, elevadas a política framework-wide y verificadas por
+`NEXUS-INV-007`. Regla 1 — borrado propose-only: NEXUS no borra nada por cuenta
+propia; cuando concluye que algo debe eliminarse, emite una propuesta
+`{objetivo, tipo, razón, consecuencia_si_se_conserva}` y espera autorización. Regla 2 —
+commit gated, push prohibido: antes de cualquier commit NEXUS abre el gate
+`[n] NEXUS commitea / [y] el architect lo hace`; push es prohibición absoluta, sin gate.
+Se crea además `RULES.md` como documento normativo de primer nivel donde viven las
+reglas operativas que todas las skills cumplen.
+
+**Razón.** No es desconfianza en ninguna skill: es cerrar, de raíz, una clase entera
+de fallos. La historia del framework valida la necesidad. ADR-013 ya probó el patrón
+en CORRECT — ADR-015 generaliza lo validado. El gate de commit informa sin bloquear
+(commitear es reversible); la prohibición de push protege el historial compartido.
+
+**Consecuencias.** CORE §18.1 nuevo (contrato); `NEXUS-INV-007` nuevo; `RULES.md`
+nuevo (R-10 · R-11); `error_templates.yaml` gana `deletion_without_authorization`;
+`_state.yaml` gana sección `deletion_proposals`; §7/§7.1 `scope_limits` gana campos
+obligatorios `deletion` y `git_actions`; §21.2 gana enums `commit_actor` y
+`deletion_proposal_status`; las 14 SKILL.md declaran los nuevos `scope_limits`. Bump
+MINOR 1.3.0 → 1.4.0 — aditivo, backward-compatible, sin migración. Documento completo:
+`ADR-015_acciones_destructivas.md` (en directorio de proyecto, fuente normativa).
 
 ---
 

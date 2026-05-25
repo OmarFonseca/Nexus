@@ -12,8 +12,8 @@
 
 schema_version: 1
 artifact_type: framework_invariants
-nexus_core_version: 1.3.0
-last_updated: 2026-05-20T00:00:00Z
+nexus_core_version: 1.4.0
+last_updated: 2026-05-25T00:00:00Z
 last_updated_by: architect
 
 invariants:
@@ -183,6 +183,42 @@ invariants:
     blast_radius:
       value: system_wide
       rationale: "Define cómo INVENTORY y DISCOVER operan en TODOS los proyectos."
+
+  NEXUS-INV-007:
+    name: "No Autonomous Destruction"
+    status: active
+    lifecycle_status: active
+    description: >-
+      Ninguna skill NEXUS borra artefactos, commitea ni pushea de forma
+      autónoma. El borrado se propone y el architect autoriza. Los commits
+      pasan por gate explícito. El push está absolutamente prohibido.
+      Toda skill que escribe artefactos declara deletion: propose_only y
+      git_actions: {commit: gated, push: forbidden} en su scope_limits.
+    holds_throughout: "Toda invocación de cualquier skill, en cualquier repo, en cualquier sesión."
+    scope: framework_wide
+    defined_in: "CORE.md §18.1 · RULES.md R-10 · RULES.md R-11"
+    enforced_by:
+      - "CORE.md §18.1 — Contrato de acciones destructivas"
+      - "RULES.md R-10 (propose-only) · R-11 (commit gated, push forbidden)"
+      - "Cada SKILL.md: scope_limits.deletion == propose_only y scope_limits.git_actions.push == forbidden"
+      - "nexus-health: pipeline_skills_declare_obj_check — verifica scope_limits en todas las skills"
+    excepciones:
+      - id: architect_direct_request
+        description: >-
+          Cuando el architect pide directamente una acción destructiva (p.ej.
+          selecciona [r] reiniciar en VALIDATE, o indica explícitamente borrar
+          un artefacto), la skill puede ejecutarla tras confirmar consecuencias.
+          El architect como solicitante reemplaza el propose-gate.
+    severity:
+      value: critical
+      rationale: >-
+        Sin esta invariante una skill puede destruir conocimiento o historia
+        de git de forma autónoma — el modo de fallo que motivó el framework.
+        El costo de la fricción (gate) es asimétrico: bajo vs. pérdida
+        irreversible de trabajo.
+    blast_radius:
+      value: system_wide
+      rationale: "Aplica a TODAS las skills, en TODOS los proyectos."
 
 # ============================================================================
 # Regla de evolución: agregar o modificar un invariante requiere un bump

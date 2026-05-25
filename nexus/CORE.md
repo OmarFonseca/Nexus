@@ -1,13 +1,14 @@
-﻿# NEXUS-CORE v1.3.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.4.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.3.0
+version: 1.4.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
 minor_1_2_0: "Capa K formalizada — §1 (capa K), §7.1 (contrato de skill interactiva), §11 (Capa K fuera de orquestación), §16.2 (las 4 skills), §6.4 (knowledge_layer, sentinel_pending); enums §21: verification_status, pending_reason, runtime_mode:interactive; bloque endpoint_reconciliation en operational_map (§S-03); artefactos de la Capa K en §5"
 minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN ejecutado por FIX, modo apply de CORRECT; §6.4 resolution, §7.1 executes + code_modification, §11 revisado, §21.2 request_kind + delivery_mode"
+minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -155,9 +156,10 @@ output no-compliant → inválido.
 | Confidentiality | secrets nunca persisten en artefactos NEXUS | §14 |
 | Halt ante incertidumbre | sin evidencia → detenerse, no rellenar | §2 R5 |
 | No auto-decisión arquitectónica | las decisiones estructurales son del architect | §2 R6 |
+| No autonomous destruction | ninguna skill borra, commitea ni pushea sin gate del architect | §18.1 · NEXUS-INV-007 |
 
-Los 6 invariantes formales del framework — NEXUS-INV-001 (§12), -002 (§15), -003
-(§2.3), -004 (§5), -005 (§14), -006 (§20) — tienen registro canónico en
+Los 7 invariantes formales del framework — NEXUS-INV-001 (§12), -002 (§15), -003
+(§2.3), -004 (§5), -005 (§14), -006 (§20), -007 (§18.1) — tienen registro canónico en
 `framework_invariants.yaml`.
 
 ### 2.3 Hypothesis Validation Principle (HVP) — NEXUS-INV-003
@@ -290,6 +292,7 @@ producen `EXPLICITA`. Conflicto runtime vs código → gana runtime; la skill fl
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
   CORE.md                   # esta especificación
+  RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
   stack_profile.contract.md # contrato de los perfiles de stack (§20)
@@ -392,6 +395,7 @@ project_conventions:   # convenciones del proyecto cliente que AUDIT respeta
 knowledge_layer:       # estado de las skills de la Capa K (validate/fix/debug/correct)
 sentinel_pending:      # drift conocido tras un fix — agendado para la próxima corrida de SENTINEL
 resolution:            # estado del flujo MODO RESOLUCIÓN — el lazo de corrección (ADR-013)
+deletion_proposals:    # propuestas de borrado pendientes de autorización, de cualquier skill (§18.1 · ADR-015)
 ```
 
 `pending_completion` es vista consolidada: cada skill escribe sus gaps en su propio
@@ -416,7 +420,7 @@ produces: [<artifact>…]
 exit_gates: [<…>]               # condiciones mecánicas auto-reportadas para `done`
 objective_check: [<…>]          # verificaciones independientes ejecutables por terceros (§11)
 failure_gates: [<…>]
-scope_limits: {<…>}
+scope_limits: {<…>}             # mínimo requerido: deletion: propose_only; git_actions: {commit: gated, push: forbidden} (§18.1)
 exhaustiveness_threshold: <…>   # cobertura mínima para `done` vs `incomplete` (§2.4)
 retry_policy: {<…>}             # §11
 
@@ -464,7 +468,7 @@ requires: [<skill>…]         # precondición de pipeline — qué debe estar d
 produces: [<artifact>…]      # artefactos que escribe en .nexus/ o _state.yaml
 inputs: {<…>}                # argumentos declarativos del architect
 preconditions: [<…>]         # condiciones verificadas en pre-fase (auto-enforced)
-scope_limits: {<…>}          # lo que la skill explícitamente NO hace
+scope_limits: {<…>}          # lo que la skill explícitamente NO hace — mínimo: deletion: propose_only; git_actions: {commit: gated, push: forbidden} (§18.1)
 ```
 
 Las skills de Capa K **NO declaran** `objective_check`, `exit_gates`,
@@ -803,13 +807,68 @@ modificar `_state.yaml`, se copia el estado válido a `_state.yaml.backup`.
 - Modificar código del repo cliente.
 - Ejecutar git en el repo cliente (más allá de `rev-parse`).
 - Escribir conocimiento directo a `.nexus/` sin Shadow Mode + promoción.
-- Borrar artefactos (Regla 7 — se marcan, no se eliminan).
+- Borrar artefactos autónomamente — se proponen, el architect autoriza (§18.1 · Regla 7).
+- Commitear sin gate de architect, ni pushear bajo ninguna circunstancia (§18.1).
 - Ramificar comportamiento por `domain_signals`.
 - Leer `.nexus/` de otro proyecto.
 - Tratar comentarios o docs como evidencia única.
 - Persistir secrets en artefactos (§14).
 - Operar sin lock exclusivo (§13).
 - Auto-promover, auto-decidir arquitectura, o continuar ante falta de evidencia.
+
+### 18.1 Contrato de acciones destructivas — ADR-015
+
+**Regla 1 — Borrado propose-only.** Ninguna skill borra por cuenta propia. Cuando la
+lógica de una skill concluye que algo debería eliminarse, emite una **propuesta de
+borrado** y NO borra. El borrado ocurre solo con autorización explícita del architect,
+o cuando el architect lo pide directamente.
+
+**Distinción operativa.** Reescribir un artefacto a su versión nueva correcta, marcar
+una unidad como `stale`, actualizar el valor de un campo, o hacer append de una entrada
+nueva **NO es borrado** — es el trabajo normal de la skill. "Borrado" = remover
+deliberadamente: un archivo, un artefacto completo, o una unidad de conocimiento
+registrada (BR · AC · INV · TC · flow · entrada de `coverage_ledger` · entrada de
+`audit_history`).
+
+| Permitido sin gate (trabajo normal) | Propose-gated (Regla 1) |
+|---|---|
+| Reescribir un artefacto a su versión nueva | `rm` de un archivo |
+| Marcar una unidad como `stale` | Descartar un artefacto completo |
+| Actualizar el valor de un campo | Remover una unidad de conocimiento registrada |
+| Append de una entrada nueva | Vaciar o podar una colección de unidades |
+
+**Propuesta de borrado.** Estructura: `{objetivo, tipo, razón, consecuencia_si_se_conserva}`.
+Se presenta al architect en el gate de la skill que la origina.
+
+- **Autorizada** → la skill ejecuta el borrado y lo registra en `_state.yaml#deletion_proposals`.
+- **Rechazada** → la skill continúa sin borrar. La propuesta queda registrada como `rejected`; si conservar el objetivo produce una inconsistencia, la skill la reporta como estado cualificado — nunca la oculta.
+- **Pendiente** → registrada en `_state.yaml#deletion_proposals`; visible en ENTRYPOINT como ítem de `review_queue`.
+
+**Regla 2 — Commit gated.** Antes de cualquier commit, NEXUS abre un gate:
+
+```
+[n] NEXUS commitea  /  [y] el architect lo hace
+```
+
+Con `[y]`, NEXUS no commitea: deja el cambio en el working-tree y entrega el comando
+exacto con el mensaje sugerido. Enum `commit_actor` (§21.2).
+
+**Regla 2 — Push prohibido (absoluto).** Ninguna skill hace `git push` bajo ninguna
+circunstancia. No existe gate para push: es prohibición, no opción.
+
+**Declaración obligatoria en `scope_limits`.** Toda skill que pueda escribir artefactos
+declara:
+
+```yaml
+scope_limits:
+  deletion: propose_only
+  git_actions:
+    commit: gated
+    push: forbidden
+```
+
+`NEXUS-HEALTH` verifica esta declaración como parte de `NEXUS-INV-007`
+(`no_autonomous_destruction`).
 
 ---
 
@@ -945,6 +1004,8 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `pending_reason` | registry | `condicional_flag` · `audit_finding` · `coverage_insufficient` · `dispatch_unconfirmed` |
 | `request_kind`   | fix      | `defecto` · `cambio`                                                                     |
 | `delivery_mode`  | correct  | `prompt` · `applied`                                                                     |
+| `commit_actor`   | fix · correct | `nexus` · `architect`                                                               |
+| `deletion_proposal_status` | cualquier skill con borrado | `pending` · `authorized` · `rejected`             |
 
 Los parámetros `mode`/`view` de invocación de skills (ej. `detect_only`,
 `detect_and_invalidate`, `dashboard`, `local`) son **inputs, no enums del vocabulario**:
