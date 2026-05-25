@@ -1,0 +1,66 @@
+run_id: "20260525-027"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.3.0
+tanda: "Batch 3b — nexus-validate a contenido v1.2.0 — RECUPERACIÓN COMPLETA 11/11"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 9
+  all_at_version: "1.3.0"
+  stack_profiles: 3
+
+skills:
+  canonical_found: 14
+  all_at_version: "1.3.0"
+  version_mismatches: 0
+  corruption_replacement_chars: 0
+  obj_rules_delta: {}              # validate es Capa K — sin objective_check por diseño
+
+vocabulary_consistency: CLEAN
+project_isolation: CLEAN
+anti_acretion: CLEAN
+
+recovery_complete:
+  skills_restored: 11
+  skills_already_ok: 3            # fix, debug, correct (tanda 18/19/20 intactas)
+  total: 14
+  batches: [1, 2, 3, "3b"]
+  note: "Recuperación completa — todos los contenidos v1.2.0 restaurados tras corrupción PS 5.1 encoding"
+
+batch_3b_edits_verified:
+  v-1a_description_capa2_5_to_capak: present
+  v-1b_h1_capa_normativa_to_capak: present
+  v-1c_banner_capa2_5_to_capak: present
+  v-1d_nexus_contract_header_capak: present
+  v-2_preconditions_br_source_sentinel_threshold: present
+  v-3_p0_5_gate_precondicion: present
+  v-4_p1_1_reads_registry_not_flows: present
+  v-5_iteration_owner_flow_grouping: present
+  v-6_tier1_verification_status_pending: present
+  v-7_table_registry_owner_flow: present
+
+resolved_notes:
+  - id: INFO-005
+    resolution: "nexus-validate H1 ahora dice 'Capa K'; description dice 'Capa K'; banner dice 'Capa K — normativa' (v-1a/b/c)"
+
+notes:
+  - id: INFO-001
+    status: pre-existing
+    description: "architecture_decisions.md referencia CogniQA como banco de validación"
+  - id: INFO-002
+    status: pre-existing
+    description: "Skill extra 'nexus' (alias no canónico)"
+  - id: INFO-003
+    status: pre-existing
+    description: "7/14 skills sin git rev-parse"
+  - id: INFO-008
+    status: new
+    description: "nexus-health Tarjeta muestra 'every_skill_declares_obj_check' (nombre viejo) — cosmético; el objective_check real ya usa pipeline_skills_declare_objective_check (h-1). Pendiente corrección de cosmética de la Tarjeta."
+  - id: INFO-INV006-FP
+    status: pre-existing
+    description: "nexus-health y nexus-inventory mencionan '@app.get', '__init__.py', 'BaseModel' como ejemplos de lo que escanear — no son patrones hardcodeados de detección"

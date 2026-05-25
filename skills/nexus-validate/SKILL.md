@@ -1,7 +1,7 @@
 ﻿---
 name: nexus-validate
 description: >
-  NEXUS Capa 2.5 — capa normativa. Valida si el comportamiento documentado
+  NEXUS Capa K — capa normativa. Valida si el comportamiento documentado
   en el registry fue una decisión consciente del architect o emergió sin
   ser diseñado. Convierte BRs descriptivas en BRs anotadas con intención.
   Pre-clasifica BRs en Tier 1 (señales detectadas) y Tier 2 (sin señales detectables)
@@ -14,7 +14,7 @@ description: >
   done. Opcional y resumible — no bloquea el pipeline principal.
 ---
 
-# NEXUS-VALIDATE · Capa Normativa
+# NEXUS-VALIDATE · Capa K
 
 ## Propósito
 
@@ -31,7 +31,7 @@ Es **"¿lo decidiste tú?"**
 La fricción cognitiva del architect — la duda, el "no recuerdo", el "no
 sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 
-## nexus_contract
+## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
 nexus_core_version: 1.3.0
@@ -41,7 +41,7 @@ runtime_mode: interactive
 requires: [nexus-registry]
 produces: [.nexus/validation.yaml, .nexus/validation_gaps.yaml, _state.yaml#knowledge_layer.validate]
 inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}}
-preconditions: [registry_status_done, sentinel_freshness]
+preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_freshness: {threshold_hours: 48, on_stale: degrade}]
 scope_limits: {no_code_modification: true, no_registry_modification: true, no_runtime_execution: true}
 ```
 
@@ -61,15 +61,37 @@ Al iniciar, mostrar:
 
 ```
 ====================================================
-    NEXUS-VALIDATE  |  Capa 2.5 - normativa
+    NEXUS-VALIDATE  |  Capa K — normativa
     proyecto : <id>  |  run: iniciando
 ====================================================
 ```
 
+## P.0.5 — Gate de precondición (auto-enforced)
+
+PREPARE no orquesta a VALIDATE — sus precondiciones se verifican aquí, antes de
+cualquier trabajo:
+
+1. Leer `_state.yaml#pipeline.registry.status`. Si `!= done` → halt `registry_not_done`
+   con la lista de lo que falta. (En ADV `registry: dormant` → VALIDATE jamás debió
+   pasar de aquí: ese es el hallazgo H-01.)
+2. Resolver el artefacto de BRs: `<repo>/.nexus/registry/business_rules.yaml`. Verificar
+   su header (CORE §5): `artifact_type` de registry, `nexus_core_version` presente,
+   `created_by: nexus-registry`. Si no lo es — o el archivo está fuera de
+   `.nexus/registry/` — → halt `br_source_not_nexus_registry`. VALIDATE valida el
+   registry de NEXUS, nunca BRs de otra procedencia (p.ej. un archivo `.aegis/`).
+3. Registrar la procedencia en `_state.yaml#knowledge_layer.validate.brs_source:
+   {artifact_path, produced_by, nexus_core_version, registry_run_hash}` — con backup de
+   `_state.yaml` antes de escribir (CORE §17).
+
 ## P.1 — Cargar estado y computar delta
 
 **P.1.1 — Cargar artifacts base.**
-Leer `.nexus/_state.yaml` y `.nexus/flows.yaml`.
+Leer `.nexus/_state.yaml` y `.nexus/registry/business_rules.yaml` — esta última es la
+fuente de las BRs a validar (frozen, `br_id` estable `BR-NNN`). `.nexus/flows.yaml` se
+lee **solo como contexto**: la descripción en lenguaje de negocio de cada flow (P.2,
+P.3.1). Las BRs NO se toman de `flows.yaml` — ahí son `BR_CANDIDATE_*` descriptivas;
+VALIDATE valida las **frozen del registry** (prescriptivas), agrupadas por su
+`ownership.owner_flow`.
 
 **P.1.2 — Índices de audit.**
 Si existe `.nexus/audit.yaml`, construir dos índices (mismo mecanismo que
@@ -90,7 +112,7 @@ El check es por **flow completo**, no por BR individual. Si cualquier archivo de
 flow cambió, todas las BRs del flow requieren re-validación — las dependencias
 cruzadas entre archivos no están declaradas en las evidencias individuales.
 
-Por cada flow en flows.yaml:
+Por cada flow (agrupando las BRs del registry por su `ownership.owner_flow`):
 1. Recolectar todos los archivos únicos en `evidence[].file` de CUALQUIER BR del flow
    → `flow_files[]`.
 2. Obtener `validated_at_min`: la fecha de validación más antigua entre todas las BRs
@@ -146,6 +168,9 @@ Después de computar el delta, clasificar cada BR que requiere validación
 - `cross_flow_presence >= 2` con comportamiento divergente entre flows
 - Flow tiene `pending_completion` items activos en _state.yaml
 - `delta_status: changed` (código modificado — el comportamiento puede haber mutado)
+- `verification_status: pending` en el registro — cualquier `pending_reason`
+  (`condicional_flag · audit_finding · dispatch_unconfirmed · coverage_insufficient`,
+  CORE §21.2): REGISTRY no la pudo congelar como contrato firme
 
 **Tier 2 — sin señales detectables de riesgo** (todo lo demás):
 - EXPLICITA + sin audit flags + severity low/medium + blast_radius bajo
@@ -193,7 +218,9 @@ Si `--flow <slug>` → validar solo ese flow, saltar al P.3.
 Si no → después de P.1b, mostrar tabla de flows ordenada dentro del scope elegido.
 El architect puede no conocer los flows — nunca asumir que los conoce.
 
-Construir tabla desde `.nexus/flows.yaml`, ordenada por:
+Construir la tabla agrupando las BRs del registry por `ownership.owner_flow`; la
+columna «¿Qué hace?» se deriva del `flows.yaml` (contexto en lenguaje de negocio).
+Ordenada por:
 1. Criticidad: chassis → variations → independent
 2. Dentro de cada grupo: Tier 1 BRs descendente (más señales de riesgo primero)
 3. Dentro del mismo tier: número de BRs descendente
