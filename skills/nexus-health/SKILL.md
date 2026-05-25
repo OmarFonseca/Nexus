@@ -241,7 +241,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 │    ✓ every_skill_checked              <N>/<N> (dinámico)       │
 │    ✓ all_invariants_validated         6/6 NEXUS-INVs           │
 │    ✓ no_language_hardcoding           <N>/<N> skills limpias   │
-│    ✓ every_skill_declares_obj_check   <N>/<N> ≥3 rules         │
+│    ✓ pipeline_skills_declare_obj_check <N>/<N> ≥3 rules         │
 │    ✓ every_skill_renders_report_card  <N>/<N> Tarjeta conforme │
 │ 3. ¿QUÉ NO SÉ?   findings informativos · cross_project pend.   │
 │ 4. EVIDENCIA   health_reports/health-<run_id>.yaml             │
