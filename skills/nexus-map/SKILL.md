@@ -41,6 +41,7 @@ exit_gates:
   - reachability_computed: true
   - loops_detected: true
   - disconnected_identified: true
+  - endpoint_reconciliation_complete: true     # S-03 — unidades kind:endpoint del inventario 100% contabilizadas
   - criticality_ranked: true
   - operational_skeleton_coverage: ">= 0.85"   # NEXUS-INV-002
   - summary_generated: true
@@ -51,6 +52,9 @@ objective_check:
     severity_if_fail: critical
   - rule: commands_entry_points_valid
     check: "every command.entry_point.file exists in inventory.yaml"
+    severity_if_fail: critical
+  - rule: inventory_endpoints_reconciled
+    check: "endpoint_reconciliation.unaccounted == 0 AND endpoint_reconciliation.inventory_endpoint_units == count(inventory.yaml kind:endpoint units + EP: sub_units) AND sum(endpoint_reconciliation.accounted.*) == inventory_endpoint_units"
     severity_if_fail: critical
   - rule: path_nodes_resolvable
     check: "every path.sequence[].node resolves to a unit in inventory or map's commands/paths"
@@ -74,6 +78,7 @@ failure_gates:
   - operational_skeleton_below_threshold       # < 0.85 sin override
   - call_graph_explosion                       # > 10000 nodes
   - recursive_path_unsafe                      # recursión sin base case detectable
+  - endpoint_reconciliation_incomplete         # unidades kind:endpoint del inventario sin contabilizar (Fase 4.1b)
   - atomic_write_failed
 exhaustiveness_threshold: 0.85                 # operational_skeleton_coverage mínimo (NEXUS-INV-002)
 retry_policy:
@@ -108,6 +113,11 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 **P.3 — Handoff de DISCOVER.** `pipeline.discover.status == done`, `repo_hash` match.
 Cargar `inventory.yaml`, `project.yaml`, `architecture.yaml`, `project_profile.yaml`.
+Leer `architecture.yaml#pattern_confidence`: si es `INFERIDA` o menor, la topología se
+construye sobre un patrón no confirmado y la dependencia epistémica se hereda. MAP lo
+declara así en `operational_map_summary.md`, en la Map Review Session y en la Tarjeta
+(parte 3): "topología interpretada bajo patrón `<confidence>` — su corrección depende
+de la del patrón de DISCOVER".
 
 **P.4 — `dynamic_dispatch_suspicion`.** Si `project_profile.dynamic_dispatch_suspicion.present
 == true` → MAP arranca sabiendo que hay dispatchers dinámicos a resolver.
@@ -164,7 +174,21 @@ architect (manifest) o registrar `_pending_completion`; los paths afectados qued
 ### Fase 4 — Cobertura: orphan, dead, disconnected, loops
 
 **4.1 — Reachability sweep.** Handler sin path → `orphan`. Validator sin path → `dead`.
-**4.2 — Disconnected.** Componentes sin alcance desde ningún comando.
+**4.1b — Reconciliación de endpoints (INVENTORY → MAP).** INVENTORY es la autoridad
+canónica sobre qué existe (Capa 1, exhaustiva). Enumerar TODAS las unidades
+`kind: endpoint` de `inventory.yaml` — incluidas las sub_units `EP:`. Cada una debe
+quedar contabilizada en exactamente uno de: comando enumerado (Fase 1), path
+health/frontend, o `disconnected` (4.2). Una unidad `endpoint` del inventario sin
+contabilizar → halt `endpoint_reconciliation_incomplete`: MAP no se declara `done` con
+endpoints del inventario sin explicar. INVENTORY cuenta unidades, MAP las clasifica —
+pero el conjunto debe cuadrar, no solo la cifra agregada. El cruce se persiste en
+`operational_map.yaml#endpoint_reconciliation` (contrato §12) — el cross-walk explícito
+unidad→bucket, para que el `objective_check` de PREPARE lo re-derive y verifique.
+
+**4.2 — Disconnected.** Componentes sin alcance desde ningún comando. Clasificar la
+**causa** de cada uno en `cause: {dead_code | unresolved_dispatch | deliberate_isolation
+| unknown}`, con la evidencia que la sustenta — la causa decide qué hacer con el
+componente y la consume el architect en la Map Review.
 **4.3 — Loops.** DFS sobre el call graph fusionado. Detectar base case → `risk`.
 
 ### Fase 5 — Criticality ranking

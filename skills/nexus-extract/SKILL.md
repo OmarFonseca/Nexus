@@ -64,7 +64,7 @@ objective_check:
     check: "_extraction_classification derivable from sources_coverage + rules_ratio + branch_coverage"
     severity_if_fail: critical
   - rule: map_linkage_valid
-    check: "every flow.map_linkage.path_ids exists in operational_map.paths[]"
+    check: "every flow.map_linkage.path_ids exists in operational_map.paths[] AND map_linkage.dispatch_confidence == mínimo de las confidence de los path_ids en operational_map.yaml AND dynamic_nodes_in_path == count(sequence con dispatch:dynamic) de los paths"
     severity_if_fail: critical
   - rule: rule_origin_not_unrelated
     check: "no business_logic[] has rule_origin: unrelated"
@@ -171,9 +171,13 @@ Si hay flows pendientes después de este: indicar también cuántos quedan en la
 
 > ► **F1/7 — Resolución del flujo** · cargando skeleton del map...
 
-**1.1 — Cargar el path del map** como skeleton (la `sequence[]`). **1.2 — flow_kind:**
-inferir chassis/variation/independent; variation → verificar chassis existe o halt
-`chassis_referenced_not_exists`.
+**1.1 — Cargar el path del map** como skeleton (la `sequence[]`). Propagar al
+`map_linkage` del flow la `confidence` del/los path(s) del map como `dispatch_confidence`
+(el **mínimo**, orden `EXPLICITA > INFERIDA > HIPOTESIS`, si el flow abarca varios paths),
+y contar los nodos con `dispatch: dynamic` de la `sequence[]` como `dynamic_nodes_in_path`.
+Así REGISTRY ve — sin re-leer el map — si las BRs del flow se apoyan en un dispatcher
+resuelto como [E], [I] o [H]. **1.2 — flow_kind:** inferir chassis/variation/independent;
+variation → verificar chassis existe o halt `chassis_referenced_not_exists`.
 
 ### Fase 2 — Behavioral trace (input → output)
 
@@ -258,7 +262,9 @@ flows:
   <flow-slug>:
     flow_kind: chassis|variation|independent
     inherits_from: <chassis-slug|null>
-    map_linkage: {path_ids: [...], command_id: <>, criticality_from_map: <>}
+    map_linkage: {path_ids: [...], command_id: <>, criticality_from_map: <>,
+                  dispatch_confidence: <EXPLICITA|INFERIDA|HIPOTESIS>,   # confianza del/los path(s) del map — su resolución de dispatch
+                  dynamic_nodes_in_path: <int>}                          # nº de nodos dispatch:dynamic en el/los path(s)
     _extraction_classification: {category, sources_coverage_percent, rules_ratio, branch_coverage: {covered, total, percent}}
     entry_point: {...}  schemas: {input: {schema_source}, output}
     inputs: [...]  validations: [...]  branches: [{..., covered_in_extraction}]

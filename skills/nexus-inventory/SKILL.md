@@ -63,6 +63,9 @@ objective_check:
   - rule: stack_profile_resolution_recorded
     check: "inventory.yaml#stack_profiles_applied present (lista de profile_ids o [] en modo unknown_stack)"
     severity_if_fail: important
+  - rule: artifact_core_version_current
+    check: "inventory.yaml#nexus_core_version == el nexus_core_version de este SKILL.md (el artefacto no quedó en un schema viejo)"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - not_a_git_repo
@@ -245,7 +248,9 @@ Diferencia ≠ 0 → halt `inventory_partial` con lista de faltantes. NO termina
 ```
 ┌─ NEXUS-INVENTORY  ·  outcome: done  ·  <run_id> ────────────────┐
 │ 1. ¿QUÉ HICE?                                                   │
-│    Inventarié N archivos del proyecto (100% del árbol).         │
+│    Inventarié <N> archivos (100% del árbol) · <total> units.    │
+│    <K> con kind específico · <F> kind:file: el kind genérico    │
+│    y más común (datos/docs/config), no código sin clasificar.   │
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      │
 │    ✓ file_count_consistency   <tree> == <inventory>             │
 │    ✓ content_hash_validity    <N>/<N> sha256 válidos            │
@@ -253,6 +258,7 @@ Diferencia ≠ 0 → halt `inventory_partial` con lista de faltantes. NO termina
 │    ✓ kind_values_in_enum      todos en el enum (CORE §21.1)     │
 │    ✓ detection_rule_refs      <K> reglas: perfil + genéricas    │
 │    ✓ stack_profile_resolved   <profiles> · o modo unknown       │
+│    ✓ artifact_core_version    <v> == SKILL.md · schema vigente  │
 │ 3. ¿QUÉ NO SÉ / QUÉ ES HIPÓTESIS?                               │
 │    <U> unclassified · <S> archivos con secrets (redactados)     │
 │    clasificaciones medium/low: <M> — DISCOVER las re-valida     │

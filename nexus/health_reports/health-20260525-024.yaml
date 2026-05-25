@@ -1,0 +1,70 @@
+run_id: "20260525-024"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.3.0
+tanda: "Batch 1 — inventory/discover/map/extract a contenido v1.2.0"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 9
+  all_at_version: "1.3.0"
+  stack_profiles: 3
+
+skills:
+  canonical_found: 14
+  all_at_version: "1.3.0"
+  version_mismatches: 0
+  corruption_replacement_chars: 0
+  obj_rules_delta:
+    nexus-inventory: "7→8 (+artifact_core_version_current)"
+    nexus-map: "6→7 (+inventory_endpoints_reconciled)"
+
+vocabulary_consistency: CLEAN
+project_isolation: CLEAN
+anti_acretion: CLEAN
+
+batch_1_edits_verified:
+  inv-1_artifact_core_version_current: present
+  inv-2_tarjeta_kind_file_clarification: present
+  inv-3_tarjeta_artifact_core_version_check: present
+  dis-1_verification_depth_lines_2500: present
+  dis-2_brazo_b_in_objective_check: present
+  dis-3_brazo_a_brazo_b_procedure: present
+  map-1_endpoint_reconciliation_complete_exit_gate: present
+  map-2_inventory_endpoints_reconciled_objective_check: present
+  map-3_endpoint_reconciliation_incomplete_failure_gate: present
+  map-4_pattern_confidence_inheritance: present
+  map-5_fase_4_1b_reconciliation_procedure: present
+  ext-1_dispatch_confidence_in_objective_check: present
+  ext-2_dispatch_confidence_propagation_procedure: present
+  ext-3_map_linkage_extended_schema: present
+
+notes:
+  - id: INFO-001
+    status: pre-existing
+    description: "architecture_decisions.md referencia CogniQA como banco de validación"
+  - id: INFO-002
+    status: pre-existing
+    description: "Skill extra 'nexus' (alias no canónico)"
+  - id: INFO-003
+    status: pre-existing
+    description: "7/14 skills sin git rev-parse"
+  - id: INFO-004
+    status: pre-existing
+    description: "nexus-debug H1 dice 'Capa 3' (pendiente batch futuro)"
+  - id: INFO-005
+    status: pre-existing
+    description: "nexus-validate H1 dice 'Capa Normativa' (pendiente batch futuro)"
+  - id: INFO-006
+    status: pre-existing
+    description: "nexus-health en contenido 1.1.0 (pendiente batch futuro)"
+  - id: INFO-007
+    status: pre-existing
+    description: "5 skills sin mención explícita de confidence (1.1.0 restoration)"
+  - id: INFO-INV006-FP
+    status: pre-existing
+    description: "nexus-inventory línea con 'BaseModel' es referencia explicativa de lo que NO hacer — no regla hardcodeada"

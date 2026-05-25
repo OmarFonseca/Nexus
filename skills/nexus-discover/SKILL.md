@@ -33,7 +33,7 @@ inputs:
   custom_pattern_description: {required: false}
   scope_to_profile: {required: false}          # polyglot: acotar el modelado a un stack profile
   stack_profile_override: {required: false}    # fuerza un profile_id (stack sin perfil)
-  verification_depth_lines: {required: false, default: 100}
+  verification_depth_lines: {required: false, default: 2500}   # tope de seguridad para archivos extremos — NO el tamaño de lectura rutinario (ver §3.3)
 exit_gates:
   - inventory_consumed: true
   - stack_profiles_resolved: true              # CORE §20 — perfiles confirmados o degradación cognitiva
@@ -58,7 +58,7 @@ objective_check:
     check: "every project.yaml#entrypoints exists in inventory.yaml"
     severity_if_fail: critical
   - rule: pattern_verification_consistency
-    check: "if pattern_confidence EXPLICITA → verification.entrypoints_verified == entrypoints_total"
+    check: "if pattern_confidence EXPLICITA → entrypoints_verified == entrypoints_total AND ningún entrypoint con inventory.size_lines > verification_depth_lines AND Brazo B ejecutado sobre todas las aristas de dependency_graph (o declarado N/A para el patrón) — sin lectura truncada, sin aristas sin evaluar"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
@@ -161,10 +161,34 @@ layout. Empate → híbrido (`primary` + `secondary`). Si **ningún patrón alca
 confidence ≥ INFERIDA** → halt `pattern_unresolved`: escalar al architect para
 `custom_pattern_name` + descripción (M2), o confirmar `independent` explícito.
 
-**3.3 — Verificación EXHAUSTIVA.** Por **cada** entrypoint del inventario: leer las
-primeras `verification_depth_lines` (default 100) del handler invocado; verificar que
-respeta el patrón. Registrar match/mismatch con evidencia.
-- `mismatches == 0` ∧ todos verificados → `EXPLICITA`.
+**3.3 — Verificación EXHAUSTIVA.** El patrón es una propiedad de TODO el grafo de
+módulos, no solo de los entrypoints. La verificación tiene dos brazos; ambos alimentan
+el conteo de `mismatches`.
+
+**Brazo A — entrypoints.** Por **cada** entrypoint del inventario: leer el **archivo
+completo** del handler invocado. Los entrypoints son un conjunto acotado; leerlos
+enteros no viola `no_re_scan` — ese límite prohíbe re-enumerar el árbol, no leer un
+archivo a fondo. `verification_depth_lines` NO es el tamaño de lectura rutinario: es un
+**tope de seguridad** para archivos extremos; si un entrypoint lo excede, su lectura
+queda truncada y la verificación lo trata como tal.
+
+**Brazo B — grafo de dependencias.** Una violación de capa puede vivir en un módulo que
+ningún entrypoint toca. Para patrones con regla de dirección de dependencia entre
+grupos de módulos (`layered`, `hexagonal`, `stage_pipeline`, `service_oriented`,
+`chassis_variations`): verificar **cada arista** del `dependency_graph` (Fase 3.1)
+contra la dirección que el patrón permite entre las `layers` ya identificadas; cada
+arista que la viola es un `mismatch`. Para patrones sin regla de dirección
+(`independent`, `event_driven`, `custom_pattern`): el Brazo B no aplica — anotarlo así
+en `verification`, con la razón. El Brazo B es análisis del grafo ya construido en
+3.1 — no re-lee código ni re-escanea el árbol.
+
+Registrar match/mismatch con evidencia. `total` = entrypoints verificados (A) +
+aristas evaluadas (B). Confianza:
+- `mismatches == 0` ∧ todos los entrypoints **leídos completos** ∧ Brazo B ejecutado
+  (o declarado N/A con razón) → `EXPLICITA`.
+- Si **cualquier** entrypoint se leyó truncado (su `size_lines` del inventario excede
+  el tope) → `pattern_confidence` máximo `INFERIDA`, nunca `EXPLICITA`: la verificación
+  no vio el archivo entero, así que el código no pudo ser la regla (CORE §4).
 - `mismatches / total < 0.10` → `INFERIDA` + anotaciones.
 - `mismatches / total ≥ 0.10` → halt `architecture_unverifiable`.
 
