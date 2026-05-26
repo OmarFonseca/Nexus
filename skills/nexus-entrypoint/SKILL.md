@@ -142,12 +142,25 @@ Emitir inline en el output como bloque Mermaid — **sin escribir a archivo**
 (ADR-016 D3: file write es Tanda 3+ con contrato-change explícito). Si
 `operational_map.yaml` ausente → informar al architect y proponer `/nexus-map`.
 
-**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto: derivar `impact_set`
-directamente de `operational_map.yaml` — paths que contienen el nodo + dependientes
-downstream. Emitir: (1) texto: `flows_afectados`, `archivos_clave`, `riesgo`
-(HIGH/MEDIUM/LOW); (2) Mermaid subgraph: nodo solicitado + dependientes directos
-(máx 10; si más → nota "y N más" + conteo completo en texto). No invoca SENTINEL.
-Puede combinarse con `view=graph`. _(Implementación: Tanda 2 — contrato reservado aquí.)_
+**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
+
+1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
+   comparar contra ambos formatos presentes en el mapa.
+2. **Flows afectados**: recorrer `paths.*.sequence`; si el nodo aparece en el paso N,
+   registrar ese path como afectado. Para paths con solo `count` (sin secuencia explícita,
+   ej. `catalog_command_paths`) → reportar como grupo: "N catalog paths afectados".
+3. **Dependientes directos**: pasos N+1, N+2… del mismo path hasta el terminal_outcome.
+   Limitado a 1 nivel de profundidad para el Mermaid subgraph (máx 10 nodos; si más →
+   nota "y N más"). La lista de texto muestra todos.
+4. **Riesgo**: desde `criticality_ranking` del nodo — `critical` → HIGH · `high` → HIGH
+   · `medium` → MEDIUM · `low` → LOW. Si el nodo no está en el ranking: MEDIUM.
+5. **Archivos clave**: buscar el nodo en `flows.yaml` (stages con `file:line` evidence).
+   Si `flows.yaml` ausente → nota "archivos_clave no disponibles — correr `/nexus-extract`".
+6. **Emitir**:
+   - Texto: `flows_afectados: [lista]`, `dependientes_directos: [lista completa]`,
+     `archivos_clave: [lista file:line o nota]`, `riesgo: HIGH/MEDIUM/LOW`.
+   - Mermaid subgraph: `flowchart TD` del nodo + dependientes directos (máx 10).
+   No invoca SENTINEL. Puede combinarse con `view=graph`.
 
 ### Fase 3 — VERIFY
 
