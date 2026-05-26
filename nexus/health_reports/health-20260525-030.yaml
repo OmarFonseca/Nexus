@@ -1,0 +1,108 @@
+run_id: "20260525-030"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.4.0
+tanda: "Tanda 5 — primera corrida post-ADR-015 en v1.4.0 (tanda 4 completa: nexus-health bumpeado + INV-007 checks)"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 10
+  all_at_version: "1.4.0"
+  files_verified:
+    - CORE.md: "v1.4.0 ✓"
+    - framework_invariants.yaml: "v1.4.0, 7 invariants (INV-001..INV-007) ✓"
+    - RULES.md: "v1.4.0, R-01..R-11 ✓ (nuevo en v1.4.0)"
+    - operational_map.contract.md: "v1.4.0 ✓"
+    - coverage_ledger.contract.md: "v1.4.0 ✓"
+    - stack_profile.contract.md: "v1.4.0 ✓"
+    - evaluation_protocol.md: "v1.4.0 ✓"
+    - error_templates.yaml: "v1.4.0 + deletion_without_authorization template ✓"
+    - architecture_decisions.md: "v1.4.0 + ADR-015 ✓"
+    - INSTALL.md: "v1.4.0 ✓"
+
+stack_profiles:
+  count: 3
+  profiles: [python-fastapi, python-flask, node-express]
+  note: "nexus_core_version: 1.3.0 en los 3 perfiles — informational, no halt (perfiles no son SKILL.md)"
+
+skills_inventory:
+  canonical: 14
+  found: 14
+  missing: 0
+  extra: 0
+  version_check: "14/14 en nexus_core_version: 1.4.0 ✓"
+  layers:
+    "1": 1       # nexus-inventory
+    "2": 4       # nexus-discover, nexus-map, nexus-extract, nexus-prepare
+    "2-rev": 1   # nexus-audit
+    "3": 3       # nexus-entrypoint, nexus-registry, nexus-sentinel
+    "K": 4       # nexus-validate, nexus-fix, nexus-debug, nexus-correct
+    "meta": 1    # nexus-health
+
+vocabulary_consistency:
+  runtime_mode: "mechanical/cognitive/hybrid/governance/read_only/interactive — todos en registro ✓"
+  role: "executor/gateway/meta/planner/reviewer — todos en registro ✓"
+  deletion_scope_limits: "14/14 deletion: propose_only ✓"
+  git_actions_scope_limits: "14/14 commit: gated + push: forbidden ✓"
+
+project_isolation:
+  hardcoded_project_paths_in_skills: 0
+  leaks: 0
+  note: "operational_map.contract.md:274 usa URL real /adv/llm/ask como ejemplo en schema — cosmético"
+
+anti_acretion:
+  fix_n_in_core: 0
+  status: CLEAN
+
+cross_skill_contracts:
+  pipeline_skills_objective_check: "10/10 ≥3 rules ✓ (counts: audit=7, discover=5, entrypoint=4, extract=6, health=9, inventory=7, map=7, prepare=5, registry=9, sentinel=5)"
+  capa_k_contracts: "4/4 runtime_mode:interactive + preconditions ✓"
+  tarjeta_de_skill: "14/14 5 partes ✓"
+  pipeline_skills_declare_destruction_contract: "14/14 ✓"
+  rules_document_consistent: "RULES.md presente, R-01..R-11 completo, consistente con CORE.md §18.1 ✓"
+
+invariants_compliance:
+  INV-001: "PASS — 0 project path leaks en skills/framework files"
+  INV-002: "PASS — extract requires: [nexus-map] + precond operational_skeleton >= 0.85"
+  INV-003: "PASS — HVP en CORE §2.3 + confidence model activo en todas las skills afirmativas"
+  INV-004: "PASS — nexus-inventory enforce gitignore/dockerignore (5 refs)"
+  INV-005: "PASS — scrubbing en extract (5 refs) + audit (3 refs)"
+  INV-006: "PASS — 0 hardcoding real; 2 menciones son texto explicativo del check"
+  INV-007: "PASS — 14/14 deletion:propose_only + commit:gated + push:forbidden (ADR-015 ✓)"
+
+notes:
+  - id: NOTE-001
+    severity: informational
+    description: "framework_invariants.yaml header comment (línea 10) dice 'los 6' — stale tras agregar INV-007"
+    suggestion: "Actualizar comentario: 'los 6' → 'los 7'"
+  - id: NOTE-002
+    severity: informational
+    description: "operational_map.contract.md:274 usa URL real /adv/llm/ask como ejemplo de schema"
+    suggestion: "Reemplazar con /api/v1/example u otro placeholder genérico"
+  - id: NOTE-003
+    severity: informational
+    description: "3 stack profiles (python-fastapi, python-flask, node-express) aún en nexus_core_version: 1.3.0"
+    suggestion: "Bumpecar a 1.4.0 en próxima sesión de mantenimiento de perfiles"
+  - id: NOTE-004
+    severity: informational
+    description: "8 skills no usan git rev-parse --show-toplevel explícito (nexus-audit, nexus-correct, nexus-debug, nexus-entrypoint, nexus-fix, nexus-registry, nexus-sentinel, nexus-validate)"
+    suggestion: "No urgente — usan rutas .nexus/ relativas correctamente. Considerar agregar en próxima revisión de skills"
+
+delta_vs_previous:
+  previous_run: "20260525-029"
+  previous_version: "1.3.0"
+  changes:
+    - "version bump 1.3.0 → 1.4.0 (ADR-015)"
+    - "RULES.md creado (R-01..R-11)"
+    - "NEXUS-INV-007 (No Autonomous Destruction) agregado"
+    - "deletion_without_authorization en error_templates.yaml"
+    - "scope_limits en 14 SKILL.md: deletion + git_actions"
+    - "nexus-health: 9 objective_check rules (era 7), exit_gate rules_document_verified, 7/7 INVs"
+    - "framework_invariants.yaml: INV-007 block"
+    - "ADR-015 en architecture_decisions.md"
+
+performance_baseline: "primera corrida en v1.4.0 — baseline establecido"
