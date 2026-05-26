@@ -1,0 +1,94 @@
+run_id: "20260525-031"
+timestamp: "2026-05-25T00:00:00"
+mode: cross_project
+nexus_core_version: 1.4.0
+
+target_project:
+  path: "C:/Proyectos_MOFV/BI/expediente-digital"
+  git_root: "C:/Proyectos_MOFV/BI/expediente-digital"
+  has_nexus: false
+  stack_detected: python-fastapi
+  python_version: ">=3.13"
+  primary_framework: FastAPI + uvicorn/gunicorn
+  secondary_stack:
+    - meilisearch     # search engine
+    - bigquery        # analytics / data warehouse
+    - redis           # cache / queue
+    - rabbitmq_pika   # message queue (worker consumers)
+    - lmdb            # embedded key-value store
+    - google_cloud_storage
+    - apscheduler     # scheduler (dep present, not used in project code)
+    - python_telegram_bot
+  source_files_py: 30
+  endpoints_found: 24
+
+# ── Cross_project verdict ──────────────────────────────────────
+architecture_universality: UNIVERSAL
+adapter_coverage: COVERED
+cross_project_verdict: UNIVERSAL
+
+verdict_rationale: >-
+  Núcleo completamente libre de acoplamiento al piloto (asistente-voz/adv).
+  CORE.md, 7 INVs, RULES.md R-01..R-11 y las 14 skills son genéricos.
+  El perfil python-fastapi cubre el stack primario del target (detecta el
+  proyecto, inventaría 24 endpoints con RULE-EP-FASTAPI-DECORATOR).
+  El único gap es un patrón de worker (pika/RabbitMQ) ausente del perfil —
+  alcance no declarado, no defecto de universalidad.
+
+# ── Checks detallados ─────────────────────────────────────────
+overfit_detection:
+  pilot_refs_in_core: 0
+  pilot_refs_in_skills: 0
+  pilot_refs_in_stack_profiles: 0
+  pilot_refs_in_invariants: 0
+  overfit_detected: false
+  cosmetic_coupling:
+    - location: "operational_map.contract.md:274"
+      detail: "URL /adv/llm/ask usada como ejemplo en schema — no detección logic"
+      severity: informational
+
+adapter_probe:
+  profile_matched: python-fastapi
+  detection_method: "pyproject.toml + fastapi dependency"
+  endpoint_rule_fired: RULE-EP-FASTAPI-DECORATOR
+  endpoints_counted: 24
+  profile_gaps:
+    - component: RabbitMQ/pika consumer
+      pattern: "start_consuming() / pika.BlockingConnection consumer"
+      missing_rule: MAP-WRK-PY-PIKA-CONSUMER
+      impact: "workers RabbitMQ quedarían HIPOTESIS en nexus-map — no bloquea pipeline"
+      fix_suggestion: >-
+        Agregar a python-fastapi profile (o crear python-messaging extension):
+        - rule_id: MAP-WRK-PY-PIKA-CONSUMER
+          pattern: 'channel\.basic_consume\(|\.start_consuming\(\)'
+          confidence: high
+          notes: Worker RabbitMQ vía pika — consumer que procesa mensajes de cola.
+
+cross_project_isolation:
+  target_has_nexus_dir: false
+  mixing_risk: NONE
+  inv_001_holds: true
+
+skill_behavior_parity:
+  nexus_inventory: "FUNCTIONAL — detectaría pyproject.toml, python-fastapi profile, 30 .py files"
+  nexus_discover: "FUNCTIONAL — 24 endpoints + include_router resolver; pika workers → HIPOTESIS"
+  nexus_map: "FUNCTIONAL — endpoints clasificables; RabbitMQ consumers → tipo worker HIPOTESIS"
+  nexus_extract: "FUNCTIONAL — domain agnostic"
+  nexus_audit: "FUNCTIONAL — domain agnostic"
+  nexus_registry: "FUNCTIONAL — registraría expediente-digital como nuevo proyecto"
+  nexus_sentinel: "FUNCTIONAL — vigila cualquier proyecto Python/FastAPI"
+  capa_k_skills: "FUNCTIONAL — validate/fix/debug/correct trabajan sobre cualquier codebase"
+
+# ── Notas ────────────────────────────────────────────────────
+notes:
+  - id: PROBE-NOTE-001
+    severity: informational
+    description: "Stack profiles (python-fastapi, python-flask, node-express) en nexus_core_version: 1.3.0"
+    suggestion: "Bumpear a 1.4.0 en próxima sesión de mantenimiento"
+  - id: PROBE-NOTE-002
+    severity: informational
+    description: "pika/RabbitMQ consumer pattern ausente en python-fastapi profile worker_patterns"
+    suggestion: "Agregar MAP-WRK-PY-PIKA-CONSUMER al perfil — ver fix_suggestion en adapter_probe"
+
+first_run: true
+baseline_established: true

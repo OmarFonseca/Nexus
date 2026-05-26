@@ -28,15 +28,19 @@ produces:
   - _state.yaml#entrypoint.last_run            # tracking metadata mínimo
   - ~/.claude/nexus/registry_of_projects.yaml  # update last_seen
 inputs:
-  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health
+  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph
   drill_into: {required: false}                # unit_id | flow_slug | path_id
   bookmark: {required: false}                  # M1 — saved view
   format: {required: false, default: markdown} # markdown | json
+  impact: {required: false}                    # node_id del operational_map — análisis de impacto (ADR-016 Tanda 2)
+  threshold: {required: false, default: HIGH}  # criticality filter para view=graph: HIGH | MEDIUM | LOW | ALL
+  all_flows: {required: false, default: false} # true → incluye disconnected y low-criticality en view=graph
 exit_gates:
   - attached_or_first_time: true
   - state_replayed: true
   - integrity_verified: true
   - route_proposed: true
+  - view_graph_generated_if_requested: true    # si view=graph → bloque Mermaid emitido en output
 objective_check:
   - rule: read_only_invariant
     check: "no writes except entrypoint.last_run + registry_of_projects.last_seen"
@@ -50,6 +54,9 @@ objective_check:
   - rule: knowledge_layer_consistency
     check: "si knowledge_layer.validate tiene progreso (brs_total > 0) → pipeline.registry.status == done — un knowledge_layer poblado con registry no-done es estado inconsistente (H-01)"
     severity_if_fail: critical
+  - rule: graph_subset_legible
+    check: "si view=graph → nodos renderizados ≤ 50 (filtro criticality aplicado) OR all_flows=true declarado; si operational_map.yaml ausente → informar al architect"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - not_a_git_repo
@@ -123,6 +130,25 @@ stale`, S-02) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_p
 de un command/flow/path. **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
 view de `_state.yaml#entrypoint.saved_views`.
 
+**2.5 — Graph view (`view=graph`).** Si `view=graph` solicitado: cargar
+`operational_map.yaml`. Aplicar filtro de criticality (default `threshold=HIGH` →
+{critical, high}; si resultado < 3 nodos → ampliar automáticamente al siguiente nivel).
+Excluir `disconnected` (a menos que `all_flows=true`). Generar bloque `flowchart TD`:
+- Nodos: `ID["nombre · tipo"]` por cada componente en el subset filtrado.
+- Aristas: paths y dependencies del mapa como aristas dirigidas (`A --> B`).
+- Estilo: `classDef critical fill:#ff6b6b,color:#000` · `classDef high fill:#ffa94d,color:#000`
+  aplicados según `criticality_ranking` del nodo.
+Emitir inline en el output como bloque Mermaid — **sin escribir a archivo**
+(ADR-016 D3: file write es Tanda 3+ con contrato-change explícito). Si
+`operational_map.yaml` ausente → informar al architect y proponer `/nexus-map`.
+
+**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto: derivar `impact_set`
+directamente de `operational_map.yaml` — paths que contienen el nodo + dependientes
+downstream. Emitir: (1) texto: `flows_afectados`, `archivos_clave`, `riesgo`
+(HIGH/MEDIUM/LOW); (2) Mermaid subgraph: nodo solicitado + dependientes directos
+(máx 10; si más → nota "y N más" + conteo completo en texto). No invoca SENTINEL.
+Puede combinarse con `view=graph`. _(Implementación: Tanda 2 — contrato reservado aquí.)_
+
 ### Fase 3 — VERIFY
 
 **3.1 — Profile hash.** Recomputar (serialización canónica). Mismatch sin drift
@@ -179,6 +205,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 │    ✓ read_only_invariant       solo tracking metadata escrito  │
 │    ✓ state_completeness_shown  las 10 skills en el report      │
 │    ✓ drill_views_valid                                         │
+│    ✓ graph_subset_legible      ≤50 nodos si view=graph         │
 │ 3. ¿QUÉ NO SÉ?   drift no-critical · pending_completion        │
 │ 4. EVIDENCIA   dashboard renderizado · _state.yaml             │
 │ 5. ¿QUÉ SIGUE?   acción contextual elegida por el architect    │

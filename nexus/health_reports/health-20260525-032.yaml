@@ -1,0 +1,90 @@
+run_id: "20260525-032"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.4.0
+tanda: "Tanda 1 ADR-016 — nexus-entrypoint extendido con view=graph + impact + threshold + all_flows"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 10
+  all_at_version: "1.4.0"
+  note: "CORE.md usa header 'v1.4.0' + yaml 'version: 1.4.0' (no nexus_core_version key) — patrón conocido"
+
+skills_inventory:
+  canonical: 14
+  found: 14
+  missing: 0
+  extra: 0
+  version_check: "14/14 en nexus_core_version: 1.4.0 ✓"
+  layers:
+    "1": 1       # nexus-inventory
+    "2": 4       # nexus-discover, nexus-map, nexus-extract, nexus-prepare (*)
+    "2-rev": 1   # nexus-audit
+    "3": 3       # nexus-entrypoint, nexus-registry, nexus-sentinel
+    "K": 4       # nexus-validate, nexus-fix, nexus-debug, nexus-correct
+    "meta": 1    # nexus-health
+
+vocabulary_consistency:
+  runtime_mode: "read_only/mechanical/cognitive/hybrid/governance/interactive — todos en registro ✓"
+  role: "executor/gateway/meta/planner/reviewer — todos en registro ✓"
+  deletion_scope_limits: "14/14 deletion: propose_only ✓"
+  git_actions_scope_limits: "14/14 commit: gated + push: forbidden ✓"
+
+project_isolation:
+  hardcoded_project_paths_in_skills: 0
+  leaks: 0
+
+anti_acretion:
+  fix_n_in_core: 0
+  status: CLEAN
+
+cross_skill_contracts:
+  nexus_entrypoint_post_adr016:
+    objective_check_rules: 5                        # era 4; añadida graph_subset_legible ✓
+    exit_gates: 5                                   # era 4; añadida view_graph_generated_if_requested ✓
+    new_inputs: [impact, threshold, all_flows]      # declarados, contrato reservado
+    scope_limits_unchanged: true                    # no_writes_except_tracking_metadata intacto (ADR-016 D3) ✓
+    inv_006_clean: true                             # sin hardcoding de lenguaje en §2.5/§2.6
+    inv_007_clean: true                             # deletion/commit/push sin cambio
+
+invariants_compliance:
+  INV-001: "PASS — 0 project path leaks"
+  INV-002: "PASS — extract requires: [nexus-map] + precond skeleton ≥ 0.85 (sin cambio)"
+  INV-003: "PASS — HVP + confidence model (sin cambio)"
+  INV-004: "PASS — inventory enforces gitignore/dockerignore (sin cambio)"
+  INV-005: "PASS — scrubbing en extract/audit (sin cambio)"
+  INV-006: "PASS — 0 hardcoding de lenguaje en skills (§2.5/§2.6 usan YAML field names, no sintaxis de framework)"
+  INV-007: "PASS — 14/14 deletion:propose_only + commit:gated + push:forbidden"
+
+notes:
+  - id: NOTE-001
+    severity: informational
+    description: "framework_invariants.yaml header dice 'los 6' — stale tras INV-007 (heredado de run-030)"
+    suggestion: "Actualizar comentario: 'los 6' → 'los 7'"
+  - id: NOTE-002
+    severity: informational
+    description: "operational_map.contract.md:274 usa URL /adv/llm/ask como ejemplo de schema"
+    suggestion: "Reemplazar con /api/v1/example"
+  - id: NOTE-003
+    severity: informational
+    description: "3 stack profiles (python-fastapi, python-flask, node-express) aún en nexus_core_version: 1.3.0"
+    suggestion: "Bump a 1.4.0 en sesión de mantenimiento de perfiles"
+  - id: NOTE-004
+    severity: informational
+    description: "8 skills no usan git rev-parse --show-toplevel explícito"
+    suggestion: "Agregar en próxima revisión — no urgente"
+
+delta_vs_previous:
+  previous_run: "20260525-030"
+  changes:
+    - "nexus-entrypoint: inputs.view añade 'graph'; inputs nuevos: impact, threshold, all_flows"
+    - "nexus-entrypoint: exit_gate view_graph_generated_if_requested añadido"
+    - "nexus-entrypoint: objective_check graph_subset_legible añadido (5 rules total)"
+    - "nexus-entrypoint: Fase 2.5 (graph view) + Fase 2.6 (impact view) añadidas"
+    - "nexus-entrypoint: Tarjeta actualizada con graph_subset_legible row"
+    - "nexus-entrypoint: scope_limits SIN cambio (inline-only, no file write — ADR-016 D3)"
+    - "lineas: 196 → 223 (+27)"

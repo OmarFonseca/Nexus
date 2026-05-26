@@ -267,6 +267,38 @@ MINOR 1.3.0 → 1.4.0 — aditivo, backward-compatible, sin migración. Document
 
 ---
 
+## ADR-016 — Vista de grafo del operational_map: Mermaid inline vía nexus-entrypoint (v1.5.0)
+
+**Problema.** El `operational_map` existe como YAML con flows, handlers, plugins y
+criticality_ranking. La única vista disponible era un snapshot ASCII de top críticos en
+la Tarjeta de ENTRYPOINT. No había forma de ver dependencias entre componentes ni de
+responder proactivamente "¿qué se rompe si toco X?" antes de un cambio.
+
+**Decisión.** Extender `nexus-entrypoint` (no crear skill nueva) con `view=graph`:
+genera un grafo Mermaid `flowchart TD` filtrado por criticality {critical, high}, emitido
+inline en el output. Tanda 2: `--impact=<node_id>` expone el `impact_set` como texto +
+subgraph de 1 nivel (máx 10 nodos). Archivo `.nexus/operational_map.mmd` es Tanda 3+
+con contrato-change explícito. Cinco decisiones de diseño pasadas por los 4 métodos
+(divide y vencerás · abogado del diablo · seis sombreros · teoría de la hipótesis).
+
+El abogado del diablo atacó: (a) ¿el grafo añade valor real sobre el ASCII? — Sí:
+dependencias entre flows no visibles en lista; (b) ¿la vista interactiva justifica
+complejidad? — No se implementa interactivo; Mermaid estático cubre el 80% del valor;
+(c) ¿escala a 100+ flows? — filtro de criticality mantiene ~20-30 nodos siempre legibles.
+
+**Razón.** NEXUS ya tenía los datos; le faltaba la forma. Extensión de ENTRYPOINT es
+la opción modesta: 196 → 223 líneas (< umbral de 400). Crear `nexus-graph` hubiera
+requerido ~150 líneas de overhead de contrato para ~80 de lógica. El inline-only de
+Tanda 1 preserva el invariant `no_writes_except_tracking_metadata` sin contrato-change
+prematuro.
+
+**Consecuencias.** `nexus-entrypoint` gana 3 inputs (`impact`, `threshold`, `all_flows`),
+1 exit_gate, 1 objective_check rule, Fases 2.5 y 2.6. Contrato de `--impact` declarado
+en Fase 1, implementado en Tanda 2. Archivo `.mmd` diferido a Tanda 3+ con contrato-change.
+Bump MINOR 1.4.0 → 1.5.0 al completar Tanda 1 + Tanda 2.
+
+---
+
 ## Regla de evolución
 
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se
