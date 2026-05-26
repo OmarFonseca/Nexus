@@ -116,8 +116,8 @@ actualizar `updated_at`, `content` y `xref`. El `status` no cambia por `--update
 ## P.4 — Escribir capture
 
 Escribir con `Edit`/`Write` nativo a `.nexus/captures/<name>.yaml`.
+**NO usar Bash/mkdir** — `Write` crea el path automáticamente si el directorio no existe.
 Verificar que el archivo existe y tiene contenido no vacío tras escribir.
-Si `.nexus/captures/` no existe → crearlo implícitamente al escribir.
 
 ## P.5 — Registrar en `_state.yaml`
 
