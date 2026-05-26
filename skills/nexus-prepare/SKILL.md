@@ -30,11 +30,13 @@ produces:
   - _state.yaml#reconciliation[]
   - _state.yaml#pending_completion[]            # vista consolidada
   - _state.yaml#halt_recovery_context[]
+  - CLAUDE.md#nexus_section (propose_confirm — solo al llegar a READY; inputs.claude_md != false)
 inputs:
   repo_path: {required: false, default: "git rev-parse --show-toplevel"}
   target_flows: {required: false}               # default: criticality_ranking del map
   activate_registry: {required: false, default: false}
   skip: {required: false}                       # M4 — skip permissions con justificación
+  claude_md: {required: false, default: true}   # false → omitir sección NEXUS en CLAUDE.md
 exit_gates:
   - mode_determined: true                       # CADENA | CICLO | READY
   - sequence_computed: true
@@ -42,6 +44,7 @@ exit_gates:
   - operational_skeleton_gate_enforced: true    # NEXUS-INV-002
   - progress_persisted: true
   - gates_respected: true                       # NO bypass sin override
+  - claude_md_gate_executed: true               # propuesta emitida o sección ya actualizada
 objective_check:
   - rule: pipeline_transitions_valid
     check: "no impossible status transitions in this run (CORE §6.2)"
@@ -58,6 +61,9 @@ objective_check:
   - rule: no_gate_bypass_without_audit_trail
     check: "any gate bypass has corresponding decisions[] entry"
     severity_if_fail: critical
+  - rule: claude_md_nexus_section_offered
+    check: "si pipeline llega a READY e inputs.claude_md != false → sección NEXUS propuesta (create) o actualizada (update) en CLAUDE.md del proyecto"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - not_a_git_repo
@@ -81,6 +87,7 @@ scope_limits:
   no_knowledge_production: true
   no_gate_bypass_without_override: true
   no_skill_skip_silent: true
+  claude_md_generation: propose_confirm         # insertar/actualizar CLAUDE.md del proyecto vía gate
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
@@ -200,6 +207,23 @@ reconciliations. Approval batching (M5): ≥3 review_pending del mismo tipo → 
 en batch. Backup de `_state.yaml` antes de cada modificación. Log + engram. Liberar el
 pipeline lock.
 
+**4.1 — CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
+llegó a READY).
+
+Verificar `<repo_root>/CLAUDE.md`:
+
+- **Sección `## NEXUS` ausente**: proponer inserción al architect ([y]/[n]). Si aprueba →
+  insertar con `Edit` nativo (NUNCA PowerShell) tras la primera sección `## ` del archivo.
+  Contenido del template: header con contadores reales (`~N BRs · ~M flujos · audit
+  completo · operational map` — leer `_state.yaml#registry.brs_total` y conteo de entries
+  en `flows.yaml`) · regla obligatoria (`/nexus` primera acción de sesión) · caso pipeline-
+  no-corrido (`/nexus-prepare` si `.nexus/` ausente) · tabla de 7 artefactos (operational
+  map / flows / registry / audit / impact / sentinel / coverage) · workflow de 3 pasos ·
+  4 anti-patrones prohibidos.
+- **Sección `## NEXUS` presente**: actualizar solo los contadores en el header si
+  cambiaron. Idempotente — no toca otras secciones. Sin gate adicional para updates.
+- **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
+
 ## Gates donde PREPARE SIEMPRE pausa
 
 Profile Review · Map Review · gate skeleton < 0.85 · confirmación flow_kind por flujo ·
@@ -246,3 +270,4 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 - [x] Handoff verification + objective_check de cada skill hija.
 - [x] State-aware y resumible vía `_state.yaml`. `_state.yaml.backup` antes de modificar.
 - [x] Project Isolation; engram `project:<id>`.
+- [x] CLAUDE.md Knowledge-First gate — sección NEXUS propuesta al architect al llegar a READY (propose_confirm · idempotente · Edit nativo).
