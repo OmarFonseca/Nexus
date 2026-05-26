@@ -1,6 +1,6 @@
-﻿---
+---
 name: nexus-health
-description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 6 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
+description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
 # NEXUS-HEALTH v1.4.0 (meta — reviewer del framework)
@@ -40,6 +40,7 @@ exit_gates:
   - cross_skill_contract_validated: true
   - stack_profiles_validated: true              # registry de perfiles parsea + cumple contrato
   - invariants_compliance_checked: true
+  - rules_document_verified: true
   - atomic_write_succeeded: true
 objective_check:
   - rule: verdict_derivable_from_rules
@@ -49,8 +50,14 @@ objective_check:
     check: "skills block has an entry for each skill found via ls ~/.claude/skills/nexus-*/SKILL.md (count dinámico)"
     severity_if_fail: critical
   - rule: all_invariants_validated
-    check: "invariants_compliance block has an entry for each of the 6 NEXUS-INVs"
+    check: "invariants_compliance block has an entry for each of the 7 NEXUS-INVs"
     severity_if_fail: critical
+  - rule: pipeline_skills_declare_destruction_contract
+    check: "every SKILL.md (pipeline + Capa K) scope_limits declara deletion: propose_only + git_actions: {commit: gated, push: forbidden} (NEXUS-INV-007)"
+    severity_if_fail: critical
+  - rule: rules_document_consistent
+    check: "RULES.md existe en ~/.claude/nexus/ y sus reglas R-01..R-11 son consistentes con CORE.md §18 + §18.1"
+    severity_if_fail: important
   - rule: no_language_hardcoding_in_skills
     check: "ningún nexus-*.SKILL.md contiene patrones de detección de un lenguaje hardcodeados (NEXUS-INV-006)"
     severity_if_fail: important
@@ -185,13 +192,16 @@ diseño (§7.1: no las orquesta PREPARE, no hay tercero que lo ejecute).
 
 ### Fase 7 — Invariants compliance
 
-Verificar los 6 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
+Verificar los 7 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
 `requires: map` + precondition skeleton ≥ 0.85 + gate en prepare), INV-003 (HVP en CORE
 §2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory enforces gitignore/dockerignore),
 INV-005 (scrubbing en extract/audit + exclusiones en inventory), INV-006 (Agnosticismo
 de Stack — reglas de detección en perfiles, no hardcodeadas: escanear cada SKILL.md por
 patrones de sintaxis de un lenguaje — `@app.get`, `__init__.py`, `BaseModel` y similares
-— fuera de un perfil; el check `no_language_hardcoding_in_skills` es el gate).
+— fuera de un perfil; el check `no_language_hardcoding_in_skills` es el gate),
+INV-007 (No Autonomous Destruction — scope_limits de cada SKILL.md declara
+`deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}`;
+el check `pipeline_skills_declare_destruction_contract` es el gate).
 
 ### Fase 8 — Cross_project (si aplica)
 
@@ -241,7 +251,9 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  │
 │    ✓ verdict_derivable_from_rules                              │
 │    ✓ every_skill_checked              <N>/<N> (dinámico)       │
-│    ✓ all_invariants_validated         6/6 NEXUS-INVs           │
+│    ✓ all_invariants_validated         7/7 NEXUS-INVs           │
+│    ✓ destruc_contract_declared        <N>/<N> INV-007 clean    │
+│    ✓ rules_document_consistent        RULES.md OK              │
 │    ✓ no_language_hardcoding           <N>/<N> skills limpias   │
 │    ✓ pipeline_skills_declare_obj_check <N>/<N> ≥3 rules         │
 │    ✓ every_skill_renders_report_card  <N>/<N> Tarjeta conforme │
@@ -256,7 +268,8 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
 - [x] `nexus_core_version: 1.4.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
-- [x] Verifica los 6 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack) + vocabulario §21 + anti-acreción §19.
+- [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
+  + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.
 - [x] Verdict explícito (HEALTHY/DEGRADED/UNHEALTHY) — sin falsa positividad.
 - [x] No escribe en proyectos ni modifica el framework.
 - [x] Atomic write a `~/.claude/nexus/health_reports/` o `probe_history/`.

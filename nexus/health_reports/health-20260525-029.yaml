@@ -1,0 +1,100 @@
+run_id: "20260525-029"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.3.0
+tanda: "Run 029 — verificación fresh post-modificaciones del día (todos SKILL.md modificados hoy tras run 028)"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 9
+  all_at_version: "1.3.0"
+  files_verified:
+    - CORE.md: "v1.3.0 ✓"
+    - framework_invariants.yaml: "v1.3.0, 6 invariants ✓"
+    - operational_map.contract.md: "v1.3.0 ✓"
+    - coverage_ledger.contract.md: "v1.3.0 ✓"
+    - stack_profile.contract.md: "v1.3.0 ✓"
+    - evaluation_protocol.md: "v1.3.0 ✓"
+    - error_templates.yaml: "v1.3.0 ✓"
+    - architecture_decisions.md: "v1.3.0 ✓"
+    - INSTALL.md: "present ✓"
+  stack_profiles: 3
+  stack_profiles_detail:
+    - python-fastapi: "active ✓"
+    - python-flask: "active ✓"
+    - node-express: "active ✓"
+    - _index.yaml: "v1.3.0 ✓"
+
+skills:
+  canonical_count: 14
+  canonical_found: 14
+  all_at_version: "1.3.0"
+  version_mismatches: 0
+  extra_skills: ["nexus (alias no canónico)"]   # INFO-002 pre-existing
+  all_modified_today: true  # todos SKILL.md modificados 2026-05-25 — verificados fresh
+
+  pipeline_obj_check:
+    nexus-inventory:  "≥7 rules ✓"
+    nexus-discover:   "≥5 rules ✓"
+    nexus-map:        "≥7 rules ✓"
+    nexus-extract:    "≥6 rules ✓"
+    nexus-audit:      "≥7 rules ✓"
+    nexus-registry:   "≥9 rules ✓"
+    nexus-sentinel:   "≥5 rules ✓"
+    nexus-entrypoint: "4 rules ✓"
+    nexus-prepare:    "≥5 rules ✓"
+    nexus-health:     "≥7 rules ✓"
+
+  capa_k_contract:   # §7.1 — runtime_mode:interactive + preconditions; NO objective_check por diseño
+    nexus-validate: {runtime_mode: interactive, preconditions: present, objective_check: absent_by_design}
+    nexus-fix:      {runtime_mode: interactive, preconditions: present, objective_check: absent_by_design}
+    nexus-debug:    {runtime_mode: interactive, preconditions: present, objective_check: absent_by_design}
+    nexus-correct:  {runtime_mode: interactive, preconditions: present, objective_check: absent_by_design}
+
+  tarjeta_compliance:
+    nexus-validate:   "Tarjeta §22 present ✓"
+    nexus-debug:      "Tarjeta §22 present ✓"
+    nexus-prepare:    "Tarjeta §22 present ✓"
+    nexus-entrypoint: "Tarjeta §22 present ✓"
+    nexus-sentinel:   "Tarjeta §22 present ✓"
+    nexus-audit:      "Tarjeta §22 present ✓"
+    nexus-fix:        "Tarjeta §22 present ✓"
+    nexus-correct:    "Tarjeta §22 present ✓"
+
+vocabulary_consistency: CLEAN
+project_isolation: CLEAN
+anti_acretion: CLEAN
+
+invariants:
+  INV-001: CLEAN   # Project Isolation — no hardcoded project paths in SKILL.md files
+  INV-002: CLEAN   # extract requires:map + skeleton≥0.85 gate in preconditions
+  INV-003: CLEAN   # HVP in CORE §2.3; skills declare confidence per HVP
+  INV-004: CLEAN   # inventory enforces gitignore/dockerignore
+  INV-005: CLEAN   # scrubbing in extract + audit (secrets_scrubbed exit_gate present)
+  INV-006: CLEAN   # no language hardcoding; FP candidates are descriptive examples (pre-existing INFO-INV006-FP)
+
+delta_vs_028:
+  new_findings: 0
+  resolved_findings: 0
+  status: "sin cambios de estado — HEALTHY mantenido tras modificaciones del día"
+
+notes:
+  - id: INFO-001
+    status: pre-existing
+    description: "architecture_decisions.md referencia CogniQA como banco de validación (histórico)"
+  - id: INFO-002
+    status: pre-existing
+    description: "Skill extra 'nexus' (alias no canónico)"
+  - id: INFO-003
+    status: pre-existing
+    description: "7/14 skills sin git rev-parse explícito"
+  - id: INFO-008
+    status: pre-existing
+    description: "nexus-health Tarjeta muestra nombre cosmético viejo — pendiente corrección menor"
+  - id: INFO-INV006-FP
+    status: pre-existing
+    description: "nexus-health y nexus-inventory mencionan '@app.get', '__init__.py', 'BaseModel' como ejemplos de lo que escanear — no son patrones hardcodeados de detección"
