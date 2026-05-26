@@ -89,6 +89,10 @@ Hipótesis a confirmar:
   Modo que se usará: <modo seleccionado>
 ```
 
+3. **Captures relevantes** — si existe `_state.yaml#knowledge_captures`, buscar captures
+   donde `xref` incluya el `br_id` o `flow_id` del fix, o por keywords del componente;
+   si hay matches, mostrarlos antes de iniciar la sesión de debug como contexto adicional.
+
 ---
 
 ## MODO AUTOMÁTICO

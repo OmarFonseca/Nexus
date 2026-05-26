@@ -126,7 +126,10 @@ ASCII (M5) · gates activos (review_queue) · orphans/disconnected · recent act
 (de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)** ·
 **frescura de SENTINEL** (`pipeline.sentinel.last_run` — si null o >48h: `⚠ SENTINEL
 stale`, S-02) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
-`⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+`⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08) ·
+**knowledge_captures** (si `_state.yaml#knowledge_captures` existe → `<N> captures activos`
+con lista de nombres; si algún capture tiene `status: active` y `captured_at` > 30 días →
+agregar acción `/nexus-capture --promote <name>` en ROUTE). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path. **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
 view de `_state.yaml#entrypoint.saved_views`.
 

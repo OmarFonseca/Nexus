@@ -288,6 +288,7 @@ producen `EXPLICITA`. Conflicto runtime vs código → gana runtime; la skill fl
   drift_history/            # histórico de drift
   audit.yaml                # hallazgos de AUDIT
   audit_history/            # histórico de audit
+  captures/                 # conocimiento tácito del architect (nexus-capture)
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
@@ -770,7 +771,7 @@ interactiva.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (4 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (5 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -778,6 +779,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-fix` | reviewer | K | interactive | registry | analiza y formula hipótesis de bugs; sella alcance post-debug; ejecuta MODO RESOLUCIÓN (ciclo cerrado, ADR-013) |
 | `nexus-debug` | executor | K | interactive | nexus-fix | confirma hipótesis en runtime; produce evidencia para fix --confirm |
 | `nexus-correct` | executor | K | interactive | nexus-fix | genera el prompt de corrección o lo aplica (modo apply, ADR-013); valida post-aplicación |
+| `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug antes del análisis |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 

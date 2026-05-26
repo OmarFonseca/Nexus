@@ -269,6 +269,9 @@ Para el bug seleccionado:
   listarla en «BRs en riesgo» se marca «⚠ regla no validada» (I-05)
 - BRs de otros flows que referencian el mismo componente
 - Findings de audit relacionados
+- Captures relevantes en `.nexus/captures/` — si `_state.yaml#knowledge_captures` existe,
+  filtrar por `xref` que incluya el `br_id` o `flow_id` del bug, o por keywords del
+  componente; mostrar como contexto antes de formular hipótesis
 
 **P.4.2 — Investigación externa (si aplica)**
 Si el bug involucra librería externa, buscar comportamiento esperado en documentación

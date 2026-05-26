@@ -73,7 +73,7 @@ objective_check:
 failure_gates:
   - core_unreadable
   - missing_framework_files
-  - missing_skills                              # < 14 skills en ~/.claude/skills/nexus-*/
+  - missing_skills                              # < 15 skills en ~/.claude/skills/nexus-*/
   - version_mismatch
   - vocabulary_inconsistency_critical
   - project_isolation_leak_detected
@@ -138,7 +138,7 @@ canonical_skills:
   - nexus-extract     - nexus-audit       - nexus-registry
   - nexus-validate    - nexus-fix         - nexus-debug
   - nexus-correct     - nexus-sentinel    - nexus-entrypoint
-  - nexus-prepare     - nexus-health
+  - nexus-prepare     - nexus-health      - nexus-capture
 ```
 
 `ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
