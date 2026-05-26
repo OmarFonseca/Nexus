@@ -1,0 +1,65 @@
+run_id: "20260525-035"
+timestamp: "2026-05-25T00:00:00"
+mode: local
+nexus_core_version: 1.5.0
+tanda: "Fase 3 ADR-016 — CORE bump MINOR 1.4.0 → 1.5.0"
+
+verdict: HEALTHY
+critical_findings: 0
+important_findings: 0
+anti_acretion_fix_n: 0
+
+framework_files:
+  checked: 10
+  all_at_version: "1.5.0"
+  note: "CORE.md + error_templates.yaml + framework_invariants.yaml + RULES.md bumpeados; 3 contracts + evaluation_protocol.md + INSTALL.md + architecture_decisions.md sin nexus_core_version field (no aplica)"
+
+skills_inventory:
+  canonical: 14
+  found: 14
+  missing: 0
+  extra: 0
+  version_check: "14/14 en nexus_core_version: 1.5.0 ✓"
+  layers:
+    "1": 1       # nexus-inventory
+    "2": 4       # nexus-discover, nexus-map, nexus-extract, nexus-prepare (*)
+    "2-rev": 1   # nexus-audit
+    "3": 3       # nexus-entrypoint, nexus-registry, nexus-sentinel
+    "K": 4       # nexus-validate, nexus-fix, nexus-debug, nexus-correct
+    "meta": 1    # nexus-health
+
+delta_vs_previous:
+  previous_run: "20260525-034"
+  changes:
+    - "CORE.md: header + version field 1.4.0 → 1.5.0"
+    - "CORE.md: changelog minor_1_5_0 añadido"
+    - "error_templates.yaml: nexus_core_version 1.4.0 → 1.5.0 (2 ocurrencias)"
+    - "framework_invariants.yaml: nexus_core_version 1.4.0 → 1.5.0"
+    - "RULES.md: nexus_core_version 1.4.0 → 1.5.0 (2 ocurrencias)"
+    - "14/14 SKILL.md: nexus_core_version + headers + comply lines + tarjetas 1.4.0 → 1.5.0"
+    - "regression check: 0 version-skew — bump atómico en una pasada"
+
+invariants_compliance:
+  INV-001: "PASS — 0 project path leaks"
+  INV-002: "PASS — extract requires: [nexus-map] + precond skeleton ≥ 0.85 (sin cambio)"
+  INV-003: "PASS — HVP + confidence model (sin cambio)"
+  INV-004: "PASS — inventory enforces gitignore/dockerignore (sin cambio)"
+  INV-005: "PASS — scrubbing en extract/audit (sin cambio)"
+  INV-006: "PASS — 0 hardcoding de lenguaje en skills"
+  INV-007: "PASS — 14/14 deletion:propose_only + commit:gated + push:forbidden ✓"
+
+notes:
+  - id: NOTE-001
+    severity: informational
+    description: "framework_invariants.yaml header dice 'los 6' (heredado)"
+  - id: NOTE-002
+    severity: informational
+    description: "operational_map.contract.md:274 usa URL /adv/llm/ask como ejemplo"
+  - id: NOTE-003
+    severity: informational
+    description: "3 stack profiles aún en nexus_core_version: 1.3.0"
+  - id: NOTE-004
+    severity: informational
+    description: "8 skills no usan git rev-parse --show-toplevel explícito"
+
+next_step: "ADR-016 completo. Integrar ADR-016 a architecture_decisions.md si falta detalle; commit de Fase 3; framework estable en v1.5.0"

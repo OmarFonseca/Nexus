@@ -3,9 +3,9 @@ name: nexus-registry
 description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.4.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.5.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.4.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.5.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
 sistema?"*
@@ -20,7 +20,7 @@ estructuralmente impedimos congelar antes de tener comprensión suficiente.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.4.0
+nexus_core_version: 1.5.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive
@@ -303,7 +303,7 @@ este bloque — el Architect Review Session ya indica las opciones.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.4.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.5.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `default_pipeline_status: dormant` — opt-in con `--activate`.
 - [x] `requires: [nexus-extract, nexus-audit]` — congelación post-revisión.
 - [x] `severity`, `blast_radius`, `lifecycle_status` exactamente como CORE §21.1.

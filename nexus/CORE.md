@@ -1,14 +1,15 @@
-﻿# NEXUS-CORE v1.4.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.5.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.4.0
+version: 1.5.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
 minor_1_2_0: "Capa K formalizada — §1 (capa K), §7.1 (contrato de skill interactiva), §11 (Capa K fuera de orquestación), §16.2 (las 4 skills), §6.4 (knowledge_layer, sentinel_pending); enums §21: verification_status, pending_reason, runtime_mode:interactive; bloque endpoint_reconciliation en operational_map (§S-03); artefactos de la Capa K en §5"
 minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN ejecutado por FIX, modo apply de CORRECT; §6.4 resolution, §7.1 executes + code_modification, §11 revisado, §21.2 request_kind + delivery_mode"
 minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
+minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 

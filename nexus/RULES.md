@@ -2,7 +2,7 @@
 
 ```yaml
 doc: rules
-nexus_core_version: 1.4.0
+nexus_core_version: 1.5.0
 status: active
 scope: framework_wide
 ```
@@ -154,7 +154,7 @@ Toda SKILL.md incluye en su bloque `compliance`:
 
 ```
 - [x] Cumple RULES.md — todas las secciones aplican (R-01 a R-11 + guardrails).
-- [x] nexus_core_version: 1.4.0
+- [x] nexus_core_version: 1.5.0
 ```
 
 El bloque `scope_limits` de toda skill que escribe artefactos declara mínimo:
