@@ -116,6 +116,7 @@ scope_limits:
   no_code_modification: true
   no_silent_promotion: true                    # promotion requires architect approval
   no_dormant_bypass: true
+  no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```

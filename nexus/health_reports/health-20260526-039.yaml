@@ -1,0 +1,54 @@
+schema_version: 1
+artifact_type: health_report
+run_id: health-20260526-039
+nexus_core_version: 1.8.0
+run_at: "2026-05-26T03:00:00Z"
+mode: local
+verdict: HEALTHY
+
+summary:
+  critical_findings: 0
+  important_findings: 0
+  informational_findings: 1
+  fix_n_patterns: 0
+  skills_checked: 15
+  canonical_skills_found: 15
+  canonical_skills_missing: 0
+  extra_skills: 0
+
+delta_from_previous:
+  previous_run: health-20260526-038
+  previous_version: 1.7.0 → 1.8.0
+  changes_since_last_run:
+    - "G2: architect_verified capa humana (CORE §4.2) — validate [v] + sentinel tracking"
+    - "G5: pipeline.audit.last_run (S-05) — audit staleness warning en ENTRYPOINT"
+    - "nexus-registry + nexus-audit: no_architect_verified_self_assignment declarado en scope_limits"
+    - "Todas las versiones de heading actualizadas a v1.8.0 (nexus-health, nexus-audit, nexus-entrypoint, nexus-sentinel)"
+
+issues_found_and_fixed_prerun:
+  - id: prerun-01
+    description: "Headings v1.7.0 en nexus-health, nexus-audit, nexus-entrypoint, nexus-sentinel — bulk script no cubría estas skills manualmente editadas"
+    severity: informational
+    resolution: "PowerShell batch fix aplicado"
+  - id: prerun-02
+    description: "architect_verified_not_self_assigned check requería declaración en scope_limits de nexus-registry y nexus-audit — no declarada"
+    severity: critical_gate_enforced
+    resolution: "Agregado no_architect_verified_self_assignment: true a ambos scope_limits"
+
+informational_findings:
+  - id: INFO-039-01
+    description: "INV-006 pattern scanner tiene false positives para nexus-health (lista ejemplos de patrones a detectar) y nexus-inventory (menciona patrones como lo que NO hacer). Compliance real: correcto — pre-existing desde health-038."
+    severity: informational
+    action: scanner_refinement_deferred
+
+phases_executed:
+  - Fase_1_framework_files: PASS — 9/9 files · 3/3 stack profiles
+  - Fase_2_skills_inventory: PASS — 15/15 · versions 1.8.0 · evidence_schema ALL_CLEAN
+  - Fase_2b_architect_verified_check: PASS — registry + audit declaran no_architect_verified_self_assignment
+  - Fase_3_vocabulary: PASS — enums consistent §21.1/§21.2
+  - Fase_4_project_isolation: PASS — 0 leaks
+  - Fase_5_anti_acrecion: PASS — 0 Fix_N
+  - Fase_6_contracts: PASS — 11/11 rules avg · 15/15 Tarjeta
+  - Fase_7_invariants: PASS — 7/7 INVs
+  - Fase_8_cross_project: SKIPPED — mode=local
+  - Fase_9_write: PASS

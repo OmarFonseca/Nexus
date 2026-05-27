@@ -3,9 +3,9 @@ name: nexus-audit
 description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
 ---
 
-# NEXUS-AUDIT v1.7.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.8.0 (Capa 2-rev — reviewer)
 
-> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.8.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
 
@@ -96,6 +96,7 @@ scope_limits:
   no_knowledge_production: true                # evalúa, no genera knowledge
   no_silent_unknowns_audit: true               # nunca inventa hallazgos sobre units unknown
   no_dimension_mixing: true                    # un finding cae en 1 de las 5 dimensiones
+  no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
