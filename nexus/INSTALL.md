@@ -1,128 +1,146 @@
-﻿# NEXUS — Instalación
+# NEXUS — Instalación
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.3.0
+nexus_core_version: 1.13.0
 ```
 
-> Instalación del framework NEXUS v1.3.0. NEXUS **reemplaza** AEGIS — no es una
-> continuación, es un reset conceptual. AEGIS se archiva, no se borra (Regla 7).
+NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio
+global de Claude Code (`~/.claude/`) y se activa en cualquier repo git mediante
+`/nexus-entrypoint`.
 
 ---
 
-## 1. Estructura de instalación
+## 1. Instalación rápida
 
-NEXUS vive en dos ubicaciones globales:
+### macOS / Linux / WSL
 
-```
-~/.claude/nexus/            # framework knowledge — viaja entre proyectos
-  CORE.md
-  coverage_ledger.contract.md
-  operational_map.contract.md
-  framework_invariants.yaml
-  evaluation_protocol.md
-  error_templates.yaml
-  architecture_decisions.md
-  INSTALL.md
-  migrations/               # scripts de migración entre MAJOR — vacío (sin MAJOR aún)
-  health_reports/           # vacío — lo puebla nexus-health
-  probe_history/            # vacío — lo puebla nexus-health cross_project
-  registry_of_projects.yaml # se crea en la primera corrida de nexus-inventory
-
-~/.claude/skills/nexus-*/   # las 10 SKILL.md
-  nexus-inventory/SKILL.md
-  nexus-discover/SKILL.md
-  nexus-map/SKILL.md
-  nexus-extract/SKILL.md
-  nexus-registry/SKILL.md
-  nexus-audit/SKILL.md
-  nexus-sentinel/SKILL.md
-  nexus-prepare/SKILL.md
-  nexus-entrypoint/SKILL.md
-  nexus-health/SKILL.md
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.sh)
 ```
 
-Por proyecto, NEXUS crea `<repo>/.nexus/` en la primera corrida de `nexus-inventory`
-(absorbe el bootstrap). Ese directorio queda gitignored/dockerignored automáticamente
-(NEXUS-INV-004).
+O clonar y ejecutar:
 
----
+```bash
+git clone https://github.com/OmarFonseca/Nexus.git /tmp/nexus_install
+bash /tmp/nexus_install/install.sh
+```
 
-## 2. Pasos de instalación
-
-### 2.1 — Archivar AEGIS (si está instalado)
-
-NEXUS reemplaza AEGIS. AEGIS se archiva — no se borra.
+### Windows (PowerShell)
 
 ```powershell
-# PowerShell
-$ts = Get-Date -Format "yyyyMMdd"
-if (Test-Path "$env:USERPROFILE\.claude\aegis") {
-  Move-Item "$env:USERPROFILE\.claude\aegis" "$env:USERPROFILE\.claude\aegis_archive_v3_1_0_$ts"
-}
-Get-ChildItem "$env:USERPROFILE\.claude\skills" -Directory -Filter 'aegis*' | ForEach-Object {
-  Move-Item $_.FullName "$env:USERPROFILE\.claude\skills\_archived_$($_.Name)_$ts"
-}
+irm https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.ps1 | iex
 ```
 
-Los `.aegis/` dentro de repos clientes se conservan. NEXUS-INVENTORY ofrece un sub-modo
-`--import-from-aegis` que lee el estado previo, pero marca todas las units como
-`understanding: unknown` (NEXUS-INV-002 — pasar por MAP es obligatorio).
-
-### 2.2 — Instalar el framework
-
-Copiar `nexus/` → `~/.claude/nexus/` y `skills/nexus-*/` → `~/.claude/skills/`.
+O clonar y ejecutar:
 
 ```powershell
-$dst = "$env:USERPROFILE\.claude"
-Copy-Item ".\_build\nexus" "$dst\nexus" -Recurse -Force
-Copy-Item ".\_build\skills\nexus-*" "$dst\skills\" -Recurse -Force
-New-Item -ItemType Directory -Force -Path "$dst\nexus\migrations","$dst\nexus\health_reports","$dst\nexus\probe_history" | Out-Null
+git clone https://github.com/OmarFonseca/Nexus.git $env:TEMP\nexus_install
+& "$env:TEMP\nexus_install\install.ps1"
 ```
-
-### 2.3 — Verificación post-install
-
-Antes de usar NEXUS en cualquier proyecto, verificar el framework:
-
-```
-/nexus-health --mode=local
-```
-
-Debe reportar `verdict: HEALTHY` — los 6 grupos de checks pasan, los 5 invariantes
-cumplen, las 10 skills presentes con version match. Si reporta `DEGRADED` o `UNHEALTHY`
-→ resolver antes de continuar (el report incluye `fix_suggestions`).
 
 ---
 
-## 3. Primer uso
+## 2. Qué instala
+
+Los scripts copian desde el repo a `~/.claude/`:
+
+```
+~/.claude/
+├── nexus/                        # framework — 10 archivos de spec
+│   ├── CORE.md                   # especificación fundacional
+│   ├── RULES.md                  # 11 reglas de comportamiento
+│   ├── coverage_ledger.contract.md
+│   ├── operational_map.contract.md
+│   ├── stack_profile.contract.md
+│   ├── framework_invariants.yaml # 7 invariantes NEXUS-INV-*
+│   ├── evaluation_protocol.md    # protocolo de evaluación (6 sombreros)
+│   ├── error_templates.yaml
+│   ├── architecture_decisions.md
+│   ├── migrations/               # historial de cambios MINOR
+│   ├── stack_profiles/           # perfiles python-fastapi, python-flask, node-express
+│   ├── health_reports/           # vacío — lo puebla /nexus-health
+│   └── probe_history/            # vacío — lo puebla /nexus-health cross_project
+│
+└── skills/
+    ├── nexus-inventory/SKILL.md  # Capa 1
+    ├── nexus-discover/SKILL.md   # Capa 2
+    ├── nexus-map/SKILL.md        # Capa 2
+    ├── nexus-extract/SKILL.md    # Capa 2
+    ├── nexus-registry/SKILL.md   # Capa 2
+    ├── nexus-audit/SKILL.md      # Capa 2-rev
+    ├── nexus-sentinel/SKILL.md   # Capa 3
+    ├── nexus-prepare/SKILL.md    # Capa 3
+    ├── nexus-entrypoint/SKILL.md # Capa 3
+    ├── nexus-health/SKILL.md     # meta
+    ├── nexus-validate/SKILL.md   # Capa K
+    ├── nexus-fix/SKILL.md        # Capa K
+    ├── nexus-debug/SKILL.md      # Capa K
+    ├── nexus-correct/SKILL.md    # Capa K
+    └── nexus-capture/SKILL.md    # Capa K
+```
+
+**No se sobreescribe:**
+- `health_reports/` y `probe_history/` si ya existen (datos del usuario)
+- `registry_of_projects.yaml` si ya tiene entradas
+
+---
+
+## 3. Verificación post-install
+
+En Claude Code, verificar que el framework quedó sano:
+
+```
+/nexus-health
+```
+
+Debe retornar `verdict: HEALTHY` — 15/15 skills, 7/7 invariantes, 0 findings.
+Si retorna `DEGRADED` o `UNHEALTHY` → el reporte incluye `fix_suggestions`.
+
+---
+
+## 4. Primer uso en un proyecto
 
 En cualquier repo git:
 
 ```
-/nexus-entrypoint        # muestra el welcome (proyecto sin .nexus/)
-/nexus-prepare           # corre el pipeline: inventory → discover → map → extract → audit
+/nexus-entrypoint        # dashboard del proyecto (crea .nexus/ si no existe)
+/nexus-prepare           # corre el pipeline completo
 ```
 
-PREPARE pausa en cada gate real del architect (Profile Review, Map Review, confirmación
-de flow_kind, hallazgos critical). REGISTRY queda `dormant` — se activa con
-`/nexus-registry --activate` cuando el architect lo decida.
+PREPARE pausa en cada gate real del architect (Profile Review, Map Review,
+confirmaciones de flow_kind, hallazgos critical). REGISTRY queda `dormant` —
+se activa con `/nexus-registry --activate` cuando el architect lo decida.
 
 ---
 
-## 4. Requisitos
+## 5. Actualizar NEXUS
 
-- Repo bajo control de `git` (NEXUS usa `git rev-parse --show-toplevel`).
-- Agnóstico de lenguaje y framework (CORE §20, NEXUS-INV-006). v1.3.0 trae perfiles de
-  stack para `python-fastapi`, `python-flask` y `node-express`; otros stacks degradan a
-  comprensión cognitiva. Proyectos polyglot se modelan sin aborto.
+Re-ejecutar el mismo install script — detecta y sobreescribe los archivos del
+framework, conserva los datos de runtime del usuario.
+
+```bash
+# macOS/Linux
+bash <(curl -fsSL https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.sh)
+```
+
+```powershell
+# Windows
+irm https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.ps1 | iex
+```
+
+Para proyectos existentes: después de actualizar el framework, correr
+`/nexus-prepare` — PREPARE P.4b migra los artefactos del `.nexus/` al nuevo
+schema si hay cambios MINOR pendientes.
 
 ---
 
-## 5. Desinstalación
+## 6. Desinstalación
 
 NEXUS no se borra — se archiva (Regla 7):
 
 ```powershell
+# Windows
 $ts = Get-Date -Format "yyyyMMdd"
 Move-Item "$env:USERPROFILE\.claude\nexus" "$env:USERPROFILE\.claude\nexus_archive_$ts"
 Get-ChildItem "$env:USERPROFILE\.claude\skills" -Directory -Filter 'nexus-*' | ForEach-Object {
@@ -130,16 +148,35 @@ Get-ChildItem "$env:USERPROFILE\.claude\skills" -Directory -Filter 'nexus-*' | F
 }
 ```
 
-Los `<repo>/.nexus/` de cada proyecto se conservan — son project knowledge. El architect
-decide si archivarlos por repo.
+```bash
+# macOS/Linux
+ts=$(date +%Y%m%d)
+mv ~/.claude/nexus ~/.claude/nexus_archive_$ts
+for d in ~/.claude/skills/nexus-*/; do
+  mv "$d" "$(dirname $d)/_archived_$(basename $d)_$ts"
+done
+```
+
+Los `.nexus/` dentro de proyectos se conservan — son knowledge del proyecto.
+El architect decide si archivarlos por repo.
 
 ---
 
-## 6. Migración entre versiones de NEXUS
+## 7. Requisitos
 
-- **MAJOR** (ej. 1.x → 2.0): requiere `~/.claude/nexus/migrations/v<from>_to_<to>.py`.
-  El architect lo ejecuta explícitamente. PREPARE halt `migration_required` si detecta
-  un `.nexus/` de version menor.
-- **MINOR / PATCH**: backward compatible — el ledger migra solo con defaults.
+- `git` instalado (NEXUS usa `git rev-parse --show-toplevel` internamente)
+- Claude Code CLI instalado (`claude` disponible en terminal)
+- Repos bajo control git (NEXUS no opera en directorios sin git)
 
-`nexus-health` valida que no haya `migration_pending`.
+NEXUS es agnóstico de lenguaje y framework (CORE §20, NEXUS-INV-006). v1.13.0
+incluye perfiles de stack para `python-fastapi`, `python-flask` y `node-express`.
+Otros stacks operan con comprensión cognitiva degradada (CORE §20.5) — nunca abortan.
+
+---
+
+## 8. Migración entre versiones
+
+- **MAJOR** (ej. 1.x → 2.0): requiere script de migración en `nexus/migrations/`.
+  PREPARE halt `migration_required` si detecta un `.nexus/` de versión anterior.
+- **MINOR / PATCH**: backward compatible — PREPARE P.4b migra artefactos
+  automáticamente en la primera ejecución post-actualización.
