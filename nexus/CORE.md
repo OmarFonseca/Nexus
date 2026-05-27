@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.9.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.10.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.9.0
+version: 1.10.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -14,6 +14,7 @@ minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); �
 minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
 minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
 minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
+minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -735,6 +736,51 @@ reconciliation:
 **`knowledge_debt_score` (§15.3) cuenta SOLO entradas con `status: open`.**
 Las entradas `completed` o `abandoned` no contribuyen a la deuda.
 
+### 10.8 Scope boundaries — exclusiones conscientes del modelo
+
+NEXUS distingue "no modelamos X porque no lo sabemos" de "no modelamos X porque lo
+decidimos". Sin esa distinción el denominador de coverage miente, SENTINEL deriva impacto
+de código que el architect declaró irrelevante, y el modelo promete comprender más de lo
+que promete.
+
+**Regla:** toda exclusión consciente del scope de modelado se declara explícitamente en
+`project_profile.yaml#scope_exclusions[]`. La ausencia del campo significa "todo en
+scope" — nunca "hay exclusiones implícitas".
+
+**Schema canónico:**
+
+```yaml
+scope_exclusions:
+  - id: excl-NNN
+    path_patterns: ["legacy/**", "migrations/**"]  # globs relativas a repo_root
+    modules: ["legacy", "db_migrations"]            # O por nombre de módulo de project.yaml
+    reason: <scope_exclusion_reason §21.2>
+    declared_by: discover_proposal | architect_confirmed
+    confirmed_at: <ISO-8601>           # null si discover_proposal aún no confirmado
+    applies_to: [map, sentinel, all]   # skills que respetan la exclusión
+    note: <texto libre>                # contexto opcional
+```
+
+**Ciclo de vida:**
+1. DISCOVER Fase 5b propone exclusiones (`declared_by: discover_proposal`) basadas en
+   heurísticas: módulos 100% `kind: support` o `test`, patrones de generación (migrations/,
+   proto/, dist/), módulos marcados deprecated en su propio código.
+2. El architect revisa durante la **Profile Review Session** (Fase 5.6 de DISCOVER):
+   acepta, rechaza o ajusta. Al aprobar el profile: las exclusiones se estampan con
+   `declared_by: architect_confirmed`, `confirmed_at: <timestamp>`.
+3. Las skills downstream cargan `scope_exclusions[]` al inicio y filtran SOLO las
+   entradas con `declared_by: architect_confirmed`.
+
+**Semántica de `applies_to`:**
+- `map` — MAP no enumera endpoints de módulos excluidos como comandos; los contabiliza
+  como `scope_excluded` en Fase 4.1b (no `disconnected`)
+- `sentinel` — SENTINEL clasifica cambios en archivos excluidos como `change_type:
+  out_of_scope`; no deriva impact_set para ellos
+- `all` — equivale a `[map, sentinel]` + EXTRACT y REGISTRY no procesan esos módulos
+
+**El denominador de `operational_modeling` (§15) excluye units de módulos con
+`scope_exclusions[applies_to: map | all]`** — coverage honesta sobre el scope prometido.
+
 ---
 
 ## 11. Chain Integrity — los 5 mecanismos
@@ -997,7 +1043,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.9.0
+## 16. Skill Set v1.10.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.
@@ -1266,6 +1312,7 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` |
 | `reconciliation_status`    | sentinel · prepare · correct | `open` · `completed` · `abandoned` |
 | `reconciliation_step`      | sentinel · prepare · correct | `re_inventory` · `re_discover` · `re_map` · `re_extract_for` · `re_registry_for` · `re_audit` |
+| `scope_exclusion_reason`   | discover | `generated` · `vendored` · `deprecated` · `test_only` · `infrastructure` · `out_of_modeling_scope` |
 
 Los parámetros `mode`/`view` de invocación de skills (ej. `detect_only`,
 `detect_and_invalidate`, `dashboard`, `local`) son **inputs, no enums del vocabulario**:

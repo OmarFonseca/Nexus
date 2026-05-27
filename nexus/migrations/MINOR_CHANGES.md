@@ -5,6 +5,36 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.10.0 — 2026-05-27
+
+### Campo nuevo en project_profile.yaml
+- `scope_exclusions: []` — lista de módulos excluidos del modelado (CORE §10.8)
+  - Cada entry: `id, path_patterns | modules, reason, declared_by, confirmed_at, applies_to, note`
+  - `declared_by: discover_proposal` → propuesta sin confirmar; `architect_confirmed` → efectiva
+  - Solo entradas `architect_confirmed` son respetadas por MAP y SENTINEL
+
+### Campo nuevo en operational_map.yaml
+- `scope_excluded: [{unit_id, module, reason: <excl_id>}]` — endpoints excluidos del scope
+  (distintos de `disconnected` — son exclusiones conscientes)
+- `endpoint_reconciliation[]` ahora acepta `scope_excluded` como bucket válido
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.10.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **DISCOVER**: Fase 5b propone exclusiones automáticas (100% support/test, generated, deprecated);
+  Profile Review Session incluye revisión de scope; al approve → `declared_by: architect_confirmed`
+- **MAP**: P.3b carga exclusiones; Fase 1 filtra unidades excluidas; Fase 4.1b las cuenta
+  como `scope_excluded` (no `disconnected`); denominadores de coverage excluyen estas unidades
+- **SENTINEL**: Fase 1.0 carga exclusiones; Fase 2 clasifica cambios en módulos excluidos
+  como `change_type: out_of_scope` sin derivar impact_set; si todos los cambios son
+  out_of_scope → no se abre reconciliation entry
+- **ENTRYPOINT**: muestra `⚙ Scope parcial: N módulos excluidos` si existen exclusiones
+  confirmadas; nota de cobertura explica denominador honesto
+
+---
+
 ## v1.9.0 — 2026-05-27
 
 ### Campos nuevos en _state.yaml (bajo reconciliation[])

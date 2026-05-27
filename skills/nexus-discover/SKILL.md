@@ -3,9 +3,9 @@ name: nexus-discover
 description: NEXUS Capa 2 — descubre la IDENTIDAD de un proyecto. Consume el inventory.yaml y razona (sin re-escanear) qué proyecto es: stack, frameworks, módulos, patrón arquitectónico verificado, y perfil universal. Resuelve los unclassified del inventario. Produce project.yaml, architecture.yaml, project_profile.yaml. Trigger con "/nexus-discover", "qué proyecto es este", "identifica la arquitectura". NO escanea (eso fue INVENTORY), NO construye topología operacional (MAP), NO traza flujos (EXTRACT). Agnóstico de stack (CORE §20): confirma perfiles, soporta polyglot, degrada a comprensión cognitiva ante stacks sin perfil.
 ---
 
-# NEXUS-DISCOVER v1.9.0 (Capa 2 — cognitiva)
+# NEXUS-DISCOVER v1.10.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 DISCOVER responde **una sola pregunta**: *"¿qué proyecto tengo enfrente?"*
 
@@ -16,7 +16,7 @@ proyecto un auto-entendimiento coherente sobre el cual MAP y EXTRACT operan.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.9.0
+nexus_core_version: 1.10.0
 skill_name: nexus-discover
 layer: 2
 runtime_mode: cognitive
@@ -43,8 +43,12 @@ exit_gates:
   - project_id_canonical: true
   - profile_integrity_computed: true
   - shadow_written: true
+  - scope_exclusions_proposed: true                # CORE §10.8 — vacío es válido (todo en scope)
   - atomic_write_succeeded: true
 objective_check:
+  - rule: scope_exclusions_anchored
+    check: "every scope_exclusion tiene path_patterns o modules no vacíos + reason válida (§21.2)"
+    severity_if_fail: important
   - rule: profile_hash_reproducible
     check: "recompute profile_hash with canonical_yaml_v1 == stored profile_hash"
     severity_if_fail: critical
@@ -236,6 +240,18 @@ excluyendo líneas `^profile_hash:`, `^last_updated:`, `^generated_at:`.
 **5.1 — Self-audit (CORE §2.1).** Cada claim con evidencia ≥ nivel 5; lo que solo tiene
 docs/comentarios → `HIPOTESIS` en `_pending_verification`.
 
+**5.1b — Scope exclusion proposals (CORE §10.8).** Derivar propuestas de exclusión a
+partir del inventario y la clasificación:
+- Módulos donde el 100% de units son `kind: support` o `kind: test`
+- Directorios con señal de generación: `migrations/`, `proto/`, `dist/`, `gen/`, `*.pb.go`
+- Módulos con señal de deprecated: `legacy/`, `deprecated/`, comentarios `# deprecated` en su `__init__`
+- Módulos de infraestructura pura: `scripts/`, `tools/`, `infra/`
+
+Por cada propuesta: construir entry con `declared_by: discover_proposal`, `confirmed_at:
+null`, `applies_to: all`. Lista vacía es válida — "todo el proyecto está en scope".
+Las propuestas se incluyen en `project_profile.yaml#scope_exclusions[]` como sección
+visible para el architect en la Profile Review Session.
+
 **5.2 — Atomic write** a `.nexus_preview/{project,architecture,project_profile}.yaml`.
 
 **5.3 — UPDATE del ledger.** Unclassified resueltos → kind. Módulos con estructura
@@ -246,10 +262,16 @@ clara → `understanding: modeled_partial`.
 
 **5.5 — Log + engram. Liberar lock.**
 
-**5.6 — STOP — Profile Review Session (M6).** Reportar los 3 shadow artifacts. El
-architect responde una de tres: `approve` (promueve) · `reject_with_feedback "<texto>"`
+**5.6 — STOP — Profile Review Session (M6).** Reportar los 3 shadow artifacts más el
+resumen de scope exclusions propuestas (si las hay). El architect revisa:
+- Stack, frameworks, patrón arquitectónico
+- Scope exclusions propuestas: puede aceptar, rechazar o agregar custom
+
+El architect responde una de tres: `approve` (promueve) · `reject_with_feedback "<texto>"`
 (DISCOVER re-corre con feedback) · `request_changes [...]` (correcciones puntuales sin
-re-correr, re-pausa para approval). **No auto-promueve, no auto-continúa a MAP.**
+re-correr, re-pausa para approval). Al `approve`: DISCOVER estampa las exclusiones
+aceptadas con `declared_by: architect_confirmed`, `confirmed_at: <timestamp>`. Las
+rechazadas se eliminan de `scope_exclusions[]`. **No auto-promueve, no auto-continúa a MAP.**
 
 ## Schema (condensado)
 
@@ -265,6 +287,7 @@ architecture: {primary_pattern, secondary_pattern, custom_pattern_description,
 # project_profile.yaml
 project_profile: {project_id, project_type, behavioral_patterns, architecture_traits,
                   domain_signals: [], dynamic_dispatch_suspicion: {...},
+                  scope_exclusions: [],   # [] = todo en scope (CORE §10.8); entradas con declared_by: architect_confirmed son efectivas
                   profile_integrity: {profile_hash, serialization_spec: canonical_yaml_v1, generated_by, generated_at}}
 ```
 
@@ -299,7 +322,7 @@ Al terminar — en cualquier outcome — DISCOVER rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.9.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.10.0` + cumple RULES.md.
 - [x] `runtime_mode: cognitive` — Shadow Mode, escribe a `.nexus_preview/`.
 - [x] Lock (CORE §13). Verificación de hipótesis estructural EXHAUSTIVA (CORE §2.1).
 - [x] `architectural_pattern` usa exactamente el enum de CORE §21.2.

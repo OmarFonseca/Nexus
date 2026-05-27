@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.9.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.10.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.9.0
+nexus_core_version: 1.10.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -107,23 +107,35 @@ no commiteado — SENTINEL detecta el diff del FS). Al terminar la corrida, limp
 
 ### Fase 1 — Detección de cambios
 
+**1.0 — Scope exclusions (CORE §10.8).** Leer `project_profile.yaml#scope_exclusions[]`.
+Filtrar entradas `declared_by: architect_confirmed` con `applies_to: sentinel | all`.
+Construir `excluded_set` de módulos y globs. Los archivos que pertenezcan a este set
+se detectan normalmente en el diff, pero en Fase 2 se clasifican como `out_of_scope`.
+
 **1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
 **1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.4 — commands
-potentially new:** aplicar detection rules a `added` files; matches de endpoint/plugin
-→ `command_candidate` (triggera re-MAP). **1.5 — Drift externo (M2):** cambios en
-`external_drift_sources` (lockfiles) → `change_type: dependency`.
+potentially new:** aplicar detection rules a `added` files (excluyendo `excluded_set`);
+matches de endpoint/plugin → `command_candidate` (triggera re-MAP). **1.5 — Drift
+externo (M2):** cambios en `external_drift_sources` (lockfiles) → `change_type: dependency`.
 
 ### Fase 2 — Clasificación (3 ejes)
 
-Por cada archivo `changed`, `added` o `removed`: **`change_type`** (behavioral/structural/
-cosmetic/dependency/configuration/test_only) · **`change_intent`** (bugfix/feature/
-refactor/optimization/security_patch/unknown — heurística sobre el commit message) ·
-**`drift_severity`** (none/low/medium/high/critical). Escalation rule (A-05): archivos con
+**Regla de scope (aplicar primero).** Si el archivo pertenece a `excluded_set` (Fase 1.0):
+- `change_type: out_of_scope`, `drift_severity: none`, no se deriva impact_set para este archivo
+- Se registra en el drift_event como `scope_excluded_changes: [<archivos>]` — informational
+- No triggera re-MAP, no triggera re-EXTRACT, no triggera re-REGISTRY para esos archivos
+- Si todos los cambios son `out_of_scope` → `drift_severity: none` total; reconciliation entry no se abre
+
+Para el resto: **`change_type`** (behavioral/structural/cosmetic/dependency/configuration/
+test_only/out_of_scope) · **`change_intent`** (bugfix/feature/refactor/optimization/
+security_patch/unknown — heurística sobre el commit message) · **`drift_severity`**
+(none/low/medium/high/critical). Escalation rule (A-05): archivos con
 `operational_criticality: critical` en el map y sin señal clara de intención →
 `change_type: structural` por default (falso negativo más seguro que falso positivo).
-Indeterminable con confidence ≥ INFERIDA → halt `classification_indeterminate`. **Batching (M3):** > `batch_threshold` cambios mismo
-type bajo severity → 1 drift_event `batch_event`. **Severity calibration (M4):** si
->80% de units afectadas son `operational_criticality: critical` → bump severity.
+Indeterminable con confidence ≥ INFERIDA → halt `classification_indeterminate`.
+**Batching (M3):** > `batch_threshold` cambios mismo type bajo severity → 1 drift_event
+`batch_event`. **Severity calibration (M4):** si >80% de units afectadas son
+`operational_criticality: critical` → bump severity.
 
 ### Fase 3 — Impact derivation
 

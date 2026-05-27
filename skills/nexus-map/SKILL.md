@@ -3,9 +3,9 @@ name: nexus-map
 description: NEXUS Capa 2 — construye el MAPA OPERACIONAL GLOBAL del sistema. Responde "¿cómo se conecta operacionalmente?" enumerando exhaustivamente comandos, caminos, plugins activos, handlers alcanzables, validators ejecutados, loops y componentes desconectados. Produce operational_map.yaml + el ranking de criticidad. Es la skill que impide la falsa sensación de comprensión: el mapa del bosque antes que los árboles. Trigger con "/nexus-map", "mapea el sistema", "qué comandos y caminos existen". NO traza comportamiento profundo (EXTRACT), NO ejecuta código. Agnóstico de stack (CORE §20).
 ---
 
-# NEXUS-MAP v1.9.0 (Capa 2 — híbrida)
+# NEXUS-MAP v1.10.0 (Capa 2 — híbrida)
 
-> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 MAP responde **una sola pregunta**: *"¿cómo se conecta operacionalmente este sistema?"*
 
@@ -18,7 +18,7 @@ existencia obliga a confrontar la cobertura panorámica antes de poder extraer u
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.9.0
+nexus_core_version: 1.10.0
 skill_name: nexus-map
 layer: 2
 runtime_mode: hybrid
@@ -121,6 +121,12 @@ declara así en `operational_map_summary.md`, en la Map Review Session y en la T
 (parte 3): "topología interpretada bajo patrón `<confidence>` — su corrección depende
 de la del patrón de DISCOVER".
 
+**P.3b — Scope exclusions (CORE §10.8).** Leer `project_profile.yaml#scope_exclusions[]`.
+Filtrar solo entradas con `declared_by: architect_confirmed` y `applies_to` incluye
+`map` o `all`. Construir `excluded_modules` (set) y `excluded_patterns` (globs). Reportar
+al inicio de Fase 1: `⚙ Scope: <N> módulos excluidos del mapeo: <lista>`. Si vacío: mapeo
+completo, continuar normalmente.
+
 **P.4 — `dynamic_dispatch_suspicion`.** Si `project_profile.dynamic_dispatch_suspicion.present
 == true` → MAP arranca sabiendo que hay dispatchers dinámicos a resolver.
 
@@ -130,7 +136,12 @@ corrida halted previa → resume preservando lo resuelto.
 
 ### Fase 1 — Enumeración exhaustiva de comandos
 
-**1.1 — HTTP.** Del inventario, todos los `endpoint` + sub_units `EP:*`.
+**Filtro de scope (aplicar a 1.1–1.5).** Antes de enumerar: excluir unidades cuyo
+`source_file` o módulo pertenece a `excluded_modules` o `excluded_patterns` (P.3b). Las
+unidades excluidas se registran en `operational_map.yaml#scope_excluded[]` como
+`{unit_id, module, reason: scope_exclusion_id}` — no como `disconnected`.
+
+**1.1 — HTTP.** Del inventario, todos los `endpoint` + sub_units `EP:*` que NO estén excluidos.
 
 **1.2 — CLI.** Leer `map_hints.cli_patterns` del/los perfil(es) activo(s)
 (`project.yaml#stack_profiles[]` → `~/.claude/nexus/stack_profiles/<id>.yaml`).
@@ -180,12 +191,16 @@ architect (manifest) o registrar `_pending_completion`; los paths afectados qued
 canónica sobre qué existe (Capa 1, exhaustiva). Enumerar TODAS las unidades
 `kind: endpoint` de `inventory.yaml` — incluidas las sub_units `EP:`. Cada una debe
 quedar contabilizada en exactamente uno de: comando enumerado (Fase 1), path
-health/frontend, o `disconnected` (4.2). Una unidad `endpoint` del inventario sin
-contabilizar → halt `endpoint_reconciliation_incomplete`: MAP no se declara `done` con
-endpoints del inventario sin explicar. INVENTORY cuenta unidades, MAP las clasifica —
-pero el conjunto debe cuadrar, no solo la cifra agregada. El cruce se persiste en
-`operational_map.yaml#endpoint_reconciliation` (contrato §12) — el cross-walk explícito
-unidad→bucket, para que el `objective_check` de PREPARE lo re-derive y verifique.
+health/frontend, `disconnected` (4.2), **o `scope_excluded` (P.3b)**. Una unidad
+`endpoint` del inventario sin contabilizar → halt `endpoint_reconciliation_incomplete`:
+MAP no se declara `done` con endpoints del inventario sin explicar. INVENTORY cuenta
+unidades, MAP las clasifica — pero el conjunto debe cuadrar, no solo la cifra agregada.
+El cruce se persiste en `operational_map.yaml#endpoint_reconciliation` (contrato §12) —
+el cross-walk explícito unidad→bucket, para que el `objective_check` de PREPARE lo
+re-derive y verifique. **Las unidades `scope_excluded` no son `disconnected`** — son
+exclusiones conscientes declaradas por el architect; el denominador de
+`operational_skeleton_coverage` (NEXUS-INV-002) y `operational_modeling` (§15) excluye
+estas unidades.
 
 **4.2 — Disconnected.** Componentes sin alcance desde ningún comando. Clasificar la
 **causa** de cada uno en `cause: {dead_code | unresolved_dispatch | deliberate_isolation
@@ -253,7 +268,7 @@ Al terminar — en cualquier outcome — MAP rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.9.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.10.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: hybrid` — Shadow Mode.
 - [x] Enumeración EXHAUSTIVA de comandos (NEXUS-PRINCIPLE-001).
 - [x] Gate NEXUS-INV-002 — skeleton ≥ 0.85 antes de permitir EXTRACT.

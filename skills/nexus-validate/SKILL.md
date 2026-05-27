@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.9.0
+nexus_core_version: 1.10.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive

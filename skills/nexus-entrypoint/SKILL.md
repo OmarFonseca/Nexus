@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.9.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.10.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.9.0
+nexus_core_version: 1.10.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -152,7 +152,12 @@ período) ·
 **architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
 existe y no está vacío → `<N> BRs architect_verified` con lista de IDs; si no existe o
 está vacío → omitir silenciosamente; es una señal positiva, no su ausencia un problema —
-un proyecto READY puede tener 0 BRs verificadas por el architect (CORE §4.2)). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+un proyecto READY puede tener 0 BRs verificadas por el architect (CORE §4.2)) ·
+**scope_exclusions** (si `project_profile.yaml#scope_exclusions[]` tiene entradas
+`declared_by: architect_confirmed` → mostrar `⚙ Scope parcial: <N> módulos excluidos
+del modelado: <lista con reason>`; si vacío → omitir — modelado completo es el estado
+normal. Nota de cobertura: `operational_modeling` y `operational_skeleton_coverage` se
+calculan sobre el scope in-scope — sin inflar el denominador con módulos excluidos (CORE §10.8)). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path.
 
 **2.3b — Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
@@ -262,7 +267,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.9.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.10.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
