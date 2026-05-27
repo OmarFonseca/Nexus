@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.5.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.6.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.5.0
+version: 1.6.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -10,6 +10,7 @@ minor_1_2_0: "Capa K formalizada — §1 (capa K), §7.1 (contrato de skill inte
 minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN ejecutado por FIX, modo apply de CORRECT; §6.4 resolution, §7.1 executes + code_modification, §11 revisado, §21.2 request_kind + delivery_mode"
 minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
 minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
+minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -273,12 +274,13 @@ producen `EXPLICITA`. Conflicto runtime vs código → gana runtime; la skill fl
   .lock                     # lock de concurrencia (§13)
   _state.yaml               # fuente de verdad única — pipeline + gobernanza
   _state.yaml.backup        # último estado válido conocido (§11 — recovery)
+  _decision_log.yaml        # audit trail append-only de decisiones del architect (§6.4)
   invocations.log           # log append-only de invocaciones de skills
   invocations_archive/      # rotación de invocations.log
   inventory.yaml            # Capa 1 — inventario estructural exhaustivo
   operational_map.yaml      # Capa 2 — topología operacional global
   operational_map_summary.md# view legible humano del map
-  coverage_ledger.yaml      # epistemología — qué se entiende, con qué confianza
+  coverage_ledger.yaml      # epistemología — tracking de content_hash por unit; understanding poblado por EXTRACT (§15)
   project.yaml              # identidad: stack, frameworks, módulos
   architecture.yaml         # patrón arquitectónico + dependency graph
   project_profile.yaml      # perfil universal + profile_integrity (hash)
@@ -321,7 +323,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.3.0
+nexus_core_version: 1.6.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -391,7 +393,8 @@ promotion_requests:    # promociones shadow→.nexus/ pendientes
 reconciliation:        # invalidaciones de drift en curso (§10)
 pending_completion:    # vista consolidada read-only de gaps de todas las skills (§2.4)
 halt_recovery_context: # contexto de skills en halted/skipped/permanently_blocked (§11)
-decisions:             # audit trail append-only
+decision_log_ref:      # referencia a .nexus/_decision_log.yaml — el trail histórico vive allí, no aquí
+external_artifacts:    # artefactos fuera del pipeline formal con sus source_files declarados (§10.6)
 framework_debt:        # deuda de framework registrada
 project_conventions:   # convenciones del proyecto cliente que AUDIT respeta
 knowledge_layer:       # estado de las skills de la Capa K (validate/fix/debug/correct)
@@ -412,7 +415,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.6.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -461,7 +464,7 @@ Las skills de la Capa K (VALIDATE, FIX, DEBUG, CORRECT) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.3.0
+nexus_core_version: 1.6.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -570,6 +573,28 @@ Si una skill encuentra evidencia que contradice el output de una skill anterior:
 sobrescribir en silencio; documentar el conflicto en `drift.yaml`; escalar al
 architect con opciones. Sin resolución → halt.
 
+### 10.6 External Artifacts — artefactos fuera del pipeline formal
+
+Algunos proyectos producen artefactos de conocimiento válidos que no encajan en ningún paso del pipeline (ej. `command_contracts_*.yaml`, capturas de análisis táctico). Estos artefactos tienen valor pero no tienen mecanismo de invalidación automático a menos que se registren.
+
+**Registro obligatorio.** Todo artefacto extra-pipeline creado por cualquier skill o por el architect debe registrarse en `_state.yaml#external_artifacts[]`:
+
+```yaml
+external_artifacts:
+  - id: <slug-único>
+    file: .nexus/<nombre>.yaml
+    kind: <external_artifact_kind §21.1>
+    source_files:
+      - <ruta relativa al repo root>   # archivos del repo cuyo cambio invalida este artefacto
+    invalidation_trigger: source_files_changed   # único valor válido por ahora
+    last_updated: <ISO-8601>
+    status: active | stale | archived
+```
+
+**SENTINEL extiende su impact_set.** Al detectar cambios en `source_files` de un `external_artifact`, SENTINEL marca ese artefacto como `status: stale` en `_state.yaml#external_artifacts` y lo incluye en la reconciliation entry como `external_artifact_stale: [<id>]`. No invalida el ledger por esto — es conocimiento táctico, no operacional.
+
+**ENTRYPOINT reporta.** Si algún `external_artifact.status == stale`, ENTRYPOINT lo muestra en el dashboard como ítem de atención bajo knowledge_captures (no como gate bloqueante).
+
 ### 10.5 Re-ejecución mínima — el default operacional
 
 Tras la primera corrida exitosa, NEXUS **nunca** re-ejecuta el pipeline completo. El
@@ -649,7 +674,7 @@ Formato obligatorio:
 
 ```
 ====================================================
-  NEXUS-<SKILL>  v1.3.0  |  <descripcion de capa>
+  NEXUS-<SKILL>  v1.6.0  |  <descripcion de capa>
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
@@ -746,9 +771,50 @@ coverage_view:
 `stale > 0` en cualquier dimensión = drift sin reconciliar. Detalle del contrato:
 `coverage_ledger.contract.md`.
 
+### 15.1 Ciclo de vida del campo `understanding` por unit
+
+El campo `understanding` de cada unit en `coverage_ledger.yaml` tiene un ciclo de vida explícito con responsables definidos — **no es un campo fijo ni auto-reportado por el LLM**:
+
+| Estado | Quién lo escribe | Cuándo |
+|---|---|---|
+| `unknown` | INVENTORY (INIT ledger) | al crear la entry — estado inicial de toda unit |
+| `modeled_partial` | EXTRACT | cuando un flow que referencia esta unit está en extracción con `extraction_classification: partial` |
+| `modeled_confident` | EXTRACT | cuando un flow que referencia esta unit completa con `extraction_classification: complete` y `branch_coverage ≥ 0.85` |
+| `stale` | SENTINEL | cuando `source_file` de la unit aparece en `changed_files` de un drift event |
+
+**Regla operacional:** un unit cuyo `understanding == unknown` después de que todos sus flows están `done` indica que EXTRACT no registró la cobertura. Esto es un gap de implementación, no un estado legítimo. ENTRYPOINT muestra un warning si `coverage_view.operational_modeling > 0.80` pero `units_with_understanding_modeled_confident / units_total < 0.30` — señal de ledger stale.
+
+**Importante:** la ausencia de `modeled_confident` en el ledger NO bloquea el pipeline. El ledger per-unit es tracking de estado, no gate de calidad — el gate es `coverage_view.operational_modeling` (§15, tabla de orden enforced).
+
+### 15.2 Sparse Registry Loading Protocol (Capa K)
+
+El registry de un proyecto maduro puede superar 50K tokens en `business_rules.yaml`. Una skill de Capa K que carga el registry completo consume más de 1/4 del context window antes de leer una línea de código. El Sparse Loading Protocol establece el orden de carga para mantener el razonamiento holístico sin saturar el contexto.
+
+**Orden de carga obligatorio para todas las skills de Capa K:**
+
+```
+1. BRs con blast_radius: system_wide    → SIEMPRE (son transversales a todo el sistema)
+2. INVs activos                         → SIEMPRE (los invariantes son sistema-wide por definición)
+3. BRs con flow_refs: [<flow_en_análisis>]  → cuando hay un flow específico en scope
+4. TCs con flow_refs: [<flow_en_análisis>]  → mismo scope
+5. BRs con blast_radius: flow_wide      → solo si el scope del análisis lo requiere
+6. BRs con blast_radius: feature_scoped → solo si el feature específico está en scope
+```
+
+**Declaración en nexus_contract.** Cada skill de Capa K declara su estrategia:
+
+```yaml
+registry_load_strategy:
+  always: [blast_radius:system_wide, invariants]
+  scoped_by_flow: true          # carga BRs del flow activo en análisis
+  full_load_threshold: 100      # si total BRs < threshold → carga completa (no hace falta sparse)
+```
+
+**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Solo aplica a las 4 skills consumidoras de Capa K (VALIDATE, FIX, DEBUG, CORRECT).
+
 ---
 
-## 16. Skill Set v1.3.0
+## 16. Skill Set v1.6.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.
@@ -886,8 +952,10 @@ Semver `MAJOR.MINOR.PATCH`.
   misma pasada — el version-skew no se reintroduce.
 - **PATCH** — bug fix, sin migration.
 
-PREPARE en pre-fase: si `.nexus/` declara version menor al CORE instalado → halt
-`migration_required`. HEALTH valida que no haya `migration_pending`.
+PREPARE en pre-fase: si `.nexus/` declara version MAJOR menor al CORE instalado → halt
+`migration_required`. Para MINOR, los artefactos son backward compatible — PREPARE detecta el mismatch y **re-estampa** los artefactos al finalizar con éxito (READY o fin de CICLO): actualiza `nexus_core_version` en `_state.yaml`, `coverage_ledger.yaml`, `flows.yaml` y `registry/`. HEALTH valida que no haya `migration_pending`.
+
+**Notas de migración MINOR.** Cada bump MINOR documenta sus cambios en `~/.claude/nexus/migrations/MINOR_CHANGES.md` (append-only, formato: `## vX.Y.0 — descripción`). Las skills que ENTRYPOINT/PREPARE invocan sobre artefactos con version mismatch MINOR muestran un aviso no-bloqueante: `⚠ artefactos en v<X> — MINOR migration pendiente (se aplica al próximo READY)`.
 
 **Política anti-acreción:** los cambios a CORE entran como ediciones de §sección,
 nunca como "Fix N". Si el conteo de parches crece sin consolidar, toca un MAJOR.
@@ -977,6 +1045,7 @@ de este registro sin un bump de CORE.
 | `blast_radius` | `flow_only` · `module` · `cross_module` · `system_wide` | alcance del impacto de un cambio o regla |
 | `lifecycle_status` | `active` · `deprecated` · `superseded` · `archived` | ciclo de vida de un artefacto (Regla 7) |
 | `operational_criticality` | `minimal` · `low` · `standard` · `high` · `critical` | criticidad operacional de una unit — la asigna MAP |
+| `external_artifact_kind` | `command_contracts` · `flow_analysis` · `taxonomy` · `reference_map` · `other` | tipo de artefacto extra-pipeline registrado en §10.6 |
 
 ### 21.2 Enums skill-specific — definidos en su SKILL.md, registrados aquí
 

@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.5.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.6.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.5.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.5.0
+nexus_core_version: 1.6.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -30,6 +30,8 @@ produces:
   - _state.yaml#reconciliation[]
   - _state.yaml#pending_completion[]            # vista consolidada
   - _state.yaml#halt_recovery_context[]
+  - _state.yaml#decision_log_ref               # referencia a _decision_log.yaml
+  - _decision_log.yaml                         # audit trail append-only — escritura exclusiva de PREPARE + Capa K
   - CLAUDE.md#nexus_section (propose_confirm — solo al llegar a READY; inputs.claude_md != false)
 inputs:
   repo_path: {required: false, default: "git rev-parse --show-toplevel"}
@@ -110,7 +112,14 @@ scope_limits:
 **pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
 
 **P.4 — Estado del `.nexus/`.** Ausente → CADENA. Presente pre-v1 → halt
-`pre_v1_nexus_dir`. Version menor → halt `migration_required`.
+`pre_v1_nexus_dir`. Version MAJOR menor → halt `migration_required`.
+
+**P.4b — Artifact version check (MINOR migration).** Leer `_state.yaml#nexus_core_version`.
+Si difiere de la versión activa de CORE en MINOR solamente (mismo MAJOR): aviso no-bloqueante
+`⚠ artefactos en v<X.Y> — MINOR migration pendiente`. Al alcanzar READY o al cierre de CICLO
+exitoso: re-estampar `nexus_core_version` a la versión activa en `_state.yaml`,
+`coverage_ledger.yaml`, `flows.yaml` y todos los archivos en `registry/`. Registrar como
+`DEC-type: minor_migration` en `_decision_log.yaml`.
 
 **P.5 — Drift check.** Invocar `nexus-sentinel --mode=detect_only`. Sin drift +
 0 reconciliation → READY. Con drift → CICLO.
@@ -197,7 +206,7 @@ architect: `resume_with_input` · `accept_partial` (override + audit trail) · `
 automático (max 1, backoff). Causas estructurales no son elegibles.
 
 **Skip permissions (M4).** `inputs.skip` permitido solo para audit/registry/extract-per-flow
-con justificación registrada en `decisions[]`. INVENTORY/DISCOVER/MAP nunca skippeables.
+con justificación registrada en `_decision_log.yaml`. INVENTORY/DISCOVER/MAP nunca skippeables.
 
 ### Fase 4 — Report
 
@@ -263,7 +272,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.5.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

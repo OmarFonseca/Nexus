@@ -3,9 +3,9 @@ name: nexus-audit
 description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
 ---
 
-# NEXUS-AUDIT v1.5.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.6.0 (Capa 2-rev — reviewer)
 
-> **Comply with NEXUS-CORE v1.5.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
 
@@ -17,7 +17,7 @@ promoción, CORE §9 — reflexión por otro).
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.5.0
+nexus_core_version: 1.6.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
@@ -250,7 +250,7 @@ Findings: <N> critical · <N> important · <N> informational
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.5.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — no genera knowledge.
 - [x] `audit_dimension` y `severity` exactamente como CORE §21.
 - [x] Six-hats vía `evaluation_protocol.md` — gate `six_hats_complete`.

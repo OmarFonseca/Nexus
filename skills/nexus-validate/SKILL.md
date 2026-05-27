@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.5.0
+nexus_core_version: 1.6.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -42,6 +42,10 @@ requires: [nexus-registry]
 produces: [.nexus/validation.yaml, .nexus/validation_gaps.yaml, _state.yaml#knowledge_layer.validate]
 inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}}
 preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_freshness: {threshold_hours: 48, on_stale: degrade}]
+registry_load_strategy:
+  always: [blast_radius:system_wide, invariants]
+  scoped_by_flow: true          # carga BRs del flow activo en validación
+  full_load_threshold: 100      # si total BRs < 100 → carga completa
 scope_limits:
   no_code_modification: true
   no_registry_modification: true

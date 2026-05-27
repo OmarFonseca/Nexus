@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.5.0
+nexus_core_version: 1.6.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -44,6 +44,10 @@ inputs: {bug_id: {required: false}, request: {required: false}, confirm: {requir
 preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
   - bug_source_present                # si ninguna fuente tiene bugs → halt no_bugs_found
   - sentinel_freshness: {threshold_hours: 48, on_stale: warn_and_stamp}
+registry_load_strategy:
+  always: [blast_radius:system_wide, invariants]
+  scoped_by_flow: true          # carga BRs del flow bajo análisis
+  full_load_threshold: 100      # si total BRs < 100 → carga completa
 scope_limits:
   no_code_modification: true
   no_runtime_execution: true

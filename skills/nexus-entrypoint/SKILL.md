@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.5.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.6.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.5.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.5.0
+nexus_core_version: 1.6.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -28,7 +28,7 @@ produces:
   - _state.yaml#entrypoint.last_run            # tracking metadata mínimo
   - ~/.claude/nexus/registry_of_projects.yaml  # update last_seen
 inputs:
-  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph
+  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph | decisions
   drill_into: {required: false}                # unit_id | flow_slug | path_id
   bookmark: {required: false}                  # M1 — saved view
   format: {required: false, default: markdown} # markdown | json
@@ -102,7 +102,11 @@ el trabajo. Fin.
 **1.1 — Cargar artifacts:** `_state.yaml`, `inventory.yaml`, `coverage_ledger.yaml`,
 `project/architecture/project_profile.yaml`, `operational_map.yaml` (si existe),
 `flows.yaml`, `registry/`, `drift.yaml`, `audit.yaml`. Faltante con state `done` → halt
-`registry_corrupted` (ofrecer fallback a `_state.yaml.backup`). **1.2 — Update
+`registry_corrupted` (ofrecer fallback a `_state.yaml.backup`).
+
+**1.1b — Artifact version check.** Leer `_state.yaml#nexus_core_version`. Si difiere de
+CORE instalado en MINOR: mostrar aviso `⚠ artefactos en v<X.Y> — MINOR migration pendiente
+(se aplica al próximo PREPARE READY)`. No bloqueante. **1.2 — Update
 `registry_of_projects.yaml`** (`last_seen`, `last_nexus_action: entrypoint`).
 
 ### Fase 2 — REPLAY (map-centric)
@@ -129,8 +133,19 @@ stale`, S-02) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_p
 `⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08) ·
 **knowledge_captures** (si `_state.yaml#knowledge_captures` existe → `<N> captures activos`
 con lista de nombres; si algún capture tiene `status: active` y `captured_at` > 30 días →
-agregar acción `/nexus-capture --promote <name>` en ROUTE). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
-de un command/flow/path. **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
+agregar acción `/nexus-capture --promote <name>` en ROUTE) ·
+**external_artifacts** (si `_state.yaml#external_artifacts` existe → listar artefactos con
+`status: stale` como `⚠ <id>: fuente cambió — actualización pendiente`; artefactos `active`
+solo se cuentan, sin lista). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+de un command/flow/path.
+
+**2.3b — Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
+tabla filtrable: columnas `id · type · at · resumen (primeros 80 chars de note)`. Si
+`_decision_log.yaml` ausente pero `_state.yaml#decisions[]` presente → renderizar desde
+`_state.yaml` y emitir advertencia: `⚠ decision_log.yaml ausente — mostrando desde _state.yaml
+(legacy). Correr nexus-prepare para migrar.` Soporta `--filter=<type>` (ej.
+`--filter=extract_run`) y `--since=<ISO-date>`. Máximo 50 entries en pantalla; el resto con
+paginación propuesta (`--offset=N`). **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
 view de `_state.yaml#entrypoint.saved_views`.
 
 **2.5 — Graph view (`view=graph`).** Si `view=graph` solicitado: cargar
@@ -231,7 +246,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.5.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
