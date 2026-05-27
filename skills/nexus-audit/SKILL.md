@@ -17,7 +17,7 @@ promoción, CORE §9 — reflexión por otro).
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.7.0
+nexus_core_version: 1.8.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
@@ -43,6 +43,7 @@ exit_gates:
   - adversarial_review_executed: true          # Gap-2 — revisión hostil del propio modelo
   - test_coverage_binding_executed: true       # M4 — flows vinculados a test files
   - secrets_scrubbed: true                     # NEXUS-INV-005 — excerpts de findings escaneados/redactados
+  - audit_last_run_recorded: true              # G5 — pipeline.audit.last_run escrito en _state.yaml (S-05)
   - atomic_write_succeeded: true
 objective_check:
   - rule: finding_evidence_resolvable
@@ -72,6 +73,9 @@ objective_check:
   - rule: test_coverage_bound
     check: "test_coverage section populated for all audited flows (status: covered|partial|untested)"
     severity_if_fail: informational
+  - rule: audit_last_run_recorded
+    check: "pipeline.audit.last_run escrito en _state.yaml al completar (S-05 — freshness tracking)"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - mode_ambiguous
@@ -229,7 +233,9 @@ scrubbing (NEXUS-INV-005):** todo `finding.evidence[].excerpt` se escanea y reda
 antes del atomic write — AUDIT cita fragmentos de código, aplica el scrubbing de CORE
 §14. **8.4 — Atomic write:** standalone → `.nexus/audit.yaml` (+ corrida previa a
 `audit_history/`); reviewer_pass → append a `promotion_requests[].reviewer_findings`.
-**8.5 — Delta block (M5)** vs audit previo. **8.6 — _state.yaml**; backup antes. Log +
+**8.5 — Delta block (M5)** vs audit previo. **8.6 — _state.yaml:** escribir
+`pipeline.audit.last_run: <timestamp>` + `pipeline.audit.last_run_hash: <git HEAD hash>`
+— gate S-05 de freshness para ENTRYPOINT (CORE §6.4). Backup antes de escribir. Log +
 engram. Liberar lock.
 
 ## Schema de `audit.yaml` (condensado)

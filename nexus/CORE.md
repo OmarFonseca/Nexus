@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.7.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.8.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.7.0
+version: 1.8.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -12,6 +12,7 @@ minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato d
 minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
 minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
 minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
+minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -266,6 +267,41 @@ Para `EXPLICITA`, la regla debe estar en nivel 2-5; comentarios solos (nivel 9) 
 producen `EXPLICITA`. Conflicto runtime vs código → gana runtime; la skill flaguea
 `drift` y escala.
 
+### 4.2 architect_verified — capa de confianza humana (G2)
+
+`architect_verified` es un flag **exclusivamente humano** sobre un BR congelado. Ninguna
+skill puede asignarlo autónomamente — es el único bit en el sistema que rompe la
+auto-certificación del LLM.
+
+**Semántica**: "un humano revisó este BR contra evidencia real del sistema (tests en
+ejecución, logs de producción, especificación firmada, comportamiento observado en vivo)
+y confirma que es correcto en este momento."
+
+```yaml
+# En validation.yaml#annotations:
+architect_verified: true
+architect_verified_at: "2026-05-26T10:00:00Z"
+architect_verified_note: "verificado contra logs de producción del 2026-05-20"
+```
+
+**Dónde vive**: en `validation.yaml#annotations[BR-ID]` (VALIDATE es el único productor)
+y como índice en `_state.yaml#knowledge_layer.validate.architect_verified_brs: [BR-IDs]`.
+
+**Propiedades de ciclo de vida**:
+- Solo VALIDATE asigna `architect_verified: true` — vía el flujo `[v]` en P.3.2.
+- SENTINEL, al stalar un BR que estaba `architect_verified`, lo registra en el drift_event
+  como `previously_architect_verified_staled: [BR-IDs]` y limpia el flag del `_state.yaml`
+  — la verificación ya no aplica después del drift.
+- REGISTRY y toda skill del pipeline tienen `no_architect_verified_assignment: true` en
+  scope_limits — si asignan el flag es un finding critical de HEALTH.
+- No es un gate del pipeline — es un signal de calidad y auditoría. Un proyecto puede
+  estar `READY` con 0 BRs `architect_verified`.
+
+**Por qué importa**: toda la cadena EXTRACT→AUDIT→REGISTRY es LLM produciendo y LLM
+revisando. `architect_verified` es el único punto de tierra externa. Con el tiempo,
+el conteo de BRs verificadas por el architect es la métrica más honesta de confianza
+real en el knowledge base.
+
 ---
 
 ## 5. Knowledge Base
@@ -402,6 +438,24 @@ knowledge_layer:       # estado de las skills de la Capa K (validate/fix/debug/c
 sentinel_pending:      # drift conocido tras un fix — agendado para la próxima corrida de SENTINEL
 resolution:            # estado del flujo MODO RESOLUCIÓN — el lazo de corrección (ADR-013)
 deletion_proposals:    # propuestas de borrado pendientes de autorización, de cualquier skill (§18.1 · ADR-015)
+```
+
+**Freshness tracking de skills pesadas.** Los campos `pipeline.sentinel.last_run` /
+`pipeline.sentinel.last_run_hash` (escrito por SENTINEL) y `pipeline.audit.last_run` /
+`pipeline.audit.last_run_hash` (escrito por AUDIT) son señales de frescura para
+ENTRYPOINT:
+
+- `S-02`: `sentinel.last_run` null o >48h → `⚠ SENTINEL stale`
+- `S-05`: `audit.last_run` null o >14 días → `⚠ AUDIT stale` — AUDIT es costoso; 14 días
+  es el threshold por defecto; configurable en `_state.yaml#sentinel_config.audit_stale_threshold_days`
+
+**`knowledge_layer.validate.architect_verified_brs`** (escrito por VALIDATE vía `[v]`):
+lista de BR-IDs verificados por el architect contra evidencia real. SENTINEL la limpia cuando
+stala uno de esos BRs (§4.2). ENTRYPOINT la muestra en el dashboard.
+
+```yaml
+# (continuación del bloque _state.yaml anterior)
+pipeline:
 ```
 
 `pending_completion` es vista consolidada: cada skill escribe sus gaps en su propio
@@ -892,7 +946,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.7.0
+## 16. Skill Set v1.8.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.

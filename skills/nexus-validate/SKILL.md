@@ -34,13 +34,13 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.7.0
+nexus_core_version: 1.8.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
 requires: [nexus-registry]
 produces: [.nexus/validation.yaml, .nexus/validation_gaps.yaml, _state.yaml#knowledge_layer.validate]
-inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}}
+inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}, verify: {required: false}}  # verify: BR-ID para verificación rápida de un BR específico (§4.2)
 preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_freshness: {threshold_hours: 48, on_stale: degrade}]
 registry_load_strategy:
   always: [blast_radius:system_wide, invariants]
@@ -48,8 +48,9 @@ registry_load_strategy:
   full_load_threshold: 100      # si total BRs < 100 → carga completa
 scope_limits:
   no_code_modification: true
-  no_registry_modification: true
+  no_registry_modification: true                # registry BRs permanecen frozen
   no_runtime_execution: true
+  no_architect_verified_self_assignment: true   # VALIDATE solo asigna via [v] explícito — nunca en silencio
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
@@ -62,6 +63,7 @@ scope_limits:
 /nexus-validate --resume            # continúa sesión interrumpida
 /nexus-validate --incremental       # solo BRs con código cambiado + nunca validadas
 /nexus-validate --tier1-only        # solo BRs con señales de riesgo (sesión corta)
+/nexus-validate --verify <BR-ID>    # verifica un BR específico contra evidencia real (§4.2)
 ```
 
 ## P.0 — Header de ejecución
@@ -307,11 +309,15 @@ Evidencia:  <file>:<line>
 
 ¿Lo decidiste tú?
   [s] sí — lo diseñé así
+  [v] verificado — lo diseñé así Y lo confirmé contra evidencia real (tests, logs, producción)
   [p] sí, pero — lo diseñé así, aunque matizaría algo o tiene contexto importante
   [n] no — el sistema no debería hacer esto
   [?] no sabía — no sabía que el sistema hacía esto
   [x] saltar — revisar después
 ```
+
+`[v]` es la opción de más peso: "sí + evidencia externa." No es suficiente recordar
+haberlo diseñado — implica haberlo comprobado. Ver CORE §4.2.
 
 La razón de por qué la BR es Tier 1 se revela en P.3.3b (post-respuesta), como
 contexto adicional — nunca antes. Esto preserva la fricción cognitiva pura que
@@ -324,6 +330,18 @@ funciones ni variables a menos que sean esenciales para entender el
 comportamiento. El architect valida intención, no código.
 
 ### P.3.3 — Captura de intención correcta
+
+Si la respuesta es `v` (verificado — CORE §4.2):
+
+```
+¿Contra qué lo verificaste? (una línea — ej: "tests de integración suite X",
+"logs de producción 2026-05-20", "especificación firmada v2.1", "lo reproduje en staging")
+```
+
+Guardar como `architect_verified_note`. Escribir en la anotación:
+`architect_verified: true`, `architect_verified_at: <timestamp>`. Agregar BR-ID al
+`_state.yaml#knowledge_layer.validate.architect_verified_brs[]`. Este es el único
+camino legítimo para que un BR obtenga `architect_verified: true` (CORE §4.2).
 
 Si la respuesta es `n` (no) o `?` (no sabía):
 
@@ -397,6 +415,12 @@ Simultáneamente, actualizar `_state.yaml#knowledge_layer.validate.progress`:
 - `flows_complete`: agregar el slug cuando se termina un flow completo
 - `flows_pending`: remover el slug cuando se termina
 - `session_scope`: registrar si fue tier1_only, full, o incremental
+
+Si el verdict fue `v` (verificado): agregar BR-ID a
+`_state.yaml#knowledge_layer.validate.architect_verified_brs[]` (lista append — no
+duplicar si ya está; si ya existía de sesión anterior y el BR no fue stalado, mantenerlo).
+Este índice es la fuente que ENTRYPOINT y SENTINEL consultan para `architect_verified`
+(CORE §4.2).
 
 Si el architect sale y vuelve, `/nexus-validate --resume` retoma exactamente
 desde la siguiente BR sin validar. Nunca repite BRs ya respondidas.
@@ -498,10 +522,13 @@ annotations:
     tier: 1 | 2                 # clasificación en esta sesión
     tier1_reason: "<señal específica si tier=1>"  # ej: "audit flag AF-001"
     delta_status: changed | clean | never_validated
-    verdict: correct | correct_with_note | bug | unknown | skipped
+    verdict: correct | correct_with_note | verified | bug | unknown | skipped
     architect_note: "<texto opcional>"
     intended_behavior: "<texto si verdict=bug|unknown>"
     validated_at: <timestamp>
+    architect_verified: <bool>                  # true solo si verdict=verified (§4.2)
+    architect_verified_at: <timestamp>          # timestamp del [v]
+    architect_verified_note: "<contra qué>"     # evidencia externa usada
 ```
 
 ## Tarjeta de Skill (CORE §22)

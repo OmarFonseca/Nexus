@@ -5,6 +5,36 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.8.0 — 2026-05-26
+
+### Campo nuevo en validation.yaml (por BR)
+- `architect_verified: bool` — solo `true` si el architect eligió `[v]` en VALIDATE
+- `architect_verified_at: ISO-8601` — timestamp de la verificación
+- `architect_verified_note: string` — contra qué evidencia se verificó
+
+### Campo nuevo en _state.yaml (bajo knowledge_layer.validate)
+- `architect_verified_brs: [BR-IDs]` — índice de BRs con verificación humana activa.
+  Escrito por VALIDATE. Limpiado por SENTINEL cuando esos BRs quedan stale.
+
+### Campo nuevo en _state.yaml (bajo pipeline.audit)
+- `pipeline.audit.last_run: ISO-8601` — escrito por AUDIT al completar (S-05)
+- `pipeline.audit.last_run_hash: string` — git HEAD hash en el momento del AUDIT
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.8.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **VALIDATE**: nueva opción `[v] verificado` en P.3.2 + `--verify <BR-ID>` shortcut;
+  escribe `architect_verified: true` en validation.yaml + actualiza `architect_verified_brs`
+- **SENTINEL**: al stalar BRs, registra `previously_architect_verified_staled` en el
+  drift_event; limpia el índice `architect_verified_brs` de _state.yaml
+- **AUDIT**: escribe `pipeline.audit.last_run` al completar (S-05)
+- **ENTRYPOINT**: muestra `⚠ AUDIT stale` si `audit.last_run` null o >14 días (S-05);
+  muestra count de BRs `architect_verified` si > 0
+
+---
+
 ## v1.7.0 — 2026-05-26
 
 ### Cambios en registry/business_rules.yaml

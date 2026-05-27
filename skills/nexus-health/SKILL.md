@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.7.0
+nexus_core_version: 1.8.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -72,6 +72,9 @@ objective_check:
     severity_if_fail: important
   - rule: evidence_schema_conformant
     check: "ningÃºn SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} â€" debe ser lista [{file, line_start, line_end}] (CORE Â§8 M3)"
+    severity_if_fail: critical
+  - rule: architect_verified_not_self_assigned
+    check: "ningÃºn SKILL.md de pipeline declara que puede asignar architect_verified: true â€" solo VALIDATE vÃ­a [v] explÃ­cito (CORE Â§4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable

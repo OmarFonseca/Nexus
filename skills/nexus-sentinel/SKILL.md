@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.7.0
+nexus_core_version: 1.8.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -163,6 +163,13 @@ es knowledge táctico fuera del pipeline; el architect decide la actualización.
 previo). Flows afectados → `stale` + `revalidation_pending`. Paths del map afectados →
 `stale`. BRs afectadas → `revalidation_pending` (no se invalidan — REGISTRY decide).
 
+**architect_verified tracking (CORE §4.2).** Antes de stalar BRs: leer
+`_state.yaml#knowledge_layer.validate.architect_verified_brs`. Para cada BR en el
+impact_set que está en esa lista: agregar el BR-ID a `drift_event.impact.previously_architect_verified_staled: [BR-IDs]`.
+Al terminar la Fase 4, limpiar esos IDs de `_state.yaml#knowledge_layer.validate.architect_verified_brs`
+— la verificación humana ya no aplica después del drift. El architect verá en el drift report
+qué BRs que él/ella había verificado personalmente quedaron stale.
+
 **Archivos `removed`:** la unit del archivo eliminado → `lifecycle: archived` (Regla 7
 — no se borra del ledger, se archiva; `coverage_ledger.contract.md` §5). Los flows,
 paths o BRs cuya evidencia citaba ese archivo → `stale` + `revalidation_pending`: su
@@ -200,7 +207,8 @@ drift_events:
     classification: {change_type, change_intent, drift_severity, classification_confidence,
                      severity_calibration: {base_severity, bump_reasons, final_severity}}
     impact: {units_invalidated, flows_invalidated, paths_invalidated,
-             commands_potentially_new, brs_revalidation_pending}
+             commands_potentially_new, brs_revalidation_pending,
+             previously_architect_verified_staled: [BR-IDs]}  # §4.2 — BRs que el architect había verificado
     downstream_actions_triggered: {re_inventory, re_discover, re_map, re_extract_for, re_registry_for, re_audit}
     reconciliation_entry_id: REC-<fecha>-NNN
 forecasting: {hot_spots: [...], trending: [...]}

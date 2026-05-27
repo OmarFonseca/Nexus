@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.7.0
+nexus_core_version: 1.8.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -129,7 +129,9 @@ branch_coverage_promedio` (I-09) · operational_map top críticos + snapshot
 ASCII (M5) · gates activos (review_queue) · orphans/disconnected · recent activity
 (de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)** ·
 **frescura de SENTINEL** (`pipeline.sentinel.last_run` — si null o >48h: `⚠ SENTINEL
-stale`, S-02) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
+stale`, S-02) · **frescura de AUDIT** (`pipeline.audit.last_run` — si null: `⚠ AUDIT no
+ejecutado aún`; si >14 días: `⚠ AUDIT stale (<N> días)`, S-05; threshold configurable en
+`sentinel_config.audit_stale_threshold_days`) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
 `⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08) ·
 **knowledge_captures** (si `_state.yaml#knowledge_captures` existe → `<N> captures activos`
 con lista de nombres; si algún capture tiene `status: active` y `captured_at` > 30 días →
@@ -142,7 +144,11 @@ score actual y clasificación: `healthy` | `elevated` | `degrading` | `critical_
 ≥3 entradas → mostrar trend ASCII de los últimos 7 puntos; si `critical_debt` → agregar
 acción `/nexus-sentinel` en ROUTE como prioritaria; `view=debt` muestra el historial
 completo con componentes) ·
-**test_coverage** (si `audit.yaml#test_coverage` existe → mostrar resumen: `covered: N · partial: N · untested: N`; si `untested > 30%` de flows → nota informacional). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+**test_coverage** (si `audit.yaml#test_coverage` existe → mostrar resumen: `covered: N · partial: N · untested: N`; si `untested > 30%` de flows → nota informacional) ·
+**architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
+existe y no está vacío → `<N> BRs architect_verified` con lista de IDs; si no existe o
+está vacío → omitir silenciosamente; es una señal positiva, no su ausencia un problema —
+un proyecto READY puede tener 0 BRs verificadas por el architect (CORE §4.2)). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path.
 
 **2.3b — Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
@@ -252,7 +258,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.7.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.8.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
