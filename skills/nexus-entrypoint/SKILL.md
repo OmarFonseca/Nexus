@@ -1,61 +1,61 @@
-ï»¿---
+---
 name: nexus-entrypoint
-description: NEXUS Capa 3 â€” la puerta de entrada. Responde "Â¿quÃ© sabe NEXUS de este proyecto, y cuÃ¡l es la siguiente acciÃ³n razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menÃº de skills â€” es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "quÃ© sabe NEXUS". Read-only â€” NO produce conocimiento, NO modifica cÃ³digo.
+description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.11.0 (Capa 3 â€” gateway)
+# NEXUS-ENTRYPOINT v1.12.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leÃ­ble â†’ halt.
+> **Comply with NEXUS-CORE v1.12.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
 
-ENTRYPOINT responde **dos preguntas**: *"Â¿quÃ© sabe NEXUS de este proyecto?"* + *"Â¿cuÃ¡l
-es la siguiente acciÃ³n razonable?"*
+ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
+es la siguiente acción razonable?"*
 
-Es la encarnaciÃ³n del cambio cultural de NEXUS: **no es un menÃº de skills, es un
+Es la encarnación del cambio cultural de NEXUS: **no es un menú de skills, es un
 explorador del mapa**. La cara del sistema es el conocimiento (map, coverage, estado);
-las acciones aparecen porque son lo siguiente lÃ³gico. Cuando el architect no sabe quÃ©
-hacer, llega aquÃ­; si ENTRYPOINT funciona bien, sale sabiendo quÃ© hacer.
+las acciones aparecen porque son lo siguiente lógico. Cuando el architect no sabe qué
+hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.11.0
+nexus_core_version: 1.12.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
 role: gateway
 requires: []
 produces:
-  - _state.yaml#entrypoint.last_run            # tracking metadata mÃ­nimo
+  - _state.yaml#entrypoint.last_run            # tracking metadata mínimo
   - ~/.claude/nexus/registry_of_projects.yaml  # update last_seen
 inputs:
   view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph | decisions | debt
   drill_into: {required: false}                # unit_id | flow_slug | path_id
-  bookmark: {required: false}                  # M1 â€” saved view
+  bookmark: {required: false}                  # M1 — saved view
   format: {required: false, default: markdown} # markdown | json
-  impact: {required: false}                    # node_id del operational_map â€” anÃ¡lisis de impacto (ADR-016 Tanda 2)
+  impact: {required: false}                    # node_id del operational_map — análisis de impacto (ADR-016 Tanda 2)
   threshold: {required: false, default: HIGH}  # criticality filter para view=graph: HIGH | MEDIUM | LOW | ALL
-  all_flows: {required: false, default: false} # true â†’ incluye disconnected y low-criticality en view=graph
+  all_flows: {required: false, default: false} # true ? incluye disconnected y low-criticality en view=graph
 exit_gates:
   - attached_or_first_time: true
   - state_replayed: true
   - integrity_verified: true
   - route_proposed: true
-  - view_graph_generated_if_requested: true    # si view=graph â†’ bloque Mermaid emitido en output
+  - view_graph_generated_if_requested: true    # si view=graph ? bloque Mermaid emitido en output
 objective_check:
   - rule: read_only_invariant
     check: "no writes except entrypoint.last_run + registry_of_projects.last_seen"
     severity_if_fail: critical
   - rule: state_completeness_shown
-    check: "report includes pipeline state for all pipeline + knowledge_layer entries in _state.yaml (count dinÃ¡mico, no hardcoded)"
+    check: "report includes pipeline state for all pipeline + knowledge_layer entries in _state.yaml (count dinámico, no hardcoded)"
     severity_if_fail: important
   - rule: drill_views_valid
-    check: "if drill_into provided â†’ resolves to existing unit/flow/path"
+    check: "if drill_into provided ? resolves to existing unit/flow/path"
     severity_if_fail: important
   - rule: knowledge_layer_consistency
-    check: "si knowledge_layer.validate tiene progreso (brs_total > 0) â†’ pipeline.registry.status == done â€” un knowledge_layer poblado con registry no-done es estado inconsistente (H-01)"
+    check: "si knowledge_layer.validate tiene progreso (brs_total > 0) ? pipeline.registry.status == done — un knowledge_layer poblado con registry no-done es estado inconsistente (H-01)"
     severity_if_fail: critical
   - rule: graph_subset_legible
-    check: "si view=graph â†’ nodos renderizados â‰¤ 50 (filtro criticality aplicado) OR all_flows=true declarado; si operational_map.yaml ausente â†’ informar al architect"
+    check: "si view=graph ? nodos renderizados = 50 (filtro criticality aplicado) OR all_flows=true declarado; si operational_map.yaml ausente ? informar al architect"
     severity_if_fail: important
 failure_gates:
   - core_unreadable
@@ -63,7 +63,7 @@ failure_gates:
   - concurrent_invocation_detected
   - registry_corrupted                         # _state.yaml o ledger corrupto
   - baseline_integrity_failed                  # profile_hash mismatch sin drift correspondiente
-  - drift_critical_blocks_menu                 # drift critical â†’ HALT, sin menÃº
+  - drift_critical_blocks_menu                 # drift critical ? HALT, sin menú
   - atomic_write_failed                        # falla al escribir tracking metadata
 exhaustiveness_threshold: full_state           # el replay cubre el estado completo
 retry_policy:
@@ -81,147 +81,147 @@ scope_limits:
 
 ```
 ATTACH   git rev-parse + leer .nexus/ + registrar proyecto
-REPLAY   state report â€” MAP-CENTRIC (el mapa es la cara)
+REPLAY   state report — MAP-CENTRIC (el mapa es la cara)
 VERIFY   profile_hash recompute, baseline integrity, drift critical
-ROUTE    acciones contextuales derivadas del estado â€” NO menÃº estÃ¡tico
+ROUTE    acciones contextuales derivadas del estado — NO menú estático
 ```
 
 ## Procedimiento
 
-### Pre-fase â€” Sanity + Lock
+### Pre-fase — Sanity + Lock
 
-**P.1 â€” CORE check. P.2 â€” Git root** (falla â†’ halt `not_a_git_repo`, mensaje claro).
-**P.3 â€” Lock** (CORE Â§13) â€” read_only pero adquiere lock para lectura consistente.
+**P.1 — CORE check. P.2 — Git root** (falla ? halt `not_a_git_repo`, mensaje claro).
+**P.3 — Lock** (CORE §13) — read_only pero adquiere lock para lectura consistente.
 
-**P.4 â€” `.nexus/` ausente â†’ First-time experience.** Welcome screen: explica que el
-proyecto no tiene `.nexus/`, propone `/nexus-prepare`, describe quÃ© obtendrÃ¡ y estima
+**P.4 — `.nexus/` ausente ? First-time experience.** Welcome screen: explica que el
+proyecto no tiene `.nexus/`, propone `/nexus-prepare`, describe qué obtendrá y estima
 el trabajo. Fin.
 
-### Fase 1 â€” ATTACH
+### Fase 1 — ATTACH
 
-**1.1 â€” Cargar artifacts:** `_state.yaml`, `inventory.yaml`, `coverage_ledger.yaml`,
+**1.1 — Cargar artifacts:** `_state.yaml`, `inventory.yaml`, `coverage_ledger.yaml`,
 `project/architecture/project_profile.yaml`, `operational_map.yaml` (si existe),
-`flows.yaml`, `registry/`, `drift.yaml`, `audit.yaml`. Faltante con state `done` â†’ halt
+`flows.yaml`, `registry/`, `drift.yaml`, `audit.yaml`. Faltante con state `done` ? halt
 `registry_corrupted` (ofrecer fallback a `_state.yaml.backup`).
 
-**1.1b â€” Artifact version check.** Leer `_state.yaml#nexus_core_version`. Si difiere de
-CORE instalado en MINOR: mostrar aviso `âš  artefactos en v<X.Y> â€” MINOR migration pendiente
-(se aplica al prÃ³ximo PREPARE READY)`. No bloqueante. **1.2 â€” Update
+**1.1b — Artifact version check.** Leer `_state.yaml#nexus_core_version`. Si difiere de
+CORE instalado en MINOR: mostrar aviso `? artefactos en v<X.Y> — MINOR migration pendiente
+(se aplica al próximo PREPARE READY)`. No bloqueante. **1.2 — Update
 `registry_of_projects.yaml`** (`last_seen`, `last_nexus_action: entrypoint`).
 
-### Fase 2 â€” REPLAY (map-centric)
+### Fase 2 — REPLAY (map-centric)
 
-**2.1 â€” View solicitada** (`dashboard` default). **2.2 â€” Dashboard:** pipeline state
-(todas las entries de `_state.yaml#pipeline`, count dinÃ¡mico â€” si una entry tiene
-`override: accept_partial`, renderizar el estado **cualificado**: `done (parcial â€”
-accept_partial Â· operational_modeling <X>%)`, nunca `done` pelado â€” S-04) Â· **knowledge_layer
-state** (leer `_state.yaml#knowledge_layer` â€” si la secciÃ³n no existe en `_state.yaml`,
-omitir silenciosamente esta secciÃ³n del dashboard; si existe, mostrar estado de validate
-y fix con progress incluyendo `tier1_pending` y `tier2_pending` â€” si `tier2_pending > 0`
-mostrar: "Tier 2 pendiente: N BRs (sin seÃ±ales detectables â€” revisiÃ³n diferida)"; si
-`tier1_pending > 0` mostrar advertencia: "âš  N BRs de Tier 1 sin revisar"; si existe
-pero validate nunca corriÃ³, mostrar sugerencia: "Registry completo â€” considera
-`/nexus-validate` para validar intenciÃ³n") Â· coverage
-multidimensional â€” las 5 dimensiones como **cadena de dependencia** (cada una exige Î¸ de
-la anterior, CORE Â§15), con `operational_modeling` marcado como la **restricciÃ³n
-vinculante**; lÃ­nea de honestidad: `comportamiento documentado â‰ˆ operational_modeling Ã—
-branch_coverage_promedio` (I-09) Â· operational_map top crÃ­ticos + snapshot
-ASCII (M5) Â· gates activos (review_queue) Â· orphans/disconnected Â· recent activity
-(de `invocations.log`) Â· **diff since last attach (M2)** Â· **notifications (M4)** Â·
-**frescura de SENTINEL** (`pipeline.sentinel.last_run` â€” si null o >48h: `âš  SENTINEL
-stale`, S-02) Â· **frescura de AUDIT** (`pipeline.audit.last_run` â€” si null: `âš  AUDIT no
-ejecutado aÃºn`; si >14 dÃ­as: `âš  AUDIT stale (<N> dÃ­as)`, S-05; threshold configurable en
-`sentinel_config.audit_stale_threshold_days`) Â· **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
-`âš  fix aplicado (<triggered_by>) â€” SENTINEL pendiente de procesar <N> archivos`, I-08) Â·
+**2.1 — View solicitada** (`dashboard` default). **2.2 — Dashboard:** pipeline state
+(todas las entries de `_state.yaml#pipeline`, count dinámico — si una entry tiene
+`override: accept_partial`, renderizar el estado **cualificado**: `done (parcial —
+accept_partial · operational_modeling <X>%)`, nunca `done` pelado — S-04) · **knowledge_layer
+state** (leer `_state.yaml#knowledge_layer` — si la sección no existe en `_state.yaml`,
+omitir silenciosamente esta sección del dashboard; si existe, mostrar estado de validate
+y fix con progress incluyendo `tier1_pending` y `tier2_pending` — si `tier2_pending > 0`
+mostrar: "Tier 2 pendiente: N BRs (sin señales detectables — revisión diferida)"; si
+`tier1_pending > 0` mostrar advertencia: "? N BRs de Tier 1 sin revisar"; si existe
+pero validate nunca corrió, mostrar sugerencia: "Registry completo — considera
+`/nexus-validate` para validar intención") · coverage
+multidimensional — las 5 dimensiones como **cadena de dependencia** (cada una exige ? de
+la anterior, CORE §15), con `operational_modeling` marcado como la **restricción
+vinculante**; línea de honestidad: `comportamiento documentado ˜ operational_modeling ×
+branch_coverage_promedio` (I-09) · operational_map top críticos + snapshot
+ASCII (M5) · gates activos (review_queue) · orphans/disconnected · recent activity
+(de `invocations.log`) · **diff since last attach (M2)** · **notifications (M4)** ·
+**frescura de SENTINEL** (`pipeline.sentinel.last_run` — si null o >48h: `? SENTINEL
+stale`, S-02) · **frescura de AUDIT** (`pipeline.audit.last_run` — si null: `? AUDIT no
+ejecutado aún`; si >14 días: `? AUDIT stale (<N> días)`, S-05; threshold configurable en
+`sentinel_config.audit_stale_threshold_days`) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
+`? fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08) ·
 **Capa K work order** (si existe `_state.yaml#capa_k_work_order` con items no
-ejecutados â†’ mostrar bloque prominente: `âš™ Work order pendiente (<N> acciones Capa K):
+ejecutados ? mostrar bloque prominente: `? Work order pendiente (<N> acciones Capa K):
 <lista de comandos exactos>`. Estos son los comandos generados por PREPARE post-CICLO
-que el architect aÃºn no ejecutÃ³; agregarlos como acciones en ROUTE) Â·
-**knowledge_captures** (si `_state.yaml#knowledge_captures` existe â†’ `<N> captures activos`
-con lista de nombres; si algÃºn capture tiene `status: active` y `captured_at` > 30 dÃ­as â†’
-agregar acciÃ³n `/nexus-capture --promote <name>` en ROUTE) Â·
-**external_artifacts** (si `_state.yaml#external_artifacts` existe â†’ listar artefactos con
-`status: stale` como `âš  <id>: fuente cambiÃ³ â€” actualizaciÃ³n pendiente`; artefactos `active`
-solo se cuentan, sin lista) Â·
-**knowledge_debt_score** (si `drift_history/` existe con â‰¥1 entrada `_debt.yaml` â†’ mostrar
-score actual y clasificaciÃ³n: `healthy` | `elevated` | `degrading` | `critical_debt`; si
-â‰¥3 entradas â†’ mostrar trend ASCII de los Ãºltimos 7 puntos; si `critical_debt` â†’ agregar
-acciÃ³n `/nexus-sentinel` en ROUTE como prioritaria; `view=debt` muestra el historial
-completo con componentes. **Reconciliation breakdown (CORE Â§10.7):** contar SOLO entradas
-con `status: open` para el score; si hay entradas `completed` cerradas en los Ãºltimos 7
-dÃ­as â†’ mostrar `âœ“ <N> reconciliaciones cerradas (last 7d)` como seÃ±al positiva de
+que el architect aún no ejecutó; agregarlos como acciones en ROUTE) ·
+**knowledge_captures** (si `_state.yaml#knowledge_captures` existe ? `<N> captures activos`
+con lista de nombres; si algún capture tiene `status: active` y `captured_at` > 30 días ?
+agregar acción `/nexus-capture --promote <name>` en ROUTE) ·
+**external_artifacts** (si `_state.yaml#external_artifacts` existe ? listar artefactos con
+`status: stale` como `? <id>: fuente cambió — actualización pendiente`; artefactos `active`
+solo se cuentan, sin lista) ·
+**knowledge_debt_score** (si `drift_history/` existe con =1 entrada `_debt.yaml` ? mostrar
+score actual y clasificación: `healthy` | `elevated` | `degrading` | `critical_debt`; si
+=3 entradas ? mostrar trend ASCII de los últimos 7 puntos; si `critical_debt` ? agregar
+acción `/nexus-sentinel` en ROUTE como prioritaria; `view=debt` muestra el historial
+completo con componentes. **Reconciliation breakdown (CORE §10.7):** contar SOLO entradas
+con `status: open` para el score; si hay entradas `completed` cerradas en los últimos 7
+días ? mostrar `? <N> reconciliaciones cerradas (last 7d)` como señal positiva de
 progreso; entradas `abandoned` se omiten del conteo pero se listan si existen en el
-perÃ­odo) Â·
-**test_coverage** (si `audit.yaml#test_coverage` existe â†’ mostrar resumen: `covered: N Â· partial: N Â· untested: N`; si `untested > 30%` de flows â†’ nota informacional) Â·
+período) ·
+**test_coverage** (si `audit.yaml#test_coverage` existe ? mostrar resumen: `covered: N · partial: N · untested: N`; si `untested > 30%` de flows ? nota informacional) ·
 **architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
-existe y no estÃ¡ vacÃ­o â†’ `<N> BRs architect_verified` con lista de IDs; si no existe o
-estÃ¡ vacÃ­o â†’ omitir silenciosamente; es una seÃ±al positiva, no su ausencia un problema â€”
-un proyecto READY puede tener 0 BRs verificadas por el architect (CORE Â§4.2)) Â·
+existe y no está vacío ? `<N> BRs architect_verified` con lista de IDs; si no existe o
+está vacío ? omitir silenciosamente; es una señal positiva, no su ausencia un problema —
+un proyecto READY puede tener 0 BRs verificadas por el architect (CORE §4.2)) ·
 **scope_exclusions** (si `project_profile.yaml#scope_exclusions[]` tiene entradas
-`declared_by: architect_confirmed` â†’ mostrar `âš™ Scope parcial: <N> mÃ³dulos excluidos
-del modelado: <lista con reason>`; si vacÃ­o â†’ omitir â€” modelado completo es el estado
+`declared_by: architect_confirmed` ? mostrar `? Scope parcial: <N> módulos excluidos
+del modelado: <lista con reason>`; si vacío ? omitir — modelado completo es el estado
 normal. Nota de cobertura: `operational_modeling` y `operational_skeleton_coverage` se
-calculan sobre el scope in-scope â€” sin inflar el denominador con mÃ³dulos excluidos (CORE Â§10.8)). **2.3 â€” Drill views:** `--drill-into=<unit>` muestra el detalle
+calculan sobre el scope in-scope — sin inflar el denominador con módulos excluidos (CORE §10.8)). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path.
 
-**2.3b â€” Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
-tabla filtrable: columnas `id Â· type Â· at Â· resumen (primeros 80 chars de note)`. Si
-`_decision_log.yaml` ausente pero `_state.yaml#decisions[]` presente â†’ renderizar desde
-`_state.yaml` y emitir advertencia: `âš  decision_log.yaml ausente â€” mostrando desde _state.yaml
+**2.3b — Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
+tabla filtrable: columnas `id · type · at · resumen (primeros 80 chars de note)`. Si
+`_decision_log.yaml` ausente pero `_state.yaml#decisions[]` presente ? renderizar desde
+`_state.yaml` y emitir advertencia: `? decision_log.yaml ausente — mostrando desde _state.yaml
 (legacy). Correr nexus-prepare para migrar.` Soporta `--filter=<type>` (ej.
-`--filter=extract_run`) y `--since=<ISO-date>`. MÃ¡ximo 50 entries en pantalla; el resto con
-paginaciÃ³n propuesta (`--offset=N`). **2.4 â€” Bookmarks (M1):** `--bookmark=<name>` aplica una saved
+`--filter=extract_run`) y `--since=<ISO-date>`. Máximo 50 entries en pantalla; el resto con
+paginación propuesta (`--offset=N`). **2.4 — Bookmarks (M1):** `--bookmark=<name>` aplica una saved
 view de `_state.yaml#entrypoint.saved_views`.
 
-**2.5 â€” Graph view (`view=graph`).** Si `view=graph` solicitado: cargar
-`operational_map.yaml`. Aplicar filtro de criticality (default `threshold=HIGH` â†’
-{critical, high}; si resultado < 3 nodos â†’ ampliar automÃ¡ticamente al siguiente nivel).
+**2.5 — Graph view (`view=graph`).** Si `view=graph` solicitado: cargar
+`operational_map.yaml`. Aplicar filtro de criticality (default `threshold=HIGH` ?
+{critical, high}; si resultado < 3 nodos ? ampliar automáticamente al siguiente nivel).
 Excluir `disconnected` (a menos que `all_flows=true`). Generar bloque `flowchart TD`:
-- Nodos: `ID["nombre Â· tipo"]` por cada componente en el subset filtrado.
+- Nodos: `ID["nombre · tipo"]` por cada componente en el subset filtrado.
 - Aristas: paths y dependencies del mapa como aristas dirigidas (`A --> B`).
-- Estilo: `classDef critical fill:#ff6b6b,color:#000` Â· `classDef high fill:#ffa94d,color:#000`
-  aplicados segÃºn `criticality_ranking` del nodo.
-Emitir inline en el output como bloque Mermaid â€” **sin escribir a archivo**
-(ADR-016 D3: file write es Tanda 3+ con contrato-change explÃ­cito). Si
-`operational_map.yaml` ausente â†’ informar al architect y proponer `/nexus-map`.
+- Estilo: `classDef critical fill:#ff6b6b,color:#000` · `classDef high fill:#ffa94d,color:#000`
+  aplicados según `criticality_ranking` del nodo.
+Emitir inline en el output como bloque Mermaid — **sin escribir a archivo**
+(ADR-016 D3: file write es Tanda 3+ con contrato-change explícito). Si
+`operational_map.yaml` ausente ? informar al architect y proponer `/nexus-map`.
 
-**2.6 â€” Impact view (`--impact=<node_id>`).** Si `impact` provisto:
+**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
 
 1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
    comparar contra ambos formatos presentes en el mapa.
 2. **Flows afectados**: recorrer `paths.*.sequence`; si el nodo aparece en el paso N,
-   registrar ese path como afectado. Para paths con solo `count` (sin secuencia explÃ­cita,
-   ej. `catalog_command_paths`) â†’ reportar como grupo: "N catalog paths afectados".
-3. **Dependientes directos**: pasos N+1, N+2â€¦ del mismo path hasta el terminal_outcome.
-   Limitado a 1 nivel de profundidad para el Mermaid subgraph (mÃ¡x 10 nodos; si mÃ¡s â†’
-   nota "y N mÃ¡s"). La lista de texto muestra todos.
-4. **Riesgo**: desde `criticality_ranking` del nodo â€” `critical` â†’ HIGH Â· `high` â†’ HIGH
-   Â· `medium` â†’ MEDIUM Â· `low` â†’ LOW. Si el nodo no estÃ¡ en el ranking: MEDIUM.
+   registrar ese path como afectado. Para paths con solo `count` (sin secuencia explícita,
+   ej. `catalog_command_paths`) ? reportar como grupo: "N catalog paths afectados".
+3. **Dependientes directos**: pasos N+1, N+2… del mismo path hasta el terminal_outcome.
+   Limitado a 1 nivel de profundidad para el Mermaid subgraph (máx 10 nodos; si más ?
+   nota "y N más"). La lista de texto muestra todos.
+4. **Riesgo**: desde `criticality_ranking` del nodo — `critical` ? HIGH · `high` ? HIGH
+   · `medium` ? MEDIUM · `low` ? LOW. Si el nodo no está en el ranking: MEDIUM.
 5. **Archivos clave**: buscar el nodo en `flows.yaml` (stages con `file:line` evidence).
-   Si `flows.yaml` ausente â†’ nota "archivos_clave no disponibles â€” correr `/nexus-extract`".
+   Si `flows.yaml` ausente ? nota "archivos_clave no disponibles — correr `/nexus-extract`".
 6. **Emitir**:
    - Texto: `flows_afectados: [lista]`, `dependientes_directos: [lista completa]`,
      `archivos_clave: [lista file:line o nota]`, `riesgo: HIGH/MEDIUM/LOW`.
-   - Mermaid subgraph: `flowchart TD` del nodo + dependientes directos (mÃ¡x 10).
+   - Mermaid subgraph: `flowchart TD` del nodo + dependientes directos (máx 10).
    No invoca SENTINEL. Puede combinarse con `view=graph`.
 
-### Fase 3 â€” VERIFY
+### Fase 3 — VERIFY
 
-**3.1 â€” Profile hash.** Recomputar (serializaciÃ³n canÃ³nica). Mismatch sin drift
-correspondiente â†’ halt `baseline_integrity_failed`. **3.2 â€” Drift critical.** Invocar
-`nexus-sentinel --mode=detect_only`. Drift `critical` â†’ halt `drift_critical_blocks_menu`
-(sin menÃº hasta que el architect resuelva). **3.3 â€” Pipeline integrity.** Cada skill
+**3.1 — Profile hash.** Recomputar (serialización canónica). Mismatch sin drift
+correspondiente ? halt `baseline_integrity_failed`. **3.2 — Drift critical.** Invocar
+`nexus-sentinel --mode=detect_only`. Drift `critical` ? halt `drift_critical_blocks_menu`
+(sin menú hasta que el architect resuelva). **3.3 — Pipeline integrity.** Cada skill
 `done` tiene su artifact; cada `review_pending` tiene su promotion_request.
 
-**3.4 â€” Knowledge_layer consistency (H-01).** Si `knowledge_layer.validate` tiene
+**3.4 — Knowledge_layer consistency (H-01).** Si `knowledge_layer.validate` tiene
 progreso (`brs_total > 0` o artefactos listados) pero `pipeline.registry.status != done`
-â†’ estado inconsistente: VALIDATE no pudo correr legÃ­timamente sin un registry `done`.
-Mostrarlo como gate en el dashboard â€” no halt: ENTRYPOINT es read-only y la resoluciÃ³n
-es del architect: `âš  knowledge_layer poblado sin registry done â€” revisar el origen`.
+? estado inconsistente: VALIDATE no pudo correr legítimamente sin un registry `done`.
+Mostrarlo como gate en el dashboard — no halt: ENTRYPOINT es read-only y la resolución
+es del architect: `? knowledge_layer poblado sin registry done — revisar el origen`.
 
-### Fase 4 â€” ROUTE (contextual)
+### Fase 4 — ROUTE (contextual)
 
-Acciones derivadas del estado, NO menÃº estÃ¡tico:
+Acciones derivadas del estado, NO menú estático:
 
 | Estado | Acciones |
 |---|---|
@@ -231,51 +231,51 @@ Acciones derivadas del estado, NO menÃº estÃ¡tico:
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
-| READY + 0 review_queue | extract more Â· activate registry Â· audit Â· drill |
+| READY + 0 review_queue | extract more · activate registry · audit · drill |
 
-Cada acciÃ³n incluye el comando exacto copiable (M3). Si hay >1 proyecto â†’ mostrar
-project switching (M6). Si el architect selecciona una acciÃ³n â†’ invocar la skill
+Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto ? mostrar
+project switching (M6). Si el architect selecciona una acción ? invocar la skill
 (registrar en `entrypoint.last_run.architect_selected`); el control pasa a la skill.
 
-### Fase 5 â€” Tracking + completion
+### Fase 5 — Tracking + completion
 
-Actualizar `entrypoint.last_run` (timestamp, view, action). Engram. **Read-only â€” sin
-mÃ¡s escrituras.** Liberar lock.
+Actualizar `entrypoint.last_run` (timestamp, view, action). Engram. **Read-only — sin
+más escrituras.** Liberar lock.
 
 ## Lo que ENTRYPOINT NO hace
 
-- No produce conocimiento. No modifica cÃ³digo. No ejecuta git.
-- No invoca skills en silencio â€” solo cuando el architect selecciona una acciÃ³n.
+- No produce conocimiento. No modifica código. No ejecuta git.
+- No invoca skills en silencio — solo cuando el architect selecciona una acción.
 - No escribe knowledge artifacts (read_only).
-- No bypass de gates â€” un review_queue critical se muestra como gate, no como sugerencia.
+- No bypass de gates — un review_queue critical se muestra como gate, no como sugerencia.
 - No promueve, no re-corre skills (PREPARE), no invalida (SENTINEL).
 
-## Tarjeta de Skill (CORE Â§22)
+## Tarjeta de Skill (CORE §22)
 
-Al terminar â€” en cualquier outcome â€” ENTRYPOINT rinde:
+Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 
 ```
-â”Œâ”€ NEXUS-ENTRYPOINT  Â·  outcome: <status> â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ 1. Â¿QUÃ‰ HICE?   ATTACH + REPLAY (dashboard) + VERIFY + ROUTE.  â”‚
-â”‚ 2. Â¿CÃ“MO SÃ‰ QUE ESTÃ BIEN?  (objective_check)                  â”‚
-â”‚    âœ“ read_only_invariant       solo tracking metadata escrito  â”‚
-â”‚    âœ“ state_completeness_shown  las 10 skills en el report      â”‚
-â”‚    âœ“ drill_views_valid                                         â”‚
-â”‚    âœ“ graph_subset_legible      â‰¤50 nodos si view=graph         â”‚
-â”‚ 3. Â¿QUÃ‰ NO SÃ‰?   drift no-critical Â· pending_completion        â”‚
-â”‚ 4. EVIDENCIA   dashboard renderizado Â· _state.yaml             â”‚
-â”‚ 5. Â¿QUÃ‰ SIGUE?   acciÃ³n contextual elegida por el architect    â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
++- NEXUS-ENTRYPOINT  ·  outcome: <status> -----------------------+
+¦ 1. ¿QUÉ HICE?   ATTACH + REPLAY (dashboard) + VERIFY + ROUTE.  ¦
+¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
+¦    ? read_only_invariant       solo tracking metadata escrito  ¦
+¦    ? state_completeness_shown  las 10 skills en el report      ¦
+¦    ? drill_views_valid                                         ¦
+¦    ? graph_subset_legible      =50 nodos si view=graph         ¦
+¦ 3. ¿QUÉ NO SÉ?   drift no-critical · pending_completion        ¦
+¦ 4. EVIDENCIA   dashboard renderizado · _state.yaml             ¦
+¦ 5. ¿QUÉ SIGUE?   acción contextual elegida por el architect    ¦
++-----------------------------------------------------------------+
 ```
 
-## Compliance (CORE Â§18)
+## Compliance (CORE §18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE Â§22).
-- [x] `nexus_core_version: 1.11.0` + cumple RULES.md. Lock (CORE Â§13).
-- [x] `runtime_mode: read_only` â€” solo tracking metadata + registry_of_projects.
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] `nexus_core_version: 1.12.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
-- [x] Dashboard map-centric â€” el mapa es la cara, no un menÃº de skills.
-- [x] Siempre reconstruye desde `_state.yaml` â€” el chat nunca es memoria.
-- [x] Project Isolation; multi-proyecto vÃ­a `registry_of_projects.yaml`.
-- [x] `knowledge_debt_score` trend + `test_coverage` summary en dashboard (M5, M4 â€” CORE Â§15.3, Â§15).
-- [x] `view=debt` para historial completo de debt score (CORE Â§15.3).
+- [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
+- [x] Siempre reconstruye desde `_state.yaml` — el chat nunca es memoria.
+- [x] Project Isolation; multi-proyecto vía `registry_of_projects.yaml`.
+- [x] `knowledge_debt_score` trend + `test_coverage` summary en dashboard (M5, M4 — CORE §15.3, §15).
+- [x] `view=debt` para historial completo de debt score (CORE §15.3).

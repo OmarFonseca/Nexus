@@ -170,6 +170,25 @@ coverage_view:
     ...
 ```
 
+**Denominadores canónicos (G1 — CORE §15).** Para que el coverage sea reproducible y
+no se vea distorsionado por el crecimiento del ledger durante el pipeline:
+
+| Dimensión | Denominador canónico |
+|---|---|
+| `inventory` | `inventory.yaml#totals.by_kind.file` |
+| `operational_skeleton` | `inventory.yaml#totals.structural_units` |
+| `operational_modeling` | `totals.structural_units` − `scope_excluded_count` (CORE §10.8) |
+| `registry_frozen` | igual que `operational_modeling` |
+| `audit_validated` | igual que `operational_modeling` |
+
+`command`, `command_path` (creados por MAP) y `flow` (creados por EXTRACT) **no entran
+en el denominador** — son unidades derivadas del modelado. Incluirlos haría que modelar
+más *bajara* el coverage percentage — efecto perverso que este contrato prohíbe.
+
+`structural_units` = `endpoint + handler + validator + plugin + feature_flag` del
+`inventory.yaml#totals.by_kind`. Es un campo derivado computado por INVENTORY al final
+de cada corrida (INVENTORY SKILL §4.1).
+
 Las 5 dimensiones son independientes y de orden creciente de profundidad. Un proyecto
 puede tener `inventory: 1.00` y `operational_modeling: 0.20` — eso es exactamente lo
 honesto.

@@ -1,31 +1,31 @@
-﻿---
+---
 name: nexus-registry
-description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
+description: NEXUS Capa 2 � congela las reglas del sistema como contrato vinculante. Responde "�qu� reglas son contrato?" promoviendo lo que EXTRACT document� (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default � solo corre con --activate expl�cito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.11.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.12.0 (Capa 2 � cognitiva)
 
-> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.12.0** en `~/.claude/nexus/CORE.md`. Si no es le�ble ? halt.
 
-REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
+REGISTRY responde **una sola pregunta**: *"�qu� reglas son contrato vinculante del
 sistema?"*
 
-EXTRACT documenta lo que el código **hace** (descriptivo); REGISTRY congela lo que el
+EXTRACT documenta lo que el c�digo **hace** (descriptivo); REGISTRY congela lo que el
 sistema **debe hacer** (prescriptivo). No es mapeo 1:1.
 
 **Estado DORMANT por default.** La directiva del proyecto difiere REGISTRY:
-congelar antes de comprender es prematuro. Solo se activa con `--activate` explícito —
-estructuralmente impedimos congelar antes de tener comprensión suficiente.
+congelar antes de comprender es prematuro. Solo se activa con `--activate` expl�cito �
+estructuralmente impedimos congelar antes de tener comprensi�n suficiente.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.11.0
+nexus_core_version: 1.12.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive
 role: executor
-default_pipeline_status: dormant               # no corre sin activación explícita
+default_pipeline_status: dormant               # no corre sin activaci�n expl�cita
 requires: [nexus-extract, nexus-audit]
 preconditions:
   - architect_activation_explicit: true
@@ -36,9 +36,9 @@ produces:
   - .nexus_preview/registry/acceptance_criteria.yaml
   - .nexus_preview/registry/invariants.yaml
   - .nexus_preview/registry/technical_contracts.yaml
-  - coverage_ledger (read — registry_frozen se computa, no se almacena)
+  - coverage_ledger (read � registry_frozen se computa, no se almacena)
 inputs:
-  activate: {required: true, default: false}   # sin esto → halt registry_dormant
+  activate: {required: true, default: false}   # sin esto ? halt registry_dormant
   target_flows: {required: false, default: all_complete}
   inheritance_integrity_mode: {required: false, default: strict}
   bypass_readiness: {required: false, default: false}
@@ -60,7 +60,7 @@ objective_check:
     check: "every BR.evidence file:line resolvable"
     severity_if_fail: critical
   - rule: inheritance_integrity_clean
-    check: "re-execute inheritance integrity gate → 0 violations"
+    check: "re-execute inheritance integrity gate ? 0 violations"
     severity_if_fail: critical
   - rule: ac_derived_from_existing_br
     check: "every AC.derived_from_br exists in business_rules.yaml"
@@ -78,7 +78,7 @@ objective_check:
     check: "no AC.derived_from_br where that BR.verification_status == pending (AC Dependency Gate)"
     severity_if_fail: critical
   - rule: rule_enums_in_vocabulary
-    check: "every BR.severity and BR.blast_radius ∈ CORE §21.1 enums"
+    check: "every BR.severity and BR.blast_radius ? CORE �21.1 enums"
     severity_if_fail: important
   - rule: semver_consistency
     check: "rule_version increments coherent with semantic_version bumps"
@@ -87,7 +87,7 @@ objective_check:
     check: "every BR.depends_on[] references existing br_id in this registry; every BR.precondition_of[] is consistent (bidirectional check)"
     severity_if_fail: important
   - rule: evidence_schema_compliant
-    check: "every BR.evidence is a YAML list (sequence), not a mapping (CORE §8 — M3)"
+    check: "every BR.evidence is a YAML list (sequence), not a mapping (CORE �8 � M3)"
     severity_if_fail: critical
   - rule: history_updated_on_change
     check: "every BR whose description or evidence changed vs previous registry has a new history[] entry"
@@ -104,7 +104,7 @@ failure_gates:
   - ac_dependency_gate_violation
   - shared_rule_conflict
   - tc_outcome_unmappable
-  - description_significant_drift              # M3 — diff >30% tokens cross-corrida
+  - description_significant_drift              # M3 � diff >30% tokens cross-corrida
   - atomic_write_failed
 exhaustiveness_threshold: all_target_flows     # procesa todos los flows target en una corrida
 retry_policy:
@@ -116,105 +116,105 @@ scope_limits:
   no_code_modification: true
   no_silent_promotion: true                    # promotion requires architect approval
   no_dormant_bypass: true
-  no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
+  no_architect_verified_self_assignment: true  # CORE �4.2 � solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Procedimiento
 
-### Pre-fase — Sanity + Lock + Dormancy + Readiness + Handoff
+### Pre-fase � Sanity + Lock + Dormancy + Readiness + Handoff
 
-**P.1 — CORE check. P.2 — Lock (CORE §13).**
+**P.1 � CORE check. P.2 � Lock (CORE �13).**
 
-**P.3 — Dormancy check.** `inputs.activate == false` → halt `registry_dormant` (estado
-correcto por diseño, no es failure). Mensaje explica precondiciones.
+**P.3 � Dormancy check.** `inputs.activate == false` ? halt `registry_dormant` (estado
+correcto por dise�o, no es failure). Mensaje explica precondiciones.
 
-**P.4 — Readiness check (M1).** Si `activate == true`: verificar (a) ≥5 flows
+**P.4 � Readiness check (M1).** Si `activate == true`: verificar (a) =5 flows
 `complete`, (b) cada target flow tiene audit validado, (c) `operational_skeleton_coverage
-≥ 0.85`, (d) 0 flows en `re_review_required`, (e) 0 `pending_completion` críticos.
-Falla → halt `registry_not_ready` con lista. Architect puede `--bypass-readiness`
+= 0.85`, (d) 0 flows en `re_review_required`, (e) 0 `pending_completion` cr�ticos.
+Falla ? halt `registry_not_ready` con lista. Architect puede `--bypass-readiness`
 (override registrado en `decisions[]`).
 
-**P.5 — Handoff.** `pipeline.extract.status == done`. Target flows: `all_complete` o
-lista. Cada uno con audit validado o → halt `extract_or_audit_not_done`.
+**P.5 � Handoff.** `pipeline.extract.status == done`. Target flows: `all_complete` o
+lista. Cada uno con audit validado o ? halt `extract_or_audit_not_done`.
 
-**P.6 — Cargar audit.yaml (si existe).** Leer `.nexus/audit.yaml`. Si no existe →
-continuar sin índice (no es prerequisito — es contexto enriquecedor).
+**P.6 � Cargar audit.yaml (si existe).** Leer `.nexus/audit.yaml`. Si no existe ?
+continuar sin �ndice (no es prerequisito � es contexto enriquecedor).
 
-Filtrar findings con `severity ∈ {blocker, critical}` y construir **dos índices**:
+Filtrar findings con `severity ? {blocker, critical}` y construir **dos �ndices**:
 
-- `audit_critical_by_flow: {flow_slug: [{finding_id, severity, title}]}` — extraer
+- `audit_critical_by_flow: {flow_slug: [{finding_id, severity, title}]}` � extraer
   flow slugs de `affected_units[]` donde el valor tenga prefijo `FLOW:` (strip el
-  prefijo para obtener el slug limpio). Prefijos desconocidos → ignorar sin error.
+  prefijo para obtener el slug limpio). Prefijos desconocidos ? ignorar sin error.
 
-- `audit_critical_by_file: {filepath: [{finding_id, severity, title}]}` — extraer
-  `finding.evidence[].file` de cada finding crítico/blocker.
+- `audit_critical_by_file: {filepath: [{finding_id, severity, title}]}` � extraer
+  `finding.evidence[].file` de cada finding cr�tico/blocker.
 
 Lookup en Fase 2: una BR matchea si `flow_slug in audit_critical_by_flow` O si
 cualquier `br.evidence[].file in audit_critical_by_file`. Recolectar todos los
-`finding_id` únicos que matchean → `audit_finding_refs`.
+`finding_id` �nicos que matchean ? `audit_finding_refs`.
 
-### Fase 1 — Cargar candidatos
+### Fase 1 � Cargar candidatos
 
 Reglas `business_logic[]` de los target flows + `inherited_brs[]` +
-`cross_flow_presence`. Outcomes del map → candidatos a TCs. Flows con
-`map_linkage.dispatch_confidence: HIPOTESIS` → BRs candidatas a
+`cross_flow_presence`. Outcomes del map ? candidatos a TCs. Flows con
+`map_linkage.dispatch_confidence: HIPOTESIS` ? BRs candidatas a
 `pending_reason: dispatch_unconfirmed` (modelo unificado, Fase 2).
 
-### Fase 2 — Promotion classification
+### Fase 2 � Promotion classification
 
-| Origen | Acción |
+| Origen | Acci�n |
 |---|---|
-| `EXPLICITA` / `INFERIDA` | promover → BR con `verification_status: active` |
-| `CONDICIONAL` | promover → BR con `verification_status: pending, pending_reasons: [condicional_flag]` |
+| `EXPLICITA` / `INFERIDA` | promover ? BR con `verification_status: active` |
+| `CONDICIONAL` | promover ? BR con `verification_status: pending, pending_reasons: [condicional_flag]` |
 | `HIPOTESIS` | NO se congela |
-| `_superseded_by != null` | NO — rama muerta |
+| `_superseded_by != null` | NO � rama muerta |
 | `rule_origin: unrelated` | halt `rule_origin_unrelated_detected` |
-| `rule_origin: inherited` | NO duplicar — variation referencia vía `inherited_brs` |
+| `rule_origin: inherited` | NO duplicar � variation referencia v�a `inherited_brs` |
 
 **Modelo unificado de `verification_status: pending`.** Una BR queda `pending` por
-cualquiera de estas 4 fuentes (acumulativas — `pending_reasons` es una lista):
+cualquiera de estas 4 fuentes (acumulativas � `pending_reasons` es una lista):
 
-- `condicional_flag` — la regla era `CONDICIONAL` en EXTRACT (tabla de clasificación).
-- `audit_finding` — lookup dual (by_flow + by_file, P.6) matchea ≥1 finding blocker/critical.
-  Aplica incluso a BRs `EXPLICITA` — el audit detectó un riesgo que el architect debe
-  revisar antes de que los ACs derivados puedan generarse. Requiere índice audit.yaml.
-- `dispatch_unconfirmed` — el flow tiene `map_linkage.dispatch_confidence: HIPOTESIS`.
+- `condicional_flag` � la regla era `CONDICIONAL` en EXTRACT (tabla de clasificaci�n).
+- `audit_finding` � lookup dual (by_flow + by_file, P.6) matchea =1 finding blocker/critical.
+  Aplica incluso a BRs `EXPLICITA` � el audit detect� un riesgo que el architect debe
+  revisar antes de que los ACs derivados puedan generarse. Requiere �ndice audit.yaml.
+- `dispatch_unconfirmed` � el flow tiene `map_linkage.dispatch_confidence: HIPOTESIS`.
   La regla depende de un dispatch no confirmado en runtime.
-- `coverage_insufficient` — la evidencia de la BR cubre < 60% de los paths del flow
+- `coverage_insufficient` � la evidencia de la BR cubre < 60% de los paths del flow
   (umbral configurable en `_state.yaml#registry_config.coverage_threshold`).
 
-Si `pending_reasons` es no vacía → `verification_status: pending`. El architect revisa
-y promueve a `active` (o descarta) en la Registry Promotion Review (§9.6).
+Si `pending_reasons` es no vac�a ? `verification_status: pending`. El architect revisa
+y promueve a `active` (o descarta) en la Registry Promotion Review (�9.6).
 
-### Fase 3 — BRs (Business Rules)
+### Fase 3 � BRs (Business Rules)
 
 `br_id` estable (`BR-NNN`). Versionado: `rule_version` (int) + `semantic_version`
-(MAJOR invalida ACs · MINOR agrega · PATCH clarifica). Metadata: `ownership`,
-`severity` (CORE §21.1), `blast_radius`, evidencia. Reglas con `cross_flow_presence`
-≥2 → candidatas a INV.
+(MAJOR invalida ACs � MINOR agrega � PATCH clarifica). Metadata: `ownership`,
+`severity` (CORE �21.1), `blast_radius`, evidencia. Reglas con `cross_flow_presence`
+=2 ? candidatas a INV.
 
-Campos de estado por BR: `confidence` (EXPLICITA|INFERIDA|CONDICIONAL — heredado de
-EXTRACT, no modificar) · `verification_status` (active|pending) · `pending_reasons`
-(lista — vacía si active; valores: condicional_flag · audit_finding · dispatch_unconfirmed
-· coverage_insufficient) · `audit_finding_refs` (AF-NNN lista — presentes si
-audit_finding ∈ `pending_reasons`).
+Campos de estado por BR: `confidence` (EXPLICITA|INFERIDA|CONDICIONAL � heredado de
+EXTRACT, no modificar) � `verification_status` (active|pending) � `pending_reasons`
+(lista � vac�a si active; valores: condicional_flag � audit_finding � dispatch_unconfirmed
+� coverage_insufficient) � `audit_finding_refs` (AF-NNN lista � presentes si
+audit_finding ? `pending_reasons`).
 
-**Campos de dependencia lógica (M1 — CORE §15.4).** Opcionalmente por BR:
+**Campos de dependencia l�gica (M1 � CORE �15.4).** Opcionalmente por BR:
 ```yaml
-depends_on: [BR-017, BR-042]    # BRs cuya semántica este BR asume como válida
+depends_on: [BR-017, BR-042]    # BRs cuya sem�ntica este BR asume como v�lida
 precondition_of: [BR-098]       # BRs cuya validez depende de este BR
 ```
 REGISTRY sugiere estos campos para BRs con `blast_radius: system_wide` o BRs que
-referencian los mismos archivos que otras BRs de alto blast_radius — el architect
+referencian los mismos archivos que otras BRs de alto blast_radius � el architect
 los confirma o ajusta en la Registry Promotion Review. La sugerencia se genera
-comparando los `evidence[].file` y buscando overlaps de más del 50% con otras BRs.
-Consistency check: si B declara `depends_on: [A]`, verificar que `A.precondition_of` ⊇ `[B]`
-(o al menos no contradiga). Inconsistencia → warning, no halt.
+comparando los `evidence[].file` y buscando overlaps de m�s del 50% con otras BRs.
+Consistency check: si B declara `depends_on: [A]`, verificar que `A.precondition_of` ? `[B]`
+(o al menos no contradiga). Inconsistencia ? warning, no halt.
 
-**Historia de versiones (M2 — CORE §15.4).** En cada re-REGISTRY, si un BR existente
-cambió (descripción, confidence, evidence, blast_radius): generar entry en `history[]`:
+**Historia de versiones (M2 � CORE �15.4).** En cada re-REGISTRY, si un BR existente
+cambi� (descripci�n, confidence, evidence, blast_radius): generar entry en `history[]`:
 ```yaml
 history:
   - version: "<prev_semantic_version>"
@@ -222,127 +222,127 @@ history:
     changed_at: "<ISO-8601>"
     repo_hash: "<HEAD al momento del cambio>"
     changed_by: "nexus-registry (<motivo: R2 update | drift reconciliation | architect edit>)"
-    prev_description: "<primeros 200 chars de la descripción anterior>"
+    prev_description: "<primeros 200 chars de la descripci�n anterior>"
     prev_confidence: <EXPLICITA|INFERIDA|CONDICIONAL>
 ```
 REGISTRY no modifica `history[]` de BRs que no cambiaron. `history[]` es append-only:
-nunca se edita, solo se agrega. Si el BR es nuevo: `history: []` (lista vacía).
+nunca se edita, solo se agrega. Si el BR es nuevo: `history: []` (lista vac�a).
 
 BRs con `audit_finding_refs` deben incluir en el reporte de Registry Promotion Review
-(§9.6) una sección "BRs con riesgo audit pendiente" — listadas por finding_id, título y
-severity — para que el architect las revise con contexto antes de aprobar la promoción.
+(�9.6) una secci�n "BRs con riesgo audit pendiente" � listadas por finding_id, t�tulo y
+severity � para que el architect las revise con contexto antes de aprobar la promoci�n.
 
-### Fase 4 — ACs (Acceptance Criteria)
+### Fase 4 � ACs (Acceptance Criteria)
 
 **AC Source Hierarchy:** `validations` > `branches` > `explicit_return_contracts` >
-NUNCA `br_description`. **AC Dependency Gate:** BR con `verification_status: pending` →
+NUNCA `br_description`. **AC Dependency Gate:** BR con `verification_status: pending` ?
 NO generar ACs derivados. Cada AC linkea tests validados (de EXTRACT M5).
 
-### Fase 5 — INVs (Invariants)
+### Fase 5 � INVs (Invariants)
 
-Detectar candidates: BRs `candidate_for_invariant_promotion`. Formulación inconsistente
-across flows → halt `shared_rule_conflict`. Architect aprueba la promoción (blast_radius
-system_wide). INV con `promoted_from_shared_rules: [BR-…]`; las BRs originales quedan
+Detectar candidates: BRs `candidate_for_invariant_promotion`. Formulaci�n inconsistente
+across flows ? halt `shared_rule_conflict`. Architect aprueba la promoci�n (blast_radius
+system_wide). INV con `promoted_from_shared_rules: [BR-�]`; las BRs originales quedan
 `active` con `enforced_by_invariant`.
 
-### Fase 6 — TCs (Technical Contracts)
+### Fase 6 � TCs (Technical Contracts)
 
-External contracts del flow → TC. Outcomes del map → TC `kind: outcome_schema` con
-`derived_from_outcome`. Schemas Pydantic cross-flow → TC `kind: internal_schema`.
-Outcome no mapeable → halt `tc_outcome_unmappable`.
+External contracts del flow ? TC. Outcomes del map ? TC `kind: outcome_schema` con
+`derived_from_outcome`. Schemas Pydantic cross-flow ? TC `kind: internal_schema`.
+Outcome no mapeable ? halt `tc_outcome_unmappable`.
 
-### Fase 7 — Inheritance Integrity Gate
+### Fase 7 � Inheritance Integrity Gate
 
-`missing_parent` · `duplicated_parent` · `orphan_variation_rule` ·
-`parent_version_mismatch` → halt `inheritance_integrity_violation`. Con suggestions
-(M5): `did_you_mean` / `create_chassis` / `reject_variation`. Modo `permissive` →
-architect puede aceptar con justificación.
+`missing_parent` � `duplicated_parent` � `orphan_variation_rule` �
+`parent_version_mismatch` ? halt `inheritance_integrity_violation`. Con suggestions
+(M5): `did_you_mean` / `create_chassis` / `reject_variation`. Modo `permissive` ?
+architect puede aceptar con justificaci�n.
 
-### Fase 8 — Versioning consistency + conflict detection (M3)
+### Fase 8 � Versioning consistency + conflict detection (M3)
 
-Re-procesar BRs existentes: cambio de evidencia → PATCH; cambio que invalida ACs →
-MAJOR (requiere architect approval). Diff `description`/`evidence` > 30% tokens → halt
-`description_significant_drift` con comparación side-by-side.
+Re-procesar BRs existentes: cambio de evidencia ? PATCH; cambio que invalida ACs ?
+MAJOR (requiere architect approval). Diff `description`/`evidence` > 30% tokens ? halt
+`description_significant_drift` con comparaci�n side-by-side.
 
-**Regla huérfana.** Antes de escribir, verificar que cada BR tiene ≥1 `evidence[].file`
-que existe en `inventory.yaml`. BR sin evidencia viva → `lifecycle_status:
-orphan_candidate` + warning al architect en la Registry Promotion Review (§9.6). No
+**Regla hu�rfana.** Antes de escribir, verificar que cada BR tiene =1 `evidence[].file`
+que existe en `inventory.yaml`. BR sin evidencia viva ? `lifecycle_status:
+orphan_candidate` + warning al architect en la Registry Promotion Review (�9.6). No
 bloquea la corrida.
 
-### Fase 9 — Lifecycle + Write + Report
+### Fase 9 � Lifecycle + Write + Report
 
-**9.0 — Auto-deprecation (M2).** BRs `superseded` ≥10 sentinel runs sin reactivación →
-`archive_candidate: true`. **9.1 — Secret scrubbing.** **9.2 — Atomic write** a
-`.nexus_preview/registry/*.yaml`. **9.3 — Diff report** (vs corrida previa). **9.4 —
+**9.0 � Auto-deprecation (M2).** BRs `superseded` =10 sentinel runs sin reactivaci�n ?
+`archive_candidate: true`. **9.1 � Secret scrubbing.** **9.2 � Atomic write** a
+`.nexus_preview/registry/*.yaml`. **9.3 � Diff report** (vs corrida previa). **9.4 �
 Health metrics (M4):** BRs activas/deprecated/pending (desglose de `pending_reasons`:
-condicional_flag · audit_finding · dispatch_unconfirmed · coverage_insufficient), ACs sin
-test, INVs sin coverage, TCs sin consumers, deuda. Si `dispatch_unconfirmed > 0` → nota
-HVP: "N BRs dependen de dispatch no confirmado — correlacionar con MAP pending_completion".
-**9.5 — _state.yaml** → `pipeline.registry.status =
+condicional_flag � audit_finding � dispatch_unconfirmed � coverage_insufficient), ACs sin
+test, INVs sin coverage, TCs sin consumers, deuda. Si `dispatch_unconfirmed > 0` ? nota
+HVP: "N BRs dependen de dispatch no confirmado � correlacionar con MAP pending_completion".
+**9.5 � _state.yaml** ? `pipeline.registry.status =
 review_pending`; backup antes. Log + engram. Liberar lock.
 
-**9.6 — STOP — Registry Promotion Review.** Architect: `approve` · `reject_with_feedback`
-· `request_changes` · `approve_partial` (subconjunto cerrado: toda AC de una BR aprobada
-solo puede referenciar BRs también aprobadas en este parcial — no se acepta una AC que
+**9.6 � STOP � Registry Promotion Review.** Architect: `approve` � `reject_with_feedback`
+� `request_changes` � `approve_partial` (subconjunto cerrado: toda AC de una BR aprobada
+solo puede referenciar BRs tambi�n aprobadas en este parcial � no se acepta una AC que
 dependa de una BR `pending` del mismo batch).
 
 ## Lo que REGISTRY NO hace
 
-- No extrae behavior (EXTRACT). No mapea topología (MAP). No verifica runtime.
-- No modifica código. No promueve automáticamente. No corre sin `--activate`.
+- No extrae behavior (EXTRACT). No mapea topolog�a (MAP). No verifica runtime.
+- No modifica c�digo. No promueve autom�ticamente. No corre sin `--activate`.
 - No congela `HIPOTESIS`. No duplica reglas `inherited`.
 
-## Tarjeta de Skill (CORE §22)
+## Tarjeta de Skill (CORE �22)
 
-Al terminar — en cualquier outcome — REGISTRY rinde:
+Al terminar � en cualquier outcome � REGISTRY rinde:
 
 ```
-┌─ NEXUS-REGISTRY  ·  outcome: <status> ─────────────────────────┐
-│ 1. ¿QUÉ HICE?   Congelé reglas: BRs, ACs, INVs, TCs.           │
-│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  │
-│    ✓ br_evidence_chain_valid          evidence resoluble       │
-│    ✓ inheritance_integrity_clean      0 violaciones            │
-│    ✓ ac_derived_from_existing_br                               │
-│    ✓ inv_promotion_consistency                                 │
-│    ✓ tc_outcome_linkage               outcomes del map         │
-│    ✓ semver_consistency                                        │
-│ 3. ¿QUÉ NO SÉ?   BRs verification_status:pending · deuda       │
-│ 4. EVIDENCIA   registry/{business_rules,acceptance,inv,tc}.yaml│
-│ 5. ¿QUÉ SIGUE?   Registry Promotion Review                     │
-└─────────────────────────────────────────────────────────────────┘
++- NEXUS-REGISTRY  �  outcome: <status> -------------------------+
+� 1. �QU� HICE?   Congel� reglas: BRs, ACs, INVs, TCs.           �
+� 2. �C�MO S� QUE EST� BIEN?  (objective_check)                  �
+�    ? br_evidence_chain_valid          evidence resoluble       �
+�    ? inheritance_integrity_clean      0 violaciones            �
+�    ? ac_derived_from_existing_br                               �
+�    ? inv_promotion_consistency                                 �
+�    ? tc_outcome_linkage               outcomes del map         �
+�    ? semver_consistency                                        �
+� 3. �QU� NO S�?   BRs verification_status:pending � deuda       �
+� 4. EVIDENCIA   registry/{business_rules,acceptance,inv,tc}.yaml�
+� 5. �QU� SIGUE?   Registry Promotion Review                     �
++-----------------------------------------------------------------+
 ```
 
-## Bloque "Siguiente acción" (post-Tarjeta)
+## Bloque "Siguiente acci�n" (post-Tarjeta)
 
-Inmediatamente después de la Tarjeta, si `outcome: done` (registry promovido a canon),
+Inmediatamente despu�s de la Tarjeta, si `outcome: done` (registry promovido a canon),
 renderizar calculando el estado real desde `_state.yaml`:
 
 ```
-─── Siguiente acción ──────────────────────────────────────────────
-registry_frozen: <valor>  ·  BRs activas: <N>  ·  INVs: <N>
+--- Siguiente acci�n ----------------------------------------------
+registry_frozen: <valor>  �  BRs activas: <N>  �  INVs: <N>
 
-[CASO A — registry_frozen < 1.00]
+[CASO A � registry_frozen < 1.00]
   ~<X>% del sistema pendiente de modelar.
-  → /nexus-extract  (extraer flows restantes de la cola)
+  ? /nexus-extract  (extraer flows restantes de la cola)
   Cuando termines todos los flows:
-  → /nexus-registry --activate  (incorporar nuevas BRs al canon)
+  ? /nexus-registry --activate  (incorporar nuevas BRs al canon)
 
-[CASO B — registry_frozen == 1.00]
+[CASO B � registry_frozen == 1.00]
   Sistema completamente documentado y congelado.
-  → /nexus-sentinel  (monitoreo de drift, opcional)
-  → No hay más acción requerida en el pipeline de comprensión.
-───────────────────────────────────────────────────────────────────
+  ? /nexus-sentinel  (monitoreo de drift, opcional)
+  ? No hay m�s acci�n requerida en el pipeline de comprensi�n.
+-------------------------------------------------------------------
 ```
 
-Si `outcome: review_pending` (INV candidate pendiente de aprobación), NO renderizar
-este bloque — el Architect Review Session ya indica las opciones.
+Si `outcome: review_pending` (INV candidate pendiente de aprobaci�n), NO renderizar
+este bloque � el Architect Review Session ya indica las opciones.
 
-## Compliance (CORE §18)
+## Compliance (CORE �18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
-- [x] `default_pipeline_status: dormant` — opt-in con `--activate`.
-- [x] `requires: [nexus-extract, nexus-audit]` — congelación post-revisión.
-- [x] `severity`, `blast_radius`, `lifecycle_status` exactamente como CORE §21.1.
-- [x] `registry_frozen` se computa, NO se almacena en el ledger — REGISTRY no escribe units.
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE �22).
+- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE �13).
+- [x] `default_pipeline_status: dormant` � opt-in con `--activate`.
+- [x] `requires: [nexus-extract, nexus-audit]` � congelaci�n post-revisi�n.
+- [x] `severity`, `blast_radius`, `lifecycle_status` exactamente como CORE �21.1.
+- [x] `registry_frozen` se computa, NO se almacena en el ledger � REGISTRY no escribe units.
 - [x] Secret scrubbing (NEXUS-INV-005). Shadow Mode; atomic write; `_state.yaml.backup`.

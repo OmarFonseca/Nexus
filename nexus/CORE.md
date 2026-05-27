@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.11.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.12.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.11.0
+version: 1.12.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -16,6 +16,7 @@ minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de conf
 minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
 minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
 minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
+minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -942,6 +943,22 @@ coverage_view:
 | registry_frozen | operational_modeling ≥ 0.50 + audit del área |
 | audit_validated | operational_modeling ≥ 0.50 |
 
+**Denominadores canónicos (G1).** Para que el coverage sea reproducible, cada dimensión
+usa un denominador derivado de `inventory.yaml#totals` — nunca del conteo total del ledger
+(que crece con MAP/EXTRACT y produciría efectos perversos):
+
+| Dimensión | Denominador |
+|---|---|
+| `inventory` | `totals.by_kind.file` — FILE-units creadas por INVENTORY |
+| `operational_skeleton` | `totals.structural_units` — endpoint+handler+validator+plugin+feature_flag |
+| `operational_modeling` | `totals.structural_units` − scope_excluded_count (§10.8) |
+| `registry_frozen` | igual que `operational_modeling` |
+| `audit_validated` | igual que `operational_modeling` |
+
+`command`, `command_path` (MAP) y `flow` (EXTRACT) **no son denominador** — son unidades
+derivadas del modelado, no del inventario base. `stale_units_pct` (§15.3) usa el mismo
+denominador que `operational_modeling`. Ver `coverage_ledger.contract.md §7`.
+
 `stale > 0` en cualquier dimensión = drift sin reconciliar. Detalle del contrato:
 `coverage_ledger.contract.md`.
 
@@ -974,7 +991,7 @@ knowledge_debt_score =
 
 Donde:
 - `criticality_weight`: critical=4 · high=3 · standard=2 · low=1 · minimal=0.5
-- `stale_units_pct` = stale_units / total_units (0.0–1.0)
+- `stale_units_pct` = stale_units / `inventory.yaml#totals.structural_units` (0.0–1.0) — denominador canónico (G1 §15)
 - `age_penalty`: ≤7d=1 · ≤14d=2 · ≤30d=3 · >30d=5
 
 **Clasificación**: 0–10 = `healthy` · 11–30 = `elevated` · 31–60 = `degrading` · >60 =

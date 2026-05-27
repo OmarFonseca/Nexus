@@ -1,22 +1,22 @@
-ï»¿---
+---
 name: nexus-discover
-description: NEXUS Capa 2 â€” descubre la IDENTIDAD de un proyecto. Consume el inventory.yaml y razona (sin re-escanear) quÃ© proyecto es: stack, frameworks, mÃ³dulos, patrÃ³n arquitectÃ³nico verificado, y perfil universal. Resuelve los unclassified del inventario. Produce project.yaml, architecture.yaml, project_profile.yaml. Trigger con "/nexus-discover", "quÃ© proyecto es este", "identifica la arquitectura". NO escanea (eso fue INVENTORY), NO construye topologÃ­a operacional (MAP), NO traza flujos (EXTRACT). AgnÃ³stico de stack (CORE Â§20): confirma perfiles, soporta polyglot, degrada a comprensiÃ³n cognitiva ante stacks sin perfil.
+description: NEXUS Capa 2 — descubre la IDENTIDAD de un proyecto. Consume el inventory.yaml y razona (sin re-escanear) qué proyecto es: stack, frameworks, módulos, patrón arquitectónico verificado, y perfil universal. Resuelve los unclassified del inventario. Produce project.yaml, architecture.yaml, project_profile.yaml. Trigger con "/nexus-discover", "qué proyecto es este", "identifica la arquitectura". NO escanea (eso fue INVENTORY), NO construye topología operacional (MAP), NO traza flujos (EXTRACT). Agnóstico de stack (CORE §20): confirma perfiles, soporta polyglot, degrada a comprensión cognitiva ante stacks sin perfil.
 ---
 
-# NEXUS-DISCOVER v1.11.0 (Capa 2 â€” cognitiva)
+# NEXUS-DISCOVER v1.12.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leÃ­ble â†’ halt.
+> **Comply with NEXUS-CORE v1.12.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
 
-DISCOVER responde **una sola pregunta**: *"Â¿quÃ© proyecto tengo enfrente?"*
+DISCOVER responde **una sola pregunta**: *"¿qué proyecto tengo enfrente?"*
 
-Es la primera skill cognitiva â€” la frontera entre certeza mecÃ¡nica y entendimiento
-operacional. NO escanea el repo: consume `inventory.yaml` y razona sobre Ã©l. Da al
+Es la primera skill cognitiva — la frontera entre certeza mecánica y entendimiento
+operacional. NO escanea el repo: consume `inventory.yaml` y razona sobre él. Da al
 proyecto un auto-entendimiento coherente sobre el cual MAP y EXTRACT operan.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.11.0
+nexus_core_version: 1.12.0
 skill_name: nexus-discover
 layer: 2
 runtime_mode: cognitive
@@ -29,25 +29,25 @@ produces:
   - coverage_ledger (UPDATE)
 inputs:
   project_id_override: {required: false}
-  custom_pattern_name: {required: false}       # M2 â€” provisto por architect si pattern_unresolved
+  custom_pattern_name: {required: false}       # M2 — provisto por architect si pattern_unresolved
   custom_pattern_description: {required: false}
   scope_to_profile: {required: false}          # polyglot: acotar el modelado a un stack profile
   stack_profile_override: {required: false}    # fuerza un profile_id (stack sin perfil)
-  verification_depth_lines: {required: false, default: 2500}   # tope de seguridad para archivos extremos â€” NO el tamaÃ±o de lectura rutinario (ver Â§3.3)
+  verification_depth_lines: {required: false, default: 2500}   # tope de seguridad para archivos extremos — NO el tamaño de lectura rutinario (ver §3.3)
 exit_gates:
   - inventory_consumed: true
-  - stack_profiles_resolved: true              # CORE Â§20 â€” perfiles confirmados o degradaciÃ³n cognitiva
+  - stack_profiles_resolved: true              # CORE §20 — perfiles confirmados o degradación cognitiva
   - stack_and_frameworks_identified: true
-  - classification_refined: true               # unclassified raro resuelto + fileâ†’support + medium/low revisadas
-  - architecture_pattern_verified: true        # verificaciÃ³n EXHAUSTIVA
+  - classification_refined: true               # unclassified raro resuelto + file?support + medium/low revisadas
+  - architecture_pattern_verified: true        # verificación EXHAUSTIVA
   - project_id_canonical: true
   - profile_integrity_computed: true
   - shadow_written: true
-  - scope_exclusions_proposed: true                # CORE Â§10.8 â€” vacÃ­o es vÃ¡lido (todo en scope)
+  - scope_exclusions_proposed: true                # CORE §10.8 — vacío es válido (todo en scope)
   - atomic_write_succeeded: true
 objective_check:
   - rule: scope_exclusions_anchored
-    check: "every scope_exclusion tiene path_patterns o modules no vacÃ­os + reason vÃ¡lida (Â§21.2)"
+    check: "every scope_exclusion tiene path_patterns o modules no vacíos + reason válida (§21.2)"
     severity_if_fail: important
   - rule: profile_hash_reproducible
     check: "recompute profile_hash with canonical_yaml_v1 == stored profile_hash"
@@ -56,28 +56,28 @@ objective_check:
     check: "0 units kind=unclassified residuales + clasificaciones confidence low revisadas"
     severity_if_fail: critical
   - rule: dependency_graph_nodes_in_inventory
-    check: "architecture.yaml#dependency_graph.nodes âŠ† inventory.yaml#modules"
+    check: "architecture.yaml#dependency_graph.nodes ? inventory.yaml#modules"
     severity_if_fail: critical
   - rule: entrypoints_traceable
     check: "every project.yaml#entrypoints exists in inventory.yaml"
     severity_if_fail: critical
   - rule: pattern_verification_consistency
-    check: "if pattern_confidence EXPLICITA â†’ entrypoints_verified == entrypoints_total AND ningÃºn entrypoint con inventory.size_lines > verification_depth_lines AND Brazo B ejecutado sobre todas las aristas de dependency_graph (o declarado N/A para el patrÃ³n) â€” sin lectura truncada, sin aristas sin evaluar"
+    check: "if pattern_confidence EXPLICITA ? entrypoints_verified == entrypoints_total AND ningún entrypoint con inventory.size_lines > verification_depth_lines AND Brazo B ejecutado sobre todas las aristas de dependency_graph (o declarado N/A para el patrón) — sin lectura truncada, sin aristas sin evaluar"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
   - inventory_missing
-  - prerequisites_stale                        # inventory corriÃ³ contra otro repo_hash
+  - prerequisites_stale                        # inventory corrió contra otro repo_hash
   - concurrent_invocation_detected
-  - unsupported_stack                          # ningÃºn perfil + la cogniciÃ³n no resuelve un punto crÃ­tico
+  - unsupported_stack                          # ningún perfil + la cognición no resuelve un punto crítico
   - monorepo_detected
   - multi_framework_conflict
-  - architecture_unverifiable                  # â‰¥10% mismatch en verificaciÃ³n
-  - pattern_unresolved                         # M2 â€” ningÃºn patrÃ³n â‰¥ INFERIDA, architect no proveyÃ³ custom
+  - architecture_unverifiable                  # =10% mismatch en verificación
+  - pattern_unresolved                         # M2 — ningún patrón = INFERIDA, architect no proveyó custom
   - unclassified_unresolvable
   - canonical_project_id_invalid
   - atomic_write_failed
-exhaustiveness_threshold: 1.00                 # unclassified resueltos + patrÃ³n verificado contra TODOS los entrypoints
+exhaustiveness_threshold: 1.00                 # unclassified resueltos + patrón verificado contra TODOS los entrypoints
 retry_policy:
   enabled: true
   max_retries: 1
@@ -94,9 +94,9 @@ scope_limits:
 
 ## Procedimiento
 
-### Pre-fase â€” Sanity + Lock + Handoff
+### Pre-fase — Sanity + Lock + Handoff
 
-**P.0 â€” Header de ejecucion (CORE Â§13-HE). Primera instruccion â€” antes de cualquier
+**P.0 — Header de ejecucion (CORE §13-HE). Primera instruccion — antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 `[no-git-repo]`). Renderizar inmediatamente:
 
@@ -107,171 +107,171 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 ====================================================
 ```
 
-**P.1 â€” CORE check. P.2 â€” Lock (CORE Â§13).**
+**P.1 — CORE check. P.2 — Lock (CORE §13).**
 
-**P.3 â€” Handoff de INVENTORY.** `pipeline.inventory.status == done`. Si no â†’ halt
-`inventory_missing`. `inventory.yaml#repo_hash_at_update == git HEAD`. Mismatch â†’ halt
+**P.3 — Handoff de INVENTORY.** `pipeline.inventory.status == done`. Si no ? halt
+`inventory_missing`. `inventory.yaml#repo_hash_at_update == git HEAD`. Mismatch ? halt
 `prerequisites_stale`.
 
-**P.4 â€” State-aware.** Si `pipeline.discover.status == done` y `last_run_hash == git
-HEAD` â†’ skip a Report. Si `status == re_review_required` (marcado por SENTINEL, M5) â†’
+**P.4 — State-aware.** Si `pipeline.discover.status == done` y `last_run_hash == git
+HEAD` ? skip a Report. Si `status == re_review_required` (marcado por SENTINEL, M5) ?
 modo `re_profile`.
 
-### Fase 1 â€” Consumir el inventario + Perfiles de stack
+### Fase 1 — Consumir el inventario + Perfiles de stack
 
-**1.1 â€” Cargar `inventory.yaml`.** Ãndices: files_by_kind, modules, entrypoints,
-unclassified. Leer `stack_profiles_applied[]` â€” lo que seleccionÃ³ INVENTORY.
+**1.1 — Cargar `inventory.yaml`.** Índices: files_by_kind, modules, entrypoints,
+unclassified. Leer `stack_profiles_applied[]` — lo que seleccionó INVENTORY.
 
-**1.2 â€” Perfiles de stack (CORE Â§20).** DISCOVER confirma cognitivamente la selecciÃ³n
-mecÃ¡nica de INVENTORY (framework exacto, no solo lenguaje):
+**1.2 — Perfiles de stack (CORE §20).** DISCOVER confirma cognitivamente la selección
+mecánica de INVENTORY (framework exacto, no solo lenguaje):
 
-- **Un perfil** â†’ stack Ãºnico, camino normal.
-- **Varios perfiles** â†’ proyecto polyglot. NEXUS no aborta (CORE Â§20.4): modela todos.
+- **Un perfil** ? stack único, camino normal.
+- **Varios perfiles** ? proyecto polyglot. NEXUS no aborta (CORE §20.4): modela todos.
   `inputs.scope_to_profile` puede acotar el modelado a uno; el `coverage_view.scope` lo
   declara (`full` / `<profile_id>_subset` / `polyglot`). Lo no modelado se registra con
-  `modeled: false` â€” el nÃºmero nunca miente sobre lo que abarca.
-- **`stack_profiles_applied: []`** (modo `unknown_stack`) â†’ degradaciÃ³n cognitiva (CORE
-  Â§20.5): DISCOVER identifica los conceptos del UOM por evidencia estructural, bajo el
-  HVP â€” lo detectado queda `INFERIDA` / `HIPOTESIS`, nunca `EXPLICITA`.
+  `modeled: false` — el número nunca miente sobre lo que abarca.
+- **`stack_profiles_applied: []`** (modo `unknown_stack`) ? degradación cognitiva (CORE
+  §20.5): DISCOVER identifica los conceptos del UOM por evidencia estructural, bajo el
+  HVP — lo detectado queda `INFERIDA` / `HIPOTESIS`, nunca `EXPLICITA`.
   `inputs.stack_profile_override` permite al architect apuntar un perfil. Solo si la
-  cogniciÃ³n no resuelve un punto crÃ­tico â†’ halt `unsupported_stack`.
+  cognición no resuelve un punto crítico ? halt `unsupported_stack`.
 
-**1.3 â€” Cargar manifiestos.** Los `discover_hints.dependency_manifests` de los perfiles
+**1.3 — Cargar manifiestos.** Los `discover_hints.dependency_manifests` de los perfiles
 aplicados (`requirements.txt` / `pyproject.toml` / `Pipfile` para python, `package.json`
-para node, â€¦). Parse selectivo (dependencias + metadata). En `unknown_stack`, los
-manifiestos se identifican por inspecciÃ³n.
+para node, …). Parse selectivo (dependencias + metadata). En `unknown_stack`, los
+manifiestos se identifican por inspección.
 
-### Fase 2 â€” Identidad: stack + frameworks
+### Fase 2 — Identidad: stack + frameworks
 
-**2.1 â€” language + version** (de manifiestos). **2.2 â€” package manager** (uv/poetry/pip/pipenv
+**2.1 — language + version** (de manifiestos). **2.2 — package manager** (uv/poetry/pip/pipenv
 por existencia de lockfile).
 
-**2.3 â€” Frameworks.** Confirmar/refinar el/los perfil(es) seleccionado(s) por INVENTORY:
-cross-referenciar deps del manifest con imports del inventario. `primary` = mÃ¡s imports
-+ mÃ¡s entrypoints; `auxiliary` = el resto. El framework esperado lo declara el perfil
+**2.3 — Frameworks.** Confirmar/refinar el/los perfil(es) seleccionado(s) por INVENTORY:
+cross-referenciar deps del manifest con imports del inventario. `primary` = más imports
++ más entrypoints; `auxiliary` = el resto. El framework esperado lo declara el perfil
 (campo `framework`); una discrepancia fuerte perfil-vs-evidencia se escala al architect.
-En modo `unknown_stack`, si la detecciÃ³n cognitiva no logra confirmar ningÃºn framework
-ni resolver los puntos de entrada â†’ halt `unsupported_stack`. Dos frameworks mutuamente
-excluyentes del mismo lenguaje con score similar â†’ halt `multi_framework_conflict`;
-frameworks que coexisten legÃ­timamente â†’ modelar ambos.
+En modo `unknown_stack`, si la detección cognitiva no logra confirmar ningún framework
+ni resolver los puntos de entrada ? halt `unsupported_stack`. Dos frameworks mutuamente
+excluyentes del mismo lenguaje con score similar ? halt `multi_framework_conflict`;
+frameworks que coexisten legítimamente ? modelar ambos.
 
-**2.4 â€” Monorepo.** â‰¥2 sub-Ã¡rboles con manifiestos + entrypoints independientes â†’ halt
+**2.4 — Monorepo.** =2 sub-árboles con manifiestos + entrypoints independientes ? halt
 `monorepo_detected`.
 
-### Fase 3 â€” Arquitectura: hipÃ³tesis + verificaciÃ³n EXHAUSTIVA
+### Fase 3 — Arquitectura: hipótesis + verificación EXHAUSTIVA
 
-**3.1 â€” dependency_graph.** Nodes = mÃ³dulos; edges = imports. Detectar ciclos (DFS).
+**3.1 — dependency_graph.** Nodes = módulos; edges = imports. Detectar ciclos (DFS).
 
-**3.2 â€” Proponer patrÃ³n** (enum `architectural_pattern`, CORE Â§21.2). HeurÃ­sticas de
-layout. Empate â†’ hÃ­brido (`primary` + `secondary`). Si **ningÃºn patrÃ³n alcanza
-confidence â‰¥ INFERIDA** â†’ halt `pattern_unresolved`: escalar al architect para
-`custom_pattern_name` + descripciÃ³n (M2), o confirmar `independent` explÃ­cito.
+**3.2 — Proponer patrón** (enum `architectural_pattern`, CORE §21.2). Heurísticas de
+layout. Empate ? híbrido (`primary` + `secondary`). Si **ningún patrón alcanza
+confidence = INFERIDA** ? halt `pattern_unresolved`: escalar al architect para
+`custom_pattern_name` + descripción (M2), o confirmar `independent` explícito.
 
-**3.3 â€” VerificaciÃ³n EXHAUSTIVA.** El patrÃ³n es una propiedad de TODO el grafo de
-mÃ³dulos, no solo de los entrypoints. La verificaciÃ³n tiene dos brazos; ambos alimentan
+**3.3 — Verificación EXHAUSTIVA.** El patrón es una propiedad de TODO el grafo de
+módulos, no solo de los entrypoints. La verificación tiene dos brazos; ambos alimentan
 el conteo de `mismatches`.
 
-**Brazo A â€” entrypoints.** Por **cada** entrypoint del inventario: leer el **archivo
+**Brazo A — entrypoints.** Por **cada** entrypoint del inventario: leer el **archivo
 completo** del handler invocado. Los entrypoints son un conjunto acotado; leerlos
-enteros no viola `no_re_scan` â€” ese lÃ­mite prohÃ­be re-enumerar el Ã¡rbol, no leer un
-archivo a fondo. `verification_depth_lines` NO es el tamaÃ±o de lectura rutinario: es un
+enteros no viola `no_re_scan` — ese límite prohíbe re-enumerar el árbol, no leer un
+archivo a fondo. `verification_depth_lines` NO es el tamaño de lectura rutinario: es un
 **tope de seguridad** para archivos extremos; si un entrypoint lo excede, su lectura
-queda truncada y la verificaciÃ³n lo trata como tal.
+queda truncada y la verificación lo trata como tal.
 
-**Brazo B â€” grafo de dependencias.** Una violaciÃ³n de capa puede vivir en un mÃ³dulo que
-ningÃºn entrypoint toca. Para patrones con regla de direcciÃ³n de dependencia entre
-grupos de mÃ³dulos (`layered`, `hexagonal`, `stage_pipeline`, `service_oriented`,
+**Brazo B — grafo de dependencias.** Una violación de capa puede vivir en un módulo que
+ningún entrypoint toca. Para patrones con regla de dirección de dependencia entre
+grupos de módulos (`layered`, `hexagonal`, `stage_pipeline`, `service_oriented`,
 `chassis_variations`): verificar **cada arista** del `dependency_graph` (Fase 3.1)
-contra la direcciÃ³n que el patrÃ³n permite entre las `layers` ya identificadas; cada
-arista que la viola es un `mismatch`. Para patrones sin regla de direcciÃ³n
-(`independent`, `event_driven`, `custom_pattern`): el Brazo B no aplica â€” anotarlo asÃ­
-en `verification`, con la razÃ³n. El Brazo B es anÃ¡lisis del grafo ya construido en
-3.1 â€” no re-lee cÃ³digo ni re-escanea el Ã¡rbol.
+contra la dirección que el patrón permite entre las `layers` ya identificadas; cada
+arista que la viola es un `mismatch`. Para patrones sin regla de dirección
+(`independent`, `event_driven`, `custom_pattern`): el Brazo B no aplica — anotarlo así
+en `verification`, con la razón. El Brazo B es análisis del grafo ya construido en
+3.1 — no re-lee código ni re-escanea el árbol.
 
 Registrar match/mismatch con evidencia. `total` = entrypoints verificados (A) +
 aristas evaluadas (B). Confianza:
-- `mismatches == 0` âˆ§ todos los entrypoints **leÃ­dos completos** âˆ§ Brazo B ejecutado
-  (o declarado N/A con razÃ³n) â†’ `EXPLICITA`.
-- Si **cualquier** entrypoint se leyÃ³ truncado (su `size_lines` del inventario excede
-  el tope) â†’ `pattern_confidence` mÃ¡ximo `INFERIDA`, nunca `EXPLICITA`: la verificaciÃ³n
-  no vio el archivo entero, asÃ­ que el cÃ³digo no pudo ser la regla (CORE Â§4).
-- `mismatches / total < 0.10` â†’ `INFERIDA` + anotaciones.
-- `mismatches / total â‰¥ 0.10` â†’ halt `architecture_unverifiable`.
+- `mismatches == 0` ? todos los entrypoints **leídos completos** ? Brazo B ejecutado
+  (o declarado N/A con razón) ? `EXPLICITA`.
+- Si **cualquier** entrypoint se leyó truncado (su `size_lines` del inventario excede
+  el tope) ? `pattern_confidence` máximo `INFERIDA`, nunca `EXPLICITA`: la verificación
+  no vio el archivo entero, así que el código no pudo ser la regla (CORE §4).
+- `mismatches / total < 0.10` ? `INFERIDA` + anotaciones.
+- `mismatches / total = 0.10` ? halt `architecture_unverifiable`.
 
-**3.4 â€” PolÃ­tica de ciclos (M3).** Si `cycles_detected != []` âˆ§ `primary_pattern âˆˆ
-{layered, hexagonal, stage_pipeline}` â†’ bajar `pattern_confidence` un nivel.
+**3.4 — Política de ciclos (M3).** Si `cycles_detected != []` ? `primary_pattern ?
+{layered, hexagonal, stage_pipeline}` ? bajar `pattern_confidence` un nivel.
 
-**3.5 â€” patterns_detected (GoF).** Solo los evidentes en imports/clases. Inferir por
-nombre â†’ NO se afirma.
+**3.5 — patterns_detected (GoF).** Solo los evidentes en imports/clases. Inferir por
+nombre ? NO se afirma.
 
-### Fase 4 â€” Refinamiento de clasificaciÃ³n + Profile
+### Fase 4 — Refinamiento de clasificación + Profile
 
-**4.1 â€” Refinamiento de clasificaciÃ³n.** Pasada de revisiÃ³n sobre la clasificaciÃ³n
-mecÃ¡nica de INVENTORY (no es "resolver un bucket de 68%" â€” ese bug se eliminÃ³; ver
+**4.1 — Refinamiento de clasificación.** Pasada de revisión sobre la clasificación
+mecánica de INVENTORY (no es "resolver un bucket de 68%" — ese bug se eliminó; ver
 nexus-inventory Fase 2.2). Cubre tres casos:
-**(a)** `unclassified` raro (archivos que INVENTORY no pudo leer) â†’ asignar `kind` con
-confidence â‰¥ INFERIDA, o â†’ `_pending_completion` si insoluble.
-**(b)** Re-clasificar `file`-units que son scripts / migraciones / tooling de dev â†’
+**(a)** `unclassified` raro (archivos que INVENTORY no pudo leer) ? asignar `kind` con
+confidence = INFERIDA, o ? `_pending_completion` si insoluble.
+**(b)** Re-clasificar `file`-units que son scripts / migraciones / tooling de dev ?
 `kind: support`.
 **(c)** Re-validar las clasificaciones `classification_confidence: medium`/`low` de
-INVENTORY (ej. handlers detectados solo por directorio, no por clase) â€” confirmar o
+INVENTORY (ej. handlers detectados solo por directorio, no por clase) — confirmar o
 corregir el `kind` con evidencia.
-Sin `unclassified` residual y sin clasificaciÃ³n `low` sin revisar â†’ exit gate cumplido;
-algÃºn `unclassified` insoluble â†’ halt `unclassified_unresolvable`.
+Sin `unclassified` residual y sin clasificación `low` sin revisar ? exit gate cumplido;
+algún `unclassified` insoluble ? halt `unclassified_unresolvable`.
 
-**4.2 â€” Dynamic dispatch suspicion (M1).** Escanear seÃ±ales: las
+**4.2 — Dynamic dispatch suspicion (M1).** Escanear señales: las
 `discover_hints.dynamic_dispatch_signals` de los perfiles aplicados (ej. `.use(` en
-Express, `getattr(` / `importlib` en Python), mÃ¡s archivos en
+Express, `getattr(` / `importlib` en Python), más archivos en
 `plugins/`/`extensions/`/`commands/registry/`, `[project.entry-points.*]`,
 `__init_subclass__`, decoradores custom de registro. Llenar
-`project_profile.dynamic_dispatch_suspicion` â€” input para MAP.
+`project_profile.dynamic_dispatch_suspicion` — input para MAP.
 
-**4.3 â€” project_id canÃ³nico.** `inputs.project_id_override` o
-`sanitize(basename(repo_root))` regex `^[a-z0-9_]{3,50}$`. InvÃ¡lido â†’ halt.
+**4.3 — project_id canónico.** `inputs.project_id_override` o
+`sanitize(basename(repo_root))` regex `^[a-z0-9_]{3,50}$`. Inválido ? halt.
 
-**4.4 â€” project_type + behavioral_patterns.** Derivar de entrypoints + frameworks.
+**4.4 — project_type + behavioral_patterns.** Derivar de entrypoints + frameworks.
 
-**4.5 â€” Construir project_profile + profile_hash (M4).** SerializaciÃ³n canÃ³nica
+**4.5 — Construir project_profile + profile_hash (M4).** Serialización canónica
 (`canonical_yaml_v1`: keys ordenadas, indent 2, sin trailing whitespace). Hash SHA256
-excluyendo lÃ­neas `^profile_hash:`, `^last_updated:`, `^generated_at:`.
+excluyendo líneas `^profile_hash:`, `^last_updated:`, `^generated_at:`.
 
-### Fase 5 â€” Self-audit + Write + Profile Review Session
+### Fase 5 — Self-audit + Write + Profile Review Session
 
-**5.1 â€” Self-audit (CORE Â§2.1).** Cada claim con evidencia â‰¥ nivel 5; lo que solo tiene
-docs/comentarios â†’ `HIPOTESIS` en `_pending_verification`.
+**5.1 — Self-audit (CORE §2.1).** Cada claim con evidencia = nivel 5; lo que solo tiene
+docs/comentarios ? `HIPOTESIS` en `_pending_verification`.
 
-**5.1b â€” Scope exclusion proposals (CORE Â§10.8).** Derivar propuestas de exclusiÃ³n a
-partir del inventario y la clasificaciÃ³n:
-- MÃ³dulos donde el 100% de units son `kind: support` o `kind: test`
-- Directorios con seÃ±al de generaciÃ³n: `migrations/`, `proto/`, `dist/`, `gen/`, `*.pb.go`
-- MÃ³dulos con seÃ±al de deprecated: `legacy/`, `deprecated/`, comentarios `# deprecated` en su `__init__`
-- MÃ³dulos de infraestructura pura: `scripts/`, `tools/`, `infra/`
+**5.1b — Scope exclusion proposals (CORE §10.8).** Derivar propuestas de exclusión a
+partir del inventario y la clasificación:
+- Módulos donde el 100% de units son `kind: support` o `kind: test`
+- Directorios con señal de generación: `migrations/`, `proto/`, `dist/`, `gen/`, `*.pb.go`
+- Módulos con señal de deprecated: `legacy/`, `deprecated/`, comentarios `# deprecated` en su `__init__`
+- Módulos de infraestructura pura: `scripts/`, `tools/`, `infra/`
 
 Por cada propuesta: construir entry con `declared_by: discover_proposal`, `confirmed_at:
-null`, `applies_to: all`. Lista vacÃ­a es vÃ¡lida â€” "todo el proyecto estÃ¡ en scope".
-Las propuestas se incluyen en `project_profile.yaml#scope_exclusions[]` como secciÃ³n
+null`, `applies_to: all`. Lista vacía es válida — "todo el proyecto está en scope".
+Las propuestas se incluyen en `project_profile.yaml#scope_exclusions[]` como sección
 visible para el architect en la Profile Review Session.
 
-**5.2 â€” Atomic write** a `.nexus_preview/{project,architecture,project_profile}.yaml`.
+**5.2 — Atomic write** a `.nexus_preview/{project,architecture,project_profile}.yaml`.
 
-**5.3 â€” UPDATE del ledger.** Unclassified resueltos â†’ kind. MÃ³dulos con estructura
-clara â†’ `understanding: modeled_partial`.
+**5.3 — UPDATE del ledger.** Unclassified resueltos ? kind. Módulos con estructura
+clara ? `understanding: modeled_partial`.
 
-**5.4 â€” _state.yaml** â€” `pipeline.discover.status = review_pending`,
+**5.4 — _state.yaml** — `pipeline.discover.status = review_pending`,
 `promotion_requests[]` append. Backup antes de modificar.
 
-**5.5 â€” Log + engram. Liberar lock.**
+**5.5 — Log + engram. Liberar lock.**
 
-**5.6 â€” STOP â€” Profile Review Session (M6).** Reportar los 3 shadow artifacts mÃ¡s el
+**5.6 — STOP — Profile Review Session (M6).** Reportar los 3 shadow artifacts más el
 resumen de scope exclusions propuestas (si las hay). El architect revisa:
-- Stack, frameworks, patrÃ³n arquitectÃ³nico
+- Stack, frameworks, patrón arquitectónico
 - Scope exclusions propuestas: puede aceptar, rechazar o agregar custom
 
-El architect responde una de tres: `approve` (promueve) Â· `reject_with_feedback "<texto>"`
-(DISCOVER re-corre con feedback) Â· `request_changes [...]` (correcciones puntuales sin
+El architect responde una de tres: `approve` (promueve) · `reject_with_feedback "<texto>"`
+(DISCOVER re-corre con feedback) · `request_changes [...]` (correcciones puntuales sin
 re-correr, re-pausa para approval). Al `approve`: DISCOVER estampa las exclusiones
 aceptadas con `declared_by: architect_confirmed`, `confirmed_at: <timestamp>`. Las
-rechazadas se eliminan de `scope_exclusions[]`. **No auto-promueve, no auto-continÃºa a MAP.**
+rechazadas se eliminan de `scope_exclusions[]`. **No auto-promueve, no auto-continúa a MAP.**
 
 ## Schema (condensado)
 
@@ -287,45 +287,45 @@ architecture: {primary_pattern, secondary_pattern, custom_pattern_description,
 # project_profile.yaml
 project_profile: {project_id, project_type, behavioral_patterns, architecture_traits,
                   domain_signals: [], dynamic_dispatch_suspicion: {...},
-                  scope_exclusions: [],   # [] = todo en scope (CORE Â§10.8); entradas con declared_by: architect_confirmed son efectivas
+                  scope_exclusions: [],   # [] = todo en scope (CORE §10.8); entradas con declared_by: architect_confirmed son efectivas
                   profile_integrity: {profile_hash, serialization_spec: canonical_yaml_v1, generated_by, generated_at}}
 ```
 
 ## Lo que DISCOVER NO hace
 
-- No escanea el repo (INVENTORY) â€” `no_re_scan` lo garantiza.
+- No escanea el repo (INVENTORY) — `no_re_scan` lo garantiza.
 - No traza flujos (EXTRACT) ni construye el grafo operacional (MAP).
 - No infiere reglas de negocio (REGISTRY).
-- No modifica cÃ³digo. No escribe directo a `.nexus/` en first-run (Shadow Mode).
+- No modifica código. No escribe directo a `.nexus/` en first-run (Shadow Mode).
 - No promueve. No ramifica por `domain_signals`.
 
-## Tarjeta de Skill (CORE Â§22)
+## Tarjeta de Skill (CORE §22)
 
-Al terminar â€” en cualquier outcome â€” DISCOVER rinde:
+Al terminar — en cualquier outcome — DISCOVER rinde:
 
 ```
-â”Œâ”€ NEXUS-DISCOVER  Â·  outcome: <status> â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ 1. Â¿QUÃ‰ HICE?   Identidad del proyecto: stack, frameworks,     â”‚
-â”‚    patrÃ³n arquitectÃ³nico verificado, perfil.                   â”‚
-â”‚ 2. Â¿CÃ“MO SÃ‰ QUE ESTÃ BIEN?  (objective_check)                  â”‚
-â”‚    âœ“ profile_hash_reproducible      <hash> estable             â”‚
-â”‚    âœ“ classification_refined         0 unclassified residual    â”‚
-â”‚    âœ“ dependency_graph_in_inventory  nodes âŠ† inventory          â”‚
-â”‚    âœ“ entrypoints_traceable          N/N en inventory           â”‚
-â”‚    âœ“ pattern_verification           M/M entrypoints, 0 mismatchâ”‚
-â”‚ 3. Â¿QUÃ‰ NO SÃ‰?   claims HIPOTESIS Â· dynamic_dispatch_suspicion â”‚
-â”‚ 4. EVIDENCIA   project/architecture/project_profile.yaml       â”‚
-â”‚ 5. Â¿QUÃ‰ SIGUE?   Profile Review Session â†’ nexus-map            â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
++- NEXUS-DISCOVER  ·  outcome: <status> -------------------------+
+¦ 1. ¿QUÉ HICE?   Identidad del proyecto: stack, frameworks,     ¦
+¦    patrón arquitectónico verificado, perfil.                   ¦
+¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
+¦    ? profile_hash_reproducible      <hash> estable             ¦
+¦    ? classification_refined         0 unclassified residual    ¦
+¦    ? dependency_graph_in_inventory  nodes ? inventory          ¦
+¦    ? entrypoints_traceable          N/N en inventory           ¦
+¦    ? pattern_verification           M/M entrypoints, 0 mismatch¦
+¦ 3. ¿QUÉ NO SÉ?   claims HIPOTESIS · dynamic_dispatch_suspicion ¦
+¦ 4. EVIDENCIA   project/architecture/project_profile.yaml       ¦
+¦ 5. ¿QUÉ SIGUE?   Profile Review Session ? nexus-map            ¦
++-----------------------------------------------------------------+
 ```
 
-## Compliance (CORE Â§18)
+## Compliance (CORE §18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE Â§22).
-- [x] `nexus_core_version: 1.11.0` + cumple RULES.md.
-- [x] `runtime_mode: cognitive` â€” Shadow Mode, escribe a `.nexus_preview/`.
-- [x] Lock (CORE Â§13). VerificaciÃ³n de hipÃ³tesis estructural EXHAUSTIVA (CORE Â§2.1).
-- [x] `architectural_pattern` usa exactamente el enum de CORE Â§21.2.
-- [x] NEXUS-INV-006 â€” confirma perfiles de stack; polyglot sin aborto; degradaciÃ³n cognitiva ante stack sin perfil (CORE Â§20).
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] `nexus_core_version: 1.12.0` + cumple RULES.md.
+- [x] `runtime_mode: cognitive` — Shadow Mode, escribe a `.nexus_preview/`.
+- [x] Lock (CORE §13). Verificación de hipótesis estructural EXHAUSTIVA (CORE §2.1).
+- [x] `architectural_pattern` usa exactamente el enum de CORE §21.2.
+- [x] NEXUS-INV-006 — confirma perfiles de stack; polyglot sin aborto; degradación cognitiva ante stack sin perfil (CORE §20).
 - [x] Unclassified 100% resueltos o halt (NEXUS-PRINCIPLE-001).
 - [x] Atomic write; `_state.yaml.backup`; Project Isolation; engram `project:<id>`.

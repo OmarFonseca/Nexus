@@ -5,6 +5,26 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.12.0 — 2026-05-27
+
+### Campo nuevo en inventory.yaml
+- `totals.structural_units: N` — campo derivado computado por INVENTORY al final de cada
+  corrida: `endpoint + handler + validator + plugin + feature_flag` del `totals.by_kind`.
+  Es el denominador canónico para `operational_skeleton`, `operational_modeling`,
+  `registry_frozen`, `audit_validated` y `stale_units_pct` (CORE §15, G1).
+  No se puede desincronizar con `totals.by_kind` — es siempre un campo derivado.
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.12.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Nota operacional
+- No requiere migración de datos en proyectos existentes. INVENTORY produce el campo
+  automáticamente en su próxima corrida. Hasta entonces, `structural_units` puede
+  calcularse sumando `totals.by_kind` con los 5 kinds operativos.
+
+---
+
 ## v1.11.0 — 2026-05-27
 
 ### Campo nuevo en _state.yaml
