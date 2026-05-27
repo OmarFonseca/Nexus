@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.10.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.11.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.10.0
+version: 1.11.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -15,6 +15,7 @@ minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como l
 minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
 minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
 minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
+minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -1043,7 +1044,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.10.0
+## 16. Skill Set v1.11.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.

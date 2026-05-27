@@ -3,9 +3,9 @@ name: nexus-registry
 description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.10.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.11.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
 sistema?"*
@@ -20,7 +20,7 @@ estructuralmente impedimos congelar antes de tener comprensión suficiente.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive

@@ -34,13 +34,19 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
 requires: [nexus-registry]
 produces: [.nexus/validation.yaml, .nexus/validation_gaps.yaml, _state.yaml#knowledge_layer.validate]
-inputs: {flow: {required: false}, resume: {required: false}, incremental: {required: false}, tier1_only: {required: false}, verify: {required: false}}  # verify: BR-ID para verificación rápida de un BR específico (§4.2)
+inputs:
+  flow: {required: false}
+  brs: {required: false}         # lista de BR-IDs separados por espacio — G7 batch mode
+  resume: {required: false}
+  incremental: {required: false}
+  tier1_only: {required: false}
+  verify: {required: false}      # BR-ID para verificación rápida (§4.2)
 preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_freshness: {threshold_hours: 48, on_stale: degrade}]
 registry_load_strategy:
   always: [blast_radius:system_wide, invariants]
@@ -58,12 +64,13 @@ scope_limits:
 ## Inputs
 
 ```
-/nexus-validate                     # pre-clasifica y valida en orden de riesgo
-/nexus-validate --flow <slug>       # valida un flow específico
-/nexus-validate --resume            # continúa sesión interrumpida
-/nexus-validate --incremental       # solo BRs con código cambiado + nunca validadas
-/nexus-validate --tier1-only        # solo BRs con señales de riesgo (sesión corta)
-/nexus-validate --verify <BR-ID>    # verifica un BR específico contra evidencia real (§4.2)
+/nexus-validate                            # pre-clasifica y valida en orden de riesgo
+/nexus-validate --flow <slug>              # valida un flow específico
+/nexus-validate --brs BR-001 BR-002 BR-003 # valida BRs específicos — G7 (ej: post-CICLO)
+/nexus-validate --resume                   # continúa sesión interrumpida
+/nexus-validate --incremental              # solo BRs con código cambiado + nunca validadas
+/nexus-validate --tier1-only               # solo BRs con señales de riesgo (sesión corta)
+/nexus-validate --verify <BR-ID>           # verifica un BR específico contra evidencia real (§4.2)
 ```
 
 ## P.0 — Header de ejecución
@@ -224,6 +231,13 @@ sesión reportará explícitamente cuántas BRs de Tier 2 quedaron pendientes �
 falsa sensación de cobertura completa.
 
 ## P.2 — Selección de scope y orden de flows
+
+**`--brs <list>` (G7 — batch mode).** Si se provee `--brs BR-001 BR-002 ...`:
+- Resolver cada BR-ID contra `registry/business_rules.yaml`. BR no encontrado → warning y skip.
+- Mostrar encabezado breve: `⚙ Batch mode: <N> BRs específicos — generado por work order`
+- Saltar P.1b (no pre-clasificación completa) y P.2 (no tabla de flows); ir directamente a P.3 por cada BR en el orden provisto.
+- Al terminar: resumen compacto (P.4 abreviado) + Tarjeta. No reportar tier2_pending — el scope fue explícito.
+- El progreso se persiste normalmente en validation.yaml para `--resume`.
 
 Si `--flow <slug>` → validar solo ese flow, saltar al P.3.
 

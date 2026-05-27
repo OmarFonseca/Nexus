@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.10.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.11.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -133,6 +133,10 @@ stale`, S-02) · **frescura de AUDIT** (`pipeline.audit.last_run` — si null: `
 ejecutado aún`; si >14 días: `⚠ AUDIT stale (<N> días)`, S-05; threshold configurable en
 `sentinel_config.audit_stale_threshold_days`) · **drift conocido pendiente** (si existe `_state.yaml#sentinel_pending`:
 `⚠ fix aplicado (<triggered_by>) — SENTINEL pendiente de procesar <N> archivos`, I-08) ·
+**Capa K work order** (si existe `_state.yaml#capa_k_work_order` con items no
+ejecutados → mostrar bloque prominente: `⚙ Work order pendiente (<N> acciones Capa K):
+<lista de comandos exactos>`. Estos son los comandos generados por PREPARE post-CICLO
+que el architect aún no ejecutó; agregarlos como acciones en ROUTE) ·
 **knowledge_captures** (si `_state.yaml#knowledge_captures` existe → `<N> captures activos`
 con lista de nombres; si algún capture tiene `status: active` y `captured_at` > 30 días →
 agregar acción `/nexus-capture --promote <name>` en ROUTE) ·
@@ -267,7 +271,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.10.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.11.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.

@@ -3,9 +3,9 @@ name: nexus-map
 description: NEXUS Capa 2 — construye el MAPA OPERACIONAL GLOBAL del sistema. Responde "¿cómo se conecta operacionalmente?" enumerando exhaustivamente comandos, caminos, plugins activos, handlers alcanzables, validators ejecutados, loops y componentes desconectados. Produce operational_map.yaml + el ranking de criticidad. Es la skill que impide la falsa sensación de comprensión: el mapa del bosque antes que los árboles. Trigger con "/nexus-map", "mapea el sistema", "qué comandos y caminos existen". NO traza comportamiento profundo (EXTRACT), NO ejecuta código. Agnóstico de stack (CORE §20).
 ---
 
-# NEXUS-MAP v1.10.0 (Capa 2 — híbrida)
+# NEXUS-MAP v1.11.0 (Capa 2 — híbrida)
 
-> **Comply with NEXUS-CORE v1.10.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.11.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 MAP responde **una sola pregunta**: *"¿cómo se conecta operacionalmente este sistema?"*
 
@@ -18,7 +18,7 @@ existencia obliga a confrontar la cobertura panorámica antes de poder extraer u
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 skill_name: nexus-map
 layer: 2
 runtime_mode: hybrid
@@ -268,7 +268,7 @@ Al terminar — en cualquier outcome — MAP rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.10.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.11.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: hybrid` — Shadow Mode.
 - [x] Enumeración EXHAUSTIVA de comandos (NEXUS-PRINCIPLE-001).
 - [x] Gate NEXUS-INV-002 — skeleton ≥ 0.85 antes de permitir EXTRACT.

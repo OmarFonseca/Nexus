@@ -1,7 +1,29 @@
-# NEXUS CORE — Historial de cambios MINOR
+﻿# NEXUS CORE — Historial de cambios MINOR
 
 Append-only. Cada entrada documenta qué cambió en los artefactos de proyecto
 al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
+
+---
+
+## v1.11.0 — 2026-05-27
+
+### Campo nuevo en _state.yaml
+- `capa_k_work_order: []` — work orders generados por PREPARE post-CICLO; cada entry:
+  `{generated_at, reconciliation_id, commands: [{cmd, description, br_ids: []}], executed: false}`
+  ENTRYPOINT los muestra si `executed: false`; el architect los marca `executed: true` al correrlos.
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.11.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **VALIDATE**: nuevo modo `--brs BR-001 BR-002 ...` — valida exactamente esa lista de BRs;
+  salta pre-clasificación completa; ideal para work orders post-CICLO; persiste en validation.yaml
+- **PREPARE**: al cerrar una reconciliation entry en MODO CICLO, genera un bloque
+  "Capa K work order" con comandos exactos (`/nexus-validate --brs ...`) si hay BRs impactadas;
+  persiste en `_state.yaml#capa_k_work_order`
+- **ENTRYPOINT**: si existe `_state.yaml#capa_k_work_order` con items `executed: false` →
+  muestra bloque prominente con los comandos pendientes; los agrega como acciones en ROUTE
 
 ---
 
@@ -19,7 +41,7 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 - `endpoint_reconciliation[]` ahora acepta `scope_excluded` como bucket válido
 
 ### Re-stamp universal
-- Actualizar `nexus_core_version: 1.10.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+- Actualizar `nexus_core_version: 1.11.0` en: `_state.yaml`, `coverage_ledger.yaml`,
   `flows.yaml`, todos los archivos en `registry/`
 
 ### Comportamiento nuevo en skills

@@ -10,7 +10,7 @@ description: >
   (EXTRACT), NO valida reglas (VALIDATE).
 ---
 
-# NEXUS-CAPTURE v1.10.0 Â· Capa K â€” Persistencia de Conocimiento
+# NEXUS-CAPTURE v1.11.0 Â· Capa K â€” Persistencia de Conocimiento
 
 ## PropÃ³sito
 
@@ -29,7 +29,7 @@ captura tÃ¡cito â†’ .nexus/captures/<name>.yaml â†’ nexus-fix/debug 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 skill_name: nexus-capture
 layer: K
 runtime_mode: interactive
@@ -101,7 +101,7 @@ No existe â†’ halt: "`.nexus/` ausente â€” correr `/nexus-prepare` pri
 artifact_type: knowledge_capture
 kind: <kind>
 name: <name>
-nexus_core_version: 1.10.0
+nexus_core_version: 1.11.0
 captured_at: <ISO timestamp>
 captured_by: architect
 status: active                 # active | promoted | archived
@@ -202,7 +202,7 @@ BR candidata para promociÃ³n:
 
 ## Compliance
 
-- [x] `nexus_core_version: 1.10.0` â€” cumple RULES.md.
+- [x] `nexus_core_version: 1.11.0` â€” cumple RULES.md.
 - [x] `runtime_mode: interactive`, `layer: K` â€” contrato ligero Â§7.1.
 - [x] Architect sign-off para `--promote` â€” nunca automÃ¡tico.
 - [x] Backup de `_state.yaml` antes de modificar (CORE Â§17).
