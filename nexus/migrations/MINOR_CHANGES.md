@@ -5,6 +5,44 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.9.0 — 2026-05-27
+
+### Campos nuevos en _state.yaml (bajo reconciliation[])
+
+Cada entrada de reconciliación ahora tiene el schema completo (CORE §10.7):
+- `status: open | completed | abandoned` — ciclo de vida formal
+- `opened_at: ISO-8601` — timestamp de apertura (retroactivo: si falta, PREPARE lo infiere)
+- `opened_by: nexus-sentinel` — quién abrió la entry
+- `closed_at: ISO-8601 | null`
+- `closed_by: nexus-prepare | nexus-correct | architect | null`
+- `resolution_summary: string | null`
+- `fix_refs: [FIX-IDs]` — fixes que contribuyeron al cierre
+- Cada entry de `pending_steps[]` ahora incluye:
+  - `status: pending | resolved`
+  - `resolved_at: ISO-8601 | null`
+  - `resolved_by: nexus-prepare | nexus-correct | null`
+
+### Campo nuevo en fix_log.yaml (por fix)
+- `reconciliation_refs: [REC-IDs]` — entradas de reconciliación que este fix contribuyó a cerrar
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.9.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+- Migración de entradas en `_state.yaml#reconciliation[]`: PREPARE P.4b agrega los campos
+  faltantes del schema §10.7 con valores inferidos o null en la primera ejecución.
+
+### Comportamiento nuevo en skills
+- **PREPARE**: MODO CICLO marca cada step `resolved` al completarlo; cierra formalmente
+  la entry con `status: completed + closed_at + closed_by + resolution_summary` al
+  resolver el último step
+- **CORRECT**: P.4b — tras validación exitosa, busca entradas `open` cuyo step-scope
+  cubre el fix; marca esos steps `resolved`; cierra la entry si todos quedan resolved;
+  registra `reconciliation_refs` en fix_log.yaml
+- **ENTRYPOINT**: `knowledge_debt_score` filtra solo `status: open`; muestra
+  `✓ N reconciliaciones cerradas (last 7d)` como señal positiva de progreso
+
+---
+
 ## v1.8.0 — 2026-05-26
 
 ### Campo nuevo en validation.yaml (por BR)

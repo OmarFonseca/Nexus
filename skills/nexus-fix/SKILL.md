@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.8.0
+nexus_core_version: 1.9.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive

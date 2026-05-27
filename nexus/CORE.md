@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.8.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.9.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.8.0
+version: 1.9.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -13,6 +13,7 @@ minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 vie
 minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
 minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
 minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
+minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -684,6 +685,56 @@ el ciclo completo sobre un proyecto ya modelado es un anti-patrón — desperdic
 sin producir conocimiento nuevo. El reporte de PREPARE hace este razonamiento visible:
 qué archivos cambiaron, qué units se re-modelan y qué se conserva intacto.
 
+### 10.7 Reconciliation lifecycle — ciclo de vida formal
+
+Una entrada de reconciliación (`_state.yaml#reconciliation[]`) tiene un ciclo de vida
+formal. Sin él, las entradas se acumulan sin cierre, el `knowledge_debt_score` se
+infla indefinidamente y NEXUS no puede distinguir "deuda real" de "ya resuelto".
+
+**Estados:**
+- `open` — abierta por SENTINEL tras `detect_and_invalidate`; tiene pasos pendientes
+- `completed` — todos los `pending_steps` están `resolved`; cerrada por PREPARE o CORRECT
+- `abandoned` — el architect la descartó explícitamente (cambio revertido, feature abandonada)
+
+**Schema canónico de una entrada:**
+
+```yaml
+reconciliation:
+  - id: REC-<fecha>-NNN
+    drift_event_id: DRIFT-<fecha>-NNN
+    opened_at: <ISO-8601>
+    opened_by: nexus-sentinel
+    status: open | completed | abandoned
+    closed_at: <ISO-8601>          # null si open
+    closed_by: nexus-prepare | nexus-correct | architect
+    resolution_summary: <texto>    # null si open
+    fix_refs: []                   # IDs de FIX-xxx que contribuyeron al cierre
+    pending_steps:
+      - step: re_inventory | re_discover | re_map | re_extract_for | re_registry_for | re_audit
+        scope: []                  # flows / BRs / paths afectados
+        status: pending | resolved
+        resolved_at: <ISO-8601>    # null si pending
+        resolved_by: nexus-prepare | nexus-correct
+```
+
+**Reglas de cierre:**
+
+1. **PREPARE** — al completar el último `pending_step` en MODO CICLO: escribe `status:
+   completed`, `closed_at`, `closed_by: nexus-prepare`, `resolution_summary: "MODO CICLO
+   completó <N> pasos: <lista>"`.
+
+2. **CORRECT** — tras validación exitosa de un fix: si el scope del fix (BRs + flows de
+   `final_scope`) cubre el scope de uno o más `pending_steps` de una entrada `open`,
+   marca esos steps `resolved`. Si todos los steps de la entrada quedan `resolved`:
+   CORRECT cierra la entrada con `closed_by: nexus-correct`. Agrega el `fix_id` a
+   `fix_refs[]`. Registra las entradas cerradas en `fix_log.yaml#reconciliation_refs`.
+
+3. **Architect** — puede marcar una entrada `abandoned` con justificación explícita
+   desde ENTRYPOINT o PREPARE; se registra en `_decision_log.yaml`.
+
+**`knowledge_debt_score` (§15.3) cuenta SOLO entradas con `status: open`.**
+Las entradas `completed` o `abandoned` no contribuyen a la deuda.
+
 ---
 
 ## 11. Chain Integrity — los 5 mecanismos
@@ -869,7 +920,7 @@ knowledge base está mejorando o deteriorándose?"* No es un gate — es un sign
 
 ```
 knowledge_debt_score =
-    Σ(open_reconciliation.criticality_weight)          # peso por criticality de flows afectados
+    Σ(reconciliation[status=open].criticality_weight)  # SOLO entradas open (§10.7) — completed/abandoned no cuentan
   + stale_units_pct × 100 × (system_wide_brs / 10)    # % stale amplificado por BRs transversales
   + Σ(review_queue_items × age_penalty)                # antigüedad de ítems sin resolver
 ```
@@ -946,7 +997,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.8.0
+## 16. Skill Set v1.9.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.
@@ -1213,6 +1264,8 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `br_dependency_status`     | registry · sentinel | `independent` · `depends_on_declared` · `logically_stale` · `dependency_graph_valid` |
 | `test_coverage_status`     | audit | `covered` · `partial` · `untested` · `not_analyzed`  |
 | `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` |
+| `reconciliation_status`    | sentinel · prepare · correct | `open` · `completed` · `abandoned` |
+| `reconciliation_step`      | sentinel · prepare · correct | `re_inventory` · `re_discover` · `re_map` · `re_extract_for` · `re_registry_for` · `re_audit` |
 
 Los parámetros `mode`/`view` de invocación de skills (ej. `detect_only`,
 `detect_and_invalidate`, `dashboard`, `local`) son **inputs, no enums del vocabulario**:

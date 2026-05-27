@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.8.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.9.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.8.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.8.0
+nexus_core_version: 1.9.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -159,10 +159,25 @@ ejecuta la acción `promote` (CORE §7, §9): mueve `.nexus_preview/` → `.nexu
 
 ### Fase 2 — MODO CICLO
 
-Driven by `_state.yaml#reconciliation[]`. Por cada entry: ejecutar `pending_steps` en
-orden (re_inventory → re_map → re_discover si flagged → re_extract → re_registry →
-re_audit), con scope acotado al `impact_set`. Mismos gates que CADENA. Cerrar la
-reconciliation cuando todos los steps son `resolved`.
+Driven by `_state.yaml#reconciliation[]` (entradas con `status: open`). Por cada entry:
+ejecutar `pending_steps` en orden (re_inventory → re_map → re_discover si flagged →
+re_extract → re_registry → re_audit), con scope acotado al `impact_set`. Mismos gates
+que CADENA. Al completar cada step: escribir `status: resolved`, `resolved_at:
+<timestamp>`, `resolved_by: nexus-prepare` en ese step.
+
+**Cierre formal de reconciliation (CORE §10.7).** Al resolver el último step pendiente
+de una entry: escribir en esa entry de `_state.yaml#reconciliation[]`:
+- `status: completed`
+- `closed_at: <timestamp>`
+- `closed_by: nexus-prepare`
+- `resolution_summary: "MODO CICLO completó <N> pasos: <lista de steps>"`
+
+Si una entrada ya tiene todos los steps `resolved` (cerrados por CORRECT antes de que
+PREPARE corriera) y `status: open` → PREPARE la cierra con `closed_by: nexus-prepare`
+al inicio de MODO CICLO, sin re-ejecutar sus steps.
+
+El architect puede marcar una entry `abandoned` desde PREPARE respondiendo `[x]` al
+listado de reconciliation al inicio de MODO CICLO. Se registra en `_decision_log.yaml`.
 
 ### MODO READY — comprehension check (S-04 · I-10)
 
@@ -272,7 +287,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.8.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.9.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

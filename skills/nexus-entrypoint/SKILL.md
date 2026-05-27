@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.8.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.9.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.8.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.9.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.8.0
+nexus_core_version: 1.9.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -143,7 +143,11 @@ solo se cuentan, sin lista) ·
 score actual y clasificación: `healthy` | `elevated` | `degrading` | `critical_debt`; si
 ≥3 entradas → mostrar trend ASCII de los últimos 7 puntos; si `critical_debt` → agregar
 acción `/nexus-sentinel` en ROUTE como prioritaria; `view=debt` muestra el historial
-completo con componentes) ·
+completo con componentes. **Reconciliation breakdown (CORE §10.7):** contar SOLO entradas
+con `status: open` para el score; si hay entradas `completed` cerradas en los últimos 7
+días → mostrar `✓ <N> reconciliaciones cerradas (last 7d)` como señal positiva de
+progreso; entradas `abandoned` se omiten del conteo pero se listan si existen en el
+período) ·
 **test_coverage** (si `audit.yaml#test_coverage` existe → mostrar resumen: `covered: N · partial: N · untested: N`; si `untested > 30%` de flows → nota informacional) ·
 **architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
 existe y no está vacío → `<N> BRs architect_verified` con lista de IDs; si no existe o
@@ -258,7 +262,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.8.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.9.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.

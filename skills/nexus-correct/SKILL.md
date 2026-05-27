@@ -12,7 +12,7 @@ description: >
   Requiere fix_log.yaml con status: confirmed.
 ---
 
-# NEXUS-CORRECT · Capa K — Corrección Informada
+# NEXUS-CORRECT v1.9.0 · Capa K — Corrección Informada
 
 ## Propósito
 
@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.8.0
+nexus_core_version: 1.9.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
@@ -392,6 +392,29 @@ Informar al architect:
 **NO actualizar registry directamente.** Sentinel tiene autoridad exclusiva sobre registry.
 
 Actualizar `_state.yaml#knowledge_layer.fix.progress.verified`: incrementar en 1 — con backup de `_state.yaml` antes de modificar (CORE §17).
+
+---
+
+## P.4b — Reconciliation link (CORE §10.7)
+
+Buscar en `_state.yaml#reconciliation[]` entradas con `status: open`. Para cada entrada:
+comparar el scope de sus `pending_steps` con los BRs y flows del `final_scope` del fix.
+
+**Si el scope del fix cubre el scope de un step:**
+- Escribir en ese step: `status: resolved`, `resolved_at: <timestamp>`, `resolved_by: nexus-correct`
+- Agregar el `fix_id` a la `fix_refs[]` de esa entry (si no está ya)
+
+**Si todos los `pending_steps` de la entry quedan `resolved` tras este fix:**
+- Cerrar la entry: `status: completed`, `closed_at: <timestamp>`, `closed_by: nexus-correct`
+- `resolution_summary: "Fix <fix_id> verificado — todos los steps cubiertos por el fix scope"`
+
+**Registrar en `fix_log.yaml`:**
+```yaml
+  reconciliation_refs: [REC-<fecha>-NNN, ...]   # entradas cuyo cierre fue posible por este fix
+```
+
+Si no hay entradas `open` con scope relevante: no hacer nada (skip silencioso — la
+mayoría de fixes son independientes del ciclo de reconciliación).
 
 ---
 
