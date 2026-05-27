@@ -7,13 +7,13 @@
 # proyectos; project knowledge no.
 #
 # Registro canónico. CORE.md los define en sus secciones; este archivo es la
-# fuente de verdad de su estado. nexus-health valida el cumplimiento de los 6.
+# fuente de verdad de su estado. nexus-health valida el cumplimiento de los 7.
 # ============================================================================
 
 schema_version: 1
 artifact_type: framework_invariants
-nexus_core_version: 1.5.0
-last_updated: 2026-05-25T00:00:00Z
+nexus_core_version: 1.6.0
+last_updated: 2026-05-26T00:00:00Z
 last_updated_by: architect
 
 invariants:
