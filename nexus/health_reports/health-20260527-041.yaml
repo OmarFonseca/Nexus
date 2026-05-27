@@ -1,0 +1,144 @@
+run_id: health-20260527-041
+timestamp: "2026-05-27T00:00:00Z"
+nexus_core_version: 1.13.0
+mode: local
+verdict: HEALTHY
+
+summary:
+  critical_findings: 0
+  important_findings: 0
+  informational_notes: 0
+  fix_n_count: 0
+  skills_checked: 15
+  canonical_skills: 15
+  missing_skills: 0
+  extra_skills: 0
+  invariants_checked: 7
+  invariants_passing: 7
+
+# ── Fase 1 — Framework files ────────────────────────────────────────────────
+framework_files:
+  CORE.md:                    { present: true, version: "1.13.0", parseable: true }
+  coverage_ledger.contract.md:{ present: true, parseable: true }
+  operational_map.contract.md:{ present: true, parseable: true }
+  stack_profile.contract.md:  { present: true, parseable: true }
+  framework_invariants.yaml:  { present: true, invs: 7 }
+  evaluation_protocol.md:     { present: true, parseable: true }
+  error_templates.yaml:       { present: true, parseable: true }
+  architecture_decisions.md:  { present: true, parseable: true }
+  INSTALL.md:                 { present: true, parseable: true }
+  RULES.md:                   { present: true, rules: "R-01..R-11 (11 total)" }
+
+stack_profiles:
+  count: 3
+  profiles: [python-fastapi, python-flask, node-express]
+  all_have_inventory_rules: true
+  all_have_detection: true
+
+# ── Fase 2 — Skills inventory ───────────────────────────────────────────────
+skills:
+  nexus-audit:      { version: "1.13.0", layer: "2-rev", objective_check: "10 rules", tarjeta: true, inv007: OK }
+  nexus-capture:    { version: "1.13.0", layer: "K",     runtime_mode: interactive,  tarjeta: true, inv007: OK }
+  nexus-correct:    { version: "1.13.0", layer: "K",     runtime_mode: interactive,  tarjeta: true, inv007: OK }
+  nexus-debug:      { version: "1.13.0", layer: "K",     runtime_mode: interactive,  tarjeta: true, inv007: OK }
+  nexus-discover:   { version: "1.13.0", layer: "2",     objective_check: "6 rules",  tarjeta: true, inv007: OK }
+  nexus-entrypoint: { version: "1.13.0", layer: "3",     objective_check: "5 rules",  tarjeta: true, inv007: OK, sec24_routing: present }
+  nexus-extract:    { version: "1.13.0", layer: "2",     objective_check: "6 rules",  tarjeta: true, inv007: OK }
+  nexus-fix:        { version: "1.13.0", layer: "K",     runtime_mode: interactive,  tarjeta: true, inv007: OK }
+  nexus-health:     { version: "1.13.0", layer: "meta",  objective_check: "11 rules", tarjeta: true, inv007: OK }
+  nexus-inventory:  { version: "1.13.0", layer: "1",     objective_check: "7 rules",  tarjeta: true, inv007: OK }
+  nexus-map:        { version: "1.13.0", layer: "2",     objective_check: "7 rules",  tarjeta: true, inv007: OK }
+  nexus-prepare:    { version: "1.13.0", layer: "3",     objective_check: "6 rules",  tarjeta: true, inv007: OK, sec24_template: present }
+  nexus-registry:   { version: "1.13.0", layer: "2",     objective_check: "12 rules", tarjeta: true, inv007: OK, no_architect_verified_self_assignment: true }
+  nexus-sentinel:   { version: "1.13.0", layer: "3",     objective_check: "6 rules",  tarjeta: true, inv007: OK }
+  nexus-validate:   { version: "1.13.0", layer: "K",     runtime_mode: interactive,  tarjeta: true, inv007: OK }
+
+evidence_schema_m3:
+  pipeline_skills_checked: 10
+  direct_mapping_violations: 0
+  verdict: CLEAN
+
+architect_verified_self_assignment:
+  unauthorized_assignments: 0
+  note: "nexus-registry + nexus-audit declare no_architect_verified_self_assignment: true; nexus-validate + nexus-health also declare it as meta-check"
+  verdict: CLEAN
+
+# ── Fase 3 — Vocabulary consistency ─────────────────────────────────────────
+vocabulary:
+  change_type_enum_violations: 0
+  change_intent_enum_check: "bugfix/feature/refactor/optimization/security_patch/unknown — G4-A informacional, nunca modifica drift_severity"
+  confidence_enum_outliers_investigated: 8
+  confidence_false_positives:
+    - "nexus-debug/fix: 'E|I|H' — shorthand notation in report template, not enum assignment"
+    - "nexus-discover/inventory/map: 'classification_confidence' — distinct enum (high/medium/low), §21.2 compliant"
+  real_violations: 0
+  sec24_vocabulary: "intent routing table uses natural language signals — not a formal enum, no inconsistency"
+  verdict: CLEAN
+
+# ── Fase 4 — Project Isolation ───────────────────────────────────────────────
+project_isolation:
+  hardcoded_paths: 0
+  inv006_language_hardcoding_candidates: 2
+  inv006_false_positives:
+    - "nexus-health: mentions @app.get etc. inside the INV-006 check description — NOT a detection rule"
+    - "nexus-inventory: mentions class.*BaseModel as a negative example ('estos patrones NO viven aquí')"
+  real_violations: 0
+  verdict: CLEAN
+
+# ── Fase 5 — Anti-acreción ──────────────────────────────────────────────────
+anti_acretion:
+  fix_n_count: 0
+  verdict: OK
+
+# ── Fase 6 — §24 Conformidad (nuevo en 1.13.0) ──────────────────────────────
+sec24_conformance:
+  core_sec24_present: true
+  sec24_1_routing_table: { rows: 9, in_core: true }
+  sec24_2_anti_patterns: { rules: 5, in_core: true }
+  sec24_3_claude_md_template: { in_core: true, placeholders: [N_BRS, N_FLOWS, PIPELINE_STATUS] }
+  entrypoint_intent_routing: { present: true, rows: 6, priority_over_state_routing: true }
+  prepare_sec24_3_ref: { present: true, substitution_vars_documented: true }
+  verdict: COMPLIANT
+
+# ── Fase 7 — Invariants ──────────────────────────────────────────────────────
+invariants_compliance:
+  INV-001_project_isolation:   { status: PASS, evidence: "0 hardcoded project paths" }
+  INV-002_extract_requires_map:{ status: PASS, evidence: "requires: [nexus-map] + skeleton 0.85 gate present" }
+  INV-003_hvp:                 { status: PASS, evidence: "HIPOTESIS declared in extract + registry + audit; confidence model §4 enforced" }
+  INV-004_gitignore:           { status: PASS, evidence: "INVENTORY P.5 inocuidad enforces .gitignore/.dockerignore" }
+  INV-005_scrubbing:           { status: PASS, evidence: "extract+audit declare scrub; inventory excludes secrets by default" }
+  INV-006_stack_agnostic:      { status: PASS, evidence: "0 language detection rules hardcoded in skills; 2 false positives resolved" }
+  INV-007_no_autonomous_destruction: { status: PASS, evidence: "15/15 skills declare deletion:propose_only + push:forbidden" }
+
+# ── Fase 9 — Regression + Delta ─────────────────────────────────────────────
+regression:
+  prev_run: health-20260527-040
+  core_bumped_since_prev: "1.12.0 → 1.13.0 (1 MINOR bump)"
+  skills_at_current_version: 15/15
+  schemas_migrated: true
+  lagging_skills: 0
+  new_normative_sections: ["§24 NEXUS en conversación activa"]
+
+delta_vs_prev:
+  findings_delta: 0
+  new_gaps_introduced: 0
+  gaps_resolved_since_prev: []
+  new_in_1_13_0:
+    - "CORE §24 — routing normativo por intención (§24.1 tabla 9 filas, §24.2 anti-patrones, §24.3 CLAUDE.md template)"
+    - "ENTRYPOINT Fase 4 ROUTE — dimensión intent-based (prioridad) + state-based"
+    - "PREPARE §4.1 — genera template canónico §24.3 con sustitución de {N_BRS}/{N_FLOWS}/{PIPELINE_STATUS}"
+    - "MINOR_CHANGES.md — entrada v1.13.0 documentada"
+
+# ── objective_check ───────────────────────────────────────────────────────────
+objective_check:
+  verdict_derivable_from_rules:          PASS  # 0 critical + 0 important → HEALTHY per verdict_rules
+  every_skill_checked:                   PASS  # 15/15
+  all_invariants_validated:              PASS  # 7/7
+  destruction_contract_declared:         PASS  # 15/15 INV-007
+  rules_document_consistent:             PASS  # RULES.md R-01..R-11 consistent with §18+§18.1
+  no_language_hardcoding:                PASS  # 0 real violations
+  pipeline_skills_declare_obj_check:     PASS  # 10/10 pipeline skills ≥3 rules
+  every_skill_renders_report_card:       PASS  # 15/15
+  evidence_schema_conformant:            PASS  # 0 M3 violations
+  architect_verified_not_self_assigned:  PASS  # 0 unauthorized assignments
+  sec24_conformance:                     PASS  # §24 implementado en CORE + ENTRYPOINT + PREPARE
