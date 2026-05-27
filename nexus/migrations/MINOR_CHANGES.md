@@ -5,6 +5,26 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.13.0 — 2026-05-27
+
+### Comportamiento nuevo en skills
+- **PREPARE**: §4.1 genera el template CLAUDE.md canónico de CORE §24.3 — incluye tabla
+  de routing por intención (§24.1) y reglas prohibidas (§24.2). Proyectos existentes
+  recibirán el template actualizado en el próximo PREPARE que llegue a READY.
+- **ENTRYPOINT**: Fase 4 ROUTE ahora tiene dos dimensiones — routing por intención
+  (detectada de la conversación, §24.1) + routing por estado del pipeline.
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.13.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Nota operacional
+- No hay cambios de schema en artefactos de proyecto.
+- Para proyectos que ya tienen `## NEXUS` en CLAUDE.md: PREPARE actualizará solo los
+  contadores en la próxima ejecución — no reemplaza la sección completa.
+
+---
+
 ## v1.12.0 — 2026-05-27
 
 ### Campo nuevo en inventory.yaml

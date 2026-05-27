@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.12.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.13.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.12.0
+version: 1.13.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -17,6 +17,7 @@ minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de ent
 minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
 minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
 minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
+minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por intención; PREPARE §4.1 template CLAUDE.md explícito y directivo; ENTRYPOINT ROUTE intent-based; tabla §24.1 canonical skill triggers"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -1412,6 +1413,101 @@ paso — no solo el resultado final.
 Una skill cuyo Report no sea una Tarjeta conforme es no-compliant (§18). La Tarjeta es
 el mecanismo por el cual la auto-verificación de NEXUS (objective_check, HVP, gaps) deja
 de ser interna y se vuelve **legible para el architect en cada paso**.
+
+---
+
+## 24. NEXUS en conversación activa — protocolo de sesión
+
+Cuando el proyecto tiene `.nexus/` configurado, NEXUS define un protocolo de sesión
+normativo: **Claude usa las skills NEXUS para todo**; nunca analiza el código directamente
+si una skill puede responder la pregunta. Este protocolo se materializa en el `CLAUDE.md`
+del proyecto via PREPARE §4.1.
+
+### 24.1 Tabla de routing por intención (canónica)
+
+Cuando el architect expresa una intención, Claude mapea a la skill NEXUS **antes** de
+actuar. Esta tabla es la única fuente de verdad del routing:
+
+| Intención detectada | Skill | Triggers típicos |
+|---|---|---|
+| Error · bug · falla · "no funciona" | `/nexus-fix` | "hay un bug", "esto falla", "error en X", "rompió" |
+| Cambios en código · drift · diff · PR | `/nexus-sentinel` | "qué cambió", "hubo cambios", "merguearon X" |
+| Validar · "¿es correcto?" · "¿está bien?" | `/nexus-validate` | "valida X", "¿debería funcionar así?" |
+| Capturar decisión · "recordá que" | `/nexus-capture` | "guardá esto", "recuerda que", "decido que" |
+| Estado · "¿cómo vamos?" · overview | `/nexus-entrypoint` | "estado del proyecto", "¿qué sabe nexus?" |
+| Modelar flujo · "extrae X" | `/nexus-extract` | "extrae el flujo de X", "modela X" |
+| Implementar fix · "corregí" · "aplicá" | `/nexus-correct` | "implementá el fix", "corregí eso" |
+| Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "trazá", "¿por qué pasa X?" |
+| Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
+
+### 24.2 Regla universal
+
+`.nexus/` presente → NEXUS siempre primero. Prohibido en proyectos NEXUS-activos:
+
+1. Analizar archivos de código directamente en lugar de consultar el estado NEXUS
+2. Responder "el bug está en X" sin invocar `/nexus-fix`
+3. Implementar un fix sin `/nexus-correct`
+4. Ignorar reconciliation entries con `status: open` en `_state.yaml`
+5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
+
+### 24.3 Template CLAUDE.md canónico
+
+PREPARE §4.1 escribe la sección `## NEXUS` en el `CLAUDE.md` del proyecto usando este
+template exacto (substituyendo `{N_BRS}`, `{N_FLOWS}`, `{PIPELINE_STATUS}` con valores
+reales de `_state.yaml`):
+
+```markdown
+## NEXUS — Framework activo
+
+> **Leé esto antes de responder cualquier tarea de código en este proyecto.**
+
+**Estado**: ~{N_BRS} BRs congeladas · ~{N_FLOWS} flujos modelados · {PIPELINE_STATUS}
+
+---
+
+### Regla 1 — NEXUS antes que el código
+
+Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
+**Antes de cualquier tarea de desarrollo, usá NEXUS — no el código directamente.**
+
+Para ver el estado completo del proyecto: `/nexus-entrypoint`
+
+### Regla 2 — Routing por intención
+
+| Si el architect dice o pide... | Invocá |
+|---|---|
+| Error, bug, falla, "esto no funciona", "algo rompió" | `/nexus-fix` |
+| "qué cambió", diff reciente, PR mergeado, cambios en código | `/nexus-sentinel` |
+| "¿está bien esto?", "¿es correcto?", validar comportamiento | `/nexus-validate` |
+| "recordá que", "guardá esto", capturar una decisión | `/nexus-capture` |
+| "estado del proyecto", "¿cómo vamos?", "¿qué sabe NEXUS?" | `/nexus-entrypoint` |
+| "extrae", "modelá el flujo de X" | `/nexus-extract` |
+| "implementá el fix", "corregí", "aplicá el cambio" | `/nexus-correct` |
+| "debug", "trazá la ejecución de X" | `/nexus-debug` |
+| "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
+
+### Regla 3 — Prohibido en este proyecto
+
+- **No analices** archivos del proyecto con grep/read si NEXUS puede responder
+- **No respondas** "el bug está en X" sin invocar `/nexus-fix` primero
+- **No implementes** un fix sin `/nexus-correct`
+- **No ignores** reconciliation entries activas en `_state.yaml`
+- **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
+
+### Artefactos clave
+
+| Artefacto | Qué responde |
+|---|---|
+| `operational_map.yaml` | ¿cómo se conecta el sistema? |
+| `flows.yaml` | ¿qué hace cada flujo end-to-end? |
+| `registry/*.yaml` | ¿cuáles son las reglas del negocio? |
+| `audit.yaml` | ¿qué coherencia se verificó? |
+| `drift.yaml` | ¿qué cambió desde el último snapshot? |
+| `coverage_ledger.yaml` | ¿qué está modelado y qué no? |
+
+---
+*Gestionado por nexus-prepare (CORE §24) — no editar manualmente*
+```
 
 ---
 
