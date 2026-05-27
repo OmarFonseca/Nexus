@@ -3,9 +3,9 @@ name: nexus-registry
 description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.6.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.7.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
 sistema?"*
@@ -20,7 +20,7 @@ estructuralmente impedimos congelar antes de tener comprensión suficiente.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive
@@ -82,6 +82,15 @@ objective_check:
     severity_if_fail: important
   - rule: semver_consistency
     check: "rule_version increments coherent with semantic_version bumps"
+    severity_if_fail: important
+  - rule: br_dependency_graph_valid
+    check: "every BR.depends_on[] references existing br_id in this registry; every BR.precondition_of[] is consistent (bidirectional check)"
+    severity_if_fail: important
+  - rule: evidence_schema_compliant
+    check: "every BR.evidence is a YAML list (sequence), not a mapping (CORE §8 — M3)"
+    severity_if_fail: critical
+  - rule: history_updated_on_change
+    check: "every BR whose description or evidence changed vs previous registry has a new history[] entry"
     severity_if_fail: important
 failure_gates:
   - registry_dormant                           # invoke sin --activate (estado correcto, no falla)
@@ -190,6 +199,33 @@ EXTRACT, no modificar) · `verification_status` (active|pending) · `pending_rea
 (lista — vacía si active; valores: condicional_flag · audit_finding · dispatch_unconfirmed
 · coverage_insufficient) · `audit_finding_refs` (AF-NNN lista — presentes si
 audit_finding ∈ `pending_reasons`).
+
+**Campos de dependencia lógica (M1 — CORE §15.4).** Opcionalmente por BR:
+```yaml
+depends_on: [BR-017, BR-042]    # BRs cuya semántica este BR asume como válida
+precondition_of: [BR-098]       # BRs cuya validez depende de este BR
+```
+REGISTRY sugiere estos campos para BRs con `blast_radius: system_wide` o BRs que
+referencian los mismos archivos que otras BRs de alto blast_radius — el architect
+los confirma o ajusta en la Registry Promotion Review. La sugerencia se genera
+comparando los `evidence[].file` y buscando overlaps de más del 50% con otras BRs.
+Consistency check: si B declara `depends_on: [A]`, verificar que `A.precondition_of` ⊇ `[B]`
+(o al menos no contradiga). Inconsistencia → warning, no halt.
+
+**Historia de versiones (M2 — CORE §15.4).** En cada re-REGISTRY, si un BR existente
+cambió (descripción, confidence, evidence, blast_radius): generar entry en `history[]`:
+```yaml
+history:
+  - version: "<prev_semantic_version>"
+    rule_version: <prev_rule_version>
+    changed_at: "<ISO-8601>"
+    repo_hash: "<HEAD al momento del cambio>"
+    changed_by: "nexus-registry (<motivo: R2 update | drift reconciliation | architect edit>)"
+    prev_description: "<primeros 200 chars de la descripción anterior>"
+    prev_confidence: <EXPLICITA|INFERIDA|CONDICIONAL>
+```
+REGISTRY no modifica `history[]` de BRs que no cambiaron. `history[]` es append-only:
+nunca se edita, solo se agrega. Si el BR es nuevo: `history: []` (lista vacía).
 
 BRs con `audit_finding_refs` deben incluir en el reporte de Registry Promotion Review
 (§9.6) una sección "BRs con riesgo audit pendiente" — listadas por finding_id, título y

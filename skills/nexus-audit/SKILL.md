@@ -3,9 +3,9 @@ name: nexus-audit
 description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
 ---
 
-# NEXUS-AUDIT v1.6.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.7.0 (Capa 2-rev — reviewer)
 
-> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
 
@@ -17,7 +17,7 @@ promoción, CORE §9 — reflexión por otro).
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
@@ -40,6 +40,8 @@ exit_gates:
   - cross_flow_consistency_checked: true
   - convention_compliance_checked: true
   - false_positive_check_passed: true          # ≥80% findings sobreviven self-audit
+  - adversarial_review_executed: true          # Gap-2 — revisión hostil del propio modelo
+  - test_coverage_binding_executed: true       # M4 — flows vinculados a test files
   - secrets_scrubbed: true                     # NEXUS-INV-005 — excerpts de findings escaneados/redactados
   - atomic_write_succeeded: true
 objective_check:
@@ -64,6 +66,12 @@ objective_check:
   - rule: modeled_units_fully_audited
     check: "units_audited == count(ledger modeled_partial + modeled_confident) OR every gap explicitly declared"
     severity_if_fail: important
+  - rule: adversarial_review_attempted
+    check: "for every flow with modeled_confident: at least 3 adversarial challenges generated + outcome documented"
+    severity_if_fail: important
+  - rule: test_coverage_bound
+    check: "test_coverage section populated for all audited flows (status: covered|partial|untested)"
+    severity_if_fail: informational
 failure_gates:
   - core_unreadable
   - mode_ambiguous
@@ -154,11 +162,64 @@ Severity base por dimensión, modulada por `operational_criticality` del map (un
 `critical` → bump up; `minimal` → bump down). `severity ∈ {blocker, critical, important,
 informational}` (CORE §21.1).
 
+### Fase 6.5 — Test Coverage Binding (M4)
+
+Para cada flow auditado, intentar vincular test files:
+
+1. Buscar en el repo directorios `tests/`, `test/`, `__tests__/`, `spec/` y archivos
+   `*_test.py`, `*_spec.js`, `test_*.py`, `*.test.ts`, etc.
+2. Para cada flow F: verificar si algún test file importa o referencia los módulos del
+   `entry_point.file` de F (análisis de imports vía grep del file name, no ejecución).
+3. Clasificar: `covered` (≥1 test file con referencia directa) · `partial` (referencias
+   indirectas o test files del directorio padre) · `untested` (0 referencias encontradas)
+   · `not_analyzed` (directorio de tests ausente).
+4. Registrar en `audit.yaml#coverage.test_coverage[]`:
+   ```yaml
+   test_coverage:
+     - flow: <slug>
+       status: covered | partial | untested | not_analyzed
+       test_files: [<archivos vinculados>]
+       method: import_analysis | directory_heuristic | absent
+   ```
+
+Esta fase es **informacional** — no genera findings, no bloquea el pipeline. Si el
+directorio de tests no existe: registrar todos los flows como `not_analyzed` y emitir
+1 finding `informational` de dimensión `deuda_arquitectonica`: "sin cobertura de tests
+detectada". Solo una vez por audit_id, no por flow.
+
 ### Fase 7 — False positive check (self-audit del audit)
 
 Por cada finding: ¿la evidencia prueba lo afirmado? ¿hay contraevidencia? ¿six-hats
 completo? Findings que fallan → drop o downgrade. < 80% sobreviven → escalar review del
 motor.
+
+### Fase 7.5 — Adversarial review (Gap-2)
+
+Esta fase es la respuesta al gap de auto-certificación: AUDIT explícitamente asume el
+rol de adversario del propio modelo de conocimiento.
+
+Para cada flow con `modeled_confident` (el mayor nivel de confianza — el más susceptible
+a falsa confianza): generar **exactamente 3 desafíos adversariales** del tipo:
+
+1. **Desafío de completitud**: "¿hay branches del código que el modelo NO captura?
+   Revisar: ¿el flow tiene manejadores de error no modelados? ¿branches condicionales
+   sin trazar? ¿race conditions implícitas?"
+2. **Desafío de evidencia**: "¿alguna evidencia citada podría ser interpretada
+   diferente? ¿el `line_start`-`line_end` realmente establece lo que el modelo dice?
+   Revisar la evidencia con ojos de escéptico."
+3. **Desafío de suposición oculta**: "¿el modelo asume algo que el código no garantiza
+   explícitamente? ¿hay pre-condiciones implícitas no declaradas en ningún BR?"
+
+Por cada desafío: documentar el outcome — `refuted` (el modelo aguanta) · `confirmed`
+(se encontró un gap real → generar finding) · `inconclusive` (evidencia insuficiente
+→ downgrade la unit a `modeled_partial`).
+
+Findings generados por adversarial review se marcan `source: adversarial_review` en
+`audit.yaml`. Los outcomes se almacenan en `adversarial_review_log[]` en `audit.yaml`.
+
+**Alcance**: solo flows `modeled_confident`. No aplica a `modeled_partial` (ya es
+parcial honestamente) ni a `unknown` (no se audita). Informar en la Tarjeta: "N flows
+desafiados · M gaps confirmados · K refutados".
 
 ### Fase 8 — Write + Report
 
@@ -189,7 +250,9 @@ findings:
     severity_calibration: {current_severity, historical_acceptance_rate, suggestion}
 statistics: {by_dimension, by_severity, cross_flow_consistency, convention_compliance}
 coverage: {units_modeled, units_modeled_audited, units_unknown_declared, audit_completeness,
-           units_skipped_suppressed, suppression_staleness_warnings, pattern_confidence_cascade}
+           units_skipped_suppressed, suppression_staleness_warnings, pattern_confidence_cascade,
+           test_coverage: [{flow, status, test_files, method}]}
+adversarial_review_log: [{flow, challenge_type, outcome, finding_id_if_any}]
 delta_vs_previous: {...}
 ```
 

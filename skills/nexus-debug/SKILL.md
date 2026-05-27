@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive

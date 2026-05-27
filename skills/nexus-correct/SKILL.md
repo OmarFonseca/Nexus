@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive

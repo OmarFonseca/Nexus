@@ -5,6 +5,56 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.7.0 — 2026-05-26
+
+### Cambios en registry/business_rules.yaml
+- Cada BR puede declarar campos nuevos (opcionales):
+  ```yaml
+  depends_on: []           # [BR-IDs] cuya semántica este BR asume como válida
+  precondition_of: []      # [BR-IDs] cuya validez depende de este BR
+  history: []              # registro append-only de versiones anteriores
+  ```
+- Cuando un BR se modifica: REGISTRY agrega automáticamente entrada `history[]`:
+  ```yaml
+  history:
+    - version: "<prev_semantic_version>"
+      rule_version: <prev_rule_version>
+      changed_at: "<ISO-8601>"
+      repo_hash: "<HEAD>"
+      changed_by: "nexus-registry (<motivo>)"
+      prev_description: "<primeros 200 chars>"
+      prev_confidence: <level>
+  ```
+
+### Cambios en coverage_ledger.yaml (BRs con evidence)
+- `evidence` debe ser **lista YAML** (sequence), nunca mapping directo:
+  - Correcto: `evidence: [{file: path/to/file.py, line_start: 10, line_end: 20}]`
+  - No-compliant: `evidence: {file: path/to/file.py, line_start: 10}` (CORE §8 M3)
+- HEALTH detecta BRs con evidence como mapping y los reporta como `evidence_schema_non_compliant` (critical)
+
+### Artefacto nuevo
+- `drift_history/<YYYY-MM-DD>_debt.yaml`: creado por SENTINEL en cada corrida
+  ```yaml
+  date: <ISO-8601>
+  repo_hash: <HEAD>
+  knowledge_debt_score: <int>
+  classification: healthy | elevated | degrading | critical_debt
+  components: {reconciliation_weight, stale_pct_contrib, queue_age_contrib}
+  ```
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.7.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **SENTINEL**: computa `impact_set_logical` via `depends_on`/`precondition_of` (depth-1); almacena `knowledge_debt_score` en `drift_history/`
+- **REGISTRY**: sugiere `depends_on`/`precondition_of` para BRs con blast_radius:system_wide; registra `history[]` al modificar BRs
+- **AUDIT**: Fase 6.5 — test coverage binding (clasifica flows como covered/partial/untested); Fase 7.5 — adversarial review para flows modeled_confident
+- **ENTRYPOINT**: muestra `knowledge_debt_score` + trend ASCII en dashboard; `view=debt` para historial completo; `test_coverage` summary en la sección de coverage
+- **HEALTH**: verifica evidence schema conformance (CORE §8)
+
+---
+
 ## v1.6.0 — 2026-05-26
 
 ### Cambios en _state.yaml

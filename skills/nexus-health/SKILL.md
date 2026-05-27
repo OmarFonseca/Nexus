@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta â€” valida el framework mismo. Responde "Â¿estÃ¡ sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "estÃ¡ sano nexus", "valida el framework". Read-only â€” NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.6.0 (meta â€” reviewer del framework)
+# NEXUS-HEALTH v1.7.0 (meta â€” reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leÃ­ble â†’ halt.
+> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leÃ­ble â†’ halt.
 
 HEALTH responde **una sola pregunta**: *"Â¿estÃ¡ sano NEXUS â€” y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -70,6 +70,9 @@ objective_check:
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE Â§22)"
     severity_if_fail: important
+  - rule: evidence_schema_conformant
+    check: "ningÃºn SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} â€" debe ser lista [{file, line_start, line_end}] (CORE Â§8 M3)"
+    severity_if_fail: critical
 failure_gates:
   - core_unreadable
   - missing_framework_files
@@ -161,6 +164,13 @@ Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
   serÃ­a un falso negativo. SÃ­ se exige `runtime_mode: interactive` y la Tarjeta Â§22.
 
 Reportar en la Tarjeta: `<N>/<N_canonical> skills Â· faltantes: <N> Â· extra: <N>`.
+
+**Evidence schema check (M3 â€" CORE Â§8).** Para cada SKILL.md de pipeline (layer âˆˆ
+{1,2,2-rev,3,meta}) que declare BRs o evidence en su esquema: verificar que el schema
+documente `evidence` como lista YAML (sequence), nunca como mapping directo. Si la skill
+acepta o produce evidence en forma `{file: ..., line_start: ...}` sin el envoltorio de
+lista â†' finding `evidence_schema_non_compliant` (severity: critical). Este check protege
+la integridad del contract entre REGISTRY, AUDIT y SENTINEL (CORE Â§8).
 
 ### Fase 3 â€” Vocabulary consistency
 
@@ -266,7 +276,7 @@ Al terminar â€” en cualquier outcome â€” HEALTH rinde:
 ## Compliance (CORE Â§18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE Â§22).
-- [x] `nexus_core_version: 1.6.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.7.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 â€” sin hardcoding de stack Â· INV-007 â€” no autonomous destruction)
   + vocabulario Â§21 + RULES.md R-10/R-11 + anti-acreciÃ³n Â§19.

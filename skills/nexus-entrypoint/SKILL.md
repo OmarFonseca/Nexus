@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.6.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.7.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -28,7 +28,7 @@ produces:
   - _state.yaml#entrypoint.last_run            # tracking metadata mínimo
   - ~/.claude/nexus/registry_of_projects.yaml  # update last_seen
 inputs:
-  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph | decisions
+  view: {required: false, default: dashboard}  # dashboard | map | coverage | review_queue | history | health | graph | decisions | debt
   drill_into: {required: false}                # unit_id | flow_slug | path_id
   bookmark: {required: false}                  # M1 — saved view
   format: {required: false, default: markdown} # markdown | json
@@ -136,7 +136,13 @@ con lista de nombres; si algún capture tiene `status: active` y `captured_at` >
 agregar acción `/nexus-capture --promote <name>` en ROUTE) ·
 **external_artifacts** (si `_state.yaml#external_artifacts` existe → listar artefactos con
 `status: stale` como `⚠ <id>: fuente cambió — actualización pendiente`; artefactos `active`
-solo se cuentan, sin lista). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
+solo se cuentan, sin lista) ·
+**knowledge_debt_score** (si `drift_history/` existe con ≥1 entrada `_debt.yaml` → mostrar
+score actual y clasificación: `healthy` | `elevated` | `degrading` | `critical_debt`; si
+≥3 entradas → mostrar trend ASCII de los últimos 7 puntos; si `critical_debt` → agregar
+acción `/nexus-sentinel` en ROUTE como prioritaria; `view=debt` muestra el historial
+completo con componentes) ·
+**test_coverage** (si `audit.yaml#test_coverage` existe → mostrar resumen: `covered: N · partial: N · untested: N`; si `untested > 30%` de flows → nota informacional). **2.3 — Drill views:** `--drill-into=<unit>` muestra el detalle
 de un command/flow/path.
 
 **2.3b — Decisions view (`view=decisions`).** Cargar `_decision_log.yaml`. Renderizar como
@@ -246,9 +252,11 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.7.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.
 - [x] Siempre reconstruye desde `_state.yaml` — el chat nunca es memoria.
 - [x] Project Isolation; multi-proyecto vía `registry_of_projects.yaml`.
+- [x] `knowledge_debt_score` trend + `test_coverage` summary en dashboard (M5, M4 — CORE §15.3, §15).
+- [x] `view=debt` para historial completo de debt score (CORE §15.3).

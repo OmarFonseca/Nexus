@@ -1,4 +1,4 @@
-﻿# NEXUS-CORE v1.6.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.7.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
@@ -11,6 +11,7 @@ minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN 
 minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
 minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
 minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
+minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -295,12 +296,12 @@ producen `EXPLICITA`. Conflicto runtime vs código → gana runtime; la skill fl
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación
+  CORE.md                   # esta especificación (v1.7.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
   stack_profile.contract.md # contrato de los perfiles de stack (§20)
-  framework_invariants.yaml # los 6 invariantes formales
+  framework_invariants.yaml # los 7 invariantes formales
   evaluation_protocol.md    # six-hats adaptado
   error_templates.yaml      # plantillas de mensajes de halt/escalación
   architecture_decisions.md # ADR del framework
@@ -505,6 +506,13 @@ Excepción única: comportamiento observable solo en runtime puede citar
 completos → la regla no se escribe (se omite o baja a HIPOTESIS). Esta disciplina **es
 el grafo de impacto** (§10).
 
+**Schema enforced — M3.** `evidence` es siempre una **lista YAML** (sequence), nunca un
+mapping. Un BR con evidencia única: `evidence: [{file: ..., line_start: ..., line_end: ...}]`.
+La forma `evidence: {file: ...}` (mapping directo) es **no-compliant** — `nexus-health`
+la detecta como `evidence_schema_non_compliant` y `nexus-registry` la rechaza en el
+gate `br_evidence_chain_valid`. Artefactos existentes con mapping directo migran en el
+próximo `re_registry` (el migration path es trivial: wrappear el objeto en una lista).
+
 ---
 
 ## 9. Promotion Lifecycle
@@ -537,15 +545,28 @@ re-analizar todo.
 ### 10.1 Impact derivation
 
 ```
-impact_set(changed_files) =
+impact_set_physical(changed_files) =
     { flow F    : ∃ e ∈ F.evidence , e.file ∈ changed_files }
   ∪ { BR B      : ∃ e ∈ B.evidence , e.file ∈ changed_files }
   ∪ { unit U    : U.source_files ∩ changed_files ≠ ∅ }
   ∪ { path P    : P.sequence tiene node con source_file ∈ changed_files }
   ∪ { command C : C.entry_point.file ∈ changed_files }
+
+impact_set_logical(impact_set_physical, registry) =          # M1 — §15.4
+    { B' : B ∈ impact_set_physical.BRs ∧ B ∈ B'.depends_on }
+  ∪ { B' : B ∈ impact_set_physical.BRs ∧ B' ∈ B.precondition_of }
+
+impact_set = impact_set_physical ∪ impact_set_logical
 ```
 
-100% derivado de las citas `evidence` (§8). Sin índice inverso almacenado.
+100% derivado de las citas `evidence` (§8) y del grafo de dependencias lógicas (§15.4).
+Sin índice inverso almacenado — se computa en cada corrida.
+
+**Alcance de impact_set_logical.** La propagación es **profundidad 1** (no transitiva): si
+B depende de A, y A cambia, se marca B. Pero si C depende de B (que ya fue marcado por
+impacto lógico), C NO se marca automáticamente — la propagación no encadena para evitar
+explosión de impacto. BRs logicamente impactadas se marcan en el ledger con
+`revalidation_reason: logical_dependency_invalidated` (distinto de `physical_change`).
 
 ### 10.2 Ciclo de reconciliación
 
@@ -756,6 +777,7 @@ coverage_view:
   operational_modeling:   <comportamiento profundo por flujo>
   registry_frozen:        <reglas congeladas>
   audit_validated:        <coherencia validada>
+  test_coverage:          <flows con test files vinculados — informacional, sin gate>  # M4
 ```
 
 **Orden enforced** — cada dimensión requiere ≥ θ de la anterior antes de poder crecer:
@@ -785,6 +807,62 @@ El campo `understanding` de cada unit en `coverage_ledger.yaml` tiene un ciclo d
 **Regla operacional:** un unit cuyo `understanding == unknown` después de que todos sus flows están `done` indica que EXTRACT no registró la cobertura. Esto es un gap de implementación, no un estado legítimo. ENTRYPOINT muestra un warning si `coverage_view.operational_modeling > 0.80` pero `units_with_understanding_modeled_confident / units_total < 0.30` — señal de ledger stale.
 
 **Importante:** la ausencia de `modeled_confident` en el ledger NO bloquea el pipeline. El ledger per-unit es tracking de estado, no gate de calidad — el gate es `coverage_view.operational_modeling` (§15, tabla de orden enforced).
+
+### 15.3 knowledge_debt_score — métrica de degradación del knowledge base (M5)
+
+Métrica compuesta que ENTRYPOINT computa al renderizar el dashboard. Responde: *"¿el
+knowledge base está mejorando o deteriorándose?"* No es un gate — es un signal de gestión.
+
+```
+knowledge_debt_score =
+    Σ(open_reconciliation.criticality_weight)          # peso por criticality de flows afectados
+  + stale_units_pct × 100 × (system_wide_brs / 10)    # % stale amplificado por BRs transversales
+  + Σ(review_queue_items × age_penalty)                # antigüedad de ítems sin resolver
+```
+
+Donde:
+- `criticality_weight`: critical=4 · high=3 · standard=2 · low=1 · minimal=0.5
+- `stale_units_pct` = stale_units / total_units (0.0–1.0)
+- `age_penalty`: ≤7d=1 · ≤14d=2 · ≤30d=3 · >30d=5
+
+**Clasificación**: 0–10 = `healthy` · 11–30 = `elevated` · 31–60 = `degrading` · >60 =
+`critical_debt`. SENTINEL almacena el score en `drift_history/<YYYY-MM-DD>_debt.yaml`
+al finalizar cada corrida — ENTRYPOINT usa el historial para mostrar la tendencia.
+
+### 15.4 BR Dependency Graph — depends_on / precondition_of (M1 + M2)
+
+Todo BR en el registry puede declarar dependencias semánticas explícitas:
+
+```yaml
+depends_on: [BR-017, BR-042]     # este BR asume que esos BRs se mantienen válidos
+precondition_of: [BR-098]        # este BR es precondición semántica de ese BR
+```
+
+- `depends_on`: cuando cualquier BR listado aquí cambia o queda stale, este BR también
+  debe ser re-evaluado — aunque sus propios `evidence.files` no hayan cambiado.
+  SENTINEL lo marca con `revalidation_reason: logical_dependency_invalidated`.
+- `precondition_of`: inverso de `depends_on`. Declarar ambos sentidos es redundante pero
+  permite chequeo de consistencia. REGISTRY verifica que `B.precondition_of includes B'`
+  iff `B' .depends_on includes B`.
+
+**BR history — M2.** Todo cambio a un BR existente (en un re-REGISTRY) genera un entry
+append-only en `history[]`:
+
+```yaml
+history:
+  - version: "1.0.0"
+    rule_version: 1
+    changed_at: "2026-05-20T00:00:00Z"
+    repo_hash: "abc123"
+    changed_by: "nexus-registry (R2 update)"
+    prev_description: "<descripción anterior — primeros 200 chars>"
+    prev_confidence: INFERIDA
+```
+
+REGISTRY es el único productor de `history[]`. Read-only para todas las demás skills.
+`prev_description` captura los primeros 200 chars de la descripción anterior — suficiente
+para entender qué cambió sin duplicar el contenido completo. El formato `history[]` en el
+registro permite responder "¿qué era BR-042 hace 3 semanas?" sin consultar git log.
 
 ### 15.2 Sparse Registry Loading Protocol (Capa K)
 
@@ -1078,6 +1156,9 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `delivery_mode`  | correct  | `prompt` · `applied`                                                                     |
 | `commit_actor`   | fix · correct | `nexus` · `architect`                                                               |
 | `deletion_proposal_status` | cualquier skill con borrado | `pending` · `authorized` · `rejected`             |
+| `br_dependency_status`     | registry · sentinel | `independent` · `depends_on_declared` · `logically_stale` · `dependency_graph_valid` |
+| `test_coverage_status`     | audit | `covered` · `partial` · `untested` · `not_analyzed`  |
+| `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` |
 
 Los parámetros `mode`/`view` de invocación de skills (ej. `detect_only`,
 `detect_and_invalidate`, `dashboard`, `local`) son **inputs, no enums del vocabulario**:

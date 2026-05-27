@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.6.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.7.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.6.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.7.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.7.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -40,6 +40,8 @@ exit_gates:
   - drift_yaml_updated: true
   - reconciliation_entry_opened: true            # solo si detect_and_invalidate
   - sentinel_last_run_recorded: true              # S-02 — escribe pipeline.sentinel.last_run en _state.yaml
+  - logical_dependency_propagation_executed: true # M1 — §15.4 impact_set_logical computado
+  - knowledge_debt_score_stored: true             # M5 — §15.3 score en drift_history/
   - atomic_write_succeeded: true
 objective_check:
   - rule: impact_set_derivation_consistent
@@ -57,6 +59,9 @@ objective_check:
   - rule: changes_classified
     check: "every changed/added/removed file has change_type + change_intent + drift_severity"
     severity_if_fail: critical
+  - rule: logical_dependency_graph_traversed
+    check: "if registry.business_rules.any(has depends_on) → impact_set_logical computed and merged"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - inventory_missing
@@ -125,6 +130,26 @@ type bajo severity → 1 drift_event `batch_event`. **Severity calibration (M4):
 `impact_set` derivado de citas `evidence` (CORE §10.1) — incluye flows, BRs, units,
 paths, commands. > 50% units → halt `impact_explosion` (probable bug en evidence
 linkage o cambio masivo legítimo — escalar).
+
+**3.2 — Logical dependency propagation (CORE §15.4 — M1).** Tras computar
+`impact_set_physical`: cargar `registry/business_rules.yaml`. Para cada BR físicamente
+impactada B: recorrer todos los BRs B' tales que `B ∈ B'.depends_on` o `B' ∈ B.precondition_of`.
+Agregar esas BRs al impact_set con `revalidation_reason: logical_dependency_invalidated`.
+La propagación es profundidad 1 (no transitiva). Si el registry no existe o no tiene
+`depends_on` declarados: skip silencioso (no failure — la mayoría de proyectos nuevos
+no tendrán este grafo todavía). Incluir en el drift_event:
+`impact.brs_logically_stale: [BR-IDs]` (distinto de `brs_revalidation_pending` físico).
+
+**3.3 — knowledge_debt_score (CORE §15.3 — M5).** Tras derivar el impact_set completo:
+computar `knowledge_debt_score` per la fórmula de CORE §15.3. Escribir a
+`drift_history/<YYYY-MM-DD>_debt.yaml`:
+```yaml
+date: <ISO-8601>
+repo_hash: <HEAD>
+knowledge_debt_score: <int>
+classification: healthy | elevated | degrading | critical_debt
+components: {reconciliation_weight, stale_pct_contrib, queue_age_contrib}
+```
 
 **3.1 — External artifacts (CORE §10.6).** Si `_state.yaml#external_artifacts` existe:
 para cada entry, verificar si algún archivo en `source_files` aparece en `changed_files`.
