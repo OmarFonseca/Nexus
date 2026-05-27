@@ -113,8 +113,11 @@ Construir `excluded_set` de módulos y globs. Los archivos que pertenezcan a est
 se detectan normalmente en el diff, pero en Fase 2 se clasifican como `out_of_scope`.
 
 **1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
-**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.4 — commands
-potentially new:** aplicar detection rules a `added` files (excluyendo `excluded_set`);
+**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.3b — Commit log.**
+`git log --format="%H %s" <baseline_hash>..<HEAD>` → `raw_commit_log: [{hash, subject}]`.
+Sin commits intermedios (diff de working tree) → lista vacía. Se persiste en el
+drift_event como `commit_messages` — campo informacional; no modifica clasificación ni
+severidad (G4-A). **1.4 — commands potentially new:** aplicar detection rules a `added` files (excluyendo `excluded_set`);
 matches de endpoint/plugin → `command_candidate` (triggera re-MAP). **1.5 — Drift
 externo (M2):** cambios en `external_drift_sources` (lockfiles) → `change_type: dependency`.
 
@@ -128,7 +131,8 @@ externo (M2):** cambios en `external_drift_sources` (lockfiles) → `change_type
 
 Para el resto: **`change_type`** (behavioral/structural/cosmetic/dependency/configuration/
 test_only/out_of_scope) · **`change_intent`** (bugfix/feature/refactor/optimization/
-security_patch/unknown — heurística sobre el commit message) · **`drift_severity`**
+security_patch/unknown — derivado de `raw_commit_log` via prefijo Conventional Commits;
+sin prefijo detectado → `unknown`; **informacional — nunca modifica `drift_severity`**) · **`drift_severity`**
 (none/low/medium/high/critical). Escalation rule (A-05): archivos con
 `operational_criticality: critical` en el map y sin señal clara de intención →
 `change_type: structural` por default (falso negativo más seguro que falso positivo).
@@ -216,6 +220,7 @@ drift_events:
     detected_by: nexus-sentinel | architect
     batch_event: false
     file_drift: {changed: [...], added: [...], removed: [...]}
+    commit_messages: [{hash: <short-sha>, subject: <primera línea>}]  # informacional — G4-A; no afecta drift_severity
     classification: {change_type, change_intent, drift_severity, classification_confidence,
                      severity_calibration: {base_severity, bump_reasons, final_severity}}
     impact: {units_invalidated, flows_invalidated, paths_invalidated,
