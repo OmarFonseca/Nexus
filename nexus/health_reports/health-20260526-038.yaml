@@ -1,0 +1,66 @@
+schema_version: 1
+artifact_type: health_report
+run_id: health-20260526-038
+nexus_core_version: 1.7.0
+run_at: "2026-05-26T02:00:00Z"
+mode: local
+verdict: HEALTHY
+
+summary:
+  critical_findings: 0
+  important_findings: 0
+  informational_findings: 2
+  fix_n_patterns: 0
+  skills_checked: 15
+  canonical_skills_found: 15
+  canonical_skills_missing: 0
+  extra_skills: 0
+
+delta_from_previous:
+  previous_run: health-20260526-037
+  previous_version: 1.6.0
+  current_version: 1.7.0
+  changes_since_last_run:
+    - "NEXUS-CORE 1.7.0 — 6 mejoras arquitectónicas (M1–M5 + Gap-2)"
+    - "nexus-health: +1 objective_check rule (evidence_schema_conformant)"
+    - "nexus-health: +Fase 2 evidence schema check (M3)"
+    - "nexus-sentinel: +Fase 3.2 (logical dependency propagation) + Fase 3.3 (knowledge_debt_score)"
+    - "nexus-audit: +Fase 6.5 (test coverage binding) + Fase 7.5 (adversarial review)"
+    - "nexus-registry: +depends_on/precondition_of fields + history[] protocol"
+    - "nexus-entrypoint: +knowledge_debt_score trend + test_coverage summary in dashboard + view=debt"
+    - "All 15 skills bumped to nexus_core_version: 1.7.0"
+
+issues_found_and_fixed_prerun:
+  - id: prerun-01
+    description: "nexus-fix missed in bulk version update — still at 1.6.0"
+    severity: version_mismatch_halt
+    resolution: "Updated nexus-fix to 1.7.0 before continuing check"
+  - id: prerun-02
+    description: "CORE.md spec block 'version: 1.6.0' not bumped to 1.7.0"
+    severity: informational
+    resolution: "Fixed in CORE.md"
+  - id: prerun-03
+    description: "CORE.md '## 16. Skill Set v1.6.0' label not bumped"
+    severity: informational
+    resolution: "Fixed in CORE.md"
+
+informational_findings:
+  - id: INFO-038-01
+    description: "INV-006 pattern scanner has false positives: nexus-health and nexus-inventory reference language patterns as examples in procedural text, not as detection logic. The references are correct per INV-006 — the scanner needs context-awareness to skip backtick example spans."
+    severity: informational
+    action: none_required
+  - id: INFO-038-02
+    description: "CORE.md has two '## 13.' sections (Header de Ejecucion + Concurrency Model) — duplicate section number. Pre-existing from prior versions."
+    severity: informational
+    action: suggest_renumber_at_next_major
+
+phases_executed:
+  - Fase_1_framework_files: PASS — 9/9 files present, 3/3 stack profiles
+  - Fase_2_skills_inventory: PASS — 15/15 canonical, evidence_schema_conformant ALL_CLEAN
+  - Fase_3_vocabulary: PASS — all enums consistent with §21.1/§21.2
+  - Fase_4_project_isolation: PASS — 0 hardcoded paths
+  - Fase_5_anti_acrecion: PASS — 0 Fix_N patterns
+  - Fase_6_contracts: PASS — 15/15 tarjeta, 10/10 pipeline obj_check ≥3
+  - Fase_7_invariants: PASS — 7/7 INVs verified
+  - Fase_8_cross_project: SKIPPED — mode=local
+  - Fase_9_write: PASS

@@ -2,7 +2,7 @@
 
 ```yaml
 spec: nexus-core
-version: 1.6.0
+version: 1.7.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -892,7 +892,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.6.0
+## 16. Skill Set v1.7.0
 
 NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
 interactiva.
