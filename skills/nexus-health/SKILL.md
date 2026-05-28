@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.14.0
+nexus_core_version: 1.15.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
