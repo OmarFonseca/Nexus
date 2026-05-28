@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 ? la puerta de entrada. Responde "?qu? sabe NEXUS de este proyecto, y cu?l es la siguiente acci?n razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un men? de skills ? es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qu? sabe NEXUS". Read-only ? NO produce conocimiento, NO modifica c?digo.
 ---
 
-# NEXUS-ENTRYPOINT v1.14.0 (Capa 3 ? gateway)
+# NEXUS-ENTRYPOINT v1.15.0 (Capa 3 ? gateway)
 
-> **Comply with NEXUS-CORE v1.14.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
+> **Comply with NEXUS-CORE v1.15.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
 
 ENTRYPOINT responde **dos preguntas**: *"?qu? sabe NEXUS de este proyecto?"* + *"?cu?l
 es la siguiente acci?n razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aqu?; si ENTRYPOINT funciona bien, sale sabiendo qu? hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.14.0
+nexus_core_version: 1.15.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -153,6 +153,13 @@ d?as ? mostrar `? <N> reconciliaciones cerradas (last 7d)` como se?al positiva d
 progreso; entradas `abandoned` se omiten del conteo pero se listan si existen en el
 per?odo) ?
 **test_coverage** (si `audit.yaml#test_coverage` existe ? mostrar resumen: `covered: N ? partial: N ? untested: N`; si `untested > 30%` de flows ? nota informacional) ?
+**code_quality_score** (si `_state.yaml#code_quality.code_quality_score` existe â€” mostrar
+score actual y clasificaciÃ³n: `excellent` | `good` | `fair` | `poor` | `critical`;
+si `quality_history/` tiene â‰¥1 entrada â€” mostrar trend ASCII de los Ãºltimos 7 puntos;
+si `last_run_hash` â‰  HEAD actual â€” mostrar `âš  code_quality stale` (cÃ³digo cambiÃ³
+desde el Ãºltimo review); si `last_reviewed_at` null â€” mostrar `âš  sin code review`;
+si `critical` o `poor` â€” agregar acciÃ³n `/nexus-code-review` en ROUTE como prioritaria;
+`view=quality` muestra el historial completo con componentes) â€‹
 **architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
 existe y no est? vac?o ? `<N> BRs architect_verified` con lista de IDs; si no existe o
 est? vac?o ? omitir silenciosamente; es una se?al positiva, no su ausencia un problema ?
@@ -236,6 +243,7 @@ señales de intención del architect, incluir la skill correspondiente como primer
 | `implementá` · `corregí` · aplicar fix | `/nexus-correct` |
 | `debug` · `trazá` · `¿por qué pasa X?` | `/nexus-debug` |
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
+| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` |
 
 **Routing por estado del pipeline:**
 
@@ -287,7 +295,7 @@ Al terminar ? en cualquier outcome ? ENTRYPOINT rinde:
 ## Compliance (CORE ?18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ?22).
-- [x] `nexus_core_version: 1.14.0` + cumple RULES.md. Lock (CORE ?13).
+- [x] `nexus_core_version: 1.15.0` + cumple RULES.md. Lock (CORE ?13).
 - [x] `runtime_mode: read_only` ? solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric ? el mapa es la cara, no un men? de skills.

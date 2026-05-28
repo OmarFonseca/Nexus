@@ -95,6 +95,8 @@ Disponibles en cualquier momento durante el desarrollo:
 | `/nexus-correct` | "implementá este fix" |
 | `/nexus-debug` | "¿por qué pasa X?" |
 | `/nexus-capture` | "recordá que…", capturar una decisión |
+| `/nexus-testing` | "probá esto", "¿se rompió algo?", fix aplicado |
+| `/nexus-code-review` | "revisá este código", "¿está bien escrito?", pre-PR |
 
 ---
 
@@ -142,6 +144,6 @@ Nuevos perfiles se agregan en `nexus/stack_profiles/`.
 
 ## Versión
 
-**NEXUS-CORE v1.13.0** — 15 skills · 7 invariantes · 3 stack profiles
+**NEXUS-CORE v1.15.0** — 17 skills · 7 invariantes · 3 stack profiles
 
 Historial de cambios MINOR: [`nexus/migrations/MINOR_CHANGES.md`](nexus/migrations/MINOR_CHANGES.md)

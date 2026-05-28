@@ -299,6 +299,52 @@ Bump MINOR 1.4.0 → 1.5.0 al completar Tanda 1 + Tanda 2.
 
 ---
 
+## ADR-017 — nexus-code-review: revisión técnica adversarial como Capa K (v1.15.0)
+
+**Problema.** NEXUS tenía cobertura de seguridad post-cambio (nexus-testing) y de
+coherencia del modelo de conocimiento (nexus-audit), pero ninguna skill respondía
+"¿está bien escrito este código?" — calidad estructural, deuda técnica, SOLID, OOP
+risks, código muerto, duplicación, complejidad. Código que funciona no implica código
+correcto; código correcto no implica código mantenible.
+
+**Decisión.** Nueva skill `nexus-code-review` en Capa K con 12 fases de análisis
+adversarial. Cuatro decisiones de diseño validadas por los 4 métodos:
+
+1. **Capa K, no pipeline.** El análisis de 12 fases sobre un codebase completo es
+   costoso para correr en cada ciclo PREPARE. El enforcement es via §24, igual que
+   nexus-testing. El architect lo dispara cuando lo necesita.
+
+2. **Distinción explícita con nexus-testing.** nexus-testing Fase 6 analiza archivos
+   *modificados en el diff* para detectar regresiones arquitectónicas reactivas. Code-review
+   analiza el scope configurado proactivamente. Los tipos de hallazgo se solapan; el
+   scope y el timing no. Ambas son necesarias: testing dice "¿rompió algo?";
+   code-review dice "¿está bien escrito?". No hay overlap funcional.
+
+3. **OOP como risk detector, no compliance checker.** La regla no es "siempre usar
+   clases". Es: cuando existe estado mutable o comportamiento relacionado sin proteger,
+   hay un riesgo concreto. La Fase 4 detecta: estado mutable expuesto, modelo anémico,
+   polimorfismo faltante (switch en tipo), constructores God, herencia >3 niveles.
+   No genera falsos positivos en código funcional o utilidades sin estado.
+
+4. **Output prioritization anti-ruido.** Un codebase real puede generar 50+ hallazgos.
+   `max_findings` (default 15 en full, 5 en quick) + ordenamiento por
+   `severity_weight × confidence_weight` emite los más críticos al architect.
+   El reporte completo vive en `.nexus/code_review_reports/`. CRITICAL nunca se silencia.
+
+**Razón.** La pregunta es irreducible: nexus-audit revisa el *modelo* (BRs, flows),
+nexus-testing revisa *seguridad post-cambio*. Ninguna responde "¿tiene deuda técnica
+este código?". Los `fix_packages` con `before/after` y `target_skill` cierran el ciclo:
+code-review encuentra, fix/correct corrige, testing verifica. Sin code-review ese ciclo
+no tiene punto de entrada.
+
+**Consecuencias.** `nexus-code-review` suma como skill 17 (7 de Capa K). CORE §5 gana
+`code_review_reports/` y `quality_history/`. §6.4 `_state.yaml` gana `code_quality`.
+§16.2 actualizado. §24.1/§24.2/§24.3 actualizados. `quality_history/<YYYY-MM-DD>_quality.yaml`
+es el análogo de `drift_history/<YYYY-MM-DD>_debt.yaml` para deuda técnica de código.
+ENTRYPOINT muestra `code_quality_score` + trend + stale detection. Bump MINOR 1.14.0 → 1.15.0.
+
+---
+
 ## Regla de evolución
 
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se

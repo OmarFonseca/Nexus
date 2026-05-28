@@ -5,6 +5,48 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.15.0 — 2026-05-28
+
+### Skill nueva: nexus-code-review (Capa K, ADR-017)
+- Revisión técnica adversarial — 12 fases: correctitud, código muerto/duplicado,
+  lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia,
+  seguridad, complejidad/mantenibilidad, comprensión inversa
+- OOP risks: risk detector (no compliance checker) — detecta estado mutable expuesto,
+  modelo anémico, polimorfismo faltante, constructores God, herencia profunda
+- `code_quality_score` 0.0–1.0 con clasificación excellent/good/fair/poor/critical
+- Output prioritization: `max_findings` (default 15/full, 5/quick) — nunca silencia CRITICAL
+- Modos: `--full` (12 fases) y `--quick` (Fases 1+2+5)
+- `fix_packages` accionables para `/nexus-fix` (bugs/security) y `/nexus-correct` (arquitectura/SOLID/OOP)
+- Decisiones: APPROVED / APPROVED_WITH_WARNINGS / REVIEW_REQUIRED / HIGH_RISK / CRITICAL_REMEDIATION_REQUIRED
+- Distinción explícita con nexus-testing: testing = reactivo post-cambio; code-review = proactivo on-demand
+
+### Artefactos nuevos
+- `.nexus/code_review_reports/<ISO>_code_review.yaml` — reporte completo por corrida
+- `.nexus/quality_history/<YYYY-MM-DD>_quality.yaml` — trending de code_quality_score
+
+### Campo nuevo en _state.yaml
+- `code_quality:` — last_reviewed_at, last_run_hash, reviewed_scope, code_quality_score,
+  decision, report_ref. Escrito por nexus-code-review al completar.
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.15.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **ENTRYPOINT**: muestra `code_quality_score` + trend ASCII; `⚠ code_quality stale`
+  si `last_run_hash ≠ HEAD`; `view=quality` para historial; routing row code-review
+- **PREPARE**: §4.1 template CLAUDE.md Regla 2 incluye code-review; Regla 3 incluye
+  "No declares código como revisado sin /nexus-code-review"
+
+### Nota operacional
+- No hay cambios de schema en artefactos existentes (code_quality es sección nueva).
+- Los directorios `code_review_reports/` y `quality_history/` se crean automáticamente
+  en la primera ejecución de nexus-code-review.
+- Proyectos existentes: el CLAUDE.md se actualizará en el próximo `/nexus-prepare`
+  que llegue a READY.
+
+---
+
 ## v1.14.0 — 2026-05-28
 
 ### Skill nueva: nexus-testing (Capa K)

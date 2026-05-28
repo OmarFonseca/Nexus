@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.14.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.15.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.14.0
+version: 1.15.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -19,6 +19,7 @@ minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs espe
 minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
 minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por intención; PREPARE §4.1 template CLAUDE.md explícito y directivo; ENTRYPOINT ROUTE intent-based; tabla §24.1 canonical skill triggers"
 minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica); decision: APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE; §24.1/§24.2/§24.3 actualizados para forzar /nexus-testing después de cambios de código; testing_reports/ en §5"
+minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica adversarial; 12 fases (correctitud, código muerto/duplicado, lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia, seguridad, complejidad/mantenibilidad, comprensión inversa); code_quality_score 0.0–1.0; output prioritization max_findings; fix_packages para /nexus-fix y /nexus-correct; decision: APPROVED/APPROVED_WITH_WARNINGS/REVIEW_REQUIRED/HIGH_RISK/CRITICAL_REMEDIATION_REQUIRED; code_review_reports/ + quality_history/ en §5; _state.yaml#code_quality en §6.4; §24.1/§24.2/§24.3 actualizados"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -335,6 +336,8 @@ real en el knowledge base.
   audit_history/            # histórico de audit
   captures/                 # conocimiento tácito del architect (nexus-capture)
   testing_reports/          # reportes de validación adversarial (nexus-testing)
+  code_review_reports/      # reportes de revisión técnica adversarial (nexus-code-review)
+  quality_history/          # histórico de code_quality_score por corrida (nexus-code-review)
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
@@ -445,6 +448,7 @@ knowledge_layer:       # estado de las skills de la Capa K (validate/fix/debug/c
 sentinel_pending:      # drift conocido tras un fix — agendado para la próxima corrida de SENTINEL
 resolution:            # estado del flujo MODO RESOLUCIÓN — el lazo de corrección (ADR-013)
 deletion_proposals:    # propuestas de borrado pendientes de autorización, de cualquier skill (§18.1 · ADR-015)
+code_quality:          # estado de la última revisión técnica (nexus-code-review); incluye last_reviewed_at, last_run_hash, reviewed_scope, code_quality_score, decision, report_ref
 ```
 
 **Freshness tracking de skills pesadas.** Los campos `pipeline.sentinel.last_run` /
@@ -1066,7 +1070,7 @@ registry_load_strategy:
 
 ## 16. Skill Set v1.11.0
 
-NEXUS es una **sociedad de 16 skills**: 10 del pipeline orquestado + 6 de la Capa K
+NEXUS es una **sociedad de 17 skills**: 10 del pipeline orquestado + 7 de la Capa K
 interactiva.
 
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
@@ -1087,7 +1091,7 @@ interactiva.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (6 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (7 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1097,8 +1101,14 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-correct` | executor | K | interactive | nexus-fix | genera el prompt de corrección o lo aplica (modo apply, ADR-013); valida post-aplicación |
 | `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug antes del análisis |
 | `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
+| `nexus-code-review` | reviewer | K | interactive | nexus-inventory | revisión técnica adversarial; 12 fases de calidad; code_quality_score; fix_packages para fix/correct (ADR-017) |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
+
+**Distinción nexus-testing vs nexus-code-review:** testing es reactivo (scope = diff,
+pregunta = ¿rompió algo?); code-review es proactivo (scope configurable, pregunta =
+¿está bien escrito?). Ambas detectan hallazgos arquitectónicos pero con timing y scope
+distintos — no hay overlap funcional. Secuencia natural: code-review → fix/correct → testing.
 
 **Diferida:** `nexus-forge` (propuestas de refactor) — no se construye en v1.x.
 
@@ -1443,6 +1453,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "trazá", "¿por qué pasa X?" |
 | Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
 | Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
+| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` | "revisá este código", "hacé code review", "¿tiene deuda técnica?", "¿está bien escrito?" |
 
 ### 24.2 Regla universal
 
@@ -1454,6 +1465,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 4. Ignorar reconciliation entries con `status: open` en `_state.yaml`
 5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
 6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing`
+7. Declarar código como "revisado", "listo para PR" o "libre de deuda técnica" sin haber corrido `/nexus-code-review`
 
 ### 24.3 Template CLAUDE.md canónico
 
@@ -1491,6 +1503,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 | "debug", "trazá la ejecución de X" | `/nexus-debug` |
 | "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
+| "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
 
 ### Regla 3 — Prohibido en este proyecto
 
@@ -1500,6 +1513,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 - **No ignores** reconciliation entries activas en `_state.yaml`
 - **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
 - **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
+- **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
 
 ### Artefactos clave
 

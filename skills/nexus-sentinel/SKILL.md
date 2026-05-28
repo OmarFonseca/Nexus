@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.14.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.15.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.14.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
+> **Comply with NEXUS-CORE v1.15.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger aud
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.14.0
+nexus_core_version: 1.15.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
