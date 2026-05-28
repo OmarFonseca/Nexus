@@ -5,6 +5,36 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.14.0 — 2026-05-28
+
+### Skill nueva: nexus-testing (Capa K)
+- Validación adversarial post-cambio de código — 6 modos: estructural, conductual,
+  regresión, contradicción, runtime, arquitectónica
+- Produce `.nexus/testing_reports/<ISO>_testing.yaml`
+- Decisions posibles: APPROVED / APPROVED_WITH_WARNINGS / NEEDS_REVIEW / UNSAFE /
+  ROLLBACK_RECOMMENDED / INSUFFICIENT_EVIDENCE
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.14.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+### Comportamiento nuevo en skills
+- **ENTRYPOINT**: Fase 4 ROUTE agrega fila de routing para "fix aplicado · cambio
+  terminado → /nexus-testing"
+- **SENTINEL**: Fase 5 downstream_actions agrega `run_testing: recommended` cuando
+  `detect_and_invalidate` — recuerda al architect correr testing post-reconciliation
+- **PREPARE**: §4.1 template CLAUDE.md actualizado — Regla 2 incluye testing, Regla 3
+  incluye "No declares un fix completo sin /nexus-testing"
+
+### Nota operacional
+- No hay cambios de schema en artefactos de proyecto existentes.
+- La nueva skill nexus-testing escribe en `.nexus/testing_reports/` (directorio nuevo,
+  se crea automáticamente en la primera ejecución).
+- Proyectos existentes: el CLAUDE.md se actualizará en el próximo `/nexus-prepare`
+  que llegue a READY.
+
+---
+
 ## v1.13.0 — 2026-05-27
 
 ### Comportamiento nuevo en skills

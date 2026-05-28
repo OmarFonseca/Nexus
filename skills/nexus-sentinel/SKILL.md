@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.13.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.14.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.13.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
+> **Comply with NEXUS-CORE v1.14.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger aud
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.13.0
+nexus_core_version: 1.14.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -201,7 +201,9 @@ requieren re-sync, pero el segundo puede ser irrecuperable.
 Determinar re-runs: `re_inventory` (siempre) · `re_discover` (si structural + módulos
 >1; marca `pipeline.discover.status: re_review_required`, M5 de DISCOVER) · `re_map`
 (si commands_potentially_new o behavioral con dispatch) · `re_extract` (flows en
-impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre). Crear
+impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre) -
+`run_testing: recommended` (siempre que detect_and_invalidate -- recordar al architect
+correr `/nexus-testing` sobre los archivos del impact_set). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
 ### Fase 6 — Manual drift + Write + Report

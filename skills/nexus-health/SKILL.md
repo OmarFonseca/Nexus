@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.13.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.14.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.13.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.14.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.13.0
+nexus_core_version: 1.14.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -71,15 +71,15 @@ objective_check:
     check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
     severity_if_fail: important
   - rule: evidence_schema_conformant
-    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} �" debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
+    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} �" debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
     severity_if_fail: critical
   - rule: architect_verified_not_self_assigned
-    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true �" solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
+    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true �" solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
   - missing_framework_files
-  - missing_skills                              # < 15 skills en ~/.claude/skills/nexus-*/
+  - missing_skills                              # < 16 skills en ~/.claude/skills/nexus-*/
   - version_mismatch
   - vocabulary_inconsistency_critical
   - project_isolation_leak_detected
@@ -145,6 +145,7 @@ canonical_skills:
   - nexus-validate    - nexus-fix         - nexus-debug
   - nexus-correct     - nexus-sentinel    - nexus-entrypoint
   - nexus-prepare     - nexus-health      - nexus-capture
+  - nexus-testing
 ```
 
 `ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
@@ -168,11 +169,11 @@ Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
 
 Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
 
-**Evidence schema check (M3 �" CORE §8).** Para cada SKILL.md de pipeline (layer ∈
+**Evidence schema check (M3 �" CORE §8).** Para cada SKILL.md de pipeline (layer ∈
 {1,2,2-rev,3,meta}) que declare BRs o evidence en su esquema: verificar que el schema
 documente `evidence` como lista YAML (sequence), nunca como mapping directo. Si la skill
 acepta o produce evidence en forma `{file: ..., line_start: ...}` sin el envoltorio de
-lista �' finding `evidence_schema_non_compliant` (severity: critical). Este check protege
+lista �' finding `evidence_schema_non_compliant` (severity: critical). Este check protege
 la integridad del contract entre REGISTRY, AUDIT y SENTINEL (CORE §8).
 
 ### Fase 3 — Vocabulary consistency

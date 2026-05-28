@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.13.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.14.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.13.0
+version: 1.14.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -18,6 +18,7 @@ minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en pro
 minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
 minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
 minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por intención; PREPARE §4.1 template CLAUDE.md explícito y directivo; ENTRYPOINT ROUTE intent-based; tabla §24.1 canonical skill triggers"
+minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica); decision: APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE; §24.1/§24.2/§24.3 actualizados para forzar /nexus-testing después de cambios de código; testing_reports/ en §5"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -333,6 +334,7 @@ real en el knowledge base.
   audit.yaml                # hallazgos de AUDIT
   audit_history/            # histórico de audit
   captures/                 # conocimiento tácito del architect (nexus-capture)
+  testing_reports/          # reportes de validación adversarial (nexus-testing)
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
@@ -1058,13 +1060,13 @@ registry_load_strategy:
   full_load_threshold: 100      # si total BRs < threshold → carga completa (no hace falta sparse)
 ```
 
-**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Solo aplica a las 4 skills consumidoras de Capa K (VALIDATE, FIX, DEBUG, CORRECT).
+**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Solo aplica a las skills consumidoras de Capa K (VALIDATE, FIX, DEBUG, CORRECT, TESTING).
 
 ---
 
 ## 16. Skill Set v1.11.0
 
-NEXUS es una **sociedad de 14 skills**: 10 del pipeline orquestado + 4 de la Capa K
+NEXUS es una **sociedad de 16 skills**: 10 del pipeline orquestado + 6 de la Capa K
 interactiva.
 
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
@@ -1085,7 +1087,7 @@ interactiva.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (5 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (6 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1094,6 +1096,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-debug` | executor | K | interactive | nexus-fix | confirma hipótesis en runtime; produce evidencia para fix --confirm |
 | `nexus-correct` | executor | K | interactive | nexus-fix | genera el prompt de corrección o lo aplica (modo apply, ADR-013); valida post-aplicación |
 | `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug antes del análisis |
+| `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
@@ -1439,6 +1442,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Implementar fix · "corregí" · "aplicá" | `/nexus-correct` | "implementá el fix", "corregí eso" |
 | Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "trazá", "¿por qué pasa X?" |
 | Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
+| Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
 
 ### 24.2 Regla universal
 
@@ -1449,6 +1453,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 3. Implementar un fix sin `/nexus-correct`
 4. Ignorar reconciliation entries con `status: open` en `_state.yaml`
 5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
+6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing`
 
 ### 24.3 Template CLAUDE.md canónico
 
@@ -1485,6 +1490,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 | "implementá el fix", "corregí", "aplicá el cambio" | `/nexus-correct` |
 | "debug", "trazá la ejecución de X" | `/nexus-debug` |
 | "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
+| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
 
 ### Regla 3 — Prohibido en este proyecto
 
@@ -1493,6 +1499,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 - **No implementes** un fix sin `/nexus-correct`
 - **No ignores** reconciliation entries activas en `_state.yaml`
 - **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
+- **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
 
 ### Artefactos clave
 
