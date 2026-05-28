@@ -1,0 +1,180 @@
+schema_version: 1
+artifact_type: health_report
+run_id: health-20260528-042
+nexus_core_version: 1.14.0
+generated_at: "2026-05-28T00:00:00Z"
+mode: local
+
+verdict: HEALTHY
+verdict_reason: "0 critical findings · 0 important findings · 0 Fix N patterns"
+
+summary:
+  framework_files: OK
+  skills_checked: 16/16
+  skills_missing: 0
+  skills_extra: 0
+  invariants_validated: 7/7
+  vocabulary_inconsistencies: 0
+  project_isolation_leaks: 0
+  anti_acretion_fix_n_count: 0
+  objective_check_pipeline_skills: 10/10
+  evidence_schema_violations: 0
+  report_card_compliant: 16/16
+  rules_document: OK
+  stack_profiles: 3/3
+
+findings: []
+
+# ── Fase 1 — Framework files ───────────────────────────────────────────────
+framework_files:
+  CORE.md:
+    version: 1.14.0
+    status: OK
+    sections_verified:
+      - "§1 Principios (incl. §1.1 UOM)"
+      - "§1.2 dos capas"
+      - "§4 HVP"
+      - "§5 artifact tree (incl. testing_reports/)"
+      - "§7 nexus_contract pipeline"
+      - "§7.1 nexus_contract Capa K"
+      - "§8 M3 evidence schema"
+      - "§10 schemas"
+      - "§15 operational"
+      - "§16 skills registry (16 skills, 6 Capa K)"
+      - "§18 compliance"
+      - "§18.1 RULES.md ref"
+      - "§19 anti-acretion"
+      - "§20 Stack Profiles"
+      - "§21 vocabulario"
+      - "§22 Tarjeta de Skill"
+      - "§24 intent routing (incl. nexus-testing row)"
+  coverage_ledger.contract.md: {status: OK}
+  operational_map.contract.md: {status: OK}
+  stack_profile.contract.md: {status: OK}
+  framework_invariants.yaml: {status: OK}
+  evaluation_protocol.md: {status: OK}
+  error_templates.yaml: {status: OK}
+  architecture_decisions.md: {status: OK}
+  INSTALL.md: {status: OK, version: 1.14.0}
+  RULES.md: {status: OK, rules_checked: "R-01..R-11 consistent with CORE §18+§18.1"}
+
+stack_profiles:
+  python-fastapi: {status: OK, schema_valid: true, inventory_rules: present, detection: present}
+  python-flask:   {status: OK, schema_valid: true, inventory_rules: present, detection: present}
+  node-express:   {status: OK, schema_valid: true, inventory_rules: present, detection: present}
+
+# ── Fase 2 — Skills inventory ──────────────────────────────────────────────
+skills:
+  nexus-inventory:  {layer: 1,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-discover:   {layer: 2,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-map:        {layer: 2,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-extract:    {layer: 2,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-registry:   {layer: 2,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-audit:      {layer: 2,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-sentinel:   {layer: 3,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-prepare:    {layer: 3,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-entrypoint: {layer: 3,    runtime_mode: interactive, version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-health:     {layer: meta, runtime_mode: read_only,   version: 1.14.0, objective_check: OK, report_card: OK, destruction_contract: OK}
+  nexus-validate:   {layer: K,    runtime_mode: interactive, version: 1.14.0, report_card: OK, destruction_contract: OK, preconditions: declared, note: "Capa K — no objective_check requerido"}
+  nexus-fix:        {layer: K,    runtime_mode: interactive, version: 1.14.0, report_card: OK, destruction_contract: OK, preconditions: declared, note: "Capa K — no objective_check requerido"}
+  nexus-debug:      {layer: K,    runtime_mode: interactive, version: 1.14.0, report_card: OK, destruction_contract: OK, preconditions: declared, note: "Capa K — no objective_check requerido"}
+  nexus-correct:    {layer: K,    runtime_mode: interactive, version: 1.14.0, report_card: OK, destruction_contract: OK, preconditions: declared, note: "Capa K — no objective_check requerido"}
+  nexus-capture:    {layer: K,    runtime_mode: interactive, version: 1.14.0, report_card: OK, destruction_contract: OK, preconditions: declared, note: "Capa K — no objective_check requerido"}
+  nexus-testing:
+    layer: K
+    runtime_mode: interactive
+    version: 1.14.0
+    report_card: OK
+    destruction_contract: OK
+    preconditions: declared
+    note: "Capa K nueva v1.14.0 — adversarial post-change validation"
+    contract_7_1_checks:
+      - requires: [nexus-inventory]
+      - produces: ".nexus/testing_reports/<ISO-8601>_testing.yaml"
+      - inputs: {scope: present, mode: present, hostile: present}
+      - preconditions: "inventory_present + codebase_readable declared"
+      - runtime_mode: interactive
+      - no_code_modification: true
+      - no_knowledge_production: true
+      - deletion: propose_only
+      - git_actions: "{commit: gated, push: forbidden}"
+      - tarjeta_de_skill: present_in_fase_8
+
+# ── Fase 3 — Vocabulary ────────────────────────────────────────────────────
+vocabulary:
+  framework_wide_enums_checked:
+    - confidence_level: "[HIPOTESIS, INFERIDA, EXPLICITA]"
+    - epistemological_classification: "[E, I, H]"
+    - pipeline_status: "[not_started, in_progress, completed, stale]"
+    - br_status: "[validated, stale, pending, invalidated]"
+  violations: 0
+  note: "nexus-testing decision enum [APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE] es §21.2 skill-specific — correcto"
+
+# ── Fase 4 — Project Isolation ─────────────────────────────────────────────
+project_isolation:
+  hardcoded_project_paths: 0
+  all_skills_use_git_rev_parse: true
+  leaks: 0
+
+# ── Fase 5 — Anti-acreción ─────────────────────────────────────────────────
+anti_acretion:
+  fix_n_patterns_in_core: 0
+  verdict: OK
+
+# ── Fase 6 — Cross-skill contracts ────────────────────────────────────────
+cross_skill_contracts:
+  pipeline_objective_check: "10/10 pipeline skills have ≥3 rules"
+  capa_k_contract_7_1: "6/6 Capa K skills declare §7.1 contract (no objective_check required by design)"
+  tarjeta_de_skill: "16/16 skills have CORE §22 compliant report card"
+  evidence_schema_m3: "0 violations — no pipeline skill accepts evidence as direct mapping"
+  architect_verified_not_self_assigned: "Only VALIDATE declares [v] mechanism (CORE §4.2)"
+
+# ── Fase 7 — Invariants ────────────────────────────────────────────────────
+invariants:
+  INV-001:
+    name: Project Isolation
+    status: PASS
+    detail: "0 hardcoded paths in framework files or SKILL.md"
+  INV-002:
+    name: Extract preconditions
+    status: PASS
+    detail: "nexus-extract requires nexus-map; operational_skeleton gate ≥0.85 in nexus-prepare"
+  INV-003:
+    name: HVP — Hypothesis-Validated-Proven
+    status: PASS
+    detail: "All producing skills declare confidence levels [E/I/H]; nexus-testing adds epistemological classification to all findings"
+  INV-004:
+    name: Inventory respects gitignore/dockerignore
+    status: PASS
+    detail: "nexus-inventory enforces gitignore + dockerignore exclusions"
+  INV-005:
+    name: Scrubbing in extract/audit
+    status: PASS
+    detail: "nexus-extract + nexus-audit declare scrubbing; nexus-inventory declares exclusions"
+  INV-006:
+    name: Stack Agnosticism
+    status: PASS
+    detail: "0 hardcoded language patterns in SKILL.md files; detection rules confined to stack_profiles/"
+  INV-007:
+    name: No Autonomous Destruction
+    status: PASS
+    detail: "16/16 skills: deletion=propose_only + git_actions.push=forbidden + git_actions.commit=gated"
+
+# ── §24 conformance ────────────────────────────────────────────────────────
+section_24_conformance:
+  testing_reports_in_artifact_tree: true
+  nexus_testing_in_skill_registry: true
+  routing_row_in_24_1: "Fix aplicado · refactor terminado · cambio listo → /nexus-testing"
+  prohibition_6_in_24_2: "Declarar un fix, refactor o cambio de código completo sin haber corrido /nexus-testing"
+  regla_2_in_24_3: "Fix aplicado · refactor listo · cambio de código terminado → /nexus-testing"
+  regla_3_in_24_3: "No declares un fix, refactor o cambio de código 'listo' sin correr /nexus-testing"
+  entrypoint_routing_row: true
+  sentinel_downstream_action: "run_testing: recommended when detect_and_invalidate"
+  status: FULLY_COMPLIANT
+
+# ── Fase 9 — Performance / Regression ─────────────────────────────────────
+performance:
+  baseline: "health-20260527-041.yaml (CORE 1.13.0)"
+  regression_check: "CORE bumped 1.13.0→1.14.0; all 16 skills migrated; no schema changes in existing artifacts"
+  delta_vs_previous: "1 new skill (nexus-testing), §24 + §16 extensions, testing_reports/ artifact dir added"
+  trend: "── ── ── ── ── ── ── ── H H"  # last 2 runs HEALTHY
