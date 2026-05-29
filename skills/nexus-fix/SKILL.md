@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.15.0
+nexus_core_version: 1.16.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -381,7 +381,8 @@ Si alguno falta ? halt con diagnóstico: "Campo `<campo>` requerido para status `
   br_id: BR-XXX              # null si es reporte directo
   direct_bug_id: null        # BUG-<YYYYMMDD>-NNN si es reporte directo
   flow_id: <flow vinculado>
-  source: validate | audit | direct
+  source: validate | audit | direct | code_review
+  finding_id: null         # CR-N si proviene de nexus-code-review fix_package (para nexus-rpe reconciliation)
   status: proposed
   knowledge_freshness: fresh | stale
 

@@ -5,6 +5,33 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.16.0 — 2026-05-29
+
+### Skill nueva: nexus-rpe (Capa K, ADR-018)
+- Fix Dependency Graph (FDG) — DAG donde los nodos son fixes y las aristas son precedencias
+- Sort topológico → niveles de ejecución paralelos; Critical Path = subgrafo mínimo ≥40%
+- 6 heurísticas con grado epistémico explícito: H1 [E] referencia, H2 [I] contención
+  estructural, H3 [I] raíz→síntoma, H4 [I] cadenas de categoría, H5 [H] reconciliación,
+  H6 [H] impacto en test
+- Gates de valor: WARN_TRIVIAL (<3 findings) · WARN_LOW_VALUE_OVERHEAD (<8 findings)
+- Scope formal: planificación técnica únicamente — no emergencias operacionales
+- Reconciliación con fix_log.yaml al arrancar (re-ejecución siempre fresca)
+- D9 documentado: `finding_id` en fix_log.yaml requerido para reconciliación [E/I];
+  sin él → match fuzzy [H]
+
+### Artefacto nuevo
+- `.nexus/remediation_plans/<YYYYMMDD-HHmm>_plan.yaml` — plan topológico de remediación
+
+### Cambios en skills existentes
+- **nexus-fix**: campo opcional `finding_id: null` en fix_log schema (para nexus-rpe)
+- **nexus-correct**: campo opcional `finding_id: null` en fix_log schema (para nexus-rpe)
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.16.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+---
+
 ## v1.15.0 — 2026-05-28
 
 ### Skill nueva: nexus-code-review (Capa K, ADR-017)

@@ -12,7 +12,7 @@ description: >
   Requiere fix_log.yaml con status: confirmed.
 ---
 
-# NEXUS-CORRECT v1.15.0 · Capa K — Corrección Informada
+# NEXUS-CORRECT v1.16.0 · Capa K — Corrección Informada
 
 ## Propósito
 
@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.15.0
+nexus_core_version: 1.16.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
@@ -410,6 +410,7 @@ comparar el scope de sus `pending_steps` con los BRs y flows del `final_scope` d
 
 **Registrar en `fix_log.yaml`:**
 ```yaml
+  finding_id: null                # CR-N si el fix viene de nexus-code-review (para nexus-rpe)
   reconciliation_refs: [REC-<fecha>-NNN, ...]   # entradas cuyo cierre fue posible por este fix
 ```
 

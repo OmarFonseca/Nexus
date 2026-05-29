@@ -345,6 +345,61 @@ ENTRYPOINT muestra `code_quality_score` + trend + stale detection. Bump MINOR 1.
 
 ---
 
+## ADR-018 — nexus-rpe: planificación de remediación via Fix Dependency Graph (v1.16.0)
+
+**Problema.** Con 8+ hallazgos (code review + reconciliaciones), la ordenación por
+severidad genera retrabajo: aplicar un fix CRITICAL puede invalidar 3 fixes HIGH
+ejecutados en paralelo; refactorizar antes de resolver un security issue embebido duplica
+el trabajo. Ninguna skill NEXUS respondía "¿en qué orden ejecutar los fixes para que
+ninguno invalide el trabajo del otro?".
+
+**Decisión.** Nueva skill `nexus-rpe` en Capa K. Construye un Fix Dependency Graph (FDG)
+— DAG donde los nodos son fixes y las aristas representan precedencias — y produce un
+plan topológicamente ordenado con Critical Path explícito. Cuatro decisiones de diseño
+validadas por los 4 métodos (divide y vencerás · abogado del diablo · seis sombreros ·
+teoría de la hipótesis), score inicial 7/10, mejoras aplicadas en 5 gaps hasta 8.5/10:
+
+1. **Fuentes v1: code_review + reconciliation (obligatorias), testing (opcional).**
+   testing_reports/ se consume si existe para detectar impacto de test (H6 [H]), pero
+   nunca es obligatoria — el plan es válido sin ella. Elimina la completitud falsa de
+   "solo code_review".
+
+2. **Heurísticas H1-H4 [I] + H5-H6 [H].** Seis heurísticas ordenadas por grado
+   epistémico explícito: H1 (referencia explícita [E]), H2 (contención estructural [I]),
+   H3 (raíz→síntoma [I]), H4 (cadenas de categoría [I]), H5 (reconciliación [H]), H6
+   (impacto en test [H]). Las aristas [H] se presentan al architect antes de
+   materializarse — nunca se propagan solas.
+
+3. **Re-ejecución siempre fresca (sin flag --update).** En lugar de un flag separado,
+   RPE lee fix_log.yaml al arrancar y calcula el estado actual del plan. El plan nuevo
+   (con timestamp) reemplaza la iteración anterior. Más simple y más honesto.
+
+4. **Scope formal out-of-scope: no emergencias operacionales.** Documenta explícitamente
+   que RPE es planificación técnica — incidentes de producción activos, alertas de
+   performance en vivo, y hallazgos sin artefacto materializado están fuera de scope.
+   Routing en §24.1.
+
+5. **Gates de valor activos: WARN_TRIVIAL (<3 findings) + WARN_LOW_VALUE_OVERHEAD
+   (<8 findings).** El threshold no es solo documentación — RPE halt en <3 y advierte
+   en <8. Esto hace explícito cuándo usar nexus-fix directamente.
+
+**D9 — gap conocido, gestionado.** La reconciliación de grado [E/I] con fix_log.yaml
+requiere que nexus-fix y nexus-correct graben `finding_id: CR-N` cuando aplican un fix
+desde un fix_package de code_review. Sin ese campo, la reconciliación usa match fuzzy
+[H]. D9 no bloquea v1 — degrada el grado epistémico de la reconciliación, documentado.
+
+**Razón.** La pregunta es irreducible respecto de nexus-fix (que aplica un fix individual)
+y nexus-code-review (que encuentra los hallazgos). RPE cierra el gap entre "encontré los
+problemas" y "los voy a corregir ordenadamente". Sin RPE, el architect ordena
+manualmente por severidad y reescribe trabajo.
+
+**Consecuencias.** `nexus-rpe` suma como skill 18 (8 de Capa K). CORE §5 gana
+`remediation_plans/`. §16.2 actualizado. §24.1 fila de routing nueva. Bump MINOR
+1.15.0 → 1.16.0. nexus-fix y nexus-correct añaden campo opcional `finding_id` en
+fix_log schema para cerrar D9 en el futuro.
+
+---
+
 ## Regla de evolución
 
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se

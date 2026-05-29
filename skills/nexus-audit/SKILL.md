@@ -3,9 +3,9 @@ name: nexus-audit
 description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
 ---
 
-# NEXUS-AUDIT v1.15.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.16.0 (Capa 2-rev — reviewer)
 
-> **Comply with NEXUS-CORE v1.15.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
+> **Comply with NEXUS-CORE v1.16.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
 
 AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
 
@@ -17,7 +17,7 @@ promoción, CORE §9 — reflexión por otro).
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.15.0
+nexus_core_version: 1.16.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
