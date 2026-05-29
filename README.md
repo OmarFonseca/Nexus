@@ -145,6 +145,6 @@ Nuevos perfiles se agregan en `nexus/stack_profiles/`.
 
 ## Versión
 
-**NEXUS-CORE v1.16.0** — 18 skills · 7 invariantes · 3 stack profiles
+**NEXUS-CORE v1.17.0** — 18 skills · 7 invariantes · 3 stack profiles
 
 Historial de cambios MINOR: [`nexus/migrations/MINOR_CHANGES.md`](nexus/migrations/MINOR_CHANGES.md)

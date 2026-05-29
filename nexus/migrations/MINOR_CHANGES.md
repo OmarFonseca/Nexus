@@ -5,6 +5,30 @@ al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
 
 ---
 
+## v1.17.0 — 2026-05-29
+
+### Permanent Skepticism — extensión operacional del HVP (ADR-019)
+- §2.3 HVP extendido: Q6 (explicación alternativa) + Q7 (zonas ciegas) para outputs de tipo Inferencia
+- §2.5 nuevo: PS completo — modo Observación/Inferencia, segunda pasada adversarial,
+  Phase C anti-bias, Cognitive Risk Indicators (8 señales), formulación lingüística prohibida/obligatoria
+- `confidence_level` nuevo en §21.1: UNKNOWN · LOW · MEDIUM · HIGH — dimensión ortogonal
+  a §4 (confidence = tipo de evidencia); obligatorio en outputs de tipo Inferencia
+- §18: nueva prohibición de veredictos absolutos + omisión de Phase C en findings ≥ HIGH
+- §24.2 prohibición #8: no formulación absoluta en veredictos de análisis
+- §24.3 Regla 3: nueva ítem sobre formulación de veredictos
+
+### Phase C en skills Capa K
+- **nexus-fix**: Phase C antes de P.6 (Registro) — para hipótesis con severity ≥ HIGH
+- **nexus-validate**: Phase C antes de Tarjeta — para hallazgos con severity ≥ HIGH
+- **nexus-debug**: Phase C antes de P.2 (Cierre) — cuando outcome: confirmed y severity ≥ HIGH
+- **nexus-code-review**: Phase C antes de Fase 12 (Report) — para findings CRITICAL/HIGH
+
+### Re-stamp universal
+- Actualizar `nexus_core_version: 1.17.0` en: `_state.yaml`, `coverage_ledger.yaml`,
+  `flows.yaml`, todos los archivos en `registry/`
+
+---
+
 ## v1.16.0 — 2026-05-29
 
 ### Skill nueva: nexus-rpe (Capa K, ADR-018)

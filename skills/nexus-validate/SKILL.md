@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.16.0
+nexus_core_version: 1.17.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -544,6 +544,28 @@ annotations:
     architect_verified_at: <timestamp>          # timestamp del [v]
     architect_verified_note: "<contra qué>"     # evidencia externa usada
 ```
+
+## Phase C â€” Anti-Confirmation Bias (PS Â§2.5)
+
+Ejecutar antes de reportar cualquier hallazgo con severity â‰¥ HIGH:
+
+**C.1** Buscar activamente evidencia que contradiga o debilite el hallazgo.
+
+**C.2** Documentar al menos 1 explicaciÃ³n alternativa (aunque sea para descartarla).
+
+**C.3** Si se encuentra evidencia contradictoria:
+  - Bajar `confidence_level` y documentar la contradicciÃ³n, o
+  - Revisar el hallazgo con la nueva evidencia.
+
+**C.4** Registrar:
+```
+anti_bias_check: "no se encontrÃ³ contraejemplo en [scope analizado]"
+confidence_level: UNKNOWN | LOW | MEDIUM | HIGH
+```
+
+Si >=2 Cognitive Risk Indicators activos â†’ segunda pasada adversarial (sombrero negro).
+
+---
 
 ## Tarjeta de Skill (CORE §22)
 

@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.16.0
+nexus_core_version: 1.17.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -369,6 +369,27 @@ RECOMENDACI�N DE DEBUG:
   [s] skip debug � confirmar sin runtime (se registra la decisi�n)
   [d] descartar � este bug no se corrige ahora
 ```
+
+### Phase C — Anti-Confirmation Bias (PS §2.5)
+
+Ejecutar antes de P.6 para toda hipótesis con  E o I y
+cualquier supuesto de severity >= HIGH:
+
+**C.1** Buscar activamente evidencia que contradiga o debilite la hipótesis formulada.
+
+**C.2** Documentar al menos 1 explicación alternativa (aunque sea para descartarla).
+
+**C.3** Si se encuentra evidencia contradictoria:
+  - Bajar  y registrar la contradicción en , o
+  - Revisar la hipótesis con la nueva evidencia antes de continuar.
+
+**C.4** Registrar el resultado del check:
+
+
+Si  →  máx: MEDIUM (un solo punto de evidencia).
+Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial obligatoria (sombrero negro).
+
+---
 
 ### P.6 � Registro en fix_log.yaml (Modo 1)
 

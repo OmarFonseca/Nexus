@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 ? el orquestador. Responde "?c?mo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory?discover?map?extract?audit?registry), verificando cada handoff, y paus?ndose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica c?digo, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.16.0 (Capa 3 ? planner)
+# NEXUS-PREPARE v1.17.0 (Capa 3 ? planner)
 
-> **Comply with NEXUS-CORE v1.16.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
+> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
 
 PREPARE responde **una sola pregunta**: *"?c?mo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atenci?n del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.16.0
+nexus_core_version: 1.17.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE ?7, ?9)
@@ -313,7 +313,7 @@ Al terminar ? en cualquier outcome ? PREPARE rinde:
 ## Compliance (CORE ?18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ?22).
-- [x] `nexus_core_version: 1.16.0` + cumple RULES.md. Pipeline lock (CORE ?13).
+- [x] `nexus_core_version: 1.17.0` + cumple RULES.md. Pipeline lock (CORE ?13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE ?7, ?9).
 - [x] Orden enforced ? gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE ?11) ejecutados.

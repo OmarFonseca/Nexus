@@ -400,6 +400,53 @@ fix_log schema para cerrar D9 en el futuro.
 
 ---
 
+## ADR-019 — Permanent Skepticism: extensión operacional del HVP (v1.17.0)
+
+**Problema.** NEXUS tenía HVP (§2.3) que exige tratar toda afirmación como hipótesis,
+pero carecía de un mecanismo explícito para operacionalizar el escepticismo. El gap
+concreto: las skills producían análisis correctamente estructurados pero sin exigencia
+de buscar activamente evidencia contraria, sin distinguir entre hechos directamente
+observables y conclusiones derivadas, y sin una prohibición lingüística de veredictos
+absolutos. El resultado posible: ilusión de certeza bien estructurada.
+
+**Decisión.** PS no es una skill ni un invariante nuevo — es la extensión operacional
+del HVP que especifica *cómo* operacionalizarlo. Cuatro decisiones de diseño validadas
+por los 4 métodos (score 6.5/10 → 8.8/10 tras 6 gaps resueltos):
+
+1. **PS extiende HVP, no lo reemplaza.** Q1-Q5 del protocolo PS son idénticos al gate
+   HVP existente. Las adiciones netas son Q6 (explicación alternativa — buscar hipótesis
+   competidoras) y Q7 (zonas ciegas — búsqueda activa, no solo declaración pasiva).
+
+2. **Dos modos de activación: Observación vs. Inferencia.** El protocolo completo solo
+   aplica a outputs de tipo Inferencia (conclusiones derivadas). Observaciones directas
+   (file existe, línea N dice Y) solo necesitan Q1. Esto previene sobreingeniería en
+   outputs mecánicos y enfoca el escepticismo donde tiene valor real.
+
+3. **Phase C adversarial — no una declaración, un mecanismo.** El anti-sesgo de
+   confirmación se implementa como Phase C obligatoria en Capa K (fix, validate, debug,
+   code-review) para findings ≥ HIGH: C.1 buscar evidencia contraria, C.2 documentar
+   alternativa, C.3 revisar o bajar confidence_level si se encuentra contraejemplo,
+   C.4 registrar explícitamente que el check se ejecutó. El LLM no puede garantizar
+   independencia real — puede garantizar adversarialismo.
+
+4. **`confidence_level` como dimensión ortogonal a §4.** §4 mide tipo de evidencia
+   (HIPOTESIS · CONDICIONAL · INFERIDA · EXPLICITA). `confidence_level` (UNKNOWN · LOW ·
+   MEDIUM · HIGH) mide certeza en la conclusión dado el contexto completo. Son ejes
+   diferentes: una finding puede ser INFERIDA (dos puntos de evidencia) pero LOW
+   confidence (cadena de inferencia débil). Coexisten sin conflicto.
+
+**Razón.** La ilusión de rigor — responder formalmente Q1-Q5 sin buscar contraejemplos
+— es más peligrosa que la ausencia de protocolo porque genera falsa seguridad. PS rompe
+esa ilusión con tres mecanismos concretos: Q6+Q7 en el gate HVP, Phase C adversarial,
+y formulación lingüística que obliga a declarar scope. El Cognitive Risk Indicator list
+provee señales de "el análisis actual puede ser prematuro" sin ser prescriptivo.
+
+**Consecuencias.** §2.3 HVP extendido. §2.5 nuevo. §21.1 fila confidence_level. §18
+prohibición de veredictos absolutos. §24.2/§24.3 actualizados. Phase C en 4 skills Capa
+K. Bump MINOR 1.16.0 → 1.17.0.
+
+---
+
 ## Regla de evolución
 
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se

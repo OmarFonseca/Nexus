@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hip�tesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.16.0
+nexus_core_version: 1.17.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -278,6 +278,27 @@ Verificar que la entrada base existe y tiene `status: proposed` (o `debug_done` 
 
 Actualizar `_state.yaml#knowledge_layer.fix.progress.debug_done`: incrementar en 1 �
 con backup de `_state.yaml` antes de modificar (CORE �17).
+
+---
+
+## Phase C — Anti-Confirmation Bias (PS §2.5)
+
+Ejecutar antes de P.2 cuando `outcome: confirmed` y severity del fix original ≥ HIGH:
+
+**C.1** Buscar activamente evidencia que contradiga la hipótesis confirmada por el debug.
+
+**C.2** Documentar al menos 1 explicación alternativa del síntoma observado.
+
+**C.3** Si se encuentra evidencia contradictoria:
+  - Cambiar `outcome` a `corrected` o `expanded` y ajustar evidencia.
+
+**C.4** Registrar en el bloque debug:
+```yaml
+anti_bias_check: "no se encontró contraejemplo en [scope de debug]"
+confidence_level: UNKNOWN | LOW | MEDIUM | HIGH
+```
+
+Si `confidence_reached: H` → `confidence_level` máx: MEDIUM.
 
 ---
 

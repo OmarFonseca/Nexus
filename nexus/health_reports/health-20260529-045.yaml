@@ -1,0 +1,197 @@
+schema_version: 1
+artifact_type: health_report
+run_id: health-20260529-045
+nexus_core_version: 1.17.0
+generated_at: "2026-05-29T11:00:00Z"
+mode: local
+
+verdict: HEALTHY
+verdict_reason: "0 critical findings · 0 important findings · 0 Fix N patterns"
+
+summary:
+  framework_files: OK
+  skills_checked: 18/18
+  skills_missing: 0
+  skills_extra: 0
+  invariants_validated: 7/7
+  vocabulary_inconsistencies: 0
+  project_isolation_leaks: 0
+  anti_acretion_fix_n_count: 0
+  objective_check_pipeline_skills: 10/10
+  capa_k_contract_7_1: 8/8
+  evidence_schema_violations: 0
+  report_card_compliant: 18/18
+  rules_document: OK
+  stack_profiles: 3/3
+
+findings: []
+
+# ── Fase 1 — Framework files ───────────────────────────────────────────────
+framework_files:
+  CORE.md:
+    version: 1.17.0
+    status: OK
+    sections_verified:
+      - "§2.3 HVP extendido con Q6+Q7 (modo-activado)"
+      - "§2.5 nuevo — Permanent Skepticism: modos Observación/Inferencia, Phase C, 8 Cognitive Risk Indicators, prohibiciones lingüísticas"
+      - "§5 artifact tree (incl. remediation_plans/)"
+      - "§16.2 — 18 skills, 8 Capa K, nexus-rpe row"
+      - "§18 — prohibiciones: veredictos absolutos + omitir Phase C"
+      - "§21.1 — confidence_level (UNKNOWN·LOW·MEDIUM·HIGH)"
+      - "§21.2 — rpe_plan_status, rpe_node_status, rpe_node_source, rpe_heuristic registrados"
+      - "§24.2 — prohibición #8 veredictos absolutos"
+      - "§24.3 — Regla 2 fila + Regla 3 ítem nexus-rpe + formulación lingüística"
+      - "minor_1_17_0 entry en header"
+      - "minor_1_16_0 entry en header"
+  coverage_ledger.contract.md: {status: OK}
+  operational_map.contract.md: {status: OK}
+  stack_profile.contract.md: {status: OK}
+  framework_invariants.yaml: {status: OK}
+  evaluation_protocol.md: {status: OK}
+  error_templates.yaml: {status: OK}
+  architecture_decisions.md: {status: OK, adr_018: present, adr_019: present}
+  INSTALL.md: {status: OK}
+  RULES.md: {status: OK, rules_checked: "R-01..R-11 consistent with CORE §18+§18.1", version_note: "normativo en 1.5.0 — sin cambios a reglas, sin version-lock required"}
+
+stack_profiles:
+  python-fastapi: {status: OK}
+  python-flask:   {status: OK}
+  node-express:   {status: OK}
+
+# ── Fase 2 — Skills inventory ──────────────────────────────────────────────
+skills:
+  nexus-inventory:    {layer: 1,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-discover:     {layer: 2,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-map:          {layer: 2,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-extract:      {layer: 2,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-registry:     {layer: 2,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-audit:        {layer: 2,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-sentinel:     {layer: 3,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-prepare:      {layer: 3,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-entrypoint:   {layer: 3,    version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-health:       {layer: meta, version: 1.17.0, INV-007: OK, report_card: OK}
+  nexus-validate:
+    layer: K
+    version: 1.17.0
+    INV-007: OK
+    report_card: OK
+    contract_7_1: OK
+    note: "Phase C anti-bias insertada antes de Tarjeta (findings severity >= HIGH)"
+  nexus-fix:
+    layer: K
+    version: 1.17.0
+    INV-007: OK
+    report_card: OK
+    contract_7_1: OK
+    note: "Phase C insertada antes de P.6 (hipótesis global_confidence E/I y severity >= HIGH); finding_id opcional en fix_log"
+  nexus-debug:
+    layer: K
+    version: 1.17.0
+    INV-007: OK
+    report_card: OK
+    contract_7_1: OK
+    note: "Phase C insertada antes de P.2 (outcome confirmed y severity >= HIGH)"
+  nexus-correct:      {layer: K,    version: 1.17.0, INV-007: OK, report_card: OK, contract_7_1: OK, note: "finding_id opcional en fix_log"}
+  nexus-capture:      {layer: K,    version: 1.17.0, INV-007: OK, report_card: OK, contract_7_1: OK}
+  nexus-testing:      {layer: K,    version: 1.17.0, INV-007: OK, report_card: OK, contract_7_1: OK}
+  nexus-code-review:
+    layer: K
+    version: 1.17.0
+    INV-007: OK
+    report_card: OK
+    contract_7_1: OK
+    note: "Phase C insertada antes de Fase 12/Report (findings CRITICAL/HIGH); 12 fases adversariales ya incluían análisis — Phase C formaliza el check explícito"
+  nexus-rpe:
+    layer: K
+    version: 1.17.0
+    INV-007: OK
+    report_card: OK
+    contract_7_1:
+      layer_K: true
+      runtime_mode_interactive: true
+      preconditions_declared: true
+      requires_declared: true
+      produces_declared: true
+      deletion_propose_only: true
+      push_forbidden: true
+      tarjeta_de_skill: true
+    note: "Skill v1.16.0 (ADR-018) — FDG + sort topológico + Critical Path; 6 heurísticas H1-H6 [E/I/H]; gates WARN_TRIVIAL + WARN_LOW_VALUE_OVERHEAD; scope formal no-emergencias"
+
+# ── Fase 3 — Vocabulary ────────────────────────────────────────────────────
+vocabulary:
+  violations: 0
+  note: "confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) registrado en §21.1 como dimensión ortogonal a §4 confidence type. nexus-rpe enums (rpe_plan_status, rpe_node_status, rpe_node_source, rpe_heuristic) en §21.2. Phase C usa confidence_level en sus 4 pasos (C.1-C.4). Vocabulario PS no introduce valores fuera del registro."
+
+# ── Fase 4 — Project Isolation ─────────────────────────────────────────────
+project_isolation:
+  hardcoded_project_paths: 0
+  leaks_in_ps_changes: 0
+  note: "§2.5 PS no hardcodea paths de proyecto ni lenguajes. Phase C en 4 skills: formulaciones genéricas sin referencias a stacks específicos (INV-001 + INV-006)."
+
+# ── Fase 5 — Anti-acreción ─────────────────────────────────────────────────
+anti_acretion:
+  fix_n_patterns_in_core: 0
+  verdict: OK
+
+# ── Fase 6 — Cross-skill contracts ────────────────────────────────────────
+cross_skill_contracts:
+  pipeline_objective_check: "10/10 pipeline skills have ≥3 rules"
+  capa_k_contract_7_1: "8/8 Capa K skills declare §7.1 contract"
+  tarjeta_de_skill: "18/18 skills have CORE §22 compliant report card"
+  evidence_schema_m3: "0 violations"
+  inv_007_destruction_contract: "18/18 clean"
+  nexus_rpe_produces_in_artifact_tree: "remediation_plans/ in CORE §5 — OK"
+  nexus_fix_finding_id: "campo opcional finding_id en fix_log schema — OK"
+  nexus_correct_finding_id: "campo opcional finding_id en fix_log schema — OK"
+  phase_c_in_required_skills: "nexus-fix: OK · nexus-validate: OK · nexus-debug: OK · nexus-code-review: OK"
+  confidence_level_vocabulary: "§21.1 registrado; Phase C referencia UNKNOWN|LOW|MEDIUM|HIGH consistentemente"
+
+# ── Fase 7 — Invariants ────────────────────────────────────────────────────
+invariants:
+  INV-001: {name: Project Isolation, status: PASS, detail: "0 hardcoded paths; §2.5 PS genérico; Phase C en 4 skills: sin refs a stacks"}
+  INV-002: {name: Extract preconditions, status: PASS}
+  INV-003:
+    name: HVP
+    status: PASS
+    detail: "HVP §2.3 extendido con Q6 (explicaciones alternativas) + Q7 (blind spots); modo-activado (solo Inferencia activa Q6+Q7). Phase C operacionaliza Q6 en Capa K. confidence_level ortogonal añade dimensión cuantitativa."
+  INV-004: {name: Inventory gitignore, status: PASS}
+  INV-005: {name: Scrubbing, status: PASS}
+  INV-006:
+    name: Stack Agnosticism
+    status: PASS
+    detail: "Phase C: formulación genérica (búsqueda de evidencia contradictoria, explicación alternativa) — sin patrones de sintaxis de lenguaje. §2.5 Cognitive Risk Indicators: 8 señales agnósticas (single source, high complexity, etc.) — no específicas de stack."
+  INV-007: {name: No Autonomous Destruction, status: PASS, detail: "18/18 skills clean; Phase C no introduce nuevas acciones de destrucción"}
+
+# ── §24 + §16.2 conformance ────────────────────────────────────────────────
+section_conformance:
+  remediation_plans_in_artifact_tree: true
+  rpe_enums_in_21_2: true
+  nexus_rpe_in_skill_registry: true
+  routing_row_in_24_1: true
+  regla_2_row_in_24_3: true
+  regla_3_item_in_24_3: true
+  adr_018_in_architecture_decisions: true
+  adr_019_in_architecture_decisions: true
+  minor_1_16_0_in_minor_changes: true
+  minor_1_17_0_in_minor_changes: true
+  finding_id_in_nexus_fix_schema: true
+  finding_id_in_nexus_correct_schema: true
+  confidence_level_in_21_1: true
+  ps_section_2_5_in_core: true
+  hvp_q6_q7_in_2_3: true
+  phase_c_prohibition_in_18: true
+  absolute_verdict_prohibition_in_18: true
+  absolute_verdict_prohibition_in_24_2: true
+  phase_c_in_nexus_fix: true
+  phase_c_in_nexus_validate: true
+  phase_c_in_nexus_debug: true
+  phase_c_in_nexus_code_review: true
+  status: FULLY_COMPLIANT
+
+# ── Fase 9 — Performance / Regression ─────────────────────────────────────
+performance:
+  baseline: "health-20260529-044.yaml (CORE 1.16.0)"
+  delta: "§2.3 extendido (Q6+Q7); §2.5 nuevo (PS completo); §18 +2 prohibiciones; §21.1 confidence_level; §24.2 prohibición #8; Phase C en nexus-fix/validate/debug/code-review; ADR-019; minor_1_17_0"
+  regression: none
+  vocabulary_fix: "confidence_level enum registrado en §21.1 antes de commit; Phase C usa UNKNOWN|LOW|MEDIUM|HIGH consistentemente"
+  trend: "── ── ── ── ── ── ── ── ── H H H H H"

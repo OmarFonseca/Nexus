@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.16.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.17.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.16.0
+version: 1.17.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -21,6 +21,7 @@ minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por in
 minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica); decision: APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE; §24.1/§24.2/§24.3 actualizados para forzar /nexus-testing después de cambios de código; testing_reports/ en §5"
 minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica adversarial; 12 fases (correctitud, código muerto/duplicado, lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia, seguridad, complejidad/mantenibilidad, comprensión inversa); code_quality_score 0.0–1.0; output prioritization max_findings; fix_packages para /nexus-fix y /nexus-correct; decision: APPROVED/APPROVED_WITH_WARNINGS/REVIEW_REQUIRED/HIGH_RISK/CRITICAL_REMEDIATION_REQUIRED; code_review_reports/ + quality_history/ en §5; _state.yaml#code_quality en §6.4; §24.1/§24.2/§24.3 actualizados"
 minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort topológico; 6 heurísticas H1-H6 con grado epistémico [E/I/H] explícito; Critical Path = subgrafo mínimo que desbloquea ≥40% de fixes; gates de valor WARN_TRIVIAL (<3) + WARN_LOW_VALUE_OVERHEAD (<8); reconciliación con fix_log.yaml; remediation_plans/ en §5; §16.2 actualizado (18 skills, 8 Capa K); §24.1 fila RPE; nexus-fix + nexus-correct: campo finding_id opcional en fix_log schema (D9)"
+minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -198,6 +199,17 @@ hecho o hipótesis? (3) ¿qué evidencia existe y de qué nivel? (4) ¿qué falt
 confirmarla? (5) ¿qué la refutaría? Si (2) es `HYPOTHESIS` → no se actúa sobre la
 claim como verdad: se obtiene evidencia o se escala.
 
+**Activación por modo (§2.5):** El gate completo aplica a outputs de tipo **Inferencia**
+(conclusiones derivadas de observaciones). Para outputs de tipo **Observación** (hechos
+directamente verificables — el archivo existe, la línea N dice Y, el endpoint tiene URL
+X), solo se responde Q1. Toda skill declara en su nexus_contract cuáles de sus outputs
+son inferencias.
+
+**Q6 + Q7 — extensión adversarial (§2.5):** Para outputs de tipo Inferencia, además de
+Q1-Q5: **(6) ¿Qué explicación alternativa existe?** — buscar hipótesis competidoras, no
+solo refutantes de la propia. **(7) ¿Qué no analicé? ¿Cuáles son las zonas ciegas?** —
+búsqueda activa de gaps, no solo declaración pasiva de cobertura.
+
 ### 2.4 NEXUS-PRINCIPLE-001 — Comprensión Exhaustiva
 
 Toda skill cuyo mandato sea analizar, comprender o mapear opera bajo este principio:
@@ -214,6 +226,79 @@ a mirarlo". Un gap real es "no llegué a este archivo / comando / flujo" — eso
 Concreción: cada skill declara un threshold de exhaustividad mínima (§7). Si no lo
 alcanza → NO termina en `done`; termina en `incomplete` con declaración de qué falta
 y por qué.
+
+### 2.5 Permanent Skepticism — protocolo operacional del HVP (ADR-019)
+
+> La misión de NEXUS no es tener razón. La misión de NEXUS es reducir
+> sistemáticamente la probabilidad de estar equivocado.
+
+PS es el **cómo** del HVP: el mecanismo concreto para operacionalizar el principio de
+"toda afirmación es hipótesis". No reemplaza §2.3 — lo extiende.
+
+**Dos modos de output:**
+
+| Modo | Definición | Gate aplicable |
+|---|---|---|
+| **Observación (O)** | Hecho directamente verificable — file existe, línea N dice Y, endpoint tiene URL X | Solo Q1 del HVP |
+| **Inferencia (I)** | Conclusión derivada — "este código implementa patrón X", "este flow tiene vulnerabilidad Y" | Gate HVP completo (Q1-Q7) + Phase C si severity ≥ HIGH |
+
+**Segunda pasada adversarial — cuándo es obligatoria:**
+- Finding con severity ≥ HIGH (CRITICAL/HIGH en code-review; `critical`/`blocker` en framework), o
+- `confidence_level` ≤ MEDIUM después de la primera pasada, o
+- ≥2 Cognitive Risk Indicators activos
+
+Mecanismo: **frame shift adversarial** — asumir que la conclusión es incorrecta y buscar
+evidencia que la derribe. En contexto LLM se implementa como sombrero negro explícito (ya
+operativo en nexus-fix). "Segunda pasada independiente" no aplica — la independencia
+real no es garantizable; el adversarialismo sí.
+
+**Phase C — Anti-Confirmation Bias (para Capa K: fix, validate, debug, code-review):**
+
+Antes de reportar cualquier finding con severity ≥ HIGH:
+
+```
+C.1  Buscar activamente evidencia que contradiga o debilite este finding
+C.2  Documentar al menos 1 explicación alternativa (aunque sea para descartarla)
+C.3  Si se encuentra evidencia contradictoria:
+       → bajar confidence_level y documentar la contradicción, o
+       → revisar el finding con la nueva evidencia
+C.4  Si no se encuentra evidencia contradictoria:
+       → registrar "anti-bias check: no se encontró contraejemplo en [scope analizado]"
+       → esto NO equivale a certeza — es el resultado del check dentro del scope
+```
+
+**Cognitive Risk Indicators — señales de escepticismo elevado:**
+
+| Indicador | Aplica a | Efecto |
+|---|---|---|
+| Una sola fuente de evidencia | Inferencias únicamente | confidence_level máx: MEDIUM |
+| Una sola explicación buscada | Siempre | Q6 obligatorio |
+| Ausencia de contradicciones buscadas | Siempre | Phase C obligatoria |
+| Análisis parcial declarado | Siempre | confidence_level máx: MEDIUM |
+| Cambios recientes no procesados por SENTINEL | Inferencias sobre comportamiento | Marcar evidence_freshness: stale |
+| Alta complejidad del objeto analizado | Inferencias arquitectónicas | Segunda pasada obligatoria |
+| Comportamiento dinámico / runtime-dependent | Inferencias sobre ejecución | confidence_level máx: MEDIUM hasta evidencia runtime |
+| Dependencias externas no verificadas | Claims sobre sistemas externos | confidence_level máx: LOW |
+
+Al activarse ≥1 indicador: registrar cuáles. Al activarse ≥2: segunda pasada adversarial obligatoria.
+
+**Formulación lingüística — veredictos de análisis:**
+
+| Prohibida | Obligatoria |
+|---|---|
+| "esto es correcto" | "no se encontró evidencia de incorrección en [scope]" |
+| "este fix es seguro" | "no se identificaron riesgos dentro del scope analizado" |
+| "comprendo completamente este sistema" | "la comprensión actual cubre X%, Y incertidumbres conocidas" |
+| "está bien escrito" | "no se encontraron hallazgos de severity ≥ HIGH en el scope configurado" |
+
+La formulación prohibida aplica a veredictos de análisis — no a labels de estado del
+pipeline (`done`, `promoted`, `active`).
+
+**`confidence_level` — dimensión ortogonal a §4:**
+
+§4 mide *tipo de evidencia* (cómo se conoce). `confidence_level` mide *certeza en la
+conclusión* (cuánto se confía dado el contexto completo). Coexisten — no se reemplazan.
+Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Observaciones.
 
 ---
 
@@ -1148,6 +1233,8 @@ modificar `_state.yaml`, se copia el estado válido a `_state.yaml.backup`.
 - Persistir secrets en artefactos (§14).
 - Operar sin lock exclusivo (§13).
 - Auto-promover, auto-decidir arquitectura, o continuar ante falta de evidencia.
+- Emitir veredictos absolutos de análisis — "correcto", "seguro", "libre de deuda" sin scope explícito (§2.5 formulación prohibida).
+- Omitir Phase C (anti-bias check) en findings con severity ≥ HIGH (§2.5).
 
 ### 18.1 Contrato de acciones destructivas — ADR-015
 
@@ -1310,6 +1397,7 @@ de este registro sin un bump de CORE.
 | `lifecycle_status` | `active` · `deprecated` · `superseded` · `archived` | ciclo de vida de un artefacto (Regla 7) |
 | `operational_criticality` | `minimal` · `low` · `standard` · `high` · `critical` | criticidad operacional de una unit — la asigna MAP |
 | `external_artifact_kind` | `command_contracts` · `flow_analysis` · `taxonomy` · `reference_map` · `other` | tipo de artefacto extra-pipeline registrado en §10.6 |
+| `confidence_level` | `UNKNOWN` · `LOW` · `MEDIUM` · `HIGH` | nivel de certeza en la conclusión — dimensión ortogonal a `confidence` §4; obligatorio en outputs de tipo Inferencia (PS §2.5) |
 
 ### 21.2 Enums skill-specific — definidos en su SKILL.md, registrados aquí
 
@@ -1474,6 +1562,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
 6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing`
 7. Declarar código como "revisado", "listo para PR" o "libre de deuda técnica" sin haber corrido `/nexus-code-review`
+8. Emitir un veredicto de análisis con formulación absoluta ("correcto", "seguro", "libre de X") sin scope explícito (§2.5)
 
 ### 24.3 Template CLAUDE.md canónico
 
@@ -1524,6 +1613,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 - **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
 - **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
 - **No ordenes** manualmente los fixes por severidad cuando hay ≥8 hallazgos — invocá `/nexus-rpe`
+- **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
 
 ### Artefactos clave
 
