@@ -8,9 +8,10 @@ status: PARCIAL (2026-06-01) — CERRADOS: existenciales (testing/rpe) · Bucket
 cerrados_bucket_3_4:
   - "G1.3 [ALTA] CERRADO — inventory P.6: lock global ~/.claude/nexus/.registry.lock + re-read + upsert + atomic write; contención → warning (no halt, registro es índice de conveniencia)"
   - "G9.3 [ALTA] CERRADO — entrypoint 2.2 reescrito a default slim map-centric (núcleo mapa + solo alertas que disparan + contadores 1-línea + punteros a views); detalle movido a view=X/--drill (ADR-010)"
+  - "G1.5 [baja] CERRADO — removido el input muerto import_from_aegis (sin implementación) + .nexus_imported de gitignore/exclusiones; .aegis* se mantiene como ignore defensivo"
+  - "HYGIENE (hallazgo nuevo) — 26 archivos backup trackeados (.bak_rescate/.bak_adr013/.bak_t20) removidos del repo + patrón *.bak* agregado a .gitignore"
 abierto_substantivo:
   - "G2.3 [ALTA] — discover sigue con monorepo_detected→halt (gap de universalidad; requiere diseño/ADR: ¿modelar cada sub-root como sub-proyecto?)"
-  - "G1.5 [baja] — import_from_aegis + .nexus_imported legacy siguen (AEGIS archivado)"
 remaining_debt_cosmetico: flechas "?" / bordes "¦" pre-existentes (cp1252) en skills viejas — separado de X1
 nota: "HEALTHY valida coherencia estructural, NO completitud de remediación — estos 4 son decisiones de diseño, no violaciones de contrato"
 ```

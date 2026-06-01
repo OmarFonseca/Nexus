@@ -6,3 +6,10 @@
 !README.md
 skills/*
 !skills/nexus-*/
+
+# backups / temp / scratch — nunca commitear (cruft de ediciones manuales)
+*.bak
+*.bak_*
+*.orig
+*.tmp
+*~

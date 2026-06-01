@@ -33,7 +33,6 @@ produces:
 inputs:
   repo_path:            {required: false, default: "git rev-parse --show-toplevel"}
   exclusions:           {required: false, default: "<lista built-in>"}
-  import_from_aegis:    {required: false, default: false}   # sub-modo: importa .aegis/ legacy
   stack_profile_override:{required: false}                  # fuerza un profile_id (stack desconocido)
 exit_gates:
   - nexus_dir_exists: true
@@ -124,8 +123,8 @@ log stale + adquirir.
   `last_run_hash == git HEAD` ? state-aware: saltar a fase Report.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
-- `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`,
-  `.nexus_imported/`. Faltantes ? agregar bloque comentado `# NEXUS — generated
+- `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`.
+  Faltantes ? agregar bloque comentado `# NEXUS — generated
   artifacts`. Atomic write. Registrar en `decisions[]`.
 - `.dockerignore`: si existe ? mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
   pero no `.dockerignore` ? warning, no halt.
@@ -152,7 +151,7 @@ proyectos distintos pueden pisarse (G1.3). Write seguro:
 
 **1.1 — Exclusiones.** Default built-in: `node_modules, .git, dist, build, __pycache__,
 .venv, venv, .pytest_cache, .mypy_cache, .tox, htmlcov, *.egg-info, .nexus,
-.nexus_preview, .nexus_imported, .aegis*, .claude, .atl, .deepeval` + secrets
+.nexus_preview, .aegis*, .claude, .atl, .deepeval` + secrets
 (NEXUS-INV-005): `.env, .env.*, *.pem, *.key, *.crt, *.p12, *.pfx, secrets.yaml,
 credentials.json`. `inputs.exclusions` hace merge — las 3 entradas NEXUS no son
 overrideables.
