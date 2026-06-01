@@ -72,13 +72,13 @@ objective_check:
     check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
     severity_if_fail: important
   - rule: evidence_schema_conformant
-    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} �" debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
+    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} → debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
     severity_if_fail: critical
   - rule: architect_verified_not_self_assigned
-    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true �" solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
+    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true → solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
     severity_if_fail: critical
   - rule: execution_header_present
-    check: "every nexus-*.SKILL.md renderiza el header de ejecucion P.0 (CORE 13-HE) ANTES de P.1 -- 'no hay excepcion'. Skills sin bloque P.0 == fail"
+    check: "every nexus-*.SKILL.md tiene una seccion P.0 que renderiza un box de header de ejecucion ANTES de P.1 (CORE 13-HE). Deteccion por ESTRUCTURA (existe '## P.0' o '### Pre-fase' con un box de header antes de P.1/Fase 1), NO por la cita textual '13-HE' -- buscar el literal daba falsos 'missing' en headers presentes pero no-canonicos (H-047-03). Skills sin seccion P.0 == fail"
     severity_if_fail: important
   - rule: inline_version_consistent
     check: "ningun SKILL.md tiene version embebida en el cuerpo (header P.0, CORE check, footer Compliance) distinta del nexus_core_version del frontmatter. version_mismatch solo mira frontmatter; este mira el CUERPO"
@@ -120,10 +120,10 @@ verdict_rules:
   # los findings informativos se listan como NOTAS — nunca cambian el verdict.
   # solo critical/important degradan. esto evita el falso DEGRADED perpetuo.
   HEALTHY:   0 critical findings + 0 important findings  +  anti_acretion <= 0 "Fix N"
-  DEGRADED:  >=1 important finding  OR  >5 informational  OR  1-10 "Fix N"   # warning, no halt
-  UNHEALTHY: >=1 critical finding   OR                       >10 "Fix N"     # halt
+  DEGRADED:  >=1 important finding  OR  1-10 "Fix N"   # warning, no halt
+  UNHEALTHY: >=1 critical finding   OR  >10 "Fix N"     # halt
 verdict_notes:
-  - informational findings se reportan como notas en la Tarjeta; no degradan.
+  - informational findings se reportan como notas en la Tarjeta; NUNCA degradan (H-047-04: el clause '>5 informational' en DEGRADED contradecia esta nota y se elimino).
   - un framework recien instalado y consistente debe alcanzar HEALTHY.
 ```
 
@@ -195,11 +195,11 @@ Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
 
 Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
 
-**Evidence schema check (M3 �" CORE §8).** Para cada SKILL.md de pipeline (layer ∈
+**Evidence schema check (M3 — CORE §8).** Para cada SKILL.md de pipeline (layer ∈
 {1,2,2-rev,3,meta}) que declare BRs o evidence en su esquema: verificar que el schema
 documente `evidence` como lista YAML (sequence), nunca como mapping directo. Si la skill
 acepta o produce evidence en forma `{file: ..., line_start: ...}` sin el envoltorio de
-lista �' finding `evidence_schema_non_compliant` (severity: critical). Este check protege
+lista → finding `evidence_schema_non_compliant` (severity: critical). Este check protege
 la integridad del contract entre REGISTRY, AUDIT y SENTINEL (CORE §8).
 
 **Integridad de cuerpo por SKILL.md (G10.4 — los 3 cross-cutting).** Por cada

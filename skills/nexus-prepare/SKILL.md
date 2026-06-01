@@ -267,21 +267,21 @@ reconciliations. Approval batching (M5): =3 review_pending del mismo tipo ? pres
 en batch. Backup de `_state.yaml` antes de cada modificaci?n. Log + engram. Liberar el
 pipeline lock.
 
-**4.1 � CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
-lleg� a READY).
+**4.1 — CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
+llegó a READY).
 
 Verificar `<repo_root>/CLAUDE.md`:
 
-- **Secci�n `## NEXUS` ausente**: proponer inserci�n al architect ([y]/[n]). Si aprueba ?
-  insertar con `Edit` nativo (NUNCA PowerShell) tras la primera secci�n `## ` del archivo.
-  Usar el **template can�nico de CORE �24.3** � sustituir:
+- **Sección `## NEXUS` ausente**: proponer inserción al architect ([y]/[n]). Si aprueba ?
+  insertar con `Edit` nativo (NUNCA PowerShell) tras la primera sección `## ` del archivo.
+  Usar el **template canónico de CORE §24.3** — sustituir:
   - `{N_BRS}` ? conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` ? conteo de entries en `flows.yaml`
-  - `{PIPELINE_STATUS}` ? resumen del pipeline (ej. "audit completo � operational map activo")
-  El template incluye: Regla 1 (NEXUS antes que el c�digo), Regla 2 (tabla de routing por
-  intenci�n CORE �24.1), Regla 3 (anti-patrones prohibidos CORE �24.2), tabla de artefactos.
-- **Secci�n `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
-  / `{PIPELINE_STATUS}` si cambiaron. Idempotente � no toca otras secciones ni la tabla de
+  - `{PIPELINE_STATUS}` ? resumen del pipeline (ej. "audit completo · operational map activo")
+  El template incluye: Regla 1 (NEXUS antes que el código), Regla 2 (tabla de routing por
+  intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
+- **Sección `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
+  / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
 - **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
 

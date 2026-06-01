@@ -974,7 +974,7 @@ Formato obligatorio:
 
 ```
 ====================================================
-  NEXUS-<SKILL>  v1.6.0  |  <descripcion de capa>
+  NEXUS-<SKILL>  v<nexus_core_version>  |  <descripcion de capa>
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```

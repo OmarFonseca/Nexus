@@ -227,7 +227,15 @@ No se parchea skill por skill: requiere una decisión de diseño unificada — u
 - [x] **D4 (G8.3+G15.1+G14.1+G15.3+G16.5)** — CORE §3 carve-out de test efímero (working-tree, no commit, test-desde-hipótesis=máx[I], gate si toca estado externo) + CORRECT check post-apply `diff ⊆ final_scope` + scope_limits en debug/correct/testing. (2026-05-31)
 - [x] **X3 — headers §13-HE COMPLETO** — los 10 que faltaban (health + registry/audit/sentinel/prepare/entrypoint/testing/code-review + capture[##P.0]/rpe[merge]) insertados a mano, a v1.17.0, anclas exactas. (2026-05-31)
 - [x] **G-X1 (hallazgo nuevo)** — mojibake es **lossy (U+FFFD = EF BF BD)**, NO auto-reparable por script (info destruida). Check `encoding_utf8_clean` bajado a **informational** (cosmético). Fix semántico (por mí, leyendo) opcional para skills clave.
-- [ ] **X1 — mojibake** — fix semántico opcional (no urgente, informational). ~12 archivos.
+- [x] **X1 — mojibake RESUELTO via git-recovery** (2026-06-01). Hallazgo: el mojibake se
+  introdujo en el commit `24fee91` (el bump v1.18.0 leyó archivos cp1252 como UTF-8). La base
+  `a043766` estaba limpia (cp1252). Método: merge línea-a-línea — líneas no-modificadas desde la
+  base limpia (recuperan acentos vía decode cp1252→UTF-8), líneas realmente cambiadas conservadas
+  del working tree, con verificación `ascii(merged)==ascii(cur)` que **garantiza contenido intacto**.
+  Recuperó **~3000 → 0 U+FFFD** en 14 archivos. Residuales (~59, acentos en líneas changed por el bump)
+  fijados con reemplazos contextuales. Verificación final: 0 líneas ASCII difieren salvo flechas `→`
+  intencionales. **Nota:** las flechas `?` pre-existentes (cp1252 nunca soportó `→`, daño anterior a
+  a043766) quedan como deuda cosmética separada en skills viejas; las nuevas (testing/rpe/code-review) ya usan `→`.
 - [x] **Bump 1.17.0→1.18.0 COMPLETO** — script con dry-run (79 ocurrencias verificadas = todas stamps) → 79 reemplazos en 18 skills + CORE; `minor_1_18_0` agregado al changelog de CORE. 0 `1.17.0` restantes. architecture_decisions.md intacto (prosa histórica). (2026-05-31)
 - [x] **Bucket 2** — números mágicos → CERRADO (2026-06-01)
 - [x] **Existencial testing (G16.1)** — KEEP + afilado + fix de honestidad. (2026-06-01)
@@ -257,7 +265,15 @@ informational nuevos — dos sobre HEALTH mismo** (prueba de que los checks de G
   informational NUEVOS no-cosméticos.
 
 Evidencia: `~/.claude/nexus/health_reports/health-20260531-047.yaml`. Verdict: **HEALTHY_WITH_NOTES**.
-- [ ] H-047-02 · H-047-03 · H-047-04 — refinamientos (no urgentes, todos informational)
+- [x] **H-047-02 · H-047-03 · H-047-04 — CERRADOS** (2026-06-01):
+  - **H-047-04** — clause contradictorio `>5 informational` eliminado de `verdict_rules.DEGRADED`
+    (informational NUNCA degrada, coherente con `verdict_notes`).
+  - **H-047-03** — `execution_header_present` refinado a detección ESTRUCTURAL (existe `## P.0`/box
+    antes de P.1), no la cita textual "13-HE" que daba falsos missing.
+  - **H-047-02** — los 3 headers Capa K (fix/correct/debug) alineados al formato canónico §13-HE:
+    preámbulo "Primera instrucción + git rev-parse", versión en el box, `basename(repo_root)`.
+  - **Bonus** — ejemplo de CORE §13-HE tenía `v1.6.0` hardcodeado (skew del template) → cambiado
+    a `v<nexus_core_version>` para que no vuelva a quedar stale.
 
 ---
 

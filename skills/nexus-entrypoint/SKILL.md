@@ -164,13 +164,13 @@ d?as ? mostrar `? <N> reconciliaciones cerradas (last 7d)` como se?al positiva d
 progreso; entradas `abandoned` se omiten del conteo pero se listan si existen en el
 per?odo) ?
 **test_coverage** (si `audit.yaml#test_coverage` existe ? mostrar resumen: `covered: N ? partial: N ? untested: N`; si `untested > 30%` de flows ? nota informacional) ?
-**code_quality_score** (si `_state.yaml#code_quality.code_quality_score` existe — mostrar
-score actual y clasificación: `excellent` | `good` | `fair` | `poor` | `critical`;
-si `quality_history/` tiene ≥1 entrada — mostrar trend ASCII de los últimos 7 puntos;
-si `last_run_hash` ≠ HEAD actual — mostrar `⚠ code_quality stale` (código cambió
-desde el último review); si `last_reviewed_at` null — mostrar `⚠ sin code review`;
-si `critical` o `poor` — agregar acción `/nexus-code-review` en ROUTE como prioritaria;
-`view=quality` muestra el historial completo con componentes) ​
+**code_quality_score** (si `_state.yaml#code_quality.code_quality_score` existe â€” mostrar
+score actual y clasificaciÃ³n: `excellent` | `good` | `fair` | `poor` | `critical`;
+si `quality_history/` tiene â‰¥1 entrada â€” mostrar trend ASCII de los Ãºltimos 7 puntos;
+si `last_run_hash` â‰  HEAD actual â€” mostrar `âš  code_quality stale` (cÃ³digo cambiÃ³
+desde el Ãºltimo review); si `last_reviewed_at` null â€” mostrar `âš  sin code review`;
+si `critical` o `poor` â€” agregar acciÃ³n `/nexus-code-review` en ROUTE como prioritaria;
+`view=quality` muestra el historial completo con componentes) â€‹
 **architect_verified** (si `_state.yaml#knowledge_layer.validate.architect_verified_brs`
 existe y no est? vac?o ? `<N> BRs architect_verified` con lista de IDs; si no existe o
 est? vac?o ? omitir silenciosamente; es una se?al positiva, no su ausencia un problema ?
@@ -238,23 +238,23 @@ Mostrarlo como gate en el dashboard ? no halt: ENTRYPOINT es read-only y la reso
 es del architect: `? knowledge_layer poblado sin registry done ? revisar el origen`.
 
 
-### Fase 4 � ROUTE (contextual)
+### Fase 4 — ROUTE (contextual)
 
-Acciones derivadas del estado Y de la intenci�n detectada. NO men� est�tico.
+Acciones derivadas del estado Y de la intención detectada. NO menú estático.
 
-**Routing por intenci�n (CORE �24.1) � prioridad alta.** Si la conversaci�n contiene
-se�ales de intenci�n del architect, incluir la skill correspondiente como primera acci�n:
+**Routing por intención (CORE §24.1) — prioridad alta.** Si la conversación contiene
+señales de intención del architect, incluir la skill correspondiente como primera acción:
 
-| Intenci�n detectada en la conversaci�n | Skill sugerida |
+| Intención detectada en la conversación | Skill sugerida |
 |---|---|
-| Error � bug � falla � `no funciona` | `/nexus-fix` |
-| `qu� cambi�` � diff � cambios recientes � PR mergeado | `/nexus-sentinel` |
-| `�est� bien?` � `�es correcto?` � validar | `/nexus-validate` |
-| `record� que` � capturar decisi�n � `guard� esto` | `/nexus-capture` |
-| `implement�` � `correg�` � aplicar fix | `/nexus-correct` |
-| `debug` � `traz�` � `�por qu� pasa X?` | `/nexus-debug` |
-| Fix aplicado � refactor listo � cambio de c�digo terminado | `/nexus-testing` |
-| Calidad � "revis�" � "�est� bien escrito?" � pre-PR � deuda t�cnica | `/nexus-code-review` |
+| Error · bug · falla · `no funciona` | `/nexus-fix` |
+| `qué cambió` · diff · cambios recientes · PR mergeado | `/nexus-sentinel` |
+| `¿está bien?` · `¿es correcto?` · validar | `/nexus-validate` |
+| `recordá que` · capturar decisión · `guardá esto` | `/nexus-capture` |
+| `implementá` · `corregí` · aplicar fix | `/nexus-correct` |
+| `debug` · `trazá` · `¿por qué pasa X?` | `/nexus-debug` |
+| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
+| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` |
 | en que orden aplico los fixes / pre-sprint / >=8 hallazgos | `/nexus-rpe` |
 
 > Esta tabla DEBE espejar CORE 24.1 (fuente unica). La fila de `/nexus-rpe` faltaba
@@ -270,10 +270,10 @@ se�ales de intenci�n del architect, incluir la skill correspondiente como pr
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
-| READY + 0 review_queue | extract more � activate registry � audit � drill |
+| READY + 0 review_queue | extract more · activate registry · audit · drill |
 
-Cada acci�n incluye el comando exacto copiable (M3). Si hay >1 proyecto ? mostrar
-project switching (M6). Si el architect selecciona una acci�n ? invocar la skill
+Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto ? mostrar
+project switching (M6). Si el architect selecciona una acción ? invocar la skill
 (registrar en `entrypoint.last_run.architect_selected`); el control pasa a la skill.
 
 ### Fase 5 ? Tracking + completion
