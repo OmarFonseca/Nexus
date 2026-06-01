@@ -3,9 +3,9 @@ name: nexus-code-review
 description: NEXUS Capa K — revisor técnico adversarial de código. Analiza calidad real del código fuente en 12 dimensiones (correctitud, código muerto, duplicación, OOP risks, SOLID, arquitectura, rendimiento, concurrencia, seguridad, complejidad, mantenibilidad, comprensión inversa). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix y /nexus-correct. Trigger: "revisá este código", "hacé un code review", "¿está bien escrito?", "¿tiene deuda técnica?", pre-PR. Actúa como enemigo del código: código que funciona no implica código correcto.
 ---
 
-# NEXUS-CODE-REVIEW v1.18.0 (Capa K — revisión técnica adversarial)
+# NEXUS-CODE-REVIEW v1.19.0 (Capa K — revisión técnica adversarial)
 
-> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CODE-REVIEW responde **una sola pregunta**: *"¿está bien escrito este código?"*
 
@@ -27,7 +27,7 @@ Secuencia natural: `/nexus-code-review` → `/nexus-fix` o `/nexus-correct` → 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.18.0
+nexus_core_version: 1.19.0
 skill_name: nexus-code-review
 layer: K
 runtime_mode: interactive
@@ -104,7 +104,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-CODE-REVIEW  v1.18.0  |  Capa K - revision tecnica
+  NEXUS-CODE-REVIEW  v1.19.0  |  Capa K - revision tecnica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -606,7 +606,7 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.18.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.19.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

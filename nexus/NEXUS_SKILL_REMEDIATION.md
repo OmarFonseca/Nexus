@@ -4,7 +4,8 @@
 doc: nexus_skill_remediation
 generated: 2026-05-30
 basis: deep-review skill-por-skill (4 métodos) — pipeline 10/10 completo; Capa K 0/8 pendiente
-status: EN CURSO — Fase C (remediación) iniciada por decisión del architect ("B")
+status: COMPLETA (2026-06-01) — existenciales + Bucket 2 + H-047 + X1 mojibake cerrados; bump 1.18.0→1.19.0
+remaining_debt: flechas "?" pre-existentes (cp1252) en skills viejas — cosmético, separado de X1
 ```
 
 > Documento durable de la auditoría de construcción de las skills NEXUS. Persiste los

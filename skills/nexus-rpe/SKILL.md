@@ -3,9 +3,9 @@ name: nexus-rpe
 description: NEXUS Capa K — motor de planificación de remediación. Dado un conjunto de hallazgos (code review, reconciliaciones, testing), construye un Fix Dependency Graph (FDG), lo ordena topológicamente y produce un plan con niveles de ejecución y Critical Path. Responde "¿en qué orden ejecutar los fixes para que ninguno invalide el trabajo del otro?", no "¿cuál es el más urgente?". Trigger: "¿en qué orden aplico los fixes?", "tengo muchos hallazgos", "planificá la remediación", planning pre-sprint.
 ---
 
-# NEXUS-RPE v1.18.0 (Capa K — planificación de remediación)
+# NEXUS-RPE v1.19.0 (Capa K — planificación de remediación)
 
-> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 RPE responde **una sola pregunta**: *"¿en qué orden óptimo ejecutar los fixes para que
 ninguno invalide o duplique el trabajo del otro?"*
@@ -20,7 +20,7 @@ todos los demás fixes. Siempre presente en el plan, siempre el primer elemento.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.18.0
+nexus_core_version: 1.19.0
 skill_name: nexus-rpe
 layer: K
 runtime_mode: interactive
@@ -63,7 +63,7 @@ materializados — `code_review_reports/`, `_state.yaml#reconciliation`,
 
 ```
 ====================================================
-  NEXUS-RPE  v1.18.0  |  Capa K - planificacion remediacion
+  NEXUS-RPE  v1.19.0  |  Capa K - planificacion remediacion
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -388,7 +388,7 @@ pending_proposals:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.18.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.19.0` + cumple RULES.md.
 - [x] `runtime_mode: interactive`, `layer: K`.
 - [x] Scope formal documentado — no planifica emergencias operacionales.
 - [x] [E/I/H] explícito por arista del FDG — heurísticas H1-H4 generan [I]; H5-H6 generan [H] con confirmación obligatoria del architect.

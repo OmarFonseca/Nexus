@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.18.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.19.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.18.0
+version: 1.19.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -23,6 +23,7 @@ minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica advers
 minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort topológico; 6 heurísticas H1-H6 con grado epistémico [E/I/H] explícito; Critical Path = subgrafo mínimo que desbloquea ≥40% de fixes; gates de valor WARN_TRIVIAL (<3) + WARN_LOW_VALUE_OVERHEAD (<8); reconciliación con fix_log.yaml; remediation_plans/ en §5; §16.2 actualizado (18 skills, 8 Capa K); §24.1 fila RPE; nexus-fix + nexus-correct: campo finding_id opcional en fix_log schema (D9)"
 minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
 minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
+minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival≥0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
