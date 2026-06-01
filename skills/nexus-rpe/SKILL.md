@@ -3,9 +3,9 @@ name: nexus-rpe
 description: NEXUS Capa K — motor de planificación de remediación. Dado un conjunto de hallazgos (code review, reconciliaciones, testing), construye un Fix Dependency Graph (FDG), lo ordena topológicamente y produce un plan con niveles de ejecución y Critical Path. Responde "¿en qué orden ejecutar los fixes para que ninguno invalide el trabajo del otro?", no "¿cuál es el más urgente?". Trigger: "¿en qué orden aplico los fixes?", "tengo muchos hallazgos", "planificá la remediación", planning pre-sprint.
 ---
 
-# NEXUS-RPE v1.17.0 (Capa K — planificación de remediación)
+# NEXUS-RPE v1.19.0 (Capa K — planificación de remediación)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 RPE responde **una sola pregunta**: *"¿en qué orden óptimo ejecutar los fixes para que
 ninguno invalide o duplique el trabajo del otro?"*
@@ -20,11 +20,11 @@ todos los demás fixes. Siempre presente en el plan, siempre el primer elemento.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.19.0
 skill_name: nexus-rpe
 layer: K
 runtime_mode: interactive
-requires: [nexus-code-review]
+requires: []                  # Capa K: precondicion real en P.1 (>=1 fuente: code_review O reconciliation)
 produces:
   - .nexus/remediation_plans/<YYYYMMDD-HHmm>_plan.yaml
 inputs:
@@ -58,7 +58,17 @@ materializados — `code_review_reports/`, `_state.yaml#reconciliation`,
 
 ### Pre-fase — Sanity + Gates de valor
 
-**P.0 — CORE check.** Leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+**P.0 — Header de ejecución (CORE §13-HE) + CORE check.** Obtener `repo_root` con
+`git rev-parse --show-toplevel` (si falla: `[no-git-repo]`) y renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-RPE  v1.19.0  |  Capa K - planificacion remediacion
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
+
+Luego: leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 **P.1 — Verificar fuentes:**
 
@@ -89,6 +99,10 @@ continuar.
 | `total_findings < 3` | halt — `WARN_TRIVIAL`: "Sólo N hallazgos. Usar /nexus-fix directamente es más eficiente." |
 | `3 ≤ total_findings < 8` | Continuar + emitir `WARN_LOW_VALUE_OVERHEAD`: "RPE agrega valor cuando hay dependencias cross-fix; con N hallazgos la ordenación por severidad puede ser suficiente." |
 | `total_findings ≥ 8` | Ejecución completa, sin advertencias de overhead |
+
+> Los cortes 3/8 (y la ventana de 24h de `WARNING_STALE_CONFLICT` en P.1b) son umbrales
+> tunables (override en `rpe_config`), no precisión: marcan dónde el overhead de planificar
+> deja de pagar contra ordenar por severidad a mano.
 
 **P.3 — Reconciliar con fix_log.yaml:**
 Leer `.nexus/fix_log.yaml`. Para cada entry con `status: applied`:
@@ -237,9 +251,13 @@ nivel pueden ejecutarse en paralelo.
 **Critical Path:** Subgrafo mínimo de nodos tal que su eliminación desconecte el mayor
 número de nodos del resto. Algoritmo:
 1. Calcular `descendants(v)` para cada nodo v
-2. `critical_path = nodos con |descendants| ≥ threshold` donde
-   `threshold = N_total × 0.4` (un nodo en el CP desbloquea ≥40% de los demás)
-3. Si ningún nodo alcanza el threshold → CP = nodos del nivel 0 con mayor `|descendants|`
+2. `threshold = N_total × 0.4` (en grafos profundos un nodo del CP desbloquea ≥40%)
+3. `critical_path = nodos con |descendants| ≥ threshold`. **Si menos de 1 nodo califica**
+   — típico en grafos anchos-y-chatos: muchas raíces independientes, ningún nodo con 40%
+   de descendientes — bajar el threshold al `|descendants|` del 3er nodo más conectado, de
+   modo que el CP toma el top-3 por descendientes y **el camino primario siempre dispara**.
+   Calibrado en el dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): con N=24 el
+   40% fijo nunca disparaba y caía siempre al fallback.
 
 El CP es el primer elemento del plan. Si `--quickplan`, emitir solo el CP y terminar.
 
@@ -370,7 +388,7 @@ pending_proposals:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.17.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.19.0` + cumple RULES.md.
 - [x] `runtime_mode: interactive`, `layer: K`.
 - [x] Scope formal documentado — no planifica emergencias operacionales.
 - [x] [E/I/H] explícito por arista del FDG — heurísticas H1-H4 generan [I]; H5-H6 generan [H] con confirmación obligatoria del architect.
@@ -380,3 +398,4 @@ pending_proposals:
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}` (NEXUS-INV-007).
 - [x] Project Isolation — opera sobre `.nexus/` del proyecto activo (NEXUS-INV-001).
 - [x] D9 documentado: reconciliación completa requiere `finding_id` en fix_log entries; degradación a match fuzzy [H] si ausente.
+- [x] Validada por dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): el algoritmo reprodujo el orden de remediación que funcionó e identificó ADR-020 como Critical Path. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.

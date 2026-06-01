@@ -3,9 +3,9 @@ name: nexus-testing
 description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "probá esto", "¿se rompió algo?", "validá el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
 ---
 
-# NEXUS-TESTING v1.17.0 (Capa K — validación adversarial)
+# NEXUS-TESTING v1.19.0 (Capa K — validación adversarial)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 TESTING responde **una sola pregunta**: *"¿este cambio de código es seguro o rompió algo?"*
 
@@ -16,7 +16,7 @@ correctitud.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.19.0
 skill_name: nexus-testing
 layer: K
 runtime_mode: interactive
@@ -32,6 +32,7 @@ preconditions:
   - codebase_readable: true
 scope_limits:
   no_code_modification: true
+  ephemeral_test_execution: permitted          # CORE 3 (ADR-020/G16.5): F5 corre tests existentes con gate del architect
   no_knowledge_production: true               # valida, no produce conocimiento nuevo
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
@@ -53,9 +54,39 @@ Todo hallazgo se clasifica epistemológicamente (CORE §4):
 
 Nunca promover `[H] → [E]` sin evidencia verificable (NEXUS-INV-003).
 
+## Núcleo irreducible vs overlap (ADR-020 — Garantía Honesta)
+
+TESTING comparte maquinaria con otras skills de Capa K y **no lo oculta**:
+
+- validación estructural / regresión → solapa con **nexus-debug**
+- validación conductual / contradicción → solapa con **nexus-sentinel** (drift de conocimiento)
+- validación arquitectónica → solapa con **nexus-code-review** y **nexus-audit**
+
+Lo que **ninguna otra skill cubre** — el núcleo que justifica la existencia de TESTING —
+es la **detección de false_fix** (F3.5): un cambio que aparenta corregir pero (a) no altera
+el comportamiento (cosmético: renombre, whitespace), (b) silencia el error (`except: pass`,
+default sin manejo, logger suppress), o (c) contradice una BR del impact_set. Eso, bajo
+postura adversarial reactiva inmediatamente post-cambio, es el territorio propio de TESTING.
+
+**Regla de dueño único** cuando varias skills apliquen: false_fix → TESTING · drift de
+conocimiento → SENTINEL · confirmación de hipótesis de bug → DEBUG · calidad pre-PR →
+CODE-REVIEW. Las demás fases de TESTING (estructural, conductual, regresión, contradicción,
+runtime, arquitectónica) son red de seguridad reactiva, no reclamo de exclusividad.
+
 ## Procedimiento
 
 ### Pre-fase — Sanity + Carga de contexto
+
+**P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-TESTING  v1.19.0  |  Capa K - validacion adversarial
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
 
 **P.1 — CORE check.** **P.2 — Verificar `.nexus/`**: si no existe → halt "Correr
 `/nexus-prepare` primero."
@@ -256,6 +287,11 @@ severity_penalty  = critical_count × 0.30 + high_count × 0.15 + medium_count �
 ```
 Rango 0.0 (completamente inseguro) — 1.0 (máxima confianza posible).
 
+> Los pesos de penalización (0.30/0.15/0.05) y los cortes de `operational_safety`
+> (0.85/0.65/0.5) son una heurística de agregación tunable, NO una medición: ordenan la
+> severidad relativa de los hallazgos para resumirlos en un número, pero la decisión real
+> se funda en los hallazgos `[E/I/H]` individuales, no en el score. Override en `testing_config`.
+
 **7.3 — Determinar `operational_safety`:**
 - `SAFE`: 0 critical + 0 high, score ≥ 0.85
 - `SAFE_WITH_RISKS`: 0 critical, ≤2 high, score ≥ 0.65
@@ -343,7 +379,7 @@ next_actions            : [acciones específicas — /nexus-fix con evidencia, e
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.17.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.19.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

@@ -1,0 +1,66 @@
+# Plan producido por el ALGORITMO de nexus-rpe (Fases 2-7) sobre findings.yaml
+# Dogfood retrospectivo G18.1 — 2026-06-01
+
+plan_id: rpe-dogfood-20260601
+generated_from: [nexus/dogfood_rpe/findings.yaml]
+status: completed          # retrospectivo — el trabajo ya se ejecutó
+
+summary:
+  total_findings: 24
+  levels: 4
+  critical_path_length: 5
+  value_overhead_warning: false   # 24 ≥ 8 → ejecución completa sin warning de overhead
+
+# ── Fase 2: aristas inferidas por heurística ───────────────────────────────
+edges:
+  - {from: F-ADR020, to: F-D1,    heuristic: H1, grade: E, why: "D-set deriva explícitamente de ADR-020"}
+  - {from: F-ADR020, to: F-D2,    heuristic: H1, grade: E}
+  - {from: F-ADR020, to: F-D3,    heuristic: H1, grade: E}
+  - {from: F-ADR020, to: F-D4,    heuristic: H1, grade: E}
+  - {from: F-ADR020, to: F-D5b1,  heuristic: H1, grade: E}
+  - {from: F-ADR020, to: F-G12_5, heuristic: H3, grade: I, why: "misma familia honestidad-epistémica"}
+  - {from: F-G104,   to: F-D5b1,  heuristic: H2, grade: I, why: "mismo archivo nexus-health, rango contenido"}
+  - {from: F-D1,     to: F-B2,    heuristic: H3, grade: I, why: "no tunear números bajo gate en rediseño"}
+  - {from: F-D2,     to: F-B2,    heuristic: H3, grade: I}
+  - {from: F-D3,     to: F-B2,    heuristic: H3, grade: I}
+  - {from: F-G161,   to: F-G173,  heuristic: H1, grade: E, why: "doc: 'ligado a G16.1'"}
+  - {from: "<casi-todos>", to: F-BUMP, heuristic: H2, grade: I, why: "BUMP re-estampa el version stamp de toda skill editada → sink"}
+
+cycles_detected: none
+
+# ── Fase 5: sort topológico (Kahn) ─────────────────────────────────────────
+levels:
+  - level: 0
+    note: "sin dependencias — paralelos entre sí"
+    items: [F-ADR020, F-G104, F-X2, F-X3, F-X1, F-G13, F-G74, F-G13lock,
+            F-G93, F-G94, F-G54, F-G161, F-G181, F-G23, F-G15a]
+  - level: 1
+    items: [F-D1, F-D2, F-D3, F-D4, F-D5b1, F-G12_5, F-G173]
+  - level: 2
+    items: [F-B2]
+  - level: 3
+    items: [F-BUMP]
+
+# ── Fase 5: Critical Path ──────────────────────────────────────────────────
+critical_path:
+  threshold: 9.6          # N_total(24) × 0.40
+  threshold_reached: false
+  fallback_applied: true  # "ningún nodo ≥ threshold → CP = nivel-0 con mayor |descendants|"
+  finding_ids: [F-ADR020, F-D1, F-D2, F-D3, F-B2]
+  root: F-ADR020
+  root_descendants: 8     # D1,D2,D3,D4,D5b1,G12_5,B2,BUMP — el máximo del grafo
+  rationale: >
+    ADR-020 es el único nodo que desbloquea la familia epistémica completa (8 descendientes,
+    el subárbol más grande). rpe lo identifica como la llave del plan sin conocimiento previo
+    de la intención del architect — solo desde las aristas H1.
+
+descendants_table:
+  F-ADR020: 8
+  F-D1: 2
+  F-D2: 2
+  F-D3: 2
+  F-G104: 2
+  F-G161: 2
+  F-B2: 1
+  "<resto-nivel-0>": 1
+  F-BUMP: 0

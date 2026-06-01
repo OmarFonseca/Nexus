@@ -1,0 +1,186 @@
+# Dogfood retrospectivo de nexus-rpe (G18.1) — 2026-06-01
+# Findings materializados a partir de NEXUS_SKILL_REMEDIATION.md, en el schema de nodos
+# de rpe (SKILL.md Fase 1). Granularidad = "fix distinto" (la unidad que rpe ordena),
+# colapsando las familias cross-cutting (X1/X2/X3) y epistémica (ADR-020 + D1..D5) tal
+# como el propio doc las trató.
+#
+# NOTA DE FRICCIÓN (finding del dogfood): rpe NO puede ingerir esto invocándola en serio
+# — su P.1 exige code_review_reports/ | reconciliation | testing_reports dentro de un
+# .nexus/, y el repo del framework no tiene .nexus/. Este archivo emula esa fuente para
+# ejercitar el ALGORITMO (Fases 1-7), que es donde vive el valor de rpe.
+
+source_emulated: code_review_reports
+total_findings: 24
+generated_from: NEXUS_SKILL_REMEDIATION.md
+
+nodes:
+  - finding_id: F-ADR020
+    desc: "ADR-020 Garantía Honesta — decisión de diseño unificada (familia epistémica)"
+    severity: CRITICAL
+    category: architecture
+    location: {file: "nexus/CORE.md", section: "§2.6"}
+    depends_on: []
+
+  - finding_id: F-D1
+    desc: "G3.3+G4.3 — MAP/EXTRACT: gates sin vocabulario mecánico, branch coverage cross-chequea código"
+    severity: HIGH
+    category: architecture
+    location: {file: "skills/nexus-map/SKILL.md"}
+    depends_on: [F-ADR020]            # H1 [E]: D-set deriva explícitamente de ADR-020
+
+  - finding_id: F-D2
+    desc: "G6.4 — AUDIT reviewer_pass reformulado: pasada adversarial, no independencia"
+    severity: HIGH
+    category: architecture
+    location: {file: "skills/nexus-audit/SKILL.md"}
+    depends_on: [F-ADR020]            # H1 [E]
+
+  - finding_id: F-D3
+    desc: "G7.5 — SENTINEL A-05 elevado a principio fail-safe (sobre-invalidar ante duda)"
+    severity: HIGH
+    category: architecture
+    location: {file: "skills/nexus-sentinel/SKILL.md"}
+    depends_on: [F-ADR020]            # H1 [E]
+
+  - finding_id: F-D4
+    desc: "G8.3+G14.1+G15.1+G15.3+G16.5 — carve-out de autoridad de test efímero + diff⊆scope"
+    severity: HIGH
+    category: security
+    location: {file: "nexus/CORE.md", section: "§3"}
+    depends_on: [F-ADR020]            # H1 [E]
+
+  - finding_id: F-G104
+    desc: "G10.4 — HEALTH gana 4 checks (header §13-HE, version inline, encoding, phase-C)"
+    severity: MEDIUM
+    category: correctness
+    location: {file: "skills/nexus-health/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-D5b1
+    desc: "G10.3 — HEALTH Fase 8b efficacy probe (mide eficacia, no solo coherencia)"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "skills/nexus-health/SKILL.md"}
+    depends_on: [F-ADR020, F-G104]    # H1 [E] (ADR) + H2 [I] (mismo archivo que G104)
+
+  - finding_id: F-X2
+    desc: "X2 — version skew: re-estampar headers/footers a versión canónica"
+    severity: MEDIUM
+    category: consistency
+    location: {file: "skills/*/SKILL.md (headers)"}
+    depends_on: []
+
+  - finding_id: F-X3
+    desc: "X3 — insertar header §13-HE faltante (10 skills)"
+    severity: MEDIUM
+    category: consistency
+    location: {file: "skills/*/SKILL.md (P.0)"}
+    depends_on: []
+
+  - finding_id: F-X1
+    desc: "X1 — mojibake (lossy, informational)"
+    severity: LOW
+    category: style
+    location: {file: "skills/*/SKILL.md (~13)"}
+    depends_on: []
+
+  - finding_id: F-G13
+    desc: "G13.1 — Phase C rota de FIX (placeholders) → completada"
+    severity: HIGH
+    category: correctness
+    location: {file: "skills/nexus-fix/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G74
+    desc: "G7.4 — bug debt mal etiquetado: embeber tabla de umbrales inline"
+    severity: HIGH
+    category: correctness
+    location: {file: "skills/nexus-sentinel/SKILL.md", section: "F3.3"}
+    depends_on: []
+
+  - finding_id: F-G13lock
+    desc: "G1.3 — registry_of_projects.yaml write global sin lock → race"
+    severity: HIGH
+    category: correctness
+    location: {file: "skills/nexus-inventory/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G93
+    desc: "G9.3 — dashboard kitchen-sink contradice ADR-010 map-centric → adelgazar"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "skills/nexus-entrypoint/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G94
+    desc: "G9.4 — tabla de routing duplicada 3× → fuente única §24.1"
+    severity: MEDIUM
+    category: duplication
+    location: {file: "skills/nexus-entrypoint/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G54
+    desc: "G5.4 — bypass_readiness socava ADR-005 → BRs con bypass → pending"
+    severity: MEDIUM
+    category: correctness
+    location: {file: "skills/nexus-registry/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-B2
+    desc: "Bucket 2 — números mágicos (fundamentar o mover a *_config) en map/extract/audit/sentinel/registry/etc."
+    severity: MEDIUM
+    category: refactor
+    location: {file: "skills/* (varios)"}
+    depends_on: [F-D1, F-D2, F-D3]    # H3 [I]: no tunear números bajo un gate que se está rediseñando
+
+  - finding_id: F-G161
+    desc: "G16.1 — existencial testing (keep/fold/retire)"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "skills/nexus-testing/SKILL.md"}
+    depends_on: []                    # rpe NO modela 'decisión-necesita-información' (ver VALIDATION)
+
+  - finding_id: F-G181
+    desc: "G18.1 — existencial rpe (keep/fold/retire)"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "skills/nexus-rpe/SKILL.md"}
+    depends_on: []                    # idem F-G161
+
+  - finding_id: F-G173
+    desc: "G17.3 — overlap ownership testing/code-review/AUDIT → 1 casa"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "nexus/CORE.md", section: "§16"}
+    depends_on: [F-G161]              # H1 [E]: doc dice "ligado a G16.1"
+
+  - finding_id: F-G23
+    desc: "G2.3 — monorepo → halt: ceguera de universalidad (posible ADR)"
+    severity: HIGH
+    category: architecture
+    location: {file: "skills/nexus-discover/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G15a
+    desc: "G1.5 — import_from_aegis / scaffolding .aegis posiblemente muerto (AEGIS archivado)"
+    severity: LOW
+    category: dead_code
+    location: {file: "skills/nexus-inventory/SKILL.md"}
+    depends_on: []
+
+  - finding_id: F-G12_5
+    desc: "G12.5 — architect_verified opt-in/no-bloqueante (¿mínimo para READY system_wide?)"
+    severity: MEDIUM
+    category: architecture
+    location: {file: "skills/nexus-validate/SKILL.md"}
+    depends_on: [F-ADR020]            # H3 [I]: misma familia honestidad-epistémica
+
+  - finding_id: F-BUMP
+    desc: "Bump de versión MINOR (re-estampar stamps en todas las skills + CORE changelog)"
+    severity: LOW
+    category: chore
+    location: {file: "skills/* + nexus/CORE.md"}
+    # H2 [I]: re-escribe el version stamp de TODA skill editada → debe ir último para no churn
+    depends_on: [F-X2, F-X3, F-D1, F-D2, F-D3, F-D4, F-D5b1, F-G104, F-G13, F-G74,
+                 F-G13lock, F-G93, F-G94, F-G54, F-B2, F-G161, F-G181, F-G173,
+                 F-G23, F-G15a, F-G12_5, F-X1]

@@ -1,0 +1,70 @@
+run_id: health-20260601-048
+mode: local
+target: framework
+nexus_core_version: 1.19.0
+generated_at: 2026-06-01
+verdict: HEALTHY
+trigger: post-remediación (cierre existenciales + Bucket 2 + H-047 + X1 mojibake + bump 1.19.0)
+
+summary:
+  critical: 0
+  important: 0
+  informational: 1
+  anti_acretion_fix_n: 0
+  efficacy_probe: not_run        # opt-in, sin ground-truth provisto → "coherencia verificada, eficacia NO medida" (CORE §2.6)
+
+fase_1_framework_files:
+  status: PASS
+  core: {present: true, version: 1.19.0}
+  contracts: [coverage_ledger.contract.md, operational_map.contract.md, stack_profile.contract.md]
+  others: [framework_invariants.yaml, evaluation_protocol.md, error_templates.yaml, architecture_decisions.md, INSTALL.md, RULES.md]
+  stack_profiles: {count: 4, gate: ">=3 OK"}
+
+fase_2_skills_inventory:
+  status: PASS
+  found: 18
+  canonical: 18
+  missing: []
+  extra: []
+  frontmatter_version: "18/18 = 1.19.0"
+  evidence_schema_conformant: PASS
+
+fase_2b_body_integrity:
+  execution_header_present: "18/18 — todas tienen P.0/Pre-fase con box (incl. fix/correct/debug canonizados §13-HE — H-047-02)"
+  inline_version_consistent: "PASS — 45 refs v1.19.0; el único v1.3.0 (nexus-fix:159) es referencia histórica a ADR-013, NO stamp"
+  encoding_utf8_clean: "0 U+FFFD (era ~3000 pre-remediación) — X1 resuelto via git-recovery"
+
+fase_3_vocabulary: {status: PASS}
+fase_4_project_isolation: {status: PASS, leaks: 0}
+fase_5_anti_acretion: {status: PASS, fix_n_count: 0}
+
+fase_6_contracts:
+  tarjeta_de_skill: "18/18 presente (CORE §22)"
+  objective_check_pipeline: "11/11 skills de pipeline con >=5 rules (validate/fix/debug/correct/capture/testing/code-review/rpe son Capa K §7.1 — no requieren)"
+  phase_c_complete: "fix/validate/debug/code-review — completa, sin placeholders (G13.1 cerrado; contenido byte-verificado intacto tras merge)"
+
+fase_7_invariants:
+  status: PASS
+  inv_007_destruction_contract: "18/18 deletion: propose_only + push: forbidden"
+  inv_006_no_language_hardcoding: PASS
+  all_7: validated
+
+findings:
+  - id: H-048-01
+    severity: informational
+    rule: encoding_utf8_clean (box-drawing)
+    detail: >
+      Las Tarjetas de skills viejas usan '¦' (cp1252 broken bar) como borde vertical en
+      vez de '│', y persisten flechas '?' donde debería ir '→'. Es daño cp1252 PRE-EXISTENTE
+      (anterior a a043766), NO U+FFFD y NO introducido por el bump. Cosmético. Las skills
+      nuevas (testing/rpe/code-review/capture) ya usan '│'/'→'. Deuda separada documentada
+      en NEXUS_SKILL_REMEDIATION.md.
+
+efficacy_note: >
+  COHERENCIA verificada en las 8 fases estructurales. EFICACIA no medida (efficacy_probe
+  no provisto). HEALTHY significa "el framework es coherente y consistente consigo mismo",
+  NO "el modelo de cada proyecto es correcto" (CORE §2.6 — deuda visible, no oculta).
+
+delta_vs_047:
+  previous_verdict: HEALTHY_WITH_NOTES (17 informational)
+  change: "informational 17 → 1; U+FFFD ~3000 → 0; version 1.18.0 → 1.19.0; H-047-02/03/04 cerrados"

@@ -447,6 +447,43 @@ K. Bump MINOR 1.16.0 → 1.17.0.
 
 ---
 
+## ADR-020 — Principio de Garantía Honesta (v1.18.0)
+
+**Contexto.** La auditoría de construcción 4-métodos de las 18 skills detectó seis gaps
+(G3.3 MAP, G4.3 EXTRACT, G6.4 AUDIT, G7.5 SENTINEL, G8.3 PREPARE, G10.3 HEALTH) que
+resultaron ser **una sola verdad**: NEXUS proyectaba más garantía de la que su sustrato
+cognitivo (un LLM razonando) puede dar — y la proyectaba más fuerte en el pipeline
+read-only que en la Capa K que modifica código. Era la falsa comprensión (ADR-001)
+reintroducida en el vocabulario de garantía del framework: gates con lenguaje mecánico
+("AST", "0 faltantes", "branch 1.00") sobre procesos cognitivos; el reviewer_pass
+presentado como independencia siendo LLM-sobre-LLM; clasificación que puede sub-invalidar
+en silencio; HEALTH midiendo coherencia y no eficacia.
+
+**Decisión.** Se agrega CORE §2.6: tres grados de garantía (mecánica · cognitiva ·
+externa) que nunca se confunden, con vocabulario restringido por grado, sesgo fail-safe
+de la incertidumbre, y deuda externa visible. Validada por los 4 métodos sobre el diseño
+mismo (riesgo único: "teatro de hedging", mitigado porque el grado mecánico preserva el
+lenguaje firme donde corresponde). Cinco sub-decisiones adoptadas: **D1(c)** honestidad de
+completitud (MAP/EXTRACT cross-chequea branches vs código); **D2(b)** reviewer_pass =
+pasada adversarial, no independencia; **D3(b)** clasificación fail-safe (A-05 a principio);
+**D4(b)** check ligero post-apply para la Capa K que escribe código; **D5-b1** modo
+ground-truth probe en HEALTH. Diferida D5-b2 (mínimo architect_verified para READY).
+Detalle de opciones: `ADR-020_DRAFT_garantia_honesta.md`.
+
+**Razón.** NEXUS nació para matar la falsa sensación de comprensión; la había
+reintroducido un nivel más arriba. El principio es NEXUS aplicándose a sí mismo su propia
+doctrina. Adopción incremental (5 sub-decisiones independientes) → bajo riesgo. La
+honestidad cognitiva es menos cómoda pero verdadera — el propósito del framework.
+
+**Consecuencias.** CORE gana §2.6. Autoriza ediciones de skill: G3.3 (MAP F2+gates),
+G4.3 (EXTRACT F5), G6.4 (AUDIT §9+reviewer), G7.5 (SENTINEL F2), G8.3+G15.1
+(PREPARE/CORRECT check post-apply) + familia autoridad (G14.1 debug test-auth, G15.3,
+G16.5), G10.3 (HEALTH fase de eficacia — cierra coherencia≠eficacia). Bump MINOR 1.17.0 →
+1.18.0 (re-estampado en pasada final tras aplicar todas las ediciones de ADR-020). Orden
+de adopción: D2 → D3 → D5-b1 → D1 → D4.
+
+---
+
 ## Regla de evolución
 
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se

@@ -1,0 +1,87 @@
+run_id: "20260529-046"
+date: "2026-05-29"
+mode: local
+nexus_core_version: "1.17.0"
+verdict: HEALTHY
+triggered_by: "verificación post-sesión (recuperación tras cierre accidental) — confirmar integridad del ADR-019"
+
+summary:
+  critical_findings: 0
+  important_findings: 0
+  informational_findings: 0
+  anti_acretion_fix_count: 0
+
+phases:
+  phase_1_framework_files:
+    status: pass
+    core_version: "1.17.0"
+    files_present:
+      - CORE.md
+      - INSTALL.md
+      - RULES.md
+      - architecture_decisions.md
+      - coverage_ledger.contract.md
+      - error_templates.yaml
+      - evaluation_protocol.md
+      - framework_invariants.yaml
+      - operational_map.contract.md
+      - registry_of_projects.yaml
+      - stack_profile.contract.md
+    stack_profiles:
+      count: 3
+      profiles: [node-express, python-fastapi, python-flask]
+      index_present: true
+
+  phase_2_skills_inventory:
+    status: pass
+    found: 18
+    canonical: 18
+    missing: 0
+    extra: 0
+    version_mismatch: 0
+    note: "las 18 skills declaran nexus_core_version 1.17.0"
+
+  phase_3_vocabulary:
+    status: pass
+    confidence_level_enum: "UNKNOWN·LOW·MEDIUM·HIGH (CORE §21.1)"
+
+  phase_4_project_isolation:
+    status: pass
+    leaks: 0
+
+  phase_5_anti_acretion:
+    status: pass
+    fix_n_pattern_count: 0
+
+  phase_6_cross_skill_contracts:
+    status: pass
+    pipeline_skills_with_objective_check: 10
+    pipeline_objective_check_min_rules_ok: true
+    capa_k_skills_no_objective_check_by_design: 8
+
+  phase_7_invariants:
+    status: pass
+    inv_001_project_isolation: pass
+    inv_003_hvp_confidence: pass
+    inv_006_no_language_hardcoding: pass
+    inv_007_no_autonomous_destruction: pass
+    note: "18/18 skills declaran deletion: propose_only + push: forbidden"
+
+adr_019_integrity:
+  core_section_2_5_present: true
+  core_section_2_3_q6_q7_present: true
+  core_section_21_1_confidence_level_present: true
+  core_section_18_prohibition_present: true
+  core_section_24_2_present: true
+  adr_019_in_architecture_decisions: true
+  phase_c_in_skills:
+    nexus-fix: true
+    nexus-validate: true
+    nexus-debug: true
+    nexus-code-review: true
+
+verdict_derivation: "0 critical + 0 important + 0 'Fix N' → HEALTHY (verdict_rules)"
+
+uncertainties:
+  - "Verificación de hardcoding INV-006 fue por patrón de path a proyectos, no scan exhaustivo de sintaxis de lenguaje por skill — confidence MEDIUM en ese check específico."
+  - "Modo cross_project NO ejecutado — universalidad cross-stack no re-validada esta corrida."

@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 ? el orquestador. Responde "?c?mo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory?discover?map?extract?audit?registry), verificando cada handoff, y paus?ndose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica c?digo, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.17.0 (Capa 3 ? planner)
+# NEXUS-PREPARE v1.19.0 (Capa 3 ? planner)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
 
 PREPARE responde **una sola pregunta**: *"?c?mo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atenci?n del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.19.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE ?7, ?9)
@@ -107,6 +107,17 @@ scope_limits:
 ## Procedimiento
 
 ### Pre-fase ? Sanity + Lock + Mode
+
+**P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-PREPARE  v1.19.0  |  Capa 3 - planner
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
 
 **P.1 ? CORE check. P.2 ? Git root.** **P.3 ? Lock** (CORE ?13): PREPARE adquiere el
 **pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
@@ -256,21 +267,21 @@ reconciliations. Approval batching (M5): =3 review_pending del mismo tipo ? pres
 en batch. Backup de `_state.yaml` antes de cada modificaci?n. Log + engram. Liberar el
 pipeline lock.
 
-**4.1 — CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
-llegó a READY).
+**4.1 â€” CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
+llegÃ³ a READY).
 
 Verificar `<repo_root>/CLAUDE.md`:
 
-- **Sección `## NEXUS` ausente**: proponer inserción al architect ([y]/[n]). Si aprueba ?
-  insertar con `Edit` nativo (NUNCA PowerShell) tras la primera sección `## ` del archivo.
-  Usar el **template canónico de CORE §24.3** — sustituir:
+- **SecciÃ³n `## NEXUS` ausente**: proponer inserciÃ³n al architect ([y]/[n]). Si aprueba ?
+  insertar con `Edit` nativo (NUNCA PowerShell) tras la primera secciÃ³n `## ` del archivo.
+  Usar el **template canÃ³nico de CORE Â§24.3** â€” sustituir:
   - `{N_BRS}` ? conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` ? conteo de entries en `flows.yaml`
-  - `{PIPELINE_STATUS}` ? resumen del pipeline (ej. "audit completo · operational map activo")
-  El template incluye: Regla 1 (NEXUS antes que el código), Regla 2 (tabla de routing por
-  intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
-- **Sección `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
-  / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
+  - `{PIPELINE_STATUS}` ? resumen del pipeline (ej. "audit completo Â· operational map activo")
+  El template incluye: Regla 1 (NEXUS antes que el cÃ³digo), Regla 2 (tabla de routing por
+  intenciÃ³n CORE Â§24.1), Regla 3 (anti-patrones prohibidos CORE Â§24.2), tabla de artefactos.
+- **SecciÃ³n `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
+  / `{PIPELINE_STATUS}` si cambiaron. Idempotente â€” no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
 - **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
 
@@ -313,7 +324,7 @@ Al terminar ? en cualquier outcome ? PREPARE rinde:
 ## Compliance (CORE ?18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ?22).
-- [x] `nexus_core_version: 1.17.0` + cumple RULES.md. Pipeline lock (CORE ?13).
+- [x] `nexus_core_version: 1.19.0` + cumple RULES.md. Pipeline lock (CORE ?13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE ?7, ?9).
 - [x] Orden enforced ? gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE ?11) ejecutados.

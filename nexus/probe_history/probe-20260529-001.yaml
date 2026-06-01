@@ -1,0 +1,48 @@
+run_id: "20260529-001"
+date: "2026-05-29"
+mode: cross_project
+nexus_core_version: "1.17.0"
+target_project:
+  project_id: cogniqa_clean
+  repo_root: C:/Proyectos_MOFV/CogniQA/cogniqa-clean
+  stack: node-express
+  rationale: "stack distinto al piloto (python-fastapi) — banco ideal para universalidad"
+read_only_confirmed: true   # NO se modificó el .nexus de cogniqa
+
+verdict:
+  architecture_universality: UNIVERSAL   # núcleo sin acoplamiento de comportamiento al piloto
+  adapter_coverage: COVERED              # node-express.yaml presente
+  combined: UNIVERSAL
+
+findings:
+  critical: 0
+  important: 0
+  informational:
+    - id: probe-info-01
+      title: "Ejemplo del piloto en operational_map.contract.md"
+      evidence: "operational_map.contract.md:274 — unit_id EP:POST /adv/llm/ask usado como ilustración de schema"
+      impact: "documentación, no comportamiento; riesgo de overfit cosmético"
+      severity: informational
+    - id: probe-info-02
+      title: "Anécdota del piloto en operational_map.contract.md"
+      evidence: "operational_map.contract.md:285 — '18 INVENTORY vs 14 MAP en ADV, hallazgo S-03'"
+      impact: "documentación; no afecta universalidad"
+      severity: informational
+    - id: probe-info-03
+      title: "Ejemplo del piloto en nexus-validate"
+      evidence: "nexus-validate/SKILL.md:93 — 'En ADV registry: dormant...'"
+      impact: "prosa ilustrativa; no condiciona comportamiento"
+      severity: informational
+
+isolation_check:
+  cogniqa_state_independent: true        # project_id: cogniqa_clean, repo_root propio
+  adv_contains_cogniqa_state: false      # sin contaminación cruzada
+
+verdict_derivation: "núcleo universal (sin acoplamiento de comportamiento) + perfil node-express disponible → UNIVERSAL. 3 informational (ejemplos del piloto en docs) NO degradan (verdict_rules)."
+
+uncertainties_resolved:
+  inv_006_exhaustive: "HIGH — las 2 únicas coincidencias son la definición del check (health:215) y doc que excluye el patrón (inventory:202); no hay detección hardcodeada"
+  cross_project: "HIGH — corrido contra cogniqa (node-express); UNIVERSAL con 3 notas informativas"
+
+suggestion:
+  optional_cleanup: "genericizar los 3 ejemplos del piloto en operational_map.contract.md y nexus-validate (cosmético, no urgente)"

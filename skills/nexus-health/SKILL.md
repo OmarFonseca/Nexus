@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.17.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.19.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.19.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -30,6 +30,7 @@ inputs:
   mode: {required: false, default: local}      # local | cross_project | both
   target_project: {required: false}            # cross_project: repo no-piloto como banco
   fix_suggestions: {required: false, default: true}
+  efficacy_probe: {required: false}            # D5-b1 — {flows: [...], ground_truth: ...} provisto por el architect
 exit_gates:
   - mode_determined: true
   - framework_files_checked: true
@@ -71,10 +72,22 @@ objective_check:
     check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
     severity_if_fail: important
   - rule: evidence_schema_conformant
-    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} �" debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
+    check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} → debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
     severity_if_fail: critical
   - rule: architect_verified_not_self_assigned
-    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true �" solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
+    check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true → solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
+    severity_if_fail: critical
+  - rule: execution_header_present
+    check: "every nexus-*.SKILL.md tiene una seccion P.0 que renderiza un box de header de ejecucion ANTES de P.1 (CORE 13-HE). Deteccion por ESTRUCTURA (existe '## P.0' o '### Pre-fase' con un box de header antes de P.1/Fase 1), NO por la cita textual '13-HE' -- buscar el literal daba falsos 'missing' en headers presentes pero no-canonicos (H-047-03). Skills sin seccion P.0 == fail"
+    severity_if_fail: important
+  - rule: inline_version_consistent
+    check: "ningun SKILL.md tiene version embebida en el cuerpo (header P.0, CORE check, footer Compliance) distinta del nexus_core_version del frontmatter. version_mismatch solo mira frontmatter; este mira el CUERPO"
+    severity_if_fail: important
+  - rule: encoding_utf8_clean
+    check: "ningun SKILL.md contiene U+FFFD ni mojibake de acentos/box-drawing -- senal de corrupcion de encoding (cosmetico, no funcional -- mojibake lossy U+FFFD, ver G-X1)"
+    severity_if_fail: informational
+  - rule: phase_c_complete_not_just_present
+    check: "cada Capa K que declara Phase C (fix/validate/debug/code-review) la tiene COMPLETA: sin placeholders vacios (inline-code colgante, code-fence vacio tras C.4). Presencia del encabezado NO basta"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
@@ -107,16 +120,28 @@ verdict_rules:
   # los findings informativos se listan como NOTAS — nunca cambian el verdict.
   # solo critical/important degradan. esto evita el falso DEGRADED perpetuo.
   HEALTHY:   0 critical findings + 0 important findings  +  anti_acretion <= 0 "Fix N"
-  DEGRADED:  >=1 important finding  OR  >5 informational  OR  1-10 "Fix N"   # warning, no halt
-  UNHEALTHY: >=1 critical finding   OR                       >10 "Fix N"     # halt
+  DEGRADED:  >=1 important finding  OR  1-10 "Fix N"   # warning, no halt
+  UNHEALTHY: >=1 critical finding   OR  >10 "Fix N"     # halt
 verdict_notes:
-  - informational findings se reportan como notas en la Tarjeta; no degradan.
+  - informational findings se reportan como notas en la Tarjeta; NUNCA degradan (H-047-04: el clause '>5 informational' en DEGRADED contradecia esta nota y se elimino).
   - un framework recien instalado y consistente debe alcanzar HEALTHY.
 ```
 
 ## Procedimiento
 
 ### Pre-fase — Sanity + Mode
+
+**P.0 — Header de ejecución (CORE §13-HE). Primera instrucción — antes de cualquier
+tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
+`[no-git-repo]`). HEALTH es meta (opera sobre el framework), pero §13-HE no admite
+excepción — renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-HEALTH  v1.19.0  |  meta - reviewer del framework
+  proyecto : <basename(repo_root)> o [framework]  |  run: iniciando
+====================================================
+```
 
 **P.1 — CORE check. P.2 — Determinar modo** (`local` | `cross_project` | `both`).
 **P.3 — Cross_project:** `target_project` provisto y válido, o halt.
@@ -170,12 +195,24 @@ Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
 
 Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
 
-**Evidence schema check (M3 �" CORE §8).** Para cada SKILL.md de pipeline (layer ∈
+**Evidence schema check (M3 — CORE §8).** Para cada SKILL.md de pipeline (layer ∈
 {1,2,2-rev,3,meta}) que declare BRs o evidence en su esquema: verificar que el schema
 documente `evidence` como lista YAML (sequence), nunca como mapping directo. Si la skill
 acepta o produce evidence en forma `{file: ..., line_start: ...}` sin el envoltorio de
-lista �' finding `evidence_schema_non_compliant` (severity: critical). Este check protege
+lista → finding `evidence_schema_non_compliant` (severity: critical). Este check protege
 la integridad del contract entre REGISTRY, AUDIT y SENTINEL (CORE §8).
+
+**Integridad de cuerpo por SKILL.md (G10.4 — los 3 cross-cutting).** Por cada
+nexus-*/SKILL.md, además del frontmatter:
+- **Header §13-HE:** existe un bloque P.0 que renderiza el header de ejecución ANTES de
+  P.1. Ausente → finding `execution_header_missing` (important) — CORE §13-HE "no admite excepción".
+- **Versión inline:** ninguna versión embebida en el cuerpo (header P.0, CORE check P.1,
+  footer Compliance) difiere del `nexus_core_version` del frontmatter → finding
+  `inline_version_skew` (important). El failure_gate `version_mismatch` solo mira el
+  frontmatter; **este mira el CUERPO** (atrapa el skew que dejó pasar la corrida 046).
+- **Encoding:** el archivo no contiene U+FFFD ni mojibake de acentos/box-drawing →
+  finding `encoding_corrupted` (informational — cosmético; el mojibake U+FFFD es lossy,
+  no auto-reparable por script; fix semántico opcional, ver G-X1).
 
 ### Fase 3 — Vocabulary consistency
 
@@ -204,6 +241,14 @@ bien? · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report no
 conforme → finding `report_card_non_compliant`. **Solo para skills del pipeline:**
 `objective_check` declarado con ≥3 rules — las skills de la Capa K no lo declaran por
 diseño (§7.1: no las orquesta PREPARE, no hay tercero que lo ejecute).
+
+**Phase C completa, no solo presente (G10.4).** Para cada Capa K que declara Phase C
+(fix · validate · debug · code-review): verificar que el bloque NO tenga placeholders
+vacíos — referencias inline-code colgantes (ej. "Bajar ⎵ y registrar en ⎵"), code-fence
+vacío tras C.4, o condicionales sin variable (ej. "Si ⎵ → máx: MEDIUM"). Bloque
+incompleto → finding `phase_c_incomplete` (critical). La presencia del encabezado
+`### Phase C` NO basta: la corrida 046 reportó `phase_c: true` sobre la Phase C **rota**
+de nexus-fix. Este check mide **correctitud, no presencia**.
 
 ### Fase 7 — Invariants compliance
 
@@ -234,6 +279,28 @@ Verdict cross_project combinado: `UNIVERSAL` (núcleo universal + perfil disponi
 perfil, NO es overfit) · `PILOT_SPECIFIC` (núcleo acoplado al piloto — defecto real) ·
 `UNCERTAIN`. La degradación cognitiva (CORE §20.5) significa que `PROFILE_MISSING` nunca
 bloquea el modelado — solo lo abarata tenerlo.
+
+### Fase 8b — Efficacy probe (ground-truth) — D5-b1 / G10.3
+
+F1-F8 validan COHERENCIA; esta fase valida **EFICACIA** — la única que pregunta si el
+modelo de NEXUS es CORRECTO, no solo consistente. Opt-in (`inputs.efficacy_probe`) y
+architect-asistida (la verdad externa la provee el architect; garantía EXTERNA, CORE §2.6).
+
+Por cada flow en `efficacy_probe.flows` (o el más crítico del map si no se especifica):
+1. El architect provee la **verdad externa**: dado un input concreto, el outcome real
+   observado (tests verdes, log de producción, comportamiento en vivo — §4.1 niveles 1-3).
+2. HEALTH lee el modelo de NEXUS del flow (`flows.yaml#<slug>` + BRs del registry) y
+   **predice** el outcome SIN mirar la verdad externa.
+3. Comparar predicción vs verdad:
+   - `match` → eficacia confirmada en esa muestra.
+   - `mismatch` → finding `efficacy_gap` (critical): el modelo es coherente pero
+     INCORRECTO (drift no detectado o extracción errónea) — el hallazgo más valioso que
+     HEALTH puede dar.
+   - `insufficient` → el modelo no cubre lo necesario para predecir → gap honesto declarado.
+4. Registrar `efficacy: {flows_probed, matches, mismatches, coverage}` en el reporte.
+
+**HEALTHY sin efficacy probe** declara explícitamente: *"coherencia verificada, eficacia
+no medida"* — nunca presenta coherencia como si fuera eficacia (CORE §2.6, deuda visible).
 
 ### Fase 9 — Performance + Regression + Write
 
@@ -281,7 +348,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.7.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.19.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
   + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.

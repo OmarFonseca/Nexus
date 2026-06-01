@@ -1,0 +1,93 @@
+run_id: "20260531-047"
+date: "2026-05-31"
+mode: local
+nexus_core_version: "1.18.0"
+verdict: HEALTHY_WITH_NOTES
+triggered_by: "validación post-remediación ADR-020 + bump 1.18.0 (sesión de auditoría 4-métodos)"
+
+summary:
+  critical_findings: 0
+  important_findings: 0
+  informational_findings: 17
+  anti_acretion_fix_count: 0
+
+phases:
+  phase_1_framework_files:
+    status: pass
+    core_version: "1.18.0"
+    core_section_2_6_present: true        # Garantía Honesta (ADR-020)
+    core_section_3_carveout_present: true # test efímero (ADR-020 / D4)
+    adr_020_in_architecture_decisions: true
+    stack_profiles: {count: 3, profiles: [node-express, python-fastapi, python-flask], index_present: true}
+
+  phase_2_skills_inventory:
+    status: pass
+    found: 18
+    canonical: 18
+    missing: 0
+    frontmatter_version_all_1_18_0: true
+    residual_1_17_0_in_bodies: 0          # bump verificado: 79->0
+
+  phase_2_g10_4_body_integrity:
+    inline_version_consistent: pass       # 0 skew (era el bug que dejó pasar la corrida 046)
+    execution_header_present:
+      status: informational
+      note: >-
+        18/18 renderizan un header P.0. PERO el check (heurística por literal '13-HE')
+        flagueó fix/correct/debug, que renderizan header en forma NO-CANÓNICA
+        ('## P.0 — Header + detección de modo/carga' sin citar §13-HE ni el preámbulo
+        estándar git-rev-parse). Doble hallazgo (abajo).
+    phase_c_complete_not_just_present: pass   # 4/4 (fix/validate/debug/code-review) completas — G13.1 verificado
+    encoding_utf8_clean:
+      status: informational
+      mojibake_files: 14
+      note: "U+FFFD lossy (G-X1) — cosmético, no funcional; fix semántico opcional"
+
+  phase_5_anti_acretion: {status: pass, fix_n_pattern_count: 0}
+  phase_7_invariants:
+    status: pass
+    inv_007_no_autonomous_destruction: "18/18 declaran deletion: propose_only + push: forbidden"
+
+findings_informational:
+  - id: H-047-01
+    title: "Mojibake U+FFFD (lossy) en 14 SKILL.md"
+    detail: "EF BF BD; info original destruida; no auto-reparable por script (G-X1). Cosmético."
+    severity: informational
+  - id: H-047-02
+    title: "3 headers Capa K en forma no-canónica (fix/correct/debug)"
+    detail: "Renderizan header P.0 pero sin citar §13-HE ni el preámbulo estándar. No es header faltante."
+    severity: informational
+    suggested_fix: "alinear los P.0 de fix/correct/debug al formato §13-HE canónico (no urgente)"
+  - id: H-047-03
+    title: "Check execution_header_present demasiado estrecho (auto-finding sobre HEALTH)"
+    detail: "Busca el literal '13-HE'; debería detectar el bloque P.0 / box ====, no la cita textual. Produjo 3 falsos 'missing' sobre headers que existen."
+    severity: informational
+    suggested_fix: "refinar el check a 'existe sección P.0 con box de header antes de P.1'"
+  - id: H-047-04
+    title: "Contradicción en verdict_rules de HEALTH (G-X2)"
+    detail: >-
+      verdict_rules dice 'DEGRADED si >5 informational' pero verdict_notes dice
+      'informational nunca cambia el verdict'. Se contradicen. Con 17 informational
+      (todos cosméticos/deuda conocida), la lectura estricta daría DEGRADED y la lectura
+      de verdict_notes daría HEALTHY.
+    severity: informational
+    suggested_fix: "resolver: o el clause '>5 informational' se elimina, o se acota a informational NUEVOS no-cosméticos"
+
+verdict_derivation: >-
+  0 critical + 0 important + 0 'Fix N'. Los 17 informational son cosméticos/deuda
+  conocida (14 mojibake lossy + 3 headers no-canónicos + 2 auto-findings sobre HEALTH).
+  Per verdict_notes ('informational nunca degrada') → HEALTHY. La lectura estricta de
+  verdict_rules ('>5 informational → DEGRADED') daría DEGRADED — esa contradicción es
+  el finding H-047-04. Se reporta como HEALTHY_WITH_NOTES por honestidad (CORE §2.6).
+
+remediation_validated:
+  adr_020: "CORE §2.6 + §3 + D1-D5 presentes y aplicadas"
+  version_consistency: "18 skills + CORE en 1.18.0; 0 residual 1.17.0"
+  phase_c_fix: "G13.1 verificado — 4/4 Phase C completas"
+  debt_label_bug: "G7.4 — umbrales embebidos en SENTINEL F3.3"
+  headers: "X3 — 18/18 renderizan header (3 en forma no-canónica, informational)"
+
+uncertainties:
+  - "encoding_utf8_clean detecta U+FFFD pero NO cuantifica cuánto del texto está corrupto por archivo (solo presencia)."
+  - "Modo cross_project NO ejecutado — universalidad cross-stack no re-validada esta corrida."
+  - "Eficacia (Fase 8b) NO ejecutada — sin efficacy_probe del architect. 'Coherencia verificada, eficacia no medida' (CORE §2.6)."

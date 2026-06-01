@@ -1,8 +1,8 @@
-﻿# NEXUS-CORE v1.17.0 — Especificación Fundacional Compartida
+﻿# NEXUS-CORE v1.19.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.17.0
+version: 1.19.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -22,6 +22,8 @@ minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6
 minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica adversarial; 12 fases (correctitud, código muerto/duplicado, lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia, seguridad, complejidad/mantenibilidad, comprensión inversa); code_quality_score 0.0–1.0; output prioritization max_findings; fix_packages para /nexus-fix y /nexus-correct; decision: APPROVED/APPROVED_WITH_WARNINGS/REVIEW_REQUIRED/HIGH_RISK/CRITICAL_REMEDIATION_REQUIRED; code_review_reports/ + quality_history/ en §5; _state.yaml#code_quality en §6.4; §24.1/§24.2/§24.3 actualizados"
 minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort topológico; 6 heurísticas H1-H6 con grado epistémico [E/I/H] explícito; Critical Path = subgrafo mínimo que desbloquea ≥40% de fixes; gates de valor WARN_TRIVIAL (<3) + WARN_LOW_VALUE_OVERHEAD (<8); reconciliación con fix_log.yaml; remediation_plans/ en §5; §16.2 actualizado (18 skills, 8 Capa K); §24.1 fila RPE; nexus-fix + nexus-correct: campo finding_id opcional en fix_log schema (D9)"
 minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
+minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
+minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival≥0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -300,6 +302,26 @@ pipeline (`done`, `promoted`, `active`).
 conclusión* (cuánto se confía dado el contexto completo). Coexisten — no se reemplazan.
 Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Observaciones.
 
+### 2.6 Principio de Garantía Honesta (ADR-020)
+
+> NEXUS distingue **tres grados de garantía** y nunca los confunde. Presentar garantía
+> cognitiva con vocabulario de garantía mecánica es la falsa comprensión (ADR-001) un
+> nivel más arriba — en el propio vocabulario del framework.
+
+| Grado | Naturaleza | Productores | Vocabulario |
+|---|---|---|---|
+| **mecánica** | determinista, reproducible, verificable por terceros | `content_hash` (INVENTORY), reconciliación de conteo (MAP §4.1b), diff de hash (SENTINEL detección) | "exhaustivo", "0 faltantes", "==" permitidos |
+| **cognitiva** | mejor esfuerzo de razonamiento LLM, **falsable**, declara su cobertura | paths (MAP), branches (EXTRACT), patrón (DISCOVER), findings + reviewer_pass (AUDIT), clasificación (SENTINEL) | **prohibido** el vocabulario mecánico; usar "cobertura declarada bajo HVP", "no se halló X en [scope]" |
+| **externa** | única verdad no-LLM | `architect_verified` (§4.2), runtime observado (§4.1 niveles 1-3) | "verificado" reservado a este grado |
+
+**Reglas:**
+1. **No disfrazar.** Ninguna garantía cognitiva se presenta con vocabulario mecánico (extiende la formulación prohibida de §2.5).
+2. **Fail-safe.** Ante incertidumbre de clasificación o cobertura, sesgar a sobre-invalidar / degradar confianza, nunca a optimismo. El conocimiento stale que *parece* sincronizado es el peor estado.
+3. **Deuda visible.** La garantía externa es opt-in, pero su ausencia se reporta como deuda — nunca se esconde tras un veredicto cognitivo.
+4. **El reviewer_pass (§9) es adversarialismo estructurado, no independencia** — la única tierra externa es `architect_verified`.
+
+`nexus-health` verifica este principio: ningún gate cognitivo declara completitud mecánica; ninguna skill presenta el reviewer_pass como verificación externa.
+
 ---
 
 ## 3. Authority Model
@@ -316,6 +338,17 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 
 **Invariante absoluto:** ninguna skill modifica código del repo cliente ni ejecuta
 git. Las skills proponen; el architect dispone.
+
+**Excepción acotada — tests efímeros de verificación (ADR-020 / D4).** DEBUG y CORRECT
+pueden **crear y ejecutar tests de reproducción/validación** en el working-tree como
+parte de su confirmación de runtime — esto NO es "modificar código productivo" en el
+sentido prohibido. Constraints duros: (a) solo working-tree, nunca `git add`/commit/push;
+(b) el test queda como propuesta de cleanup al architect (no se deja basura); (c) un test
+**generado desde la propia hipótesis** confirma a lo sumo `[I]`, nunca `[E]` — la
+circularidad (test que codifica el supuesto que quiere probar) exige que el `[E]` venga de
+reproducción independiente (handle/datos reales); (d) si el test puede tocar estado
+externo (DB/API real), gate explícito al architect antes de correr. `code_authority`
+(modificar código productivo) sigue siendo exclusiva del architect — esto cubre solo tests.
 
 ### 3.1 Delegación por severidad
 
@@ -942,7 +975,7 @@ Formato obligatorio:
 
 ```
 ====================================================
-  NEXUS-<SKILL>  v1.6.0  |  <descripcion de capa>
+  NEXUS-<SKILL>  v<nexus_core_version>  |  <descripcion de capa>
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
@@ -1193,10 +1226,18 @@ skill es a la vez productor y revisor de su propio output.
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
-**Distinción nexus-testing vs nexus-code-review:** testing es reactivo (scope = diff,
-pregunta = ¿rompió algo?); code-review es proactivo (scope configurable, pregunta =
-¿está bien escrito?). Ambas detectan hallazgos arquitectónicos pero con timing y scope
-distintos — no hay overlap funcional. Secuencia natural: code-review → fix/correct → testing.
+**Distinción nexus-testing vs el resto de Capa K (honestidad ADR-020 §2.6):** testing es
+reactivo (scope = diff, pregunta = ¿rompió algo?); code-review es proactivo (scope
+configurable, pregunta = ¿está bien escrito?). Comparten maquinaria de detección y **sí
+hay overlap parcial** — no se oculta: testing solapa con `nexus-debug` (validación
+estructural/regresión), con `nexus-sentinel` (conductual/contradicción ≈ drift de
+conocimiento) y con `nexus-code-review`/`nexus-audit` (validación arquitectónica). El
+**núcleo irreducible** de testing, que ninguna otra skill cubre, es la **detección de
+false_fix** (F3.5: fix cosmético, silenciamiento de error, fix que contradice una BR)
+bajo postura adversarial reactiva inmediatamente post-cambio. Regla de dueño único cuando
+varias apliquen: false_fix → testing; drift de conocimiento → sentinel; confirmación de
+hipótesis de bug → debug; calidad pre-PR → code-review. Secuencia natural:
+code-review → fix/correct → testing.
 
 **Diferida:** `nexus-forge` (propuestas de refactor) — no se construye en v1.x.
 
