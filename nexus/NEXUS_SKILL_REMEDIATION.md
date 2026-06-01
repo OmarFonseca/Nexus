@@ -4,14 +4,14 @@
 doc: nexus_skill_remediation
 generated: 2026-05-30
 basis: deep-review skill-por-skill (4 métodos) — pipeline 10/10 completo; Capa K 0/8 pendiente
-status: PARCIAL (2026-06-01) — CERRADOS: existenciales (testing/rpe) · Bucket 2 · H-047 · X1 mojibake · bump 1.18.0→1.19.0 · G1.3 lock global · G9.3 dashboard slim · framework HEALTHY (health-048)
+status: COMPLETA (2026-06-01) — todos los gaps substantivos cerrados: existenciales (testing/rpe) · Bucket 2 · H-047 · X1 mojibake · bump 1.18.0→1.19.0 · G1.3 lock global · G9.3 dashboard slim · G1.5 AEGIS legacy · G2.3 monorepo · 26 backups removidos · framework HEALTHY (health-048). Deuda restante: solo cosmética (flechas "?"/bordes "¦" cp1252 en skills viejas).
 cerrados_bucket_3_4:
   - "G1.3 [ALTA] CERRADO — inventory P.6: lock global ~/.claude/nexus/.registry.lock + re-read + upsert + atomic write; contención → warning (no halt, registro es índice de conveniencia)"
   - "G9.3 [ALTA] CERRADO — entrypoint 2.2 reescrito a default slim map-centric (núcleo mapa + solo alertas que disparan + contadores 1-línea + punteros a views); detalle movido a view=X/--drill (ADR-010)"
   - "G1.5 [baja] CERRADO — removido el input muerto import_from_aegis (sin implementación) + .nexus_imported de gitignore/exclusiones; .aegis* se mantiene como ignore defensivo"
+  - "G2.3 [ALTA] CERRADO — discover 2.4: monorepo ya no hace halt ciego; detecta N sub-roots y prompt al architect [1] un sub-root (resto→scope_exclusions §10.8) [2] todo como proyecto polyglot [3] abortar (única vía de halt restante). Approach A (degradación graceful, sin maquinaria multi-proyecto)"
   - "HYGIENE (hallazgo nuevo) — 26 archivos backup trackeados (.bak_rescate/.bak_adr013/.bak_t20) removidos del repo + patrón *.bak* agregado a .gitignore"
-abierto_substantivo:
-  - "G2.3 [ALTA] — discover sigue con monorepo_detected→halt (gap de universalidad; requiere diseño/ADR: ¿modelar cada sub-root como sub-proyecto?)"
+abierto_substantivo: []   # ninguno — todos los gaps substantivos cerrados (2026-06-01)
 remaining_debt_cosmetico: flechas "?" / bordes "¦" pre-existentes (cp1252) en skills viejas — separado de X1
 nota: "HEALTHY valida coherencia estructural, NO completitud de remediación — estos 4 son decisiones de diseño, no violaciones de contrato"
 ```

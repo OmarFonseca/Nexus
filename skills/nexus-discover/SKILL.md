@@ -154,8 +154,27 @@ ni resolver los puntos de entrada ? halt `unsupported_stack`. Dos frameworks mut
 excluyentes del mismo lenguaje con score similar ? halt `multi_framework_conflict`;
 frameworks que coexisten legítimamente ? modelar ambos.
 
-**2.4 — Monorepo.** =2 sub-árboles con manifiestos + entrypoints independientes ? halt
-`monorepo_detected`.
+**2.4 — Monorepo (≥2 sub-árboles con manifiestos + entrypoints independientes).** NO halt
+ciego (G2.3) — detectar los `N` sub-roots y **presentar al architect** para degradar con
+gracia en vez de abortar:
+
+```
+Monorepo detectado: <N> sub-roots independientes
+  <lista: path · stack/manifiesto · entrypoint>
+
+¿Cómo modelo?
+  [1] Un sub-root — elegí cuál; los demás van a scope_exclusions (CORE §10.8)
+  [2] Todo como un proyecto único — modelado polyglot completo, sin exclusiones
+  [3] Abortar — halt monorepo_detected (modelar manualmente sub-root por sub-root)
+```
+
+- `[1]` → registrar `monorepo_focus: <sub-root>` en `project_profile.yaml`; los otros
+  sub-roots van a `scope_exclusions[]` con `declared_by: architect_confirmed`,
+  `reason: monorepo_sibling_root`. El modelado y el denominador de cobertura se calculan
+  sobre el sub-root elegido (CORE §10.8 — sin inflar con lo excluido).
+- `[2]` → modelar el monorepo entero como un proyecto polyglot (DISCOVER §20 ya soporta
+  multi-stack); sin exclusiones.
+- `[3]` → halt `monorepo_detected` (única vía de halt que queda — decisión explícita del architect).
 
 ### Fase 3 — Arquitectura: hipótesis + verificación EXHAUSTIVA
 
