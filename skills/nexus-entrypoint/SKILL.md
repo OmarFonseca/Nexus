@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 ? la puerta de entrada. Responde "?qu? sabe NEXUS de este proyecto, y cu?l es la siguiente acci?n razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un men? de skills ? es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qu? sabe NEXUS". Read-only ? NO produce conocimiento, NO modifica c?digo.
 ---
 
-# NEXUS-ENTRYPOINT v1.17.0 (Capa 3 ? gateway)
+# NEXUS-ENTRYPOINT v1.18.0 (Capa 3 ? gateway)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
+> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es le?ble ? halt.
 
 ENTRYPOINT responde **dos preguntas**: *"?qu? sabe NEXUS de este proyecto?"* + *"?cu?l
 es la siguiente acci?n razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aqu?; si ENTRYPOINT funciona bien, sale sabiendo qu? hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -89,6 +89,17 @@ ROUTE    acciones contextuales derivadas del estado ? NO men? est?tico
 ## Procedimiento
 
 ### Pre-fase ? Sanity + Lock
+
+**P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-ENTRYPOINT  v1.18.0  |  Capa 3 - gateway
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
 
 **P.1 ? CORE check. P.2 ? Git root** (falla ? halt `not_a_git_repo`, mensaje claro).
 **P.3 ? Lock** (CORE ?13) ? read_only pero adquiere lock para lectura consistente.
@@ -227,23 +238,27 @@ Mostrarlo como gate en el dashboard ? no halt: ENTRYPOINT es read-only y la reso
 es del architect: `? knowledge_layer poblado sin registry done ? revisar el origen`.
 
 
-### Fase 4 — ROUTE (contextual)
+### Fase 4 ï¿½ ROUTE (contextual)
 
-Acciones derivadas del estado Y de la intención detectada. NO menú estático.
+Acciones derivadas del estado Y de la intenciï¿½n detectada. NO menï¿½ estï¿½tico.
 
-**Routing por intención (CORE §24.1) — prioridad alta.** Si la conversación contiene
-señales de intención del architect, incluir la skill correspondiente como primera acción:
+**Routing por intenciï¿½n (CORE ï¿½24.1) ï¿½ prioridad alta.** Si la conversaciï¿½n contiene
+seï¿½ales de intenciï¿½n del architect, incluir la skill correspondiente como primera acciï¿½n:
 
-| Intención detectada en la conversación | Skill sugerida |
+| Intenciï¿½n detectada en la conversaciï¿½n | Skill sugerida |
 |---|---|
-| Error · bug · falla · `no funciona` | `/nexus-fix` |
-| `qué cambió` · diff · cambios recientes · PR mergeado | `/nexus-sentinel` |
-| `¿está bien?` · `¿es correcto?` · validar | `/nexus-validate` |
-| `recordá que` · capturar decisión · `guardá esto` | `/nexus-capture` |
-| `implementá` · `corregí` · aplicar fix | `/nexus-correct` |
-| `debug` · `trazá` · `¿por qué pasa X?` | `/nexus-debug` |
-| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` |
+| Error ï¿½ bug ï¿½ falla ï¿½ `no funciona` | `/nexus-fix` |
+| `quï¿½ cambiï¿½` ï¿½ diff ï¿½ cambios recientes ï¿½ PR mergeado | `/nexus-sentinel` |
+| `ï¿½estï¿½ bien?` ï¿½ `ï¿½es correcto?` ï¿½ validar | `/nexus-validate` |
+| `recordï¿½ que` ï¿½ capturar decisiï¿½n ï¿½ `guardï¿½ esto` | `/nexus-capture` |
+| `implementï¿½` ï¿½ `corregï¿½` ï¿½ aplicar fix | `/nexus-correct` |
+| `debug` ï¿½ `trazï¿½` ï¿½ `ï¿½por quï¿½ pasa X?` | `/nexus-debug` |
+| Fix aplicado ï¿½ refactor listo ï¿½ cambio de cï¿½digo terminado | `/nexus-testing` |
+| Calidad ï¿½ "revisï¿½" ï¿½ "ï¿½estï¿½ bien escrito?" ï¿½ pre-PR ï¿½ deuda tï¿½cnica | `/nexus-code-review` |
+| en que orden aplico los fixes / pre-sprint / >=8 hallazgos | `/nexus-rpe` |
+
+> Esta tabla DEBE espejar CORE 24.1 (fuente unica). La fila de `/nexus-rpe` faltaba
+> (drift detectado, G9.4) -- no agregar/editar filas aqui sin actualizar 24.1.
 
 **Routing por estado del pipeline:**
 
@@ -255,10 +270,10 @@ señales de intención del architect, incluir la skill correspondiente como primer
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
-| READY + 0 review_queue | extract more · activate registry · audit · drill |
+| READY + 0 review_queue | extract more ï¿½ activate registry ï¿½ audit ï¿½ drill |
 
-Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto ? mostrar
-project switching (M6). Si el architect selecciona una acción ? invocar la skill
+Cada acciï¿½n incluye el comando exacto copiable (M3). Si hay >1 proyecto ? mostrar
+project switching (M6). Si el architect selecciona una acciï¿½n ? invocar la skill
 (registrar en `entrypoint.last_run.architect_selected`); el control pasa a la skill.
 
 ### Fase 5 ? Tracking + completion
@@ -295,7 +310,7 @@ Al terminar ? en cualquier outcome ? ENTRYPOINT rinde:
 ## Compliance (CORE ?18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ?22).
-- [x] `nexus_core_version: 1.17.0` + cumple RULES.md. Lock (CORE ?13).
+- [x] `nexus_core_version: 1.18.0` + cumple RULES.md. Lock (CORE ?13).
 - [x] `runtime_mode: read_only` ? solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric ? el mapa es la cara, no un men? de skills.

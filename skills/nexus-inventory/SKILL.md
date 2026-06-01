@@ -1,34 +1,34 @@
 ---
 name: nexus-inventory
-description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
+description: NEXUS Capa 1 ï¿½ inventario mecï¿½nico exhaustivo. Responde "ï¿½quï¿½ existe en este proyecto y dï¿½nde?" escaneando el repo con reglas de detecciï¿½n deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap ï¿½ crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "quï¿½ hay en este repo". NO razona arquitectura (DISCOVER), NO construye topologï¿½a (MAP). Agnï¿½stico de stack: las reglas de detecciï¿½n vienen de perfiles de stack (CORE ï¿½20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.17.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.18.0 (Capa 1 ï¿½ mecï¿½nica)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt:
+> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leï¿½ble ? halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
-INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
+INVENTORY responde **una sola pregunta**: *"ï¿½quï¿½ existe en este proyecto, y dï¿½nde?"*
 
-Mandato **mecánico estricto**: ejecuta reglas de detección deterministas (find + grep
+Mandato **mecï¿½nico estricto**: ejecuta reglas de detecciï¿½n deterministas (find + grep
 con patrones literales). NO lee archivos para comprenderlos, NO razona arquitectura, NO
-infiere reglas de negocio. Mejor `unclassified` honesto que clasificación inventada.
-Es el árbitro del determinismo: dos corridas idénticas producen inventarios idénticos.
+infiere reglas de negocio. Mejor `unclassified` honesto que clasificaciï¿½n inventada.
+Es el ï¿½rbitro del determinismo: dos corridas idï¿½nticas producen inventarios idï¿½nticos.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
 role: executor
-requires: []                                  # absorbe bootstrap — no depende de nada
+requires: []                                  # absorbe bootstrap ï¿½ no depende de nada
 produces:
   - .nexus/_state.yaml                         # creado por pre-fase si no existe
   - .nexus/inventory.yaml
   - coverage_ledger (INIT)
-  - .gitignore / .dockerignore                 # modificación aditiva (NEXUS-INV-004)
+  - .gitignore / .dockerignore                 # modificaciï¿½n aditiva (NEXUS-INV-004)
   - ~/.claude/nexus/registry_of_projects.yaml  # entry actualizada
 inputs:
   repo_path:            {required: false, default: "git rev-parse --show-toplevel"}
@@ -39,7 +39,7 @@ exit_gates:
   - nexus_dir_exists: true
   - ignore_files_compliant: true               # NEXUS-INV-004
   - project_registered: true
-  - stack_profile_selection_done: true         # CORE §20.3 — perfil(es) seleccionados o modo unknown_stack
+  - stack_profile_selection_done: true         # CORE ï¿½20.3 ï¿½ perfil(es) seleccionados o modo unknown_stack
   - inventory_coverage: 1.00                   # 100% de archivos no-excluidos procesados
   - content_hashes_computed: true
   - ledger_initialized: true
@@ -64,21 +64,21 @@ objective_check:
     check: "inventory.yaml#stack_profiles_applied present (lista de profile_ids o [] en modo unknown_stack)"
     severity_if_fail: important
   - rule: artifact_core_version_current
-    check: "inventory.yaml#nexus_core_version == el nexus_core_version de este SKILL.md (el artefacto no quedó en un schema viejo)"
+    check: "inventory.yaml#nexus_core_version == el nexus_core_version de este SKILL.md (el artefacto no quedï¿½ en un schema viejo)"
     severity_if_fail: important
 failure_gates:
   - core_unreadable
   - not_a_git_repo
-  - concurrent_invocation_detected             # CORE §13
+  - concurrent_invocation_detected             # CORE ï¿½13
   - pre_v1_nexus_dir                           # .nexus/ de schema anterior
   - migration_required                         # .nexus/ de version menor
   - empty_repo
   - exclusion_list_invalid
   - inventory_partial                          # CUALQUIER archivo no procesado ? halt
-  - file_unreadable                            # archivo del árbol que no se puede leer/hashear
+  - file_unreadable                            # archivo del ï¿½rbol que no se puede leer/hashear
   - atomic_write_failed
   - registry_of_projects_corrupted
-exhaustiveness_threshold: 1.00                 # cobertura debe ser total (§2.4)
+exhaustiveness_threshold: 1.00                 # cobertura debe ser total (ï¿½2.4)
 retry_policy:
   enabled: true
   max_retries: 1
@@ -95,179 +95,179 @@ scope_limits:
 
 ## Procedimiento
 
-### Pre-fase — Sanity + Lock + Bootstrap + Inocuidad
+### Pre-fase ï¿½ Sanity + Lock + Bootstrap + Inocuidad
 
-**P.0 — Header de ejecucion (CORE §13-HE). Primera instruccion — antes de cualquier
+**P.0 ï¿½ Header de ejecucion (CORE ï¿½13-HE). Primera instruccion ï¿½ antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 `[no-git-repo]`). Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.5.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.18.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
 
-**P.1 — CORE check.** Leer `~/.claude/nexus/CORE.md`. Verificar `nexus_core_version`
-1.5.0 (o MAJOR match — 1.x.x). Si no leíble ? halt `core_unreadable`.
+**P.1 ï¿½ CORE check.** Leer `~/.claude/nexus/CORE.md`. Verificar `nexus_core_version`
+1.18.0 (o MAJOR match ï¿½ 1.x.x). Si no leï¿½ble ? halt `core_unreadable`.
 
-**P.2 — Git root.** `git rev-parse --show-toplevel` ? `repo_root`. Falla ? halt `not_a_git_repo`.
+**P.2 ï¿½ Git root.** `git rev-parse --show-toplevel` ? `repo_root`. Falla ? halt `not_a_git_repo`.
 
-**P.3 — Lock (CORE §13).** Leer `.nexus/.lock` si existe. Ausente ? adquirir. Presente
+**P.3 ï¿½ Lock (CORE ï¿½13).** Leer `.nexus/.lock` si existe. Ausente ? adquirir. Presente
 con pid vivo ajeno ? halt `concurrent_invocation_detected`. Presente con pid muerto ?
 log stale + adquirir.
 
-**P.4 — `.nexus/` scaffold (bootstrap absorbido).**
+**P.4 ï¿½ `.nexus/` scaffold (bootstrap absorbido).**
 - Ausente ? crear `.nexus/` + `_state.yaml` scaffold + `.gitkeep`.
 - Presente: leer `_state.yaml`. Si `nexus_core_version` ausente/menor a 1.5.0 ? halt
   `pre_v1_nexus_dir` o `migration_required`. Si `pipeline.inventory.status == done` y
   `last_run_hash == git HEAD` ? state-aware: saltar a fase Report.
 
-**P.5 — Inocuidad (NEXUS-INV-004).**
+**P.5 ï¿½ Inocuidad (NEXUS-INV-004).**
 - `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`,
-  `.nexus_imported/`. Faltantes ? agregar bloque comentado `# NEXUS — generated
+  `.nexus_imported/`. Faltantes ? agregar bloque comentado `# NEXUS ï¿½ generated
   artifacts`. Atomic write. Registrar en `decisions[]`.
 - `.dockerignore`: si existe ? mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
   pero no `.dockerignore` ? warning, no halt.
 
-**P.6 — Registrar proyecto.** `project_id` = `sanitize(basename(repo_root))` regex
+**P.6 ï¿½ Registrar proyecto.** `project_id` = `sanitize(basename(repo_root))` regex
 `^[a-z0-9_]{3,50}$` o `pending_discover`. Actualizar `~/.claude/nexus/registry_of_projects.yaml`.
 
-### Fase 1 — Árbol con exclusiones
+### Fase 1 ï¿½ ï¿½rbol con exclusiones
 
-**1.1 — Exclusiones.** Default built-in: `node_modules, .git, dist, build, __pycache__,
+**1.1 ï¿½ Exclusiones.** Default built-in: `node_modules, .git, dist, build, __pycache__,
 .venv, venv, .pytest_cache, .mypy_cache, .tox, htmlcov, *.egg-info, .nexus,
 .nexus_preview, .nexus_imported, .aegis*, .claude, .atl, .deepeval` + secrets
 (NEXUS-INV-005): `.env, .env.*, *.pem, *.key, *.crt, *.p12, *.pfx, secrets.yaml,
-credentials.json`. `inputs.exclusions` hace merge — las 3 entradas NEXUS no son
+credentials.json`. `inputs.exclusions` hace merge ï¿½ las 3 entradas NEXUS no son
 overrideables.
 
 `.claude` se excluye por default: es el directorio de Claude Code (config, skills,
-worktrees) — tooling, no código del sistema modelado. Igual `.atl`, `.deepeval` y
+worktrees) ï¿½ tooling, no cï¿½digo del sistema modelado. Igual `.atl`, `.deepeval` y
 otros caches de herramientas. Adicionalmente, todo directorio que contenga un archivo
-`.git` (marcador de git worktree anidado) se excluye — es un checkout de rama, no
-código del proyecto.
+`.git` (marcador de git worktree anidado) se excluye ï¿½ es un checkout de rama, no
+cï¿½digo del proyecto.
 
-**1.2 — Enumerar árbol.** `find <repo_root> -type f` filtrando exclusiones. Set 0 ?
+**1.2 ï¿½ Enumerar ï¿½rbol.** `find <repo_root> -type f` filtrando exclusiones. Set 0 ?
 halt `empty_repo`. >50,000 archivos ? warning, no halt.
 
-**1.3 — Symlinks.** No seguir. Registrar `symlink: true, symlink_target: <resolved>`.
+**1.3 ï¿½ Symlinks.** No seguir. Registrar `symlink: true, symlink_target: <resolved>`.
 Target fuera del repo ? registrar sin incluir contenido (Project Isolation).
 
-### Fase 2 — Detección: perfil de stack + reglas
+### Fase 2 ï¿½ Detecciï¿½n: perfil de stack + reglas
 
-**2.1 — Selección de perfil de stack (CORE §20.3).**
+**2.1 ï¿½ Selecciï¿½n de perfil de stack (CORE ï¿½20.3).**
 
-Paso 1 — **Leer el índice de perfiles con la herramienta Read** (mismo mecanismo que
-CORE.md — funciona porque es una lectura de archivo por ruta absoluta, no un glob).
-El path del índice se deriva del path de CORE.md ya leído en P.1: reemplazar `CORE.md`
-por `stack_profiles/_index.yaml`. Ejemplo: si CORE.md se leyó desde
-`C:\Users\X\.claude\nexus\CORE.md` ? el índice está en
+Paso 1 ï¿½ **Leer el ï¿½ndice de perfiles con la herramienta Read** (mismo mecanismo que
+CORE.md ï¿½ funciona porque es una lectura de archivo por ruta absoluta, no un glob).
+El path del ï¿½ndice se deriva del path de CORE.md ya leï¿½do en P.1: reemplazar `CORE.md`
+por `stack_profiles/_index.yaml`. Ejemplo: si CORE.md se leyï¿½ desde
+`C:\Users\X\.claude\nexus\CORE.md` ? el ï¿½ndice estï¿½ en
 `C:\Users\X\.claude\nexus\stack_profiles\_index.yaml`.
-Error de lectura o archivo ausente ? modo `unknown_stack` inmediato (no halt — NEXUS
+Error de lectura o archivo ausente ? modo `unknown_stack` inmediato (no halt ï¿½ NEXUS
 degrada, no se rinde).
 
-Paso 2 — Por cada entrada `profiles[]` del índice con `status: active`, leer el archivo
+Paso 2 ï¿½ Por cada entrada `profiles[]` del ï¿½ndice con `status: active`, leer el archivo
 de perfil con **Read** (mismo directorio que `_index.yaml`, campo `file`).
 
-Paso 3 — Confirmar match: ¿alguno de los `detection.manifest_files` del perfil existe
-en `repo_root`? Si sí: confirmar con `manifest_dependency_names` (parse del manifest
+Paso 3 ï¿½ Confirmar match: ï¿½alguno de los `detection.manifest_files` del perfil existe
+en `repo_root`? Si sï¿½: confirmar con `manifest_dependency_names` (parse del manifest
 del repo) y/o `signature_patterns` (grep acotado). Varios del mismo lenguaje ?
 desempatar por `detection.priority`. `inputs.stack_profile_override` fuerza un
-`profile_id` sin pasar por detección.
+`profile_id` sin pasar por detecciï¿½n.
 
 Resultado: lista `stack_profiles_applied[]`, escrita a `inventory.yaml` y `_state.yaml`.
-**Ningún perfil matchea ? modo `unknown_stack`** (`stack_profiles_applied: []`):
-INVENTORY continúa a nivel `file`/`module` genérico; la comprensión la asume DISCOVER
-por degradación cognitiva (CORE §20.5). La selección es matching mecánico — no viola
+**Ningï¿½n perfil matchea ? modo `unknown_stack`** (`stack_profiles_applied: []`):
+INVENTORY continï¿½a a nivel `file`/`module` genï¿½rico; la comprensiï¿½n la asume DISCOVER
+por degradaciï¿½n cognitiva (CORE ï¿½20.5). La selecciï¿½n es matching mecï¿½nico ï¿½ no viola
 el mandato determinista de la Capa 1.
 
-**2.2 — Aplicar las `inventory_rules` del/los perfil(es).** Por cada perfil seleccionado:
+**2.2 ï¿½ Aplicar las `inventory_rules` del/los perfil(es).** Por cada perfil seleccionado:
 
-- `module_markers` — un directorio es `module` si matchea un marker (`marker_kind: file`
-  por nombre de archivo; `marker_kind: declaration` por patrón dentro de los archivos
-  del directorio — ej. Go, `^package\s+\w+`).
-- `endpoint_rules` — patrones ? `kind: endpoint` con su `classification_confidence`.
-- `generated_patterns` — globs ? `generated: true`.
-- `language_extensions` — extensión ? `language`.
+- `module_markers` ï¿½ un directorio es `module` si matchea un marker (`marker_kind: file`
+  por nombre de archivo; `marker_kind: declaration` por patrï¿½n dentro de los archivos
+  del directorio ï¿½ ej. Go, `^package\s+\w+`).
+- `endpoint_rules` ï¿½ patrones ? `kind: endpoint` con su `classification_confidence`.
+- `generated_patterns` ï¿½ globs ? `generated: true`.
+- `language_extensions` ï¿½ extensiï¿½n ? `language`.
 
 En polyglot, cada perfil aplica a los archivos de sus extensiones.
 
-**2.3 — Reglas estructurales genéricas** (universales — convención, no sintaxis de un
-lenguaje; INV-006-compatibles). Convención de directorio: archivo bajo `handlers/` ?
+**2.3 ï¿½ Reglas estructurales genï¿½ricas** (universales ï¿½ convenciï¿½n, no sintaxis de un
+lenguaje; INV-006-compatibles). Convenciï¿½n de directorio: archivo bajo `handlers/` ?
 `handler`; bajo `validators/` ? `validator`; bajo `plugins/`/`extensions/`/`middleware/`
-? `plugin`; `classification_confidence: medium` (convención, no prueba). Feature flags:
+? `plugin`; `classification_confidence: medium` (convenciï¿½n, no prueba). Feature flags:
 env/constantes `FEATURE_*`/`FLAG_*` ? `feature_flag`, `low`. Lo que estas reglas no
-capten con confianza lo refina DISCOVER (cognitivo). Patrones de detección **específicos
-de un stack** (ej. `class .* BaseModel`, `@register_plugin`) NO viven aquí — son
+capten con confianza lo refina DISCOVER (cognitivo). Patrones de detecciï¿½n **especï¿½ficos
+de un stack** (ej. `class .* BaseModel`, `@register_plugin`) NO viven aquï¿½ ï¿½ son
 sintaxis de lenguaje: van en el perfil, o los resuelve DISCOVER.
 
-**2.4 — Asignar el `kind` más específico** (orden: endpoint > handler > validator >
-plugin > feature_flag > module > file). Sin match ? `kind: file` — el genérico de
-fallback, el caso común. `unclassified` NO es el bucket de "sin match": se reserva para
-el archivo raro que INVENTORY no pudo leer/decodificar (˜0 en la práctica). Registrar
+**2.4 ï¿½ Asignar el `kind` mï¿½s especï¿½fico** (orden: endpoint > handler > validator >
+plugin > feature_flag > module > file). Sin match ? `kind: file` ï¿½ el genï¿½rico de
+fallback, el caso comï¿½n. `unclassified` NO es el bucket de "sin match": se reserva para
+el archivo raro que INVENTORY no pudo leer/decodificar (ï¿½0 en la prï¿½ctica). Registrar
 `classification_confidence` y `detection_rule` (id de la regla del perfil, o
-`generic:<convención>`). Las clasificaciones `medium`/`low` quedan flagged para revisión
-de DISCOVER — no son verdad final.
+`generic:<convenciï¿½n>`). Las clasificaciones `medium`/`low` quedan flagged para revisiï¿½n
+de DISCOVER ï¿½ no son verdad final.
 
-**2.5 — Sub-units.** Símbolos dentro de archivos (un router con N endpoints) ? registrar
-como units propias con su prefijo (`EP:`, `HND:`, …).
+**2.5 ï¿½ Sub-units.** Sï¿½mbolos dentro de archivos (un router con N endpoints) ? registrar
+como units propias con su prefijo (`EP:`, `HND:`, ï¿½).
 
-**2.6 — Language + generated.** `language` viene de `language_extensions` del perfil
-(extensión sin perfil ? `other`). Generados: los `generated_patterns` del perfil + el
+**2.6 ï¿½ Language + generated.** `language` viene de `language_extensions` del perfil
+(extensiï¿½n sin perfil ? `other`). Generados: los `generated_patterns` del perfil + el
 header universal `(?i)(do not edit|auto-generated|generated by)` ? `generated: true`.
 
-### Fase 3 — content_hash + secrets
+### Fase 3 ï¿½ content_hash + secrets
 
-**3.1 — SHA256 por archivo.** Error de lectura ? halt `file_unreadable` (path exacto).
+**3.1 ï¿½ SHA256 por archivo.** Error de lectura ? halt `file_unreadable` (path exacto).
 NO cobertura parcial.
 
-**3.2 — Detección de secrets (NEXUS-INV-005).** Escanear cada archivo por patrones de
-secret (CORE §14). Registrar `secrets_detected: <N>` (conteo, nunca contenido).
+**3.2 ï¿½ Detecciï¿½n de secrets (NEXUS-INV-005).** Escanear cada archivo por patrones de
+secret (CORE ï¿½14). Registrar `secrets_detected: <N>` (conteo, nunca contenido).
 
-**3.3 — size_lines.** Texto ? contar líneas. Binario ? `size_lines: null, binary: true`.
+**3.3 ï¿½ size_lines.** Texto ? contar lï¿½neas. Binario ? `size_lines: null, binary: true`.
 
-### Fase 4 — Construir inventory.yaml + INIT ledger
+### Fase 4 ï¿½ Construir inventory.yaml + INIT ledger
 
-**4.1 — Construir `inventory.yaml`** (schema abajo). Computar `totals.structural_units`
-= sum of `by_kind[endpoint, handler, validator, plugin, feature_flag]` — denominador
-canónico para el coverage_view (CORE §15, G1). Validar contra schema.
-**4.2 — Atomic write** `.nexus/inventory.yaml.tmp` ? validar ? rename. Falla ? halt.
-**4.3 — INIT ledger** — cada unit estructural en `understanding: unknown`,
+**4.1 ï¿½ Construir `inventory.yaml`** (schema abajo). Computar `totals.structural_units`
+= sum of `by_kind[endpoint, handler, validator, plugin, feature_flag]` ï¿½ denominador
+canï¿½nico para el coverage_view (CORE ï¿½15, G1). Validar contra schema.
+**4.2 ï¿½ Atomic write** `.nexus/inventory.yaml.tmp` ? validar ? rename. Falla ? halt.
+**4.3 ï¿½ INIT ledger** ï¿½ cada unit estructural en `understanding: unknown`,
 `inventoried: true`, `confidence: null`.
-**4.4 — Atomic write del ledger.**
-**4.5 — _state.yaml** — `pipeline.inventory.status = done`, `last_run_hash`,
-`decisions[]` append. Backup de `_state.yaml` antes de modificar (CORE §17).
+**4.4 ï¿½ Atomic write del ledger.**
+**4.5 ï¿½ _state.yaml** ï¿½ `pipeline.inventory.status = done`, `last_run_hash`,
+`decisions[]` append. Backup de `_state.yaml` antes de modificar (CORE ï¿½17).
 
-### Fase 5 — Validación de exhaustividad + Report
+### Fase 5 ï¿½ Validaciï¿½n de exhaustividad + Report
 
-**5.1 — Gate duro.** `count(árbol post-exclusiones) == count(inventory.yaml#files)`.
+**5.1 ï¿½ Gate duro.** `count(ï¿½rbol post-exclusiones) == count(inventory.yaml#files)`.
 Diferencia ? 0 ? halt `inventory_partial` con lista de faltantes. NO termina en `done`.
-**5.2 — Log** append a `invocations.log` (CORE §6 — Gap 6).
-**5.3 — Engram** tag `project:<id>`.
-**5.4 — Liberar lock.**
+**5.2 ï¿½ Log** append a `invocations.log` (CORE ï¿½6 ï¿½ Gap 6).
+**5.3 ï¿½ Engram** tag `project:<id>`.
+**5.4 ï¿½ Liberar lock.**
 
-**5.5 — Rendir la Tarjeta de Skill (CORE §22).** El Report final ES la Tarjeta:
+**5.5 ï¿½ Rendir la Tarjeta de Skill (CORE ï¿½22).** El Report final ES la Tarjeta:
 
 ```
-+- NEXUS-INVENTORY  ·  outcome: done  ·  <run_id> ----------------+
-¦ 1. ¿QUÉ HICE?                                                   ¦
-¦    Inventarié <N> archivos (100% del árbol) · <total> units.    ¦
-¦    <K> con kind específico · <F> kind:file: el kind genérico    ¦
-¦    y más común (datos/docs/config), no código sin clasificar.   ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      ¦
-¦    ? file_count_consistency   <tree> == <inventory>             ¦
-¦    ? content_hash_validity    <N>/<N> sha256 válidos            ¦
-¦    ? no_duplicate_paths       0 duplicados                      ¦
-¦    ? kind_values_in_enum      todos en el enum (CORE §21.1)     ¦
-¦    ? detection_rule_refs      <K> reglas: perfil + genéricas    ¦
-¦    ? stack_profile_resolved   <profiles> · o modo unknown       ¦
-¦    ? artifact_core_version    <v> == SKILL.md · schema vigente  ¦
-¦ 3. ¿QUÉ NO SÉ / QUÉ ES HIPÓTESIS?                               ¦
-¦    <U> unclassified · <S> archivos con secrets (redactados)     ¦
-¦    clasificaciones medium/low: <M> — DISCOVER las re-valida     ¦
-¦ 4. EVIDENCIA   .nexus/inventory.yaml · coverage_ledger.yaml     ¦
-¦ 5. ¿QUÉ SIGUE?   nexus-discover                                 ¦
++- NEXUS-INVENTORY  ï¿½  outcome: done  ï¿½  <run_id> ----------------+
+ï¿½ 1. ï¿½QUï¿½ HICE?                                                   ï¿½
+ï¿½    Inventariï¿½ <N> archivos (100% del ï¿½rbol) ï¿½ <total> units.    ï¿½
+ï¿½    <K> con kind especï¿½fico ï¿½ <F> kind:file: el kind genï¿½rico    ï¿½
+ï¿½    y mï¿½s comï¿½n (datos/docs/config), no cï¿½digo sin clasificar.   ï¿½
+ï¿½ 2. ï¿½Cï¿½MO Sï¿½ QUE ESTï¿½ BIEN?                                      ï¿½
+ï¿½    ? file_count_consistency   <tree> == <inventory>             ï¿½
+ï¿½    ? content_hash_validity    <N>/<N> sha256 vï¿½lidos            ï¿½
+ï¿½    ? no_duplicate_paths       0 duplicados                      ï¿½
+ï¿½    ? kind_values_in_enum      todos en el enum (CORE ï¿½21.1)     ï¿½
+ï¿½    ? detection_rule_refs      <K> reglas: perfil + genï¿½ricas    ï¿½
+ï¿½    ? stack_profile_resolved   <profiles> ï¿½ o modo unknown       ï¿½
+ï¿½    ? artifact_core_version    <v> == SKILL.md ï¿½ schema vigente  ï¿½
+ï¿½ 3. ï¿½QUï¿½ NO Sï¿½ / QUï¿½ ES HIPï¿½TESIS?                               ï¿½
+ï¿½    <U> unclassified ï¿½ <S> archivos con secrets (redactados)     ï¿½
+ï¿½    clasificaciones medium/low: <M> ï¿½ DISCOVER las re-valida     ï¿½
+ï¿½ 4. EVIDENCIA   .nexus/inventory.yaml ï¿½ coverage_ledger.yaml     ï¿½
+ï¿½ 5. ï¿½QUï¿½ SIGUE?   nexus-discover                                 ï¿½
 +-----------------------------------------------------------------+
 ```
 
@@ -279,20 +279,20 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
   files: N
   by_kind: {file: N, module: N, endpoint: N, handler: N, validator: N, plugin: N, feature_flag: N, unclassified: N}
-  structural_units: N   # endpoint+handler+validator+plugin+feature_flag — denominador canónico de coverage (G1 CORE §15)
+  structural_units: N   # endpoint+handler+validator+plugin+feature_flag ï¿½ denominador canï¿½nico de coverage (G1 CORE ï¿½15)
 exclusions_applied: [...]
-stack_profiles_applied: [<profile_id>…]                 # [] en modo unknown_stack
+stack_profiles_applied: [<profile_id>ï¿½]                 # [] en modo unknown_stack
 files:
   - path: <ruta relativa>
     kind: file|module|endpoint|handler|validator|plugin|feature_flag|unclassified
     classification_confidence: high | medium | low
-    detection_rule: <id de regla del perfil | generic:<convención>>
+    detection_rule: <id de regla del perfil | generic:<convenciï¿½n>>
     language: <de language_extensions del perfil | other>
     content_hash: <sha256>
     size_lines: <int | null>
@@ -305,27 +305,27 @@ files:
 detection_effectiveness:
   <rule_id>: {matched: N}
   unclassified: {count: N, by_extension: {...}}
-language_distribution: {<language>: <fraction>…}        # distribución multi-lenguaje (input de DISCOVER)
+language_distribution: {<language>: <fraction>ï¿½}        # distribuciï¿½n multi-lenguaje (input de DISCOVER)
 ```
 
 ## Lo que INVENTORY NO hace
 
-- No razona arquitectura (DISCOVER) ni construye topología (MAP) ni traza flujos (EXTRACT).
-- No modifica código. No ejecuta git (más allá de `rev-parse`).
+- No razona arquitectura (DISCOVER) ni construye topologï¿½a (MAP) ni traza flujos (EXTRACT).
+- No modifica cï¿½digo. No ejecuta git (mï¿½s allï¿½ de `rev-parse`).
 - No asigna `operational_criticality` (MAP).
-- No infiere `kind` desde semántica — solo patrones literales.
+- No infiere `kind` desde semï¿½ntica ï¿½ solo patrones literales.
 - No promueve `unclassified` a un kind concreto (DISCOVER).
 
-## Compliance (CORE §18)
+## Compliance (CORE ï¿½18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.17.0` + cumple RULES.md primera instrucción.
-- [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
-- [x] Lock adquirido en pre-fase (CORE §13).
-- [x] NEXUS-INV-004 — gitignore/dockerignore enforced.
-- [x] NEXUS-INV-005 — secrets excluidos + `secrets_detected` por conteo.
-- [x] NEXUS-INV-006 — reglas de detección desde perfiles de stack; cero hardcoding de lenguaje.
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ï¿½22).
+- [x] Declara `nexus_core_version: 1.18.0` + cumple RULES.md primera instrucciï¿½n.
+- [x] `runtime_mode: mechanical` ï¿½ escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
+- [x] Lock adquirido en pre-fase (CORE ï¿½13).
+- [x] NEXUS-INV-004 ï¿½ gitignore/dockerignore enforced.
+- [x] NEXUS-INV-005 ï¿½ secrets excluidos + `secrets_detected` por conteo.
+- [x] NEXUS-INV-006 ï¿½ reglas de detecciï¿½n desde perfiles de stack; cero hardcoding de lenguaje.
 - [x] Exhaustividad 1.00 o halt `inventory_partial` (NEXUS-PRINCIPLE-001).
 - [x] Atomic write; `_state.yaml.backup` antes de modificar.
-- [x] Project Isolation — opera solo desde `git rev-parse --show-toplevel`.
-- [x] State-aware — skip si done @ HEAD actual.
+- [x] Project Isolation ï¿½ opera solo desde `git rev-parse --show-toplevel`.
+- [x] State-aware ï¿½ skip si done @ HEAD actual.

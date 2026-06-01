@@ -1,32 +1,32 @@
 ---
 name: nexus-debug
 description: >
-  NEXUS Capa K — confirmación de runtime. Recibe una hipótesis de nexus-fix
+  NEXUS Capa K ï¿½ confirmaciï¿½n de runtime. Recibe una hipï¿½tesis de nexus-fix
   (status: proposed) y la somete a evidencia real: reproduce el bug, recolecta
   evidencia de runtime, descubre archivos adicionales comprometidos. Dos modos:
-  automático (tests) y en vivo (colaborativo con el architect, protocolo las-4).
+  automï¿½tico (tests) y en vivo (colaborativo con el architect, protocolo las-4).
   Produce debug evidence que nexus-fix --confirm absorbe. Trigger con
   "/nexus-debug FIX-XXX", "/nexus-debug FIX-XXX --mode automated|live|both",
   o cuando nexus-fix recomienda pasar a debug. Requiere fix_log.yaml con
   status: proposed.
 ---
 
-# NEXUS-DEBUG · Capa K — Confirmación de Runtime
+# NEXUS-DEBUG ï¿½ Capa K ï¿½ Confirmaciï¿½n de Runtime
 
-## Propósito
+## Propï¿½sito
 
-Una hipótesis estática es hipótesis hasta que runtime la confirma.
+Una hipï¿½tesis estï¿½tica es hipï¿½tesis hasta que runtime la confirma.
 
-NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
+NEXUS-DEBUG somete la hipï¿½tesis de nexus-fix a evidencia real:
 - Reproduce el bug de forma controlada
-- Recolecta evidencia que el análisis estático no puede ver
+- Recolecta evidencia que el anï¿½lisis estï¿½tico no puede ver
 - Descubre archivos adicionales comprometidos
 - Produce el paquete de evidencia que nexus-fix --confirm necesita para sellar el alcance
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -37,67 +37,68 @@ preconditions: [fix_status_proposed]
 scope_limits:
   no_code_modification: true
   no_implementation_prompt: true
+  ephemeral_test_execution: permitted   # CORE 3 carve-out (ADR-020/G14.1): crear+correr repro tests en working-tree; nunca commit; test-desde-hipotesis = max [I]; gate si toca estado externo
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
 
-## Precondición
+## Precondiciï¿½n
 
-`fix_log.yaml#<fix_id>.status == proposed` — si el status es otro:
+`fix_log.yaml#<fix_id>.status == proposed` ï¿½ si el status es otro:
 
 ```
 Status actual: <status>
 
 proposed_sin_debug    ? este es el camino correcto, continuar
-debug_done            ? ya fue debuggeado el <fecha>. ¿Re-correr? [s/n]
+debug_done            ? ya fue debuggeado el <fecha>. ï¿½Re-correr? [s/n]
 confirmed             ? ya confirmado. Solo corre /nexus-correct FIX-<ID>
-applied / verified    ? fix ya aplicado. Sin acción de debug necesaria.
+applied / verified    ? fix ya aplicado. Sin acciï¿½n de debug necesaria.
 ```
 
-## Invocación
+## Invocaciï¿½n
 
 ```
 /nexus-debug FIX-001                   # usa el modo recomendado por nexus-fix
-/nexus-debug FIX-001 --mode automated  # fuerza tests automáticos
-/nexus-debug FIX-001 --mode live       # fuerza sesión colaborativa
-/nexus-debug FIX-001 --mode both       # automático primero, live si insuficiente
+/nexus-debug FIX-001 --mode automated  # fuerza tests automï¿½ticos
+/nexus-debug FIX-001 --mode live       # fuerza sesiï¿½n colaborativa
+/nexus-debug FIX-001 --mode both       # automï¿½tico primero, live si insuficiente
 ```
 
 ---
 
-## P.0 — Header + carga de hipótesis
+## P.0 ï¿½ Header + carga de hipï¿½tesis
 
 ```
 ====================================================
-    NEXUS-DEBUG  |  Capa K - confirmación de runtime
+    NEXUS-DEBUG  |  Capa K - confirmaciï¿½n de runtime
     proyecto: <id>  |  fix: <fix_id>  |  modo: <modo>
 ====================================================
 ```
 
 1. Leer `fix_log.yaml#<fix_id>`. **Schema validation:**
    - Verificar que existe `hypothesis.root_cause`, `hypothesis.evidence`, `hypothesis.proposed_change`
-   - Si alguno falta ? halt: "fix_log.yaml#<fix_id> incompleto — ¿nexus-fix Modo 1 completó su ejecución?"
-2. Mostrar resumen de la hipótesis a confirmar:
+   - Si alguno falta ? halt: "fix_log.yaml#<fix_id> incompleto ï¿½ ï¿½nexus-fix Modo 1 completï¿½ su ejecuciï¿½n?"
+2. Mostrar resumen de la hipï¿½tesis a confirmar:
 
 ```
-Hipótesis a confirmar:
+Hipï¿½tesis a confirmar:
   Bug: <br_id o direct_bug_id>
-  Causa raíz: <root_cause>
+  Causa raï¿½z: <root_cause>
   Confianza actual: [<nivel>]
   Supuestos sin verificar: <N>
   Modo de debug recomendado: <recommendation>
-  Modo que se usará: <modo seleccionado>
+  Modo que se usarï¿½: <modo seleccionado>
 ```
 
-3. **Captures relevantes** — si existe `_state.yaml#knowledge_captures`, buscar captures
+3. **Captures relevantes** ï¿½ si existe `_state.yaml#knowledge_captures`, buscar captures
    donde `xref` incluya el `br_id` o `flow_id` del fix, o por keywords del componente;
-   si hay matches, mostrarlos antes de iniciar la sesión de debug como contexto adicional.
+   si hay matches, mostrarlos antes de iniciar la sesiï¿½n de debug como contexto adicional.
 
 ---
 
-## MODO AUTOMÁTICO
+## MODO AUTOMï¿½TICO
 
-### A.1 — Buscar tests existentes
+### A.1 ï¿½ Buscar tests existentes
 
 Buscar en el proyecto tests que cubran el componente afectado:
 - `file` referenciado en `hypothesis.evidence`
@@ -105,41 +106,41 @@ Buscar en el proyecto tests que cubran el componente afectado:
 
 Si existen tests relevantes:
 - Correrlos, capturar output completo
-- Verificar si el síntoma de la hipótesis es reproducible
-- Documentar: pasó / falló / resultado inesperado
+- Verificar si el sï¿½ntoma de la hipï¿½tesis es reproducible
+- Documentar: pasï¿½ / fallï¿½ / resultado inesperado
 
 Si NO existen tests:
 ```
 No se encontraron tests para <componente>.
-Generando test mínimo de reproducción basado en la hipótesis...
+Generando test mï¿½nimo de reproducciï¿½n basado en la hipï¿½tesis...
 ```
 Generar un test que reproduzca exactamente el comportamiento descrito en
 `hypothesis.root_cause`. Correrlo. Si falla al reproducir ? escalar a modo live.
 
-### A.2 — Investigación automática adicional
+### A.2 ï¿½ Investigaciï¿½n automï¿½tica adicional
 
 Con el output de los tests, investigar si hay archivos adicionales comprometidos:
 - Stack traces ? leer archivos referenciados
-- Archivos con lógica relacionada al componente fallido
-- Dependencias upstream que podrían ser la causa raíz real
+- Archivos con lï¿½gica relacionada al componente fallido
+- Dependencias upstream que podrï¿½an ser la causa raï¿½z real
 
-Para cada archivo adicional encontrado: documentar qué muestra y por qué es relevante.
+Para cada archivo adicional encontrado: documentar quï¿½ muestra y por quï¿½ es relevante.
 
-### A.3 — Evaluación de confianza automática
+### A.3 ï¿½ Evaluaciï¿½n de confianza automï¿½tica
 
-¿La evidencia automática es suficiente para confirmar o descartar la hipótesis?
+ï¿½La evidencia automï¿½tica es suficiente para confirmar o descartar la hipï¿½tesis?
 
-- **Suficiente** (`[E]`): el test reprodujo el bug exactamente como describe la hipótesis,
-  y la causa raíz es directamente observable en el output.
-- **Parcial** (`[I]`): el test falló pero el output no apunta directamente a la causa raíz
-  hipotizada — podría ser otra causa.
+- **Suficiente** (`[E]`): el test reprodujo el bug exactamente como describe la hipï¿½tesis,
+  y la causa raï¿½z es directamente observable en el output.
+- **Parcial** (`[I]`): el test fallï¿½ pero el output no apunta directamente a la causa raï¿½z
+  hipotizada ï¿½ podrï¿½a ser otra causa.
 - **Insuficiente** (`[H]`): el test no pudo reproducir el bug, o el resultado es ambiguo.
 
 Si `[I]` o `[H]` ? ofrecer:
 ```
-La evidencia automática no alcanza [E].
-  [l] escalar a modo live para completar la investigación
-  [c] continuar con confianza [I/H] — el architect acepta la limitación
+La evidencia automï¿½tica no alcanza [E].
+  [l] escalar a modo live para completar la investigaciï¿½n
+  [c] continuar con confianza [I/H] ï¿½ el architect acepta la limitaciï¿½n
 ```
 
 ---
@@ -149,99 +150,99 @@ La evidencia automática no alcanza [E].
 El architect es los ojos en runtime. NEXUS-DEBUG es el investigador.
 Protocolo basado en las-4: Entender ? Investigar ? Analizar ? Comprender.
 
-### L.1 — Entender (anclar el síntoma)
+### L.1 ï¿½ Entender (anclar el sï¿½ntoma)
 
-Si la hipótesis ya tiene síntoma documentado, reformularlo en una línea y confirmar
+Si la hipï¿½tesis ya tiene sï¿½ntoma documentado, reformularlo en una lï¿½nea y confirmar
 con el architect.
 
-**Alternativas en juego (A-08 — anti-anclaje).** Cargar
-`fix_log#hypothesis.alternatives_discarded` — las hipótesis que FIX descartó en su
-sombrero verde — y presentarlas al architect en la apertura: *"FIX descartó estas
-alternativas con razonamiento estático: `<lista>`. La evidencia de runtime puede reabrir
-cualquiera — la hipótesis de FIX es la guía, no la verdad."* El modo live **investiga,
-no ratifica**: FIX descartó sin runtime; DEBUG sí lo tiene.
+**Alternativas en juego (A-08 ï¿½ anti-anclaje).** Cargar
+`fix_log#hypothesis.alternatives_discarded` ï¿½ las hipï¿½tesis que FIX descartï¿½ en su
+sombrero verde ï¿½ y presentarlas al architect en la apertura: *"FIX descartï¿½ estas
+alternativas con razonamiento estï¿½tico: `<lista>`. La evidencia de runtime puede reabrir
+cualquiera ï¿½ la hipï¿½tesis de FIX es la guï¿½a, no la verdad."* El modo live **investiga,
+no ratifica**: FIX descartï¿½ sin runtime; DEBUG sï¿½ lo tiene.
 
-Si falta algo crítico, preguntar:
+Si falta algo crï¿½tico, preguntar:
 
 ```
 Para investigar necesito:
-  Handle de correlación — el identificador que apunta a este caso en runtime:
+  Handle de correlaciï¿½n ï¿½ el identificador que apunta a este caso en runtime:
   (request-id, session-id, trace-id, log timestamp, URL, screenshot)
 
-  ¿Lo tienes disponible?
+  ï¿½Lo tienes disponible?
 ```
 
-Sin handle de correlación en modo live ? el debug no puede proceder.
-Ofrecer: usar modo automático o agendar el debug para cuando el bug sea reproducible.
+Sin handle de correlaciï¿½n en modo live ? el debug no puede proceder.
+Ofrecer: usar modo automï¿½tico o agendar el debug para cuando el bug sea reproducible.
 
-### L.2 — Investigar (evidencia antes que teoría)
+### L.2 ï¿½ Investigar (evidencia antes que teorï¿½a)
 
 Con el handle, investigar en el runtime del architect:
-- Logs del handle — estructurados primero, no-estructurados después
+- Logs del handle ï¿½ estructurados primero, no-estructurados despuï¿½s
 - Estado en DB / cache / cola para los registros que el fallo referencia
-- Código del path que el fallo recorrió (respetando la hipótesis como guía, no como verdad)
+- Cï¿½digo del path que el fallo recorriï¿½ (respetando la hipï¿½tesis como guï¿½a, no como verdad)
 - Red: req/res si hay HTTP/RPC involucrado
 
-**Disciplina:** no teorizar antes de citar evidencia. Cada afirmación lleva su fuente.
+**Disciplina:** no teorizar antes de citar evidencia. Cada afirmaciï¿½n lleva su fuente.
 
-**Anti-drift:** si llevan >5 ciclos de investigación sin avanzar a L.3, detener,
-imprimir síntoma original, declarar por qué la pista actual sigue viva.
+**Anti-drift:** si llevan >5 ciclos de investigaciï¿½n sin avanzar a L.3, detener,
+imprimir sï¿½ntoma original, declarar por quï¿½ la pista actual sigue viva.
 
-### L.3 — Analizar (hipótesis ranked)
+### L.3 ï¿½ Analizar (hipï¿½tesis ranked)
 
-Con evidencia recolectada, evaluar la hipótesis original de nexus-fix:
-- ¿La evidencia de runtime la confirma directamente?
-- ¿La contradice? ¿Señala otra causa?
-- ¿Hay hipótesis alternativas que la evidencia hace más probables?
+Con evidencia recolectada, evaluar la hipï¿½tesis original de nexus-fix:
+- ï¿½La evidencia de runtime la confirma directamente?
+- ï¿½La contradice? ï¿½Seï¿½ala otra causa?
+- ï¿½Hay hipï¿½tesis alternativas que la evidencia hace mï¿½s probables?
 
-Si hay ambigüedad real: usar AskUserQuestion con opciones concretas y valores reales,
-no "¿qué piensas?".
+Si hay ambigï¿½edad real: usar AskUserQuestion con opciones concretas y valores reales,
+no "ï¿½quï¿½ piensas?".
 
-### L.4 — Comprender (causa raíz + gate de confianza)
+### L.4 ï¿½ Comprender (causa raï¿½z + gate de confianza)
 
 Para declarar confianza `[E]` en modo live, se requieren los 4 gates:
 
 1. **Cadena causal narrada paso a paso**: input ? branch ? state mutation ? symptom
-2. **Evidencia de al menos 2 fuentes**: log + código, código + state, etc.
-3. **Segunda pasada**: buscar evidencia adicional confirmatoria, no solo la primera que encajó
-4. **Hipótesis alternativas descartadas con evidencia**, no por preferencia
+2. **Evidencia de al menos 2 fuentes**: log + cï¿½digo, cï¿½digo + state, etc.
+3. **Segunda pasada**: buscar evidencia adicional confirmatoria, no solo la primera que encajï¿½
+4. **Hipï¿½tesis alternativas descartadas con evidencia**, no por preferencia
 
-Si falla siquiera uno ? confianza máxima `[I]`, no `[E]`.
+Si falla siquiera uno ? confianza mï¿½xima `[I]`, no `[E]`.
 
 ---
 
 ## MODO AMBOS
 
-1. Correr **modo automático** completo primero
+1. Correr **modo automï¿½tico** completo primero
 2. Evaluar confianza alcanzada
 3. Si `[E]` con cobertura completa ? terminar, no es necesario modo live
 4. Si `[I]` o `[H]` ? informar al architect:
    ```
-   Modo automático completado — confianza alcanzada: [I]
-   Gap: <qué no pudo confirmar el modo automático>
-   Escalando a modo live para completar la investigación.
+   Modo automï¿½tico completado ï¿½ confianza alcanzada: [I]
+   Gap: <quï¿½ no pudo confirmar el modo automï¿½tico>
+   Escalando a modo live para completar la investigaciï¿½n.
    ```
-5. Continuar con **modo live**, usando lo que el automático ya encontró como contexto
+5. Continuar con **modo live**, usando lo que el automï¿½tico ya encontrï¿½ como contexto
 
 ---
 
 ## Bug-durante-bug
 
-Si durante la investigación se descubre un bug distinto al que se está debuggeando:
+Si durante la investigaciï¿½n se descubre un bug distinto al que se estï¿½ debuggeando:
 
-- Anotar en `debug.additional_bugs_found` — NO investigar en esta sesión
+- Anotar en `debug.additional_bugs_found` ï¿½ NO investigar en esta sesiï¿½n
 - Continuar con el bug original
 - Al cerrar, ofrecer al architect:
   ```
-  Durante la investigación encontré también:
-    BUG-<desc>: <síntoma breve>
-  ¿Lo procesamos como nuevo /nexus-fix ahora o después?
+  Durante la investigaciï¿½n encontrï¿½ tambiï¿½n:
+    BUG-<desc>: <sï¿½ntoma breve>
+  ï¿½Lo procesamos como nuevo /nexus-fix ahora o despuï¿½s?
   ```
-- Nunca mezclar dos bugs en la misma sesión de debug
+- Nunca mezclar dos bugs en la misma sesiï¿½n de debug
 
 ---
 
-## P.1 — Registro de evidencia en fix_log.yaml
+## P.1 ï¿½ Registro de evidencia en fix_log.yaml
 
 **Schema validation antes de escribir:**
 Verificar que la entrada base existe y tiene `status: proposed` (o `debug_done` si es re-run).
@@ -254,30 +255,30 @@ Verificar que la entrada base existe y tiene `status: proposed` (o `debug_done` 
     confidence_reached: E | I | H
     evidence:
       - type: test_result | log | runtime_state | code_trace | stack_trace
-        source: "path/file o handle de correlación"
-        detail: "<qué muestra y cómo soporta o contradice la hipótesis>"
+        source: "path/file o handle de correlaciï¿½n"
+        detail: "<quï¿½ muestra y cï¿½mo soporta o contradice la hipï¿½tesis>"
         confidence: E | I | H
     tests_generated:
       - path: "tests/path/test_file.py"
-        description: "<qué reproduce>"
+        description: "<quï¿½ reproduce>"
         result: passed | failed | error
     additional_files_compromised:
       - file: "path/file.py"
-        reason: "<por qué está comprometido>"
-        evidence: "<qué lo muestra>"
+        reason: "<por quï¿½ estï¿½ comprometido>"
+        evidence: "<quï¿½ lo muestra>"
     additional_bugs_found:
-      - description: "<síntoma>"
-        direct_bug_id: null    # nexus-fix lo asignará cuando se procese
+      - description: "<sï¿½ntoma>"
+        direct_bug_id: null    # nexus-fix lo asignarï¿½ cuando se procese
     bugs_discarded:
       - hypothesis: "<lo descartado>"
-        reason: "<evidencia que lo descartó>"
-    handle_used: "<request-id u otro handle — null si modo automático>"
+        reason: "<evidencia que lo descartï¿½>"
+    handle_used: "<request-id u otro handle ï¿½ null si modo automï¿½tico>"
     completed_at: <timestamp>
   status: debug_done
 ```
 
-Actualizar `_state.yaml#knowledge_layer.fix.progress.debug_done`: incrementar en 1 —
-con backup de `_state.yaml` antes de modificar (CORE §17).
+Actualizar `_state.yaml#knowledge_layer.fix.progress.debug_done`: incrementar en 1 ï¿½
+con backup de `_state.yaml` antes de modificar (CORE ï¿½17).
 
 ---
 
@@ -302,7 +303,7 @@ Si `confidence_reached: H` â†’ `confidence_level` mÃ¡x: MEDIUM.
 
 ---
 
-## P.2 — Cierre
+## P.2 ï¿½ Cierre
 
 ```
 --- NEXUS-DEBUG completo ---------------------------------
@@ -322,37 +323,37 @@ Si `confidence_reached: H` â†’ `confidence_level` mÃ¡x: MEDIUM.
 
 ## Lo que NEXUS-DEBUG NO hace
 
-- No modifica código del proyecto.
-- No genera instrucción de implementación — eso es nexus-correct.
-- No avanza automáticamente a nexus-fix --confirm — el architect decide.
-- No investiga múltiples bugs en la misma sesión.
+- No modifica cï¿½digo del proyecto.
+- No genera instrucciï¿½n de implementaciï¿½n ï¿½ eso es nexus-correct.
+- No avanza automï¿½ticamente a nexus-fix --confirm ï¿½ el architect decide.
+- No investiga mï¿½ltiples bugs en la misma sesiï¿½n.
 - No aplica fixes, ni parciales, ni como "mientras tanto".
-- No saltarse la hipótesis de nexus-fix — debug confirma o refuta, no reemplaza.
+- No saltarse la hipï¿½tesis de nexus-fix ï¿½ debug confirma o refuta, no reemplaza.
 
 ---
 
-## Tarjeta de Skill (CORE §22)
+## Tarjeta de Skill (CORE ï¿½22)
 
 ```
-+- NEXUS-DEBUG  ·  outcome: <status> ---------------------------+
-¦ 1. ¿QUÉ HICE?   Debuggeé FIX-<ID> en modo <modo>.             ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                     ¦
-¦    ? hipótesis sometida a evidencia de runtime                ¦
-¦    ? confianza declarada con gates objetivos                  ¦
-¦    ? schema validation antes de escribir fix_log.yaml         ¦
-¦    ? un bug a la vez — sin mezclar investigaciones            ¦
-¦ 3. ¿QUÉ NO SÉ?   <gaps de confianza · bugs adicionales>       ¦
-¦ 4. EVIDENCIA   .nexus/fix_log.yaml#debug                      ¦
-¦ 5. ¿QUÉ SIGUE?   /nexus-fix --confirm FIX-<ID>                ¦
++- NEXUS-DEBUG  ï¿½  outcome: <status> ---------------------------+
+ï¿½ 1. ï¿½QUï¿½ HICE?   Debuggeï¿½ FIX-<ID> en modo <modo>.             ï¿½
+ï¿½ 2. ï¿½Cï¿½MO Sï¿½ QUE ESTï¿½ BIEN?                                     ï¿½
+ï¿½    ? hipï¿½tesis sometida a evidencia de runtime                ï¿½
+ï¿½    ? confianza declarada con gates objetivos                  ï¿½
+ï¿½    ? schema validation antes de escribir fix_log.yaml         ï¿½
+ï¿½    ? un bug a la vez ï¿½ sin mezclar investigaciones            ï¿½
+ï¿½ 3. ï¿½QUï¿½ NO Sï¿½?   <gaps de confianza ï¿½ bugs adicionales>       ï¿½
+ï¿½ 4. EVIDENCIA   .nexus/fix_log.yaml#debug                      ï¿½
+ï¿½ 5. ï¿½QUï¿½ SIGUE?   /nexus-fix --confirm FIX-<ID>                ï¿½
 +---------------------------------------------------------------+
 ```
 
 ## Compliance
 
-- [x] Precondición `status: proposed` verificada con rutas de recuperación.
+- [x] Precondiciï¿½n `status: proposed` verificada con rutas de recuperaciï¿½n.
 - [x] Schema validation de fix_log.yaml antes de escribir.
 - [x] Gate de confianza `[E]` con 4 objetivos en modo live.
-- [x] Anti-drift: máximo 5 ciclos de investigación antes de reanclar.
+- [x] Anti-drift: mï¿½ximo 5 ciclos de investigaciï¿½n antes de reanclar.
 - [x] Bug-durante-bug: anotar y ofrecer, nunca mezclar.
-- [x] No modifica código — read + reproduce + document only.
-- [x] Project Isolation — opera sobre .nexus/ del proyecto activo.
+- [x] No modifica cï¿½digo ï¿½ read + reproduce + document only.
+- [x] Project Isolation ï¿½ opera sobre .nexus/ del proyecto activo.

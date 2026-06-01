@@ -1,211 +1,212 @@
 ---
 name: nexus-correct
 description: >
-  NEXUS Capa K — corrección informada. Recibe una hipótesis confirmada de
-  nexus-fix (status: confirmed) y la entrega de dos formas, a elección del
-  architect: genera el prompt de corrección universal (usable en cualquier IA
-  o IDE), o la aplica él mismo al working tree (modo apply). Valida post-aplicación con tests,
+  NEXUS Capa K ï¿½ correcciï¿½n informada. Recibe una hipï¿½tesis confirmada de
+  nexus-fix (status: confirmed) y la entrega de dos formas, a elecciï¿½n del
+  architect: genera el prompt de correcciï¿½n universal (usable en cualquier IA
+  o IDE), o la aplica ï¿½l mismo al working tree (modo apply). Valida post-aplicaciï¿½n con tests,
   actualiza fix_log.yaml y validation.yaml, agenda nexus-sentinel. NO toca
-  registry — eso es responsabilidad de sentinel. Trigger con
+  registry ï¿½ eso es responsabilidad de sentinel. Trigger con
   "/nexus-correct FIX-XXX", "/nexus-correct --all", "/nexus-correct --validate FIX-XXX",
   o cuando nexus-fix --confirm termina con "procede a /nexus-correct".
   Requiere fix_log.yaml con status: confirmed.
 ---
 
-# NEXUS-CORRECT v1.17.0 · Capa K — Corrección Informada
+# NEXUS-CORRECT v1.18.0 ï¿½ Capa K ï¿½ Correcciï¿½n Informada
 
-## Propósito
+## Propï¿½sito
 
-El fix está confirmado. Ahora se actúa — con toda la evidencia.
+El fix estï¿½ confirmado. Ahora se actï¿½a ï¿½ con toda la evidencia.
 
-NEXUS-CORRECT es el último paso del pipeline de corrección:
+NEXUS-CORRECT es el ï¿½ltimo paso del pipeline de correcciï¿½n:
 
 ```
-nexus-fix (hipótesis) ? nexus-debug (confirma) ? nexus-fix --confirm (sella) ? nexus-correct (actúa)
+nexus-fix (hipï¿½tesis) ? nexus-debug (confirma) ? nexus-fix --confirm (sella) ? nexus-correct (actï¿½a)
 ```
 
-Cuando llega aquí, el architect ya tiene:
-- Análisis estático de la causa raíz
-- Evidencia de runtime que la confirma (o la corrigió)
+Cuando llega aquï¿½, el architect ya tiene:
+- Anï¿½lisis estï¿½tico de la causa raï¿½z
+- Evidencia de runtime que la confirma (o la corrigiï¿½)
 - Alcance real del fix (incluyendo archivos descubiertos en debug)
 - BRs en riesgo identificadas y clasificadas
 
-El prompt generado es la conclusión de ese trabajo, no el comienzo.
+El prompt generado es la conclusiï¿½n de ese trabajo, no el comienzo.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
 requires: [nexus-fix]
 produces: [prompt-de-correccion, working-tree-changes, .nexus/fix_log.yaml#correction, .nexus/validation.yaml, _state.yaml#sentinel_pending]
 inputs: {fix_id: {required: false}, deliver: {required: false}, all: {required: false}, validate: {required: false}}
-preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
+preconditions:                        # gates AUTO-ENFORCED ï¿½ no por PREPARE
   - fix_status_confirmed               # fix_log.yaml#<fix_id>.status == confirmed
   - sentinel_freshness: {threshold_hours: 48, on_stale: warn_and_stamp}
 scope_limits:
   code_modification: {permitted: true, constraints: [apply_mode_only, preview_approved, working_tree_only, no_commit, no_push, validation_gated]}
+  ephemeral_test_execution: permitted   # CORE 3 (ADR-020/G15.3): P.3 corre validacion en working-tree; suite LLM-generada = max [I] (circularidad)
   no_registry_modification: true
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
 
-## Precondición
+## Precondiciï¿½n
 
-`fix_log.yaml#<fix_id>.status == confirmed` — si el status es otro:
+`fix_log.yaml#<fix_id>.status == confirmed` ï¿½ si el status es otro:
 
 ```
-? FIX-<ID> tiene status '<status>' — no está listo para corrección.
+? FIX-<ID> tiene status '<status>' ï¿½ no estï¿½ listo para correcciï¿½n.
 
   proposed   ? corre /nexus-debug FIX-<ID> primero, luego /nexus-fix --confirm
   debug_done ? corre /nexus-fix --confirm FIX-<ID> primero
   applied    ? el fix ya fue aplicado. Usa --validate para cerrar el ciclo.
-  verified   ? el fix ya está verificado. Sin acción necesaria.
-  rejected   ? el fix fue descartado. Sin acción.
+  verified   ? el fix ya estï¿½ verificado. Sin acciï¿½n necesaria.
+  rejected   ? el fix fue descartado. Sin acciï¿½n.
 ```
 
-## Invocación
+## Invocaciï¿½n
 
 ```
 /nexus-correct FIX-001              # procesa un fix confirmado
 /nexus-correct --all                # procesa todos los confirmed en orden de severidad
-/nexus-correct --validate FIX-001   # solo corre validación (fix ya aplicado externamente)
+/nexus-correct --validate FIX-001   # solo corre validaciï¿½n (fix ya aplicado externamente)
 ```
 
 ---
 
-## P.0 — Header + detección de modo
+## P.0 ï¿½ Header + detecciï¿½n de modo
 
 ```
 ====================================================
-    NEXUS-CORRECT  |  Capa K - corrección informada
+    NEXUS-CORRECT  |  Capa K - correcciï¿½n informada
     proyecto: <id>  |  fix: <fix_id>  |  modo: <full | validate-only>
 ====================================================
 ```
 
-Si `--validate` ? saltar directamente a **P.3 — Validación post-aplicación**.
+Si `--validate` ? saltar directamente a **P.3 ï¿½ Validaciï¿½n post-aplicaciï¿½n**.
 
 ---
 
-## P.1 — Gate de Sentinel (precondición auto-enforced)
+## P.1 ï¿½ Gate de Sentinel (precondiciï¿½n auto-enforced)
 
-Leer `_state.yaml#pipeline.sentinel.last_run`. Si SENTINEL no ha corrido, o corrió
-hace más de 48h:
+Leer `_state.yaml#pipeline.sentinel.last_run`. Si SENTINEL no ha corrido, o corriï¿½
+hace mï¿½s de 48h:
 
 ```
 ? Sentinel no ha corrido desde <fecha>.
-  Los file:line del prompt podrían no ser exactos.
+  Los file:line del prompt podrï¿½an no ser exactos.
   Opciones:
     [s] correr /nexus-sentinel primero (recomendado)
-    [c] continuar — el prompt llevará marca de stale
+    [c] continuar ï¿½ el prompt llevarï¿½ marca de stale
 ```
 
-Si el architect elige `[c]` ? el prompt lleva una **línea de advertencia visible en el
-cuerpo** (no un footer entre corchetes): `? evidence_freshness: stale — Sentinel no
-corrió desde <fecha>; verifica los file:line antes de aplicar`. Si SENTINEL está fresco,
-el prompt no lleva esa línea. CORRECT es Capa K (interactiva): el architect decide.
+Si el architect elige `[c]` ? el prompt lleva una **lï¿½nea de advertencia visible en el
+cuerpo** (no un footer entre corchetes): `? evidence_freshness: stale ï¿½ Sentinel no
+corriï¿½ desde <fecha>; verifica los file:line antes de aplicar`. Si SENTINEL estï¿½ fresco,
+el prompt no lleva esa lï¿½nea. CORRECT es Capa K (interactiva): el architect decide.
 
 ---
 
-## P.2 — Construcción y entrega de la corrección
+## P.2 ï¿½ Construcciï¿½n y entrega de la correcciï¿½n
 
-Construir la **corrección** desde la confirmación completa de `fix_log.yaml#<fix_id>`.
-Se *entrega* de dos formas — el architect elige (gate `[p]/[a]`, abajo): `prompt`
-(instrucciones que él aplica) o `apply` (CORRECT escribe el cambio). Las fuentes y la
+Construir la **correcciï¿½n** desde la confirmaciï¿½n completa de `fix_log.yaml#<fix_id>`.
+Se *entrega* de dos formas ï¿½ el architect elige (gate `[p]/[a]`, abajo): `prompt`
+(instrucciones que ï¿½l aplica) o `apply` (CORRECT escribe el cambio). Las fuentes y la
 confianza son comunes a ambas:
 
 **Fuentes usadas:**
-- `hypothesis.root_cause` + `hypothesis.evidence` (análisis estático)
+- `hypothesis.root_cause` + `hypothesis.evidence` (anï¿½lisis estï¿½tico)
 - `confirmation.root_cause_final` + `debug.evidence` (runtime)
-- `confirmation.final_scope.files` (alcance real — todos los archivos)
-- `confirmation.final_scope.brs` (BRs en riesgo — lista limpia, sin `risks_discarded`)
-- `debug.tests_generated` (si existen — como referencia de comportamiento esperado)
+- `confirmation.final_scope.files` (alcance real ï¿½ todos los archivos)
+- `confirmation.final_scope.brs` (BRs en riesgo ï¿½ lista limpia, sin `risks_discarded`)
+- `debug.tests_generated` (si existen ï¿½ como referencia de comportamiento esperado)
 
 **Confianza (A-07):** el prompt declara la `root_cause_confidence` del fix como la
-confianza del fix — esa es la que decide si procede. La `global_confidence` (que una
-afirmación periférica `[H]` puede haber deprimido) NO se usa como el nivel del fix; a lo
-sumo se menciona como contexto secundario. Una causa raíz `[E]` con un detalle `[H]`
-sigue siendo un fix de causa raíz `[E]`.
+confianza del fix ï¿½ esa es la que decide si procede. La `global_confidence` (que una
+afirmaciï¿½n perifï¿½rica `[H]` puede haber deprimido) NO se usa como el nivel del fix; a lo
+sumo se menciona como contexto secundario. Una causa raï¿½z `[E]` con un detalle `[H]`
+sigue siendo un fix de causa raï¿½z `[E]`.
 
-**Gate de entrega `[p]/[a]`.** Con la corrección construida, CORRECT pregunta:
+**Gate de entrega `[p]/[a]`.** Con la correcciï¿½n construida, CORRECT pregunta:
 
 ```
-La corrección está lista — FIX-<ID>.  Causa raíz: [<root_cause_confidence>] · <N> archivo(s).
-¿Cómo la entrego?
-  [p] dame el prompt — lo aplico yo en mi herramienta
-  [a] aplícala tú — escribes el cambio en el working tree y lo validas
+La correcciï¿½n estï¿½ lista ï¿½ FIX-<ID>.  Causa raï¿½z: [<root_cause_confidence>] ï¿½ <N> archivo(s).
+ï¿½Cï¿½mo la entrego?
+  [p] dame el prompt ï¿½ lo aplico yo en mi herramienta
+  [a] aplï¿½cala tï¿½ ï¿½ escribes el cambio en el working tree y lo validas
 ```
 
 `[p]` ? continuar abajo (renderizar el prompt). `[a]` ? ir a **P.2-apply**, omitiendo el prompt. Si el input `deliver` ya trae `p` o `a`, el gate se resuelve sin preguntar.
 
 ```
-??? Prompt de corrección — FIX-<ID> ????????????????????
+??? Prompt de correcciï¿½n ï¿½ FIX-<ID> ????????????????????
 
 ## Contexto
 Proyecto: <nombre>
-Este fix fue diseñado por NEXUS con base en análisis estático confirmado
-por evidencia de runtime. Confianza de la causa raíz: [<root_cause_confidence>].
+Este fix fue diseï¿½ado por NEXUS con base en anï¿½lisis estï¿½tico confirmado
+por evidencia de runtime. Confianza de la causa raï¿½z: [<root_cause_confidence>].
 
-[Línea OBLIGATORIA y visible si debug_skipped == true — NO en footer:]
-? CONFIANZA [I] — SIN CONFIRMACIÓN DE RUNTIME. Este fix omitió /nexus-debug
-(debug_skipped): la causa raíz es estática, no confirmada en ejecución. Revísalo con
+[Lï¿½nea OBLIGATORIA y visible si debug_skipped == true ï¿½ NO en footer:]
+? CONFIANZA [I] ï¿½ SIN CONFIRMACIï¿½N DE RUNTIME. Este fix omitiï¿½ /nexus-debug
+(debug_skipped): la causa raï¿½z es estï¿½tica, no confirmada en ejecuciï¿½n. Revï¿½salo con
 cuidado antes de aplicar.
 
 ## Comportamiento actual (bug)
-<descripción del bug en lenguaje natural>
-Ubicación principal: <file>:<line>
+<descripciï¿½n del bug en lenguaje natural>
+Ubicaciï¿½n principal: <file>:<line>
 Archivos comprometidos: <lista del alcance final>
 
 ## Comportamiento esperado
-<qué debe hacer el sistema después del fix>
+<quï¿½ debe hacer el sistema despuï¿½s del fix>
 
-## Causa raíz confirmada
+## Causa raï¿½z confirmada
 <cadena causal: input ? branch ? state mutation ? symptom>
-Confirmada por: <análisis estático + runtime | solo estático si debug_skipped>
+Confirmada por: <anï¿½lisis estï¿½tico + runtime | solo estï¿½tico si debug_skipped>
 
 ## Cambio requerido
-<instrucción específica y mínima — qué archivo, qué línea, qué cambiar>
+<instrucciï¿½n especï¿½fica y mï¿½nima ï¿½ quï¿½ archivo, quï¿½ lï¿½nea, quï¿½ cambiar>
 <Si alcance > 1 archivo: instrucciones por archivo en orden de dependencia>
 
-## Restricciones — estas reglas NO deben romperse
-<BRs en riesgo con descripción de qué protegen — solo las del alcance final.
- Cada BR lleva su verification_status: una BR `pending` se marca «? regla aún no
- validada — contrato provisional»; una `active` es contrato firme (I-05).>
+## Restricciones ï¿½ estas reglas NO deben romperse
+<BRs en riesgo con descripciï¿½n de quï¿½ protegen ï¿½ solo las del alcance final.
+ Cada BR lleva su verification_status: una BR `pending` se marca ï¿½? regla aï¿½n no
+ validada ï¿½ contrato provisionalï¿½; una `active` es contrato firme (I-05).>
 
-## Verificación post-fix
-Después de implementar, confirma que:
-<una condición verificable por cada BR en riesgo alto/medio>
-<si debug generó tests: "Los tests en <path> deben pasar">
+## Verificaciï¿½n post-fix
+Despuï¿½s de implementar, confirma que:
+<una condiciï¿½n verificable por cada BR en riesgo alto/medio>
+<si debug generï¿½ tests: "Los tests en <path> deben pasar">
 
 ???????????????????????????????????????????????????????
-Abre los archivos en tu herramienta de elección
+Abre los archivos en tu herramienta de elecciï¿½n
 (Cursor, VS Code, Claude Code, ChatGPT con contexto, etc.)
 y aplica este prompt.
 
 Nota: si tu herramienta no tiene acceso al repositorio,
-pega también el contenido completo de los archivos listados
+pega tambiï¿½n el contenido completo de los archivos listados
 junto con este prompt.
 ```
 
-Las señales de riesgo del prompt — `evidence_freshness: stale` y `debug_skipped` — van
-como **líneas de advertencia visibles en el cuerpo** (sección `## Contexto` y la línea
+Las seï¿½ales de riesgo del prompt ï¿½ `evidence_freshness: stale` y `debug_skipped` ï¿½ van
+como **lï¿½neas de advertencia visibles en el cuerpo** (secciï¿½n `## Contexto` y la lï¿½nea
 del gate de Sentinel), nunca como footers entre corchetes que el architect puede pasar
 por alto (I-07).
 
-Presentar el prompt al architect y esperar confirmación:
+Presentar el prompt al architect y esperar confirmaciï¿½n:
 
 ```
-¿Procedes a aplicar este prompt?
-  [a] sí — marcar como applied cuando termines
-  [m] modificar — ajustar algo antes de aplicar
-  [d] descartar — rechazar este fix
+ï¿½Procedes a aplicar este prompt?
+  [a] sï¿½ ï¿½ marcar como applied cuando termines
+  [m] modificar ï¿½ ajustar algo antes de aplicar
+  [d] descartar ï¿½ rechazar este fix
 ```
 
 ---
 
-## P.2b — Registro post-generación
+## P.2b ï¿½ Registro post-generaciï¿½n
 
 Actualizar `fix_log.yaml`:
 
@@ -213,131 +214,138 @@ Actualizar `fix_log.yaml`:
   correction:
     prompt_generated_at: <timestamp>
     prompt_evidence_freshness: fresh | stale   # refleja el evidence_freshness del fix (S-06)
-    debug_skipped: <true | false>              # si true, el prompt llevó la advertencia [I] visible
-  status: applied   # solo cuando el architect confirma que aplicó
+    debug_skipped: <true | false>              # si true, el prompt llevï¿½ la advertencia [I] visible
+  status: applied   # solo cuando el architect confirma que aplicï¿½
 ```
 
-Actualizar `validation.yaml` si existe anotación para este `br_id`:
+Actualizar `validation.yaml` si existe anotaciï¿½n para este `br_id`:
 - `fix_applied: true`, `fix_applied_at: <timestamp>`
 
-Actualizar `_state.yaml#knowledge_layer.fix.progress.applied`: incrementar en 1 — con
-backup de `_state.yaml` antes de modificar (CORE §17).
+Actualizar `_state.yaml#knowledge_layer.fix.progress.applied`: incrementar en 1 ï¿½ con
+backup de `_state.yaml` antes de modificar (CORE ï¿½17).
 
 ---
 
-## P.2-apply — modo aplicar
+## P.2-apply ï¿½ modo aplicar
 
-Rama `[a]` del gate de P.2. CORRECT escribe el cambio él mismo — el `code_modification` se levanta aquí, y solo aquí, bajo las constraints de `scope_limits`.
+Rama `[a]` del gate de P.2. CORRECT escribe el cambio ï¿½l mismo ï¿½ el `code_modification` se levanta aquï¿½, y solo aquï¿½, bajo las constraints de `scope_limits`.
 
-### A.1 — Pre-check del working tree
+### A.1 ï¿½ Pre-check del working tree
 
-`git status` de los archivos del `final_scope`. Limpios ? seguir. Si alguno tiene cambios sin commitear ? **gate explícito**: el architect confirma "aplica sobre mis cambios — entiendo que el revert no será limpio", o CORRECT ofrece `git stash` de ese trabajo primero. No se procede con un aviso pasivo.
+`git status` de los archivos del `final_scope`. Limpios ? seguir. Si alguno tiene cambios sin commitear ? **gate explï¿½cito**: el architect confirma "aplica sobre mis cambios ï¿½ entiendo que el revert no serï¿½ limpio", o CORRECT ofrece `git stash` de ese trabajo primero. No se procede con un aviso pasivo.
 
-### A.2 — Implementar la corrección
+### A.2 ï¿½ Implementar la correcciï¿½n
 
-Leer los archivos objetivo y autorar el cambio que **implementa la hipótesis confirmada, dentro de `final_scope`**, en el paradigma observado del módulo anfitrión. CORRECT no re-decide causa raíz ni alcance — implementa lo ya validado. Si al implementar descubre que el cambio correcto exige tocar algo fuera de `final_scope` ? halt `scope_underestimated`: la hipótesis estaba incompleta, volver a FIX. No expande en silencio.
+Leer los archivos objetivo y autorar el cambio que **implementa la hipï¿½tesis confirmada, dentro de `final_scope`**, en el paradigma observado del mï¿½dulo anfitriï¿½n. CORRECT no re-decide causa raï¿½z ni alcance ï¿½ implementa lo ya validado. Si al implementar descubre que el cambio correcto exige tocar algo fuera de `final_scope` ? halt `scope_underestimated`: la hipï¿½tesis estaba incompleta, volver a FIX. No expande en silencio.
 
-### A.3 — Preview (gate de contenido)
+### A.3 ï¿½ Preview (gate de contenido)
 
-Mostrar el diff propuesto — la elección `[a]` consintió el *canal*, no el *contenido*:
+Mostrar el diff propuesto ï¿½ la elecciï¿½n `[a]` consintiï¿½ el *canal*, no el *contenido*:
 
 ```
-??? Preview — FIX-<ID> ?????????????????????????????????
-Causa raíz: <...>   ·   Confianza: [<root_cause_confidence>]
-Alcance: <N> archivo(s)   ·   BRs en riesgo: <BR-XXX (criticidad)…>
-<? advertencias calibradas: confianza baja · multi-archivo · BR crítica · debug_skipped
-   · proyecto sin tests ? recomendar modo prompt>
+??? Preview ï¿½ FIX-<ID> ?????????????????????????????????
+Causa raï¿½z: <...>   ï¿½   Confianza: [<root_cause_confidence>]
+Alcance: <N> archivo(s)   ï¿½   BRs en riesgo: <BR-XXX (criticidad)ï¿½>
+<? advertencias calibradas: confianza baja ï¿½ multi-archivo ï¿½ BR crï¿½tica ï¿½ debug_skipped
+   ï¿½ proyecto sin tests ? recomendar modo prompt>
 
   <diff unificado, archivo por archivo>
 
-¿Aplico?   [s] sí    [a] ajustar el fix    [n] no
+ï¿½Aplico?   [s] sï¿½    [a] ajustar el fix    [n] no
 ```
 
 - `[s]` ? A.4.
-- `[a]` ? el architect describe el ajuste; CORRECT revisa la corrección y re-previsualiza. Loop acotado (máx 3 iteraciones); al agotarse ? volver a FIX.
+- `[a]` ? el architect describe el ajuste; CORRECT revisa la correcciï¿½n y re-previsualiza. Loop acotado (mï¿½x 3 iteraciones); al agotarse ? volver a FIX.
 - `[n]` ? no aplica; ofrecer caer a modo `[p] prompt`, o descartar.
 
-### A.4 — Write
+### A.4 ï¿½ Write
 
-Escribir el cambio — **solo el working tree**. Nunca `git add`, nunca commit, nunca push: firmar el cambio en la historia de git es acto del architect.
+Escribir el cambio ï¿½ **solo el working tree**. Nunca `git add`, nunca commit, nunca push: firmar el cambio en la historia de git es acto del architect.
 
-### A.5 — Validar
+### A.5 ï¿½ Validar
 
-Correr **P.3** (regresión + verificación del bug) sobre el cambio aplicado.
+Correr **P.3** (regresiï¿½n + verificaciï¿½n del bug) sobre el cambio aplicado.
 
-### A.6 — Outcome
+### A.6 ï¿½ Outcome
 
-P.3 pasa ? registrar en `fix_log.yaml#correction` con `delivery: applied` + el diff; seguir a P.4. P.3 falla ? **revertir**: `git checkout` de los archivos tocados (limpio y total, porque nada se commiteó); registrar el intento y volver a FIX/DEBUG con la evidencia del fallo.
+**Check post-apply (G15.1 / D4 -- integridad ligera de la Capa K que escribe codigo).**
+Antes de registrar: re-derivar el diff aplicado (`git diff` de los archivos tocados) y
+verificar que **el conjunto de archivos âŠ† `final_scope.files`** (ninguno fuera del scope
+sellado) y que las transiciones de `fix_log` son validas. Diff fuera de scope ? halt
+`applied_diff_outside_scope` + revertir. Es el unico chequeo externo automatico sobre el
+extremo mas riesgoso (la Capa K modifica codigo fuera de los 5 mecanismos de Â§11).
+
+P.3 pasa ? registrar en `fix_log.yaml#correction` con `delivery: applied` + el diff; seguir a P.4. P.3 falla ? **revertir**: `git checkout` de los archivos tocados (limpio y total, porque nada se commiteï¿½); registrar el intento y volver a FIX/DEBUG con la evidencia del fallo.
 
 ---
 
-## P.3 — Validación post-aplicación
+## P.3 ï¿½ Validaciï¿½n post-aplicaciï¿½n
 
-El architect aplicó el fix. Ahora verificar que funcionó.
+El architect aplicï¿½ el fix. Ahora verificar que funcionï¿½.
 
-### P.3.1 — Determinar suite de validación
+### P.3.1 ï¿½ Determinar suite de validaciï¿½n
 
-**Si nexus-debug generó tests** (`debug.tests_generated` no vacío):
-- Correr esos tests — ya reproducen el bug original
-- Son la verificación primaria
+**Si nexus-debug generï¿½ tests** (`debug.tests_generated` no vacï¿½o):
+- Correr esos tests ï¿½ ya reproducen el bug original
+- Son la verificaciï¿½n primaria
 
-**Si nexus-debug NO generó tests** (modo live sin tests, o debug_skipped):
-- Generar suite mínima de validación basada en `confirmation.final_scope.brs`
+**Si nexus-debug NO generï¿½ tests** (modo live sin tests, o debug_skipped):
+- Generar suite mï¿½nima de validaciï¿½n basada en `confirmation.final_scope.brs`
 - Una prueba por BR en riesgo alto/medio
 - Correrla
 
-**Siempre además:**
-- Correr tests del proyecto que cubran los archivos modificados (regresión)
+**Siempre ademï¿½s:**
+- Correr tests del proyecto que cubran los archivos modificados (regresiï¿½n)
 
-### P.3.2 — Ejecutar y evaluar
+### P.3.2 ï¿½ Ejecutar y evaluar
 
 ```
-Corriendo validación...
+Corriendo validaciï¿½n...
   Tests del bug original:     <N> corridos, <N> pasaron
-  Tests de regresión (BRs):   <N> corridos, <N> pasaron
+  Tests de regresiï¿½n (BRs):   <N> corridos, <N> pasaron
   Tests del proyecto afectado:<N> corridos, <N> pasaron
 ```
 
-**Gate de éxito:**
+**Gate de ï¿½xito:**
 - `bug_original_reproduced: false` (el bug ya no ocurre)
 - `regression_detected: false` (ninguna BR rota)
 
-### P.3.3 — Outcomes
+### P.3.3 ï¿½ Outcomes
 
 **Si pasa:**
 
 ```
-? Validación exitosa — FIX-<ID>
+? Validaciï¿½n exitosa ï¿½ FIX-<ID>
   Bug original: no reproducible ?
-  Regresión: ninguna detectada ?
+  Regresiï¿½n: ninguna detectada ?
   Tests pasaron: <N>/<N>
 
-  Fix verificado. Actualizando documentación...
+  Fix verificado. Actualizando documentaciï¿½n...
 ```
 
 **Si falla:**
 
 ```
-? Validación fallida — FIX-<ID>
-  Bug original sigue reproducible: <sí/no>
-  Regresión detectada en: <BR-XXX | ninguna>
+? Validaciï¿½n fallida ï¿½ FIX-<ID>
+  Bug original sigue reproducible: <sï¿½/no>
+  Regresiï¿½n detectada en: <BR-XXX | ninguna>
   Tests fallidos: <N>/<N>
 
   Opciones:
     [r] revertir el fix y volver a /nexus-debug con nueva evidencia
     [a] ajustar el fix y re-validar (sin revertir)
-    [i] investigar la regresión como bug nuevo (/nexus-fix BR-XXX)
-    [f] forzar verificación — acepto el resultado (se registra)
+    [i] investigar la regresiï¿½n como bug nuevo (/nexus-fix BR-XXX)
+    [f] forzar verificaciï¿½n ï¿½ acepto el resultado (se registra)
 ```
 
 Si elige `[r]` ? actualizar `fix_log.yaml#status: proposed` para reiniciar el ciclo.
-Si elige `[f]` ? registrar `forced_verification: true` — el architect asume la responsabilidad.
+Si elige `[f]` ? registrar `forced_verification: true` ï¿½ el architect asume la responsabilidad.
 
 ---
 
-## P.4 — Actualización de documentación
+## P.4 ï¿½ Actualizaciï¿½n de documentaciï¿½n
 
-Solo ejecutar si la validación pasó (o fue forzada).
+Solo ejecutar si la validaciï¿½n pasï¿½ (o fue forzada).
 
 **fix_log.yaml:**
 
@@ -353,7 +361,7 @@ Solo ejecutar si la validación pasó (o fue forzada).
   status: verified
 ```
 
-**validation.yaml** — si existe anotación para este `br_id`:
+**validation.yaml** ï¿½ si existe anotaciï¿½n para este `br_id`:
 
 ```yaml
   verdict: fixed
@@ -362,13 +370,13 @@ Solo ejecutar si la validación pasó (o fue forzada).
   fix_verified: true
 ```
 
-Si el fix cambió el comportamiento de alguna BR de forma intencional:
+Si el fix cambiï¿½ el comportamiento de alguna BR de forma intencional:
 
 ```
 ? La BR-<ID> tiene un comportamiento nuevo post-fix.
-  ¿Quieres actualizar su `intended_behavior` en validation.yaml?
-  [s] sí — abrir para edición
-  [n] no — dejar como está (puede aparecer como gap en el próximo validate)
+  ï¿½Quieres actualizar su `intended_behavior` en validation.yaml?
+  [s] sï¿½ ï¿½ abrir para ediciï¿½n
+  [n] no ï¿½ dejar como estï¿½ (puede aparecer como gap en el prï¿½ximo validate)
 ```
 
 **Agendar Sentinel:**
@@ -376,7 +384,7 @@ Si el fix cambió el comportamiento de alguna BR de forma intencional:
 ```yaml
 # Registrar en _state.yaml:
 sentinel_pending:
-  reason: "fix aplicado — archivos modificados requieren hash update"
+  reason: "fix aplicado ï¿½ archivos modificados requieren hash update"
   files_modified: <lista del alcance final>
   triggered_by: FIX-<ID>
   scheduled_at: <timestamp>
@@ -391,22 +399,22 @@ Informar al architect:
 
 **NO actualizar registry directamente.** Sentinel tiene autoridad exclusiva sobre registry.
 
-Actualizar `_state.yaml#knowledge_layer.fix.progress.verified`: incrementar en 1 — con backup de `_state.yaml` antes de modificar (CORE §17).
+Actualizar `_state.yaml#knowledge_layer.fix.progress.verified`: incrementar en 1 ï¿½ con backup de `_state.yaml` antes de modificar (CORE ï¿½17).
 
 ---
 
-## P.4b — Reconciliation link (CORE §10.7)
+## P.4b ï¿½ Reconciliation link (CORE ï¿½10.7)
 
 Buscar en `_state.yaml#reconciliation[]` entradas con `status: open`. Para cada entrada:
 comparar el scope de sus `pending_steps` con los BRs y flows del `final_scope` del fix.
 
 **Si el scope del fix cubre el scope de un step:**
 - Escribir en ese step: `status: resolved`, `resolved_at: <timestamp>`, `resolved_by: nexus-correct`
-- Agregar el `fix_id` a la `fix_refs[]` de esa entry (si no está ya)
+- Agregar el `fix_id` a la `fix_refs[]` de esa entry (si no estï¿½ ya)
 
 **Si todos los `pending_steps` de la entry quedan `resolved` tras este fix:**
 - Cerrar la entry: `status: completed`, `closed_at: <timestamp>`, `closed_by: nexus-correct`
-- `resolution_summary: "Fix <fix_id> verificado — todos los steps cubiertos por el fix scope"`
+- `resolution_summary: "Fix <fix_id> verificado ï¿½ todos los steps cubiertos por el fix scope"`
 
 **Registrar en `fix_log.yaml`:**
 ```yaml
@@ -414,18 +422,18 @@ comparar el scope de sus `pending_steps` con los BRs y flows del `final_scope` d
   reconciliation_refs: [REC-<fecha>-NNN, ...]   # entradas cuyo cierre fue posible por este fix
 ```
 
-Si no hay entradas `open` con scope relevante: no hacer nada (skip silencioso — la
-mayoría de fixes son independientes del ciclo de reconciliación).
+Si no hay entradas `open` con scope relevante: no hacer nada (skip silencioso ï¿½ la
+mayorï¿½a de fixes son independientes del ciclo de reconciliaciï¿½n).
 
 ---
 
-## P.5 — Cierre
+## P.5 ï¿½ Cierre
 
 ```
 --- NEXUS-CORRECT completo -------------------------------
   Fix: FIX-<ID>
-  Validación: <passed | failed | forced>
-  Documentación actualizada: fix_log ? · validation.yaml ?
+  Validaciï¿½n: <passed | failed | forced>
+  Documentaciï¿½n actualizada: fix_log ? ï¿½ validation.yaml ?
   Registry: pendiente de /nexus-sentinel
 
   Estado del pipeline:
@@ -437,37 +445,37 @@ mayoría de fixes son independientes del ciclo de reconciliación).
 
 ## Lo que NEXUS-CORRECT NO hace
 
-- No toca registry — sentinel tiene autoridad exclusiva.
-- No aplica el fix directamente al código — genera el prompt; el architect lo aplica.
-- No cierra el ciclo sin validación — `verified` requiere que los tests pasen (o forced explícito).
-- No actualiza `validation.yaml` si la validación falló (excepto forced).
-- No procesa bugs sin `status: confirmed` — las rutas de recuperación son explícitas.
+- No toca registry ï¿½ sentinel tiene autoridad exclusiva.
+- No aplica el fix directamente al cï¿½digo ï¿½ genera el prompt; el architect lo aplica.
+- No cierra el ciclo sin validaciï¿½n ï¿½ `verified` requiere que los tests pasen (o forced explï¿½cito).
+- No actualiza `validation.yaml` si la validaciï¿½n fallï¿½ (excepto forced).
+- No procesa bugs sin `status: confirmed` ï¿½ las rutas de recuperaciï¿½n son explï¿½citas.
 
 ---
 
-## Tarjeta de Skill (CORE §22)
+## Tarjeta de Skill (CORE ï¿½22)
 
 ```
-+- NEXUS-CORRECT  ·  outcome: <status> -------------------------+
-¦ 1. ¿QUÉ HICE?   Generé prompt, validé, actualicé documentación ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      ¦
-¦    ? precondición confirmed verificada                         ¦
-¦    ? prompt construido desde confirmación completa (2 fuentes) ¦
-¦    ? validación con tests antes de declarar verified           ¦
-¦    ? registry NO tocado — agendado para sentinel               ¦
-¦ 3. ¿QUÉ NO SÉ?   comportamientos no cubiertos por los tests    ¦
-¦ 4. EVIDENCIA   fix_log.yaml · validation.yaml                  ¦
-¦ 5. ¿QUÉ SIGUE?   /nexus-sentinel para sincronizar registry     ¦
++- NEXUS-CORRECT  ï¿½  outcome: <status> -------------------------+
+ï¿½ 1. ï¿½QUï¿½ HICE?   Generï¿½ prompt, validï¿½, actualicï¿½ documentaciï¿½n ï¿½
+ï¿½ 2. ï¿½Cï¿½MO Sï¿½ QUE ESTï¿½ BIEN?                                      ï¿½
+ï¿½    ? precondiciï¿½n confirmed verificada                         ï¿½
+ï¿½    ? prompt construido desde confirmaciï¿½n completa (2 fuentes) ï¿½
+ï¿½    ? validaciï¿½n con tests antes de declarar verified           ï¿½
+ï¿½    ? registry NO tocado ï¿½ agendado para sentinel               ï¿½
+ï¿½ 3. ï¿½QUï¿½ NO Sï¿½?   comportamientos no cubiertos por los tests    ï¿½
+ï¿½ 4. EVIDENCIA   fix_log.yaml ï¿½ validation.yaml                  ï¿½
+ï¿½ 5. ï¿½QUï¿½ SIGUE?   /nexus-sentinel para sincronizar registry     ï¿½
 +---------------------------------------------------------------+
 ```
 
 ## Compliance
 
-- [x] Precondición `status: confirmed` con rutas de recuperación para cualquier otro status.
+- [x] Precondiciï¿½n `status: confirmed` con rutas de recuperaciï¿½n para cualquier otro status.
 - [x] Gate de Sentinel antes de generar prompt.
-- [x] Prompt universal — instrucción para herramientas con y sin acceso al repo.
-- [x] Validación post-aplicación antes de declarar `verified`.
-- [x] Fallback de tests cuando debug no generó suite.
-- [x] Registry intocable — solo agenda sentinel.
+- [x] Prompt universal ï¿½ instrucciï¿½n para herramientas con y sin acceso al repo.
+- [x] Validaciï¿½n post-aplicaciï¿½n antes de declarar `verified`.
+- [x] Fallback de tests cuando debug no generï¿½ suite.
+- [x] Registry intocable ï¿½ solo agenda sentinel.
 - [x] `forced_verification` registrado cuando el architect fuerza el cierre.
-- [x] Project Isolation — opera sobre .nexus/ del proyecto activo.
+- [x] Project Isolation ï¿½ opera sobre .nexus/ del proyecto activo.

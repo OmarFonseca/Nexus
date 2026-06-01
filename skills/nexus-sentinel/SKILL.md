@@ -1,22 +1,22 @@
 ---
 name: nexus-sentinel
-description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
+description: NEXUS Capa 3 ï¿½ el motor del ciclo vivo. Responde "ï¿½quï¿½ cambiï¿½ desde el ï¿½ltimo snapshot y quï¿½ conocimiento quedï¿½ invï¿½lido?" comparando content_hash, clasificando el cambio (tipo, intenciï¿½n, severidad) e INVALIDANDO el ledger. Es la ï¿½nica skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "quï¿½ cambiï¿½". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.17.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.18.0 (Capa 3 ï¿½ governance, transversal)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
+> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leï¿½ble ? halt.
 
-SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
-conocimiento quedó inválido?"*
+SENTINEL responde **una sola pregunta**: *"ï¿½quï¿½ cambiï¿½ desde el ï¿½ltimo snapshot, y quï¿½
+conocimiento quedï¿½ invï¿½lido?"*
 
-Es el órgano del ciclo vivo: sin SENTINEL, el `.nexus/` se fosiliza. Es la **única skill
-con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger auditable.
+Es el ï¿½rgano del ciclo vivo: sin SENTINEL, el `.nexus/` se fosiliza. Es la **ï¿½nica skill
+con autoridad INVALIDATE** sobre el ledger ï¿½ esa exclusividad hace el ledger auditable.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -24,24 +24,24 @@ role: executor
 requires: [nexus-inventory]
 produces:
   - .nexus/drift.yaml
-  - coverage_ledger (INVALIDATE)                # ÚNICA skill autorizada
+  - coverage_ledger (INVALIDATE)                # ï¿½NICA skill autorizada
   - _state.yaml#reconciliation[]
 inputs:
   mode: {required: false, default: auto}        # auto | detect_only | detect_and_invalidate
   scope: {required: false, default: full_tree}  # full_tree | path:<sub> | since_hash:<hash>
-  declare_drift: {required: false}              # M5 — drift manual del architect
+  declare_drift: {required: false}              # M5 ï¿½ drift manual del architect
 exit_gates:
   - inventory_consumed: true
   - content_hashes_compared: true
   - changes_classified: true                    # las 3 clasificaciones
   - impact_derived: true
-  - invalidation_executed_or_skipped: true       # según mode
+  - invalidation_executed_or_skipped: true       # segï¿½n mode
   - downstream_triggers_set: true
   - drift_yaml_updated: true
   - reconciliation_entry_opened: true            # solo si detect_and_invalidate
-  - sentinel_last_run_recorded: true              # S-02 — escribe pipeline.sentinel.last_run en _state.yaml
-  - logical_dependency_propagation_executed: true # M1 — §15.4 impact_set_logical computado
-  - knowledge_debt_score_stored: true             # M5 — §15.3 score en drift_history/
+  - sentinel_last_run_recorded: true              # S-02 ï¿½ escribe pipeline.sentinel.last_run en _state.yaml
+  - logical_dependency_propagation_executed: true # M1 ï¿½ ï¿½15.4 impact_set_logical computado
+  - knowledge_debt_score_stored: true             # M5 ï¿½ ï¿½15.3 score en drift_history/
   - atomic_write_succeeded: true
 objective_check:
   - rule: impact_set_derivation_consistent
@@ -65,7 +65,7 @@ objective_check:
 failure_gates:
   - core_unreadable
   - inventory_missing
-  - inventory_stale_beyond_repair               # >100 commits — re-INVENTORY full
+  - inventory_stale_beyond_repair               # >100 commits ï¿½ re-INVENTORY full
   - concurrent_invocation_detected
   - classification_indeterminate
   - impact_explosion                            # >50% units invalidadas
@@ -86,133 +86,154 @@ scope_limits:
 
 ## Procedimiento
 
-### Pre-fase — Sanity + Lock + Mode + Handoff
+### Pre-fase ï¿½ Sanity + Lock + Mode + Handoff
 
-**P.1 — CORE check. P.2 — Lock (CORE §13).**
+**P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
 
-**P.3 — Handoff de INVENTORY.** Cargar `inventory.yaml`. Distancia entre
+```
+====================================================
+  NEXUS-SENTINEL  v1.18.0  |  Capa 3 - governance
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
+
+**P.1 ï¿½ CORE check. P.2 ï¿½ Lock (CORE ï¿½13).**
+
+**P.3 ï¿½ Handoff de INVENTORY.** Cargar `inventory.yaml`. Distancia entre
 `last_run_hash` y git HEAD > 100 commits ? halt `inventory_stale_beyond_repair`.
 
-**P.4 — Mode.** `auto`: invocada por ENTRYPOINT ? `detect_only`; por PREPARE o directa
+**P.4 ï¿½ Mode.** `auto`: invocada por ENTRYPOINT ? `detect_only`; por PREPARE o directa
 ? `detect_and_invalidate`.
 
-**P.5 — Scope.** `full_tree` | `path:<sub>` | `since_hash:<hash>`. Cargar
+**P.5 ï¿½ Scope.** `full_tree` | `path:<sub>` | `since_hash:<hash>`. Cargar
 `_state.yaml#sentinel_config` (drift_policies, thresholds, external_drift_sources).
 
-**P.6 — `sentinel_pending` (integración con CORRECT).** Leer `_state.yaml#sentinel_pending`.
+**P.6 ï¿½ `sentinel_pending` (integraciï¿½n con CORRECT).** Leer `_state.yaml#sentinel_pending`.
 Si existe: los archivos en `sentinel_pending.files_modified` se incluyen en el scope de
-detección aunque no aparezcan en el diff de git (el fix fue aplicado al working tree pero
-no commiteado — SENTINEL detecta el diff del FS). Al terminar la corrida, limpiar
+detecciï¿½n aunque no aparezcan en el diff de git (el fix fue aplicado al working tree pero
+no commiteado ï¿½ SENTINEL detecta el diff del FS). Al terminar la corrida, limpiar
 `sentinel_pending` de `_state.yaml`.
 
-### Fase 1 — Detección de cambios
+### Fase 1 ï¿½ Detecciï¿½n de cambios
 
-**1.0 — Scope exclusions (CORE §10.8).** Leer `project_profile.yaml#scope_exclusions[]`.
+**1.0 ï¿½ Scope exclusions (CORE ï¿½10.8).** Leer `project_profile.yaml#scope_exclusions[]`.
 Filtrar entradas `declared_by: architect_confirmed` con `applies_to: sentinel | all`.
-Construir `excluded_set` de módulos y globs. Los archivos que pertenezcan a este set
+Construir `excluded_set` de mï¿½dulos y globs. Los archivos que pertenezcan a este set
 se detectan normalmente en el diff, pero en Fase 2 se clasifican como `out_of_scope`.
 
-**1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
-**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.3b — Commit log.**
+**1.1** ï¿½ Re-enumerar ï¿½rbol (mismas exclusiones). **1.2** ï¿½ Re-computar content_hashes.
+**1.3** ï¿½ Diff vs baseline: `changed` / `added` / `removed`. **1.3b ï¿½ Commit log.**
 `git log --format="%H %s" <baseline_hash>..<HEAD>` ? `raw_commit_log: [{hash, subject}]`.
-Sin commits intermedios (diff de working tree) ? lista vacía. Se persiste en el
-drift_event como `commit_messages` — campo informacional; no modifica clasificación ni
-severidad (G4-A). **1.4 — commands potentially new:** aplicar detection rules a `added` files (excluyendo `excluded_set`);
-matches de endpoint/plugin ? `command_candidate` (triggera re-MAP). **1.5 — Drift
+Sin commits intermedios (diff de working tree) ? lista vacï¿½a. Se persiste en el
+drift_event como `commit_messages` ï¿½ campo informacional; no modifica clasificaciï¿½n ni
+severidad (G4-A). **1.4 ï¿½ commands potentially new:** aplicar detection rules a `added` files (excluyendo `excluded_set`);
+matches de endpoint/plugin ? `command_candidate` (triggera re-MAP). **1.5 ï¿½ Drift
 externo (M2):** cambios en `external_drift_sources` (lockfiles) ? `change_type: dependency`.
 
-### Fase 2 — Clasificación (3 ejes)
+### Fase 2 ï¿½ Clasificaciï¿½n (3 ejes)
 
 **Regla de scope (aplicar primero).** Si el archivo pertenece a `excluded_set` (Fase 1.0):
 - `change_type: out_of_scope`, `drift_severity: none`, no se deriva impact_set para este archivo
-- Se registra en el drift_event como `scope_excluded_changes: [<archivos>]` — informational
+- Se registra en el drift_event como `scope_excluded_changes: [<archivos>]` ï¿½ informational
 - No triggera re-MAP, no triggera re-EXTRACT, no triggera re-REGISTRY para esos archivos
 - Si todos los cambios son `out_of_scope` ? `drift_severity: none` total; reconciliation entry no se abre
 
 Para el resto: **`change_type`** (behavioral/structural/cosmetic/dependency/configuration/
-test_only/out_of_scope) · **`change_intent`** (bugfix/feature/refactor/optimization/
-security_patch/unknown — derivado de `raw_commit_log` via prefijo Conventional Commits;
-sin prefijo detectado ? `unknown`; **informacional — nunca modifica `drift_severity`**) · **`drift_severity`**
-(none/low/medium/high/critical). Escalation rule (A-05): archivos con
-`operational_criticality: critical` en el map y sin señal clara de intención ?
-`change_type: structural` por default (falso negativo más seguro que falso positivo).
+test_only/out_of_scope) ï¿½ **`change_intent`** (bugfix/feature/refactor/optimization/
+security_patch/unknown ï¿½ derivado de `raw_commit_log` via prefijo Conventional Commits;
+sin prefijo detectado ? `unknown`; **informacional ï¿½ nunca modifica `drift_severity`**) ï¿½ **`drift_severity`**
+(none/low/medium/high/critical). **Sesgo fail-safe (A-05 elevado a principio general,
+CORE 2.6): ante CUALQUIER incertidumbre de clasificacion, sobre-invalidar nunca
+sub-invalidar** -- el stale que *parece* sincronizado es el peor estado. Archivos con
+`operational_criticality: critical` sin seï¿½al clara de intenciï¿½n ? `change_type:
+structural` por default; ante duda cosmetic-vs-behavioral ? behavioral (falso negativo
+mï¿½s seguro que falso positivo).
 Indeterminable con confidence = INFERIDA ? halt `classification_indeterminate`.
 **Batching (M3):** > `batch_threshold` cambios mismo type bajo severity ? 1 drift_event
 `batch_event`. **Severity calibration (M4):** si >80% de units afectadas son
 `operational_criticality: critical` ? bump severity.
 
-### Fase 3 — Impact derivation
+### Fase 3 ï¿½ Impact derivation
 
-`impact_set` derivado de citas `evidence` (CORE §10.1) — incluye flows, BRs, units,
+`impact_set` derivado de citas `evidence` (CORE ï¿½10.1) ï¿½ incluye flows, BRs, units,
 paths, commands. > 50% units ? halt `impact_explosion` (probable bug en evidence
-linkage o cambio masivo legítimo — escalar).
+linkage o cambio masivo legï¿½timo ï¿½ escalar).
 
-**3.2 — Logical dependency propagation (CORE §15.4 — M1).** Tras computar
-`impact_set_physical`: cargar `registry/business_rules.yaml`. Para cada BR físicamente
+**3.2 ï¿½ Logical dependency propagation (CORE ï¿½15.4 ï¿½ M1).** Tras computar
+`impact_set_physical`: cargar `registry/business_rules.yaml`. Para cada BR fï¿½sicamente
 impactada B: recorrer todos los BRs B' tales que `B ? B'.depends_on` o `B' ? B.precondition_of`.
 Agregar esas BRs al impact_set con `revalidation_reason: logical_dependency_invalidated`.
-La propagación es profundidad 1 (no transitiva). Si el registry no existe o no tiene
-`depends_on` declarados: skip silencioso (no failure — la mayoría de proyectos nuevos
-no tendrán este grafo todavía). Incluir en el drift_event:
-`impact.brs_logically_stale: [BR-IDs]` (distinto de `brs_revalidation_pending` físico).
+La propagaciï¿½n es profundidad 1 (no transitiva). Si el registry no existe o no tiene
+`depends_on` declarados: skip silencioso (no failure ï¿½ la mayorï¿½a de proyectos nuevos
+no tendrï¿½n este grafo todavï¿½a). Incluir en el drift_event:
+`impact.brs_logically_stale: [BR-IDs]` (distinto de `brs_revalidation_pending` fï¿½sico).
 
-**3.3 — knowledge_debt_score (CORE §15.3 — M5).** Tras derivar el impact_set completo:
-computar `knowledge_debt_score` per la fórmula de CORE §15.3. Escribir a
+**3.3 ï¿½ knowledge_debt_score (CORE ï¿½15.3 ï¿½ M5).** Tras derivar el impact_set completo:
+computar `knowledge_debt_score` per la fï¿½rmula de CORE ï¿½15.3. Escribir a
 `drift_history/<YYYY-MM-DD>_debt.yaml`:
 ```yaml
 date: <ISO-8601>
 repo_hash: <HEAD>
 knowledge_debt_score: <int>
 classification: healthy | elevated | degrading | critical_debt
+  # UMBRALES (CORE 15.3) -- aplicar EXACTO, NO de memoria:
+  #   0-10 = healthy . 11-30 = elevated . 31-60 = degrading . >60 = critical_debt
 components: {reconciliation_weight, stale_pct_contrib, queue_age_contrib}
 ```
 
-**3.1 — External artifacts (CORE §10.6).** Si `_state.yaml#external_artifacts` existe:
-para cada entry, verificar si algún archivo en `source_files` aparece en `changed_files`.
-Si match ? marcar `_state.yaml#external_artifacts[id].status = stale` + incluir el id en
-la reconciliation entry como `external_artifacts_stale: [<id>]`. No invalida el ledger —
-es knowledge táctico fuera del pipeline; el architect decide la actualización.
+**Gate de consistencia (anti EP-3).** El `classification` escrito DEBE derivarse de la
+tabla de umbrales de arriba aplicada al `knowledge_debt_score`, no de memoria. Un score
+con classification incoherente (p.ej. `12 -> healthy` cuando 11-30 = elevated) es un
+error de aplicacion -- re-verificar contra la tabla antes del atomic write.
 
-### Fase 4 — INVALIDATE del ledger (solo detect_and_invalidate)
+**3.1 ï¿½ External artifacts (CORE ï¿½10.6).** Si `_state.yaml#external_artifacts` existe:
+para cada entry, verificar si algï¿½n archivo en `source_files` aparece en `changed_files`.
+Si match ? marcar `_state.yaml#external_artifacts[id].status = stale` + incluir el id en
+la reconciliation entry como `external_artifacts_stale: [<id>]`. No invalida el ledger ï¿½
+es knowledge tï¿½ctico fuera del pipeline; el architect decide la actualizaciï¿½n.
+
+### Fase 4 ï¿½ INVALIDATE del ledger (solo detect_and_invalidate)
 
 **Archivos `changed`:** units en impact_set `modeled_*` ? `stale` (conservan contenido
 previo). Flows afectados ? `stale` + `revalidation_pending`. Paths del map afectados ?
-`stale`. BRs afectadas ? `revalidation_pending` (no se invalidan — REGISTRY decide).
+`stale`. BRs afectadas ? `revalidation_pending` (no se invalidan ï¿½ REGISTRY decide).
 
-**architect_verified tracking (CORE §4.2).** Antes de stalar BRs: leer
+**architect_verified tracking (CORE ï¿½4.2).** Antes de stalar BRs: leer
 `_state.yaml#knowledge_layer.validate.architect_verified_brs`. Para cada BR en el
-impact_set que está en esa lista: agregar el BR-ID a `drift_event.impact.previously_architect_verified_staled: [BR-IDs]`.
+impact_set que estï¿½ en esa lista: agregar el BR-ID a `drift_event.impact.previously_architect_verified_staled: [BR-IDs]`.
 Al terminar la Fase 4, limpiar esos IDs de `_state.yaml#knowledge_layer.validate.architect_verified_brs`
-— la verificación humana ya no aplica después del drift. El architect verá en el drift report
-qué BRs que él/ella había verificado personalmente quedaron stale.
+ï¿½ la verificaciï¿½n humana ya no aplica despuï¿½s del drift. El architect verï¿½ en el drift report
+quï¿½ BRs que ï¿½l/ella habï¿½a verificado personalmente quedaron stale.
 
 **Archivos `removed`:** la unit del archivo eliminado ? `lifecycle: archived` (Regla 7
-— no se borra del ledger, se archiva; `coverage_ledger.contract.md` §5). Los flows,
+ï¿½ no se borra del ledger, se archiva; `coverage_ledger.contract.md` ï¿½5). Los flows,
 paths o BRs cuya evidencia citaba ese archivo ? `stale` + `revalidation_pending`: su
 evidencia ya no existe, el architect decide si re-extraer sin ese archivo o archivar el
-artefacto. `stale` por evidencia-eliminada ? `stale` por código-cambiado — ambos
+artefacto. `stale` por evidencia-eliminada ? `stale` por cï¿½digo-cambiado ï¿½ ambos
 requieren re-sync, pero el segundo puede ser irrecuperable.
 
-**Archivos `added`:** no invalidan nada — los procesa re-INVENTORY (Fase 5). Si un
-`added` tiene señal de comando (Fase 1.4) ? triggera `re_map`.
+**Archivos `added`:** no invalidan nada ï¿½ los procesa re-INVENTORY (Fase 5). Si un
+`added` tiene seï¿½al de comando (Fase 1.4) ? triggera `re_map`.
 
-### Fase 5 — Downstream actions setup
+### Fase 5 ï¿½ Downstream actions setup
 
-Determinar re-runs: `re_inventory` (siempre) · `re_discover` (si structural + módulos
->1; marca `pipeline.discover.status: re_review_required`, M5 de DISCOVER) · `re_map`
-(si commands_potentially_new o behavioral con dispatch) · `re_extract` (flows en
-impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre) -
+Determinar re-runs: `re_inventory` (siempre) ï¿½ `re_discover` (si structural + mï¿½dulos
+>1; marca `pipeline.discover.status: re_review_required`, M5 de DISCOVER) ï¿½ `re_map`
+(si commands_potentially_new o behavioral con dispatch) ï¿½ `re_extract` (flows en
+impact_set) ï¿½ `re_registry` (BRs, si no dormant) ï¿½ `re_audit` (siempre) -
 `run_testing: recommended` (siempre que detect_and_invalidate -- recordar al architect
 correr `/nexus-testing` sobre los archivos del impact_set). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
-### Fase 6 — Manual drift + Write + Report
+### Fase 6 ï¿½ Manual drift + Write + Report
 
-**6.1 — Manual drift (M5):** `--declare-drift "<desc>"` ? drift_event `detected_by:
-architect`; architect provee classification + units. **6.2 — Atomic write** `drift.yaml` + `_state.yaml` (backup antes); escribir
+**6.1 ï¿½ Manual drift (M5):** `--declare-drift "<desc>"` ? drift_event `detected_by:
+architect`; architect provee classification + units. **6.2 ï¿½ Atomic write** `drift.yaml` + `_state.yaml` (backup antes); escribir
 `pipeline.sentinel.last_run: <timestamp>` y `pipeline.sentinel.last_run_hash: <git HEAD
-hash>` — gate S-02 de freshness para CORRECT. **6.3 — Forecasting (M6):** hot_spots + trending de
-`drift_history/` — informational. **6.4** Log + engram. Liberar lock. Report.
+hash>` ï¿½ gate S-02 de freshness para CORRECT. **6.3 ï¿½ Forecasting (M6):** hot_spots + trending de
+`drift_history/` ï¿½ informational. **6.4** Log + engram. Liberar lock. Report.
 
 ## Schema de `drift.yaml` (condensado)
 
@@ -222,19 +243,19 @@ drift_events:
     detected_by: nexus-sentinel | architect
     batch_event: false
     file_drift: {changed: [...], added: [...], removed: [...]}
-    commit_messages: [{hash: <short-sha>, subject: <primera línea>}]  # informacional — G4-A; no afecta drift_severity
+    commit_messages: [{hash: <short-sha>, subject: <primera lï¿½nea>}]  # informacional ï¿½ G4-A; no afecta drift_severity
     classification: {change_type, change_intent, drift_severity, classification_confidence,
                      severity_calibration: {base_severity, bump_reasons, final_severity}}
     impact: {units_invalidated, flows_invalidated, paths_invalidated,
              commands_potentially_new, brs_revalidation_pending,
-             previously_architect_verified_staled: [BR-IDs]}  # §4.2 — BRs que el architect había verificado
+             previously_architect_verified_staled: [BR-IDs]}  # ï¿½4.2 ï¿½ BRs que el architect habï¿½a verificado
     downstream_actions_triggered: {re_inventory, re_discover, re_map, re_extract_for, re_registry_for, re_audit}
     reconciliation_entry_id: REC-<fecha>-NNN
 forecasting: {hot_spots: [...], trending: [...]}
 ```
 
 Al crear la reconciliation entry en `_state.yaml#reconciliation[]`, SENTINEL escribe
-el schema canónico completo (CORE §10.7):
+el schema canï¿½nico completo (CORE ï¿½10.7):
 
 ```yaml
 - id: REC-<fecha>-NNN
@@ -258,35 +279,35 @@ el schema canónico completo (CORE §10.7):
 ## Lo que SENTINEL NO hace
 
 - No produce conocimiento nuevo. No re-extrae (EXTRACT), no re-mapea (MAP).
-- No congela reglas (REGISTRY). No modifica código. No ejecuta git.
+- No congela reglas (REGISTRY). No modifica cï¿½digo. No ejecuta git.
 - En `detect_only`: NO invalida.
 - No INVALIDATE units fuera del impact_set derivado. No clasifica sin evidencia.
 
-## Tarjeta de Skill (CORE §22)
+## Tarjeta de Skill (CORE ï¿½22)
 
-Al terminar — en cualquier outcome — SENTINEL rinde:
+Al terminar ï¿½ en cualquier outcome ï¿½ SENTINEL rinde:
 
 ```
-+- NEXUS-SENTINEL  ·  outcome: <status> -------------------------+
-¦ 1. ¿QUÉ HICE?   Detecté drift y derivé el impacto.             ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
-¦    ? impact_set_derivation_consistent  desde evidence graph    ¦
-¦    ? invalidation_coverage_complete    stale/archived          ¦
-¦    ? reconciliation_entry_created                              ¦
-¦    ? classification_confidence_suff.   = INFERIDA              ¦
-¦    ? changes_classified                3 ejes                 ¦
-¦ 3. ¿QUÉ NO SÉ?   pending_completion · dispatch irresoluble     ¦
-¦ 4. EVIDENCIA   drift.yaml + reconciliation entry               ¦
-¦ 5. ¿QUÉ SIGUE?   PREPARE MODO CICLO                            ¦
++- NEXUS-SENTINEL  ï¿½  outcome: <status> -------------------------+
+ï¿½ 1. ï¿½QUï¿½ HICE?   Detectï¿½ drift y derivï¿½ el impacto.             ï¿½
+ï¿½ 2. ï¿½Cï¿½MO Sï¿½ QUE ESTï¿½ BIEN?  (objective_check)                  ï¿½
+ï¿½    ? impact_set_derivation_consistent  desde evidence graph    ï¿½
+ï¿½    ? invalidation_coverage_complete    stale/archived          ï¿½
+ï¿½    ? reconciliation_entry_created                              ï¿½
+ï¿½    ? classification_confidence_suff.   = INFERIDA              ï¿½
+ï¿½    ? changes_classified                3 ejes                 ï¿½
+ï¿½ 3. ï¿½QUï¿½ NO Sï¿½?   pending_completion ï¿½ dispatch irresoluble     ï¿½
+ï¿½ 4. EVIDENCIA   drift.yaml + reconciliation entry               ï¿½
+ï¿½ 5. ï¿½QUï¿½ SIGUE?   PREPARE MODO CICLO                            ï¿½
 +-----------------------------------------------------------------+
 ```
 
-## Compliance (CORE §18)
+## Compliance (CORE ï¿½18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
-- [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
-- [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.
-- [x] Impact derivation 100% de citas `evidence` (CORE §10.1) — sin índice inverso.
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ï¿½22).
+- [x] `nexus_core_version: 1.18.0` + cumple RULES.md. Lock (CORE ï¿½13).
+- [x] `runtime_mode: governance` ï¿½ ï¿½nica autoridad INVALIDATE del ledger.
+- [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE ï¿½21.2.
+- [x] Impact derivation 100% de citas `evidence` (CORE ï¿½10.1) ï¿½ sin ï¿½ndice inverso.
 - [x] `impact_explosion` gate. `classification_indeterminate` halt.
 - [x] Atomic write; `_state.yaml.backup`; Project Isolation; engram `project:<id>`.

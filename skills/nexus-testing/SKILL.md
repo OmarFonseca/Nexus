@@ -3,9 +3,9 @@ name: nexus-testing
 description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "probá esto", "¿se rompió algo?", "validá el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
 ---
 
-# NEXUS-TESTING v1.17.0 (Capa K — validación adversarial)
+# NEXUS-TESTING v1.18.0 (Capa K — validación adversarial)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 TESTING responde **una sola pregunta**: *"¿este cambio de código es seguro o rompió algo?"*
 
@@ -16,7 +16,7 @@ correctitud.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-testing
 layer: K
 runtime_mode: interactive
@@ -32,6 +32,7 @@ preconditions:
   - codebase_readable: true
 scope_limits:
   no_code_modification: true
+  ephemeral_test_execution: permitted          # CORE 3 (ADR-020/G16.5): F5 corre tests existentes con gate del architect
   no_knowledge_production: true               # valida, no produce conocimiento nuevo
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
@@ -56,6 +57,17 @@ Nunca promover `[H] → [E]` sin evidencia verificable (NEXUS-INV-003).
 ## Procedimiento
 
 ### Pre-fase — Sanity + Carga de contexto
+
+**P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
+
+```
+====================================================
+  NEXUS-TESTING  v1.18.0  |  Capa K - validacion adversarial
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
 
 **P.1 — CORE check.** **P.2 — Verificar `.nexus/`**: si no existe → halt "Correr
 `/nexus-prepare` primero."
@@ -343,7 +355,7 @@ next_actions            : [acciones específicas — /nexus-fix con evidencia, e
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.17.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.18.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

@@ -1,34 +1,36 @@
 ---
 name: nexus-audit
-description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
+description: NEXUS Capa 2-rev ï¿½ el reviewer. Responde "ï¿½dï¿½nde estï¿½n los problemas y de quï¿½ tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectï¿½nica, fragilidad, drift) vï¿½a el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promociï¿½n. Trigger con "/nexus-audit", "audita el proyecto", "quï¿½ problemas hay". NO produce conocimiento nuevo, NO modifica cï¿½digo.
 ---
 
-# NEXUS-AUDIT v1.17.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.18.0 (Capa 2-rev ï¿½ reviewer)
 
-> **Comply with NEXUS-CORE v1.17.0** en `~/.claude/nexus/CORE.md`. Si no es leíble ? halt.
+> **Comply with NEXUS-CORE v1.18.0** en `~/.claude/nexus/CORE.md`. Si no es leï¿½ble ? halt.
 
-AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
+AUDIT responde **una sola pregunta**: *"ï¿½dï¿½nde estï¿½n los problemas ï¿½ y de quï¿½ tipo?"*
 
-Es la única skill cuyo trabajo es revisar el de otras — el escudo contra la
-auto-validación. NO produce conocimiento nuevo: evalúa el producido. Opera en dos modos:
+Es la ï¿½nica skill cuyo trabajo es revisar el de otras ï¿½ el escudo contra la
+auto-validaciï¿½n. NO produce conocimiento nuevo: evalï¿½a el producido. Opera en dos modos:
 **standalone** (produce `audit.yaml`) y **reviewer_pass** (revisa un shadow antes de
-promoción, CORE §9 — reflexión por otro).
+promociï¿½n, CORE ï¿½9). El reviewer_pass es **segunda pasada adversarial estructurada, NO
+verificacion independiente** (es LLM-sobre-LLM; CORE 2.6): reduce sesgo, no garantiza
+independencia. La unica tierra externa es `architect_verified` (4.2).
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.17.0
+nexus_core_version: 1.18.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
 role: reviewer
-requires: [nexus-extract]                      # posición en la cadena (standalone). reviewer_pass usa target_artifact dinámico, no blocked-derivation
+requires: [nexus-extract]                      # posiciï¿½n en la cadena (standalone). reviewer_pass usa target_artifact dinï¿½mico, no blocked-derivation
 produces:
-  - .nexus/audit.yaml                          # standalone — write directo (read_only no genera knowledge nuevo)
+  - .nexus/audit.yaml                          # standalone ï¿½ write directo (read_only no genera knowledge nuevo)
   - _state.yaml#promotion_requests[*].reviewer_findings   # reviewer_pass
 inputs:
   mode: {required: false, default: auto}       # auto | standalone | reviewer_pass
-  target_artifact: {required: false}           # reviewer_pass: qué shadow revisar
+  target_artifact: {required: false}           # reviewer_pass: quï¿½ shadow revisar
   scope: {required: false, default: all_modeled}
 exit_gates:
   - mode_determined: true
@@ -40,17 +42,17 @@ exit_gates:
   - cross_flow_consistency_checked: true
   - convention_compliance_checked: true
   - false_positive_check_passed: true          # =80% findings sobreviven self-audit
-  - adversarial_review_executed: true          # Gap-2 — revisión hostil del propio modelo
-  - test_coverage_binding_executed: true       # M4 — flows vinculados a test files
-  - secrets_scrubbed: true                     # NEXUS-INV-005 — excerpts de findings escaneados/redactados
-  - audit_last_run_recorded: true              # G5 — pipeline.audit.last_run escrito en _state.yaml (S-05)
+  - adversarial_review_executed: true          # Gap-2 ï¿½ revisiï¿½n hostil del propio modelo
+  - test_coverage_binding_executed: true       # M4 ï¿½ flows vinculados a test files
+  - secrets_scrubbed: true                     # NEXUS-INV-005 ï¿½ excerpts de findings escaneados/redactados
+  - audit_last_run_recorded: true              # G5 ï¿½ pipeline.audit.last_run escrito en _state.yaml (S-05)
   - atomic_write_succeeded: true
 objective_check:
   - rule: finding_evidence_resolvable
     check: "every finding.evidence file:line resolvable"
     severity_if_fail: critical
   - rule: dimension_in_allowed_set
-    check: "every finding.dimension ? audit_dimension enum (CORE §21.2)"
+    check: "every finding.dimension ? audit_dimension enum (CORE ï¿½21.2)"
     severity_if_fail: critical
   - rule: six_hats_complete
     check: "every finding.six_hats_evaluation has all 6 perspectives non-empty"
@@ -74,7 +76,7 @@ objective_check:
     check: "test_coverage section populated for all audited flows (status: covered|partial|untested)"
     severity_if_fail: informational
   - rule: audit_last_run_recorded
-    check: "pipeline.audit.last_run escrito en _state.yaml al completar (S-05 — freshness tracking)"
+    check: "pipeline.audit.last_run escrito en _state.yaml al completar (S-05 ï¿½ freshness tracking)"
     severity_if_fail: important
 failure_gates:
   - core_unreadable
@@ -93,91 +95,102 @@ retry_policy:
   retry_blocked: [six_hats_protocol_violated, cross_flow_inconsistency_blocking]
 scope_limits:
   no_code_modification: true
-  no_knowledge_production: true                # evalúa, no genera knowledge
+  no_knowledge_production: true                # evalï¿½a, no genera knowledge
   no_silent_unknowns_audit: true               # nunca inventa hallazgos sobre units unknown
   no_dimension_mixing: true                    # un finding cae en 1 de las 5 dimensiones
-  no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
+  no_architect_verified_self_assignment: true  # CORE ï¿½4.2 ï¿½ solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
 
 ## Procedimiento
 
-### Pre-fase — Sanity + Lock + Mode + Scope
+### Pre-fase ï¿½ Sanity + Lock + Mode + Scope
 
-**P.1 — CORE check. P.2 — Lock (CORE §13).**
+**P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+Renderizar inmediatamente:
 
-**P.3 — Determinar modo.** `auto`: invocada por PREPARE con `target_artifact` ?
+```
+====================================================
+  NEXUS-AUDIT  v1.18.0  |  Capa 2-rev - reviewer
+  proyecto : <basename(repo_root)>  |  run: iniciando
+====================================================
+```
+
+**P.1 ï¿½ CORE check. P.2 ï¿½ Lock (CORE ï¿½13).**
+
+**P.3 ï¿½ Determinar modo.** `auto`: invocada por PREPARE con `target_artifact` ?
 `reviewer_pass`; invocada directa sin `target_artifact` ? `standalone`. Ambiguo ? halt
 `mode_ambiguous`.
 
-**P.4 — Resolver scope.** Standalone: `all_modeled` (units `modeled_partial`/
+**P.4 ï¿½ Resolver scope.** Standalone: `all_modeled` (units `modeled_partial`/
 `modeled_confident` del ledger) o `flows: [...]` o `dimension: <single>`. 0 units ? halt
 `no_modeled_units_to_audit`. Reviewer_pass: el `target_artifact` shadow.
 
-**P.5 — Suppressions check (M4).** Cargar `_state.yaml#audit_suppressions[]`. Incrementar
+**P.5 ï¿½ Suppressions check (M4).** Cargar `_state.yaml#audit_suppressions[]`. Incrementar
 `runs_since_declaration`. Expiradas ? finding re-aparece. Aplicar activas como filtro.
 Supresiones con `runs_since_declaration > 5` ? emitir warning informational: "suppression
-<id> lleva N corridas — considera resolverla o extender explícitamente".
+<id> lleva N corridas ï¿½ considera resolverla o extender explï¿½citamente".
 
-**P.6 — Inicializar six-hats** (cargar `evaluation_protocol.md`).
+**P.6 ï¿½ Inicializar six-hats** (cargar `evaluation_protocol.md`).
 
-### Fase 1 — Cargar contexto operacional
+### Fase 1 ï¿½ Cargar contexto operacional
 
 `operational_map.yaml` (criticality, fan_in, blast_radius por unit), `flows.yaml`,
-`architecture.yaml` (`pattern_confidence` — informa la calibración del sombrero negro),
-`registry/` si existe, `_state.yaml#project_conventions[]` (convenciones del cliente —
+`architecture.yaml` (`pattern_confidence` ï¿½ informa la calibraciï¿½n del sombrero negro),
+`registry/` si existe, `_state.yaml#project_conventions[]` (convenciones del cliente ï¿½
 input, no criterio que AUDIT redefine).
 
 **Pre-check de sombrero negro (kill-check).** Antes de evaluar findings individuales: si
-`architecture.yaml#pattern_confidence == HIPOTESIS` ? emitir finding global de dimensión
-`fragilidad` severity `important`: "la topología entera se construyó sobre un patrón
-HIPOTESIS — todos los findings estructurales heredan esa incertidumbre". Este finding
+`architecture.yaml#pattern_confidence == HIPOTESIS` ? emitir finding global de dimensiï¿½n
+`fragilidad` severity `important`: "la topologï¿½a entera se construyï¿½ sobre un patrï¿½n
+HIPOTESIS ï¿½ todos los findings estructurales heredan esa incertidumbre". Este finding
 precede a los de Fase 2 y lleva `cascade: true` en el output; el architect lo ve antes
-de cualquier finding de dimensión.
+de cualquier finding de dimensiï¿½n.
 
-### Fase 2 — Análisis por las 5 dimensiones (mutuamente excluyentes)
+### Fase 2 ï¿½ Anï¿½lisis por las 5 dimensiones (mutuamente excluyentes)
 
 Por cada unit del scope, evaluar: **`incoherencia_funcional`** (el sistema se
-contradice) · **`riesgo_operacional`** (puede romper en runtime) · **`deuda_arquitectonica`**
-(diseño subóptimo, no roto) · **`fragilidad`** (propenso a romperse al tocarlo) ·
-**`drift`** (doc y código divergen). Asignar a la PRIMERA dimensión que matchea — un
-finding cae en 1, nunca en varias. Para auditar map: `drift` (comandos vs código),
-`fragilidad` (criticality ranking confiable). Para registry: `drift` (evidence válida),
+contradice) ï¿½ **`riesgo_operacional`** (puede romper en runtime) ï¿½ **`deuda_arquitectonica`**
+(diseï¿½o subï¿½ptimo, no roto) ï¿½ **`fragilidad`** (propenso a romperse al tocarlo) ï¿½
+**`drift`** (doc y cï¿½digo divergen). Asignar a la PRIMERA dimensiï¿½n que matchea ï¿½ un
+finding cae en 1, nunca en varias. Para auditar map: `drift` (comandos vs cï¿½digo),
+`fragilidad` (criticality ranking confiable). Para registry: `drift` (evidence vï¿½lida),
 `incoherencia_funcional` (INVs vs BRs).
 
-### Fase 3 — Six-hats por finding
+### Fase 3 ï¿½ Six-hats por finding
 
-Por cada finding: blanco (hechos `file:line`) ? rojo (intuición `HIPOTESIS`) ? negro
-(qué falla) ? amarillo (qué sale bien — obligatorio) ? verde (alternativas) ? azul
-(síntesis). Sombrero saltado ? halt `six_hats_protocol_violated`.
+Por cada finding: blanco (hechos `file:line`) ? rojo (intuiciï¿½n `HIPOTESIS`) ? negro
+(quï¿½ falla) ? amarillo (quï¿½ sale bien ï¿½ obligatorio) ? verde (alternativas) ? azul
+(sï¿½ntesis). Sombrero saltado ? halt `six_hats_protocol_violated`.
 
-### Fase 4 — Cross-flow consistency check
+### Fase 4 ï¿½ Cross-flow consistency check
 
 Reglas `shared` entre flows: comparar formulaciones. Inconsistencias `critical` ? halt
 `cross_flow_inconsistency_blocking`. Menores ? finding `incoherencia_funcional`.
 
-### Fase 5 — Convention compliance
+### Fase 5 ï¿½ Convention compliance
 
 Verificar units contra `project_conventions[]`. Violations ? findings.
 
-### Fase 6 — Severity assignment
+### Fase 6 ï¿½ Severity assignment
 
-Severity base por dimensión, modulada por `operational_criticality` del map (unit
+Severity base por dimensiï¿½n, modulada por `operational_criticality` del map (unit
 `critical` ? bump up; `minimal` ? bump down). `severity ? {blocker, critical, important,
-informational}` (CORE §21.1).
+informational}` (CORE ï¿½21.1).
 
-### Fase 6.5 — Test Coverage Binding (M4)
+### Fase 6.5 ï¿½ Test Coverage Binding (M4)
 
 Para cada flow auditado, intentar vincular test files:
 
 1. Buscar en el repo directorios `tests/`, `test/`, `__tests__/`, `spec/` y archivos
    `*_test.py`, `*_spec.js`, `test_*.py`, `*.test.ts`, etc.
-2. Para cada flow F: verificar si algún test file importa o referencia los módulos del
-   `entry_point.file` de F (análisis de imports vía grep del file name, no ejecución).
-3. Clasificar: `covered` (=1 test file con referencia directa) · `partial` (referencias
-   indirectas o test files del directorio padre) · `untested` (0 referencias encontradas)
-   · `not_analyzed` (directorio de tests ausente).
+2. Para cada flow F: verificar si algï¿½n test file importa o referencia los mï¿½dulos del
+   `entry_point.file` de F (anï¿½lisis de imports vï¿½a grep del file name, no ejecuciï¿½n).
+3. Clasificar: `covered` (=1 test file con referencia directa) ï¿½ `partial` (referencias
+   indirectas o test files del directorio padre) ï¿½ `untested` (0 referencias encontradas)
+   ï¿½ `not_analyzed` (directorio de tests ausente).
 4. Registrar en `audit.yaml#coverage.test_coverage[]`:
    ```yaml
    test_coverage:
@@ -187,36 +200,36 @@ Para cada flow auditado, intentar vincular test files:
        method: import_analysis | directory_heuristic | absent
    ```
 
-Esta fase es **informacional** — no genera findings, no bloquea el pipeline. Si el
+Esta fase es **informacional** ï¿½ no genera findings, no bloquea el pipeline. Si el
 directorio de tests no existe: registrar todos los flows como `not_analyzed` y emitir
-1 finding `informational` de dimensión `deuda_arquitectonica`: "sin cobertura de tests
+1 finding `informational` de dimensiï¿½n `deuda_arquitectonica`: "sin cobertura de tests
 detectada". Solo una vez por audit_id, no por flow.
 
-### Fase 7 — False positive check (self-audit del audit)
+### Fase 7 ï¿½ False positive check (self-audit del audit)
 
-Por cada finding: ¿la evidencia prueba lo afirmado? ¿hay contraevidencia? ¿six-hats
+Por cada finding: ï¿½la evidencia prueba lo afirmado? ï¿½hay contraevidencia? ï¿½six-hats
 completo? Findings que fallan ? drop o downgrade. < 80% sobreviven ? escalar review del
 motor.
 
-### Fase 7.5 — Adversarial review (Gap-2)
+### Fase 7.5 ï¿½ Adversarial review (Gap-2)
 
-Esta fase es la respuesta al gap de auto-certificación: AUDIT explícitamente asume el
+Esta fase es la respuesta al gap de auto-certificaciï¿½n: AUDIT explï¿½citamente asume el
 rol de adversario del propio modelo de conocimiento.
 
-Para cada flow con `modeled_confident` (el mayor nivel de confianza — el más susceptible
-a falsa confianza): generar **exactamente 3 desafíos adversariales** del tipo:
+Para cada flow con `modeled_confident` (el mayor nivel de confianza ï¿½ el mï¿½s susceptible
+a falsa confianza): generar **exactamente 3 desafï¿½os adversariales** del tipo:
 
-1. **Desafío de completitud**: "¿hay branches del código que el modelo NO captura?
-   Revisar: ¿el flow tiene manejadores de error no modelados? ¿branches condicionales
-   sin trazar? ¿race conditions implícitas?"
-2. **Desafío de evidencia**: "¿alguna evidencia citada podría ser interpretada
-   diferente? ¿el `line_start`-`line_end` realmente establece lo que el modelo dice?
-   Revisar la evidencia con ojos de escéptico."
-3. **Desafío de suposición oculta**: "¿el modelo asume algo que el código no garantiza
-   explícitamente? ¿hay pre-condiciones implícitas no declaradas en ningún BR?"
+1. **Desafï¿½o de completitud**: "ï¿½hay branches del cï¿½digo que el modelo NO captura?
+   Revisar: ï¿½el flow tiene manejadores de error no modelados? ï¿½branches condicionales
+   sin trazar? ï¿½race conditions implï¿½citas?"
+2. **Desafï¿½o de evidencia**: "ï¿½alguna evidencia citada podrï¿½a ser interpretada
+   diferente? ï¿½el `line_start`-`line_end` realmente establece lo que el modelo dice?
+   Revisar la evidencia con ojos de escï¿½ptico."
+3. **Desafï¿½o de suposiciï¿½n oculta**: "ï¿½el modelo asume algo que el cï¿½digo no garantiza
+   explï¿½citamente? ï¿½hay pre-condiciones implï¿½citas no declaradas en ningï¿½n BR?"
 
-Por cada desafío: documentar el outcome — `refuted` (el modelo aguanta) · `confirmed`
-(se encontró un gap real ? generar finding) · `inconclusive` (evidencia insuficiente
+Por cada desafï¿½o: documentar el outcome ï¿½ `refuted` (el modelo aguanta) ï¿½ `confirmed`
+(se encontrï¿½ un gap real ? generar finding) ï¿½ `inconclusive` (evidencia insuficiente
 ? downgrade la unit a `modeled_partial`).
 
 Findings generados por adversarial review se marcan `source: adversarial_review` en
@@ -224,19 +237,19 @@ Findings generados por adversarial review se marcan `source: adversarial_review`
 
 **Alcance**: solo flows `modeled_confident`. No aplica a `modeled_partial` (ya es
 parcial honestamente) ni a `unknown` (no se audita). Informar en la Tarjeta: "N flows
-desafiados · M gaps confirmados · K refutados".
+desafiados ï¿½ M gaps confirmados ï¿½ K refutados".
 
-### Fase 8 — Write + Report
+### Fase 8 ï¿½ Write + Report
 
-**8.1 — Findings dedup (M1):** findings recurrentes ? `history.times_recurring`,
-`first_seen_audit_id`. **8.2 — recommendation_owner (M2)** por finding. **8.3 — Secret
+**8.1 ï¿½ Findings dedup (M1):** findings recurrentes ? `history.times_recurring`,
+`first_seen_audit_id`. **8.2 ï¿½ recommendation_owner (M2)** por finding. **8.3 ï¿½ Secret
 scrubbing (NEXUS-INV-005):** todo `finding.evidence[].excerpt` se escanea y redacta
-antes del atomic write — AUDIT cita fragmentos de código, aplica el scrubbing de CORE
-§14. **8.4 — Atomic write:** standalone ? `.nexus/audit.yaml` (+ corrida previa a
+antes del atomic write ï¿½ AUDIT cita fragmentos de cï¿½digo, aplica el scrubbing de CORE
+ï¿½14. **8.4 ï¿½ Atomic write:** standalone ? `.nexus/audit.yaml` (+ corrida previa a
 `audit_history/`); reviewer_pass ? append a `promotion_requests[].reviewer_findings`.
-**8.5 — Delta block (M5)** vs audit previo. **8.6 — _state.yaml:** escribir
+**8.5 ï¿½ Delta block (M5)** vs audit previo. **8.6 ï¿½ _state.yaml:** escribir
 `pipeline.audit.last_run: <timestamp>` + `pipeline.audit.last_run_hash: <git HEAD hash>`
-— gate S-05 de freshness para ENTRYPOINT (CORE §6.4). Backup antes de escribir. Log +
+ï¿½ gate S-05 de freshness para ENTRYPOINT (CORE ï¿½6.4). Backup antes de escribir. Log +
 engram. Liberar lock.
 
 ## Schema de `audit.yaml` (condensado)
@@ -265,65 +278,65 @@ delta_vs_previous: {...}
 
 ## Lo que AUDIT NO hace
 
-- No produce conocimiento nuevo (read_only). No modifica código.
+- No produce conocimiento nuevo (read_only). No modifica cï¿½digo.
 - No congela reglas (REGISTRY). No extrae behavior (EXTRACT).
-- No audita units `unknown` — las declara como gap.
+- No audita units `unknown` ï¿½ las declara como gap.
 - No inventa findings sin evidencia. No mezcla las 5 dimensiones.
-- No salta sombreros. No propone refactor (eso es FORGE — diferida).
-- No redefine las convenciones del proyecto — las respeta como input.
+- No salta sombreros. No propone refactor (eso es FORGE ï¿½ diferida).
+- No redefine las convenciones del proyecto ï¿½ las respeta como input.
 
-## Tarjeta de Skill (CORE §22)
+## Tarjeta de Skill (CORE ï¿½22)
 
-Al terminar — en cualquier outcome — AUDIT rinde:
+Al terminar ï¿½ en cualquier outcome ï¿½ AUDIT rinde:
 
 ```
-+- NEXUS-AUDIT  ·  outcome: <status> ----------------------------+
-¦ 1. ¿QUÉ HICE?   Audité las units modeladas — N hallazgos.      ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
-¦    ? finding_evidence_resolvable      file:line por finding    ¦
-¦    ? dimension_in_allowed_set         las 5 dimensiones        ¦
-¦    ? six_hats_complete                6 perspectivas/finding   ¦
-¦    ? false_positive_survival_rate     = 0.80                   ¦
-¦    ? affected_units_exist                                      ¦
-¦    ? convention_compliance_checked                             ¦
-¦    ? modeled_units_fully_audited       <N>/<N> modeladas       ¦
-¦ 3. ¿QUÉ NO SÉ?   units unknown (gap) · <N>% coverage ·        ¦
-¦    supresiones con >5 runs (stale) · dispatch HIPOTESIS cascade¦
-¦ 4. EVIDENCIA   audit.yaml                                      ¦
-¦ 5. ¿QUÉ SIGUE?   findings blocker/critical ? architect         ¦
++- NEXUS-AUDIT  ï¿½  outcome: <status> ----------------------------+
+ï¿½ 1. ï¿½QUï¿½ HICE?   Auditï¿½ las units modeladas ï¿½ N hallazgos.      ï¿½
+ï¿½ 2. ï¿½Cï¿½MO Sï¿½ QUE ESTï¿½ BIEN?  (objective_check)                  ï¿½
+ï¿½    ? finding_evidence_resolvable      file:line por finding    ï¿½
+ï¿½    ? dimension_in_allowed_set         las 5 dimensiones        ï¿½
+ï¿½    ? six_hats_complete                6 perspectivas/finding   ï¿½
+ï¿½    ? false_positive_survival_rate     = 0.80                   ï¿½
+ï¿½    ? affected_units_exist                                      ï¿½
+ï¿½    ? convention_compliance_checked                             ï¿½
+ï¿½    ? modeled_units_fully_audited       <N>/<N> modeladas       ï¿½
+ï¿½ 3. ï¿½QUï¿½ NO Sï¿½?   units unknown (gap) ï¿½ <N>% coverage ï¿½        ï¿½
+ï¿½    supresiones con >5 runs (stale) ï¿½ dispatch HIPOTESIS cascadeï¿½
+ï¿½ 4. EVIDENCIA   audit.yaml                                      ï¿½
+ï¿½ 5. ï¿½QUï¿½ SIGUE?   findings blocker/critical ? architect         ï¿½
 +-----------------------------------------------------------------+
 ```
 
-## Bloque "Siguiente acción" (post-Tarjeta)
+## Bloque "Siguiente acciï¿½n" (post-Tarjeta)
 
-Inmediatamente después de la Tarjeta, renderizar calculando el estado real
+Inmediatamente despuï¿½s de la Tarjeta, renderizar calculando el estado real
 desde `_state.yaml` y los findings de `audit.yaml`:
 
 ```
---- Siguiente acción ----------------------------------------------
-Findings: <N> critical · <N> important · <N> informational
+--- Siguiente acciï¿½n ----------------------------------------------
+Findings: <N> critical ï¿½ <N> important ï¿½ <N> informational
 
-[CASO A — hay findings blocker o critical sin decisión]
-  <N> finding(s) crítico(s) requieren decisión del architect antes
+[CASO A ï¿½ hay findings blocker o critical sin decisiï¿½n]
+  <N> finding(s) crï¿½tico(s) requieren decisiï¿½n del architect antes
   de continuar. Revisar audit.yaml.
-  Opciones por finding: fix · defer · accept_risk "<razón>"
-  ? Después de decidir: /nexus-extract  (si operational_modeling < 1.00)
+  Opciones por finding: fix ï¿½ defer ï¿½ accept_risk "<razï¿½n>"
+  ? Despuï¿½s de decidir: /nexus-extract  (si operational_modeling < 1.00)
   ?                     /nexus-registry --activate  (si extract completo)
 
-[CASO B — sin findings críticos pendientes]
+[CASO B ï¿½ sin findings crï¿½ticos pendientes]
   Sin bloqueantes. Pipeline puede continuar.
   ? /nexus-extract  (si operational_modeling < 1.00)
-  ? /nexus-registry --activate  (si todos los flows están extraídos)
+  ? /nexus-registry --activate  (si todos los flows estï¿½n extraï¿½dos)
 -------------------------------------------------------------------
 ```
 
-## Compliance (CORE §18)
+## Compliance (CORE ï¿½18)
 
-- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.6.0` + cumple RULES.md. Lock (CORE §13).
-- [x] `runtime_mode: read_only` — no genera knowledge.
-- [x] `audit_dimension` y `severity` exactamente como CORE §21.
-- [x] Six-hats vía `evaluation_protocol.md` — gate `six_hats_complete`.
+- [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE ï¿½22).
+- [x] `nexus_core_version: 1.18.0` + cumple RULES.md. Lock (CORE ï¿½13).
+- [x] `runtime_mode: read_only` ï¿½ no genera knowledge.
+- [x] `audit_dimension` y `severity` exactamente como CORE ï¿½21.
+- [x] Six-hats vï¿½a `evaluation_protocol.md` ï¿½ gate `six_hats_complete`.
 - [x] Solo audita units modeladas; `unknown` declarado como gap (NEXUS-PRINCIPLE-001).
-- [x] Reviewer pass = reflexión por otro (CORE §9).
+- [x] Reviewer pass = pasada adversarial estructurada, NO independencia (CORE ï¿½9 + 2.6).
 - [x] Atomic write; `_state.yaml.backup`; Project Isolation; engram `project:<id>`.
