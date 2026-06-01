@@ -130,8 +130,23 @@ log stale + adquirir.
 - `.dockerignore`: si existe ? mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
   pero no `.dockerignore` ? warning, no halt.
 
-**P.6 — Registrar proyecto.** `project_id` = `sanitize(basename(repo_root))` regex
-`^[a-z0-9_]{3,50}$` o `pending_discover`. Actualizar `~/.claude/nexus/registry_of_projects.yaml`.
+**P.6 — Registrar proyecto (write GLOBAL — lock global propio).** `project_id` =
+`sanitize(basename(repo_root))` regex `^[a-z0-9_]{3,50}$` o `pending_discover`.
+
+`~/.claude/nexus/registry_of_projects.yaml` es un archivo **compartido entre todos los
+proyectos** — el `.nexus/.lock` del proyecto (P.3) NO lo protege, así que dos sesiones en
+proyectos distintos pueden pisarse (G1.3). Write seguro:
+1. Adquirir lock global breve `~/.claude/nexus/.registry.lock` (mismo protocolo que CORE §13:
+   ausente → adquirir; pid vivo ajeno → reintentar hasta 3× con backoff corto; pid muerto →
+   stale + adquirir).
+2. **Re-leer** `registry_of_projects.yaml` fresco bajo el lock (otra sesión pudo escribirlo
+   desde P.1).
+3. **Upsert** de la entry de este proyecto por `project_id` (merge sobre el contenido releído,
+   nunca overwrite del archivo entero con una copia en memoria stale).
+4. **Atomic write** (tmp + rename) y liberar el lock.
+5. Si tras 3 reintentos el lock sigue tomado por un pid vivo → **NO halt**: el registro es un
+   índice de conveniencia, no el critical path. Emitir warning `registry_global_lock_contended`
+   y continuar sin registrar — la próxima corrida reconcilia la entry.
 
 ### Fase 1 — Árbol con exclusiones
 
