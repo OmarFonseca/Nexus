@@ -211,7 +211,7 @@ No se parchea skill por skill: requiere una decisión de diseño unificada — u
 - [ ] Bucket 1 — X3 headers §13-HE faltantes (registry, audit, sentinel, prepare, entrypoint, health + capture/testing/code-review) → mejor en pasada dedicada
 - [ ] Bucket 1 — X1 mojibake → **scriptear** (riesgo alto de editar a mano 13 archivos)
 - [x] **Bucket 1 — G10.4 checks de HEALTH** — 4 reglas objective_check nuevas (execution_header_present, inline_version_consistent, encoding_utf8_clean, phase_c_complete_not_just_present) + lógica en F2 (3 checks de cuerpo) + F6 (Phase C correctitud). **NOTA: la próxima corrida de HEALTH reportará UNHEALTHY/DEGRADED** (correctamente) hasta cerrar X1/X3 + Phase C de FIX — HEALTH ahora dice la verdad. (2026-05-30)
-- [ ] Bucket 2 — números mágicos → requiere decisión de valores (architect)
+- [x] Bucket 2 — números mágicos → CERRADO (2026-06-01, ver sección dedicada)
 - [x] **Bucket 3 — G13.1 (Phase C rota de FIX)** — completada, modelada en validate/debug. (2026-05-30)
 - [ ] Bucket 3 — G1.3 lock global · G9.3 dashboard · G9.4 routing dedupe · G5.4 bypass→pending → substantivo
 - [ ] Bucket 4 — ADR familia epistémica + G2.3 monorepo + G1.5 AEGIS legacy → decisión de diseño
@@ -229,11 +229,11 @@ No se parchea skill por skill: requiere una decisión de diseño unificada — u
 - [x] **G-X1 (hallazgo nuevo)** — mojibake es **lossy (U+FFFD = EF BF BD)**, NO auto-reparable por script (info destruida). Check `encoding_utf8_clean` bajado a **informational** (cosmético). Fix semántico (por mí, leyendo) opcional para skills clave.
 - [ ] **X1 — mojibake** — fix semántico opcional (no urgente, informational). ~12 archivos.
 - [x] **Bump 1.17.0→1.18.0 COMPLETO** — script con dry-run (79 ocurrencias verificadas = todas stamps) → 79 reemplazos en 18 skills + CORE; `minor_1_18_0` agregado al changelog de CORE. 0 `1.17.0` restantes. architecture_decisions.md intacto (prosa histórica). (2026-05-31)
-- [ ] **Bucket 2** — números mágicos (valores del architect)
-- [ ] **Existenciales** — testing (G16.1) · rpe (G18.1)
+- [x] **Bucket 2** — números mágicos → CERRADO (2026-06-01)
+- [x] **Existencial testing (G16.1)** — KEEP + afilado + fix de honestidad. (2026-06-01)
+- [x] **Existencial rpe (G18.1)** — KEEP vía dogfood retrospectivo con ground truth. (2026-06-01)
 - [ ] Bucket 1 restante — 9 headers §13-HE + mojibake (vía script, des-riesgado)
-- [ ] Bucket 2 — números mágicos (requiere valores del architect)
-- [ ] Decisiones existenciales — testing (G16.1) · rpe (G18.1, vía dogfooding)
+- [x] **Bucket 2 — números mágicos CERRADO** (incl. rpe threshold CP L2). Ver sección dedicada abajo. (2026-06-01)
 
 ---
 
@@ -258,3 +258,54 @@ informational nuevos — dos sobre HEALTH mismo** (prueba de que los checks de G
 
 Evidencia: `~/.claude/nexus/health_reports/health-20260531-047.yaml`. Verdict: **HEALTHY_WITH_NOTES**.
 - [ ] H-047-02 · H-047-03 · H-047-04 — refinamientos (no urgentes, todos informational)
+
+---
+
+## Decisiones existenciales resueltas (2026-06-01)
+
+### testing (G16.1) → KEEP + afilar núcleo + fix de honestidad
+- **Hallazgo central:** violación ADR-020 *dentro de CORE* — §16 afirmaba "no hay overlap
+  funcional" entre testing y code-review, falso (overlap pesado con debug/sentinel/code-review/audit).
+- **Aplicado:** (a) CORE §16 reescrito a delimitación honesta + regla de dueño único
+  (false_fix→testing · drift→sentinel · hipótesis→debug · calidad→code-review);
+  (b) nexus-testing SKILL gana sección "Núcleo irreducible vs overlap (ADR-020)" — su
+  razón de existir es la **detección de false_fix** (F3.5). No se retira: obligatoria por §24.
+
+### rpe (G18.1) → KEEP vía dogfood retrospectivo
+- **Método:** materializar los 24 fixes de esta remediación como findings y correr el
+  algoritmo de rpe (FDG→Kahn→Critical Path), comparando contra el orden de buckets que funcionó.
+- **3 aciertos:** Critical Path = ADR-020 (misma llave que el architect eligió a mano) ·
+  BUMP como sink vía H2 · serialización de ediciones del mismo archivo.
+- **2 hallazgos honestos:** (L1) rpe modela fix→fix, no decisión→información — sub-ordena
+  los findings de tipo decisión (existenciales cayeron en nivel 0, debieron ir al final);
+  (L2) el threshold de Critical Path (40%, número mágico G18.4) es muy alto para grafos
+  anchos — nunca dispara, cae al fallback → **feeds Bucket 2**.
+- **Artefactos:** `nexus/dogfood_rpe/{findings,plan}.yaml` + `VALIDATION.md`.
+
+### Bucket 2 — números mágicos → CERRADO (2026-06-01)
+
+**Hallazgo al inspeccionar el código real:** el doc sobreestimó el trabajo — la mayoría ya
+estaba en bloques `*_config` (MAP `map_config`, REGISTRY `registry_config.coverage_threshold`,
+SENTINEL `sentinel_config.thresholds`) o ya documentada (`verification_depth_lines` §3.3,
+`max_call_depth` CORE 2.6). Principio aplicado (ADR-020): un número es honesto si está
+**fundamentado** (cita por qué) o **declarado tunable default** (config) — no si proyecta
+precisión que no tiene.
+
+**3 decisiones de comportamiento (architect):**
+- **AUDIT G6.5** — `false_positive_survival_rate ≥0.80` degradado de gate `important` a
+  **señal informacional** (descartar findings propios es disciplina, no falla; ADR-019/020).
+- **DISCOVER G2.4** — `architecture_mismatch_tolerance` a `discover_config` (default 0.10);
+  por encima → **INFERIDA + WARNING ruidoso, NO halt**. `architecture_unverifiable` removido
+  de failure_gates/retry_blocked.
+- **rpe L2** — Critical Path threshold ahora **escala por topología**: si <1 nodo alcanza
+  40%, baja al 3er nodo más conectado → el camino primario siempre dispara.
+
+**Mecánicas de honestidad aplicadas:**
+- AUDIT G6.6 — "exactamente 3 desafíos" → "≥3 (o hasta agotar ángulos)".
+- EXTRACT — umbrales de `complete` (0.90/0.80/branches 1.00) fundamentados + tunables
+  (`extract_config`); caps `max_call_depth`/`max_files_per_flow` anotados como redes de seguridad.
+- MAP — pesos de criticidad declarados heurística NO validada; `max_call_depth` = `static_analysis_depth`.
+- REGISTRY — drift 30% → `registry_config.drift_threshold` + fundamento.
+- SENTINEL — thresholds 100/50%/80%/48h declarados redes de seguridad tunables.
+- TESTING / CODE-REVIEW — pesos de score declarados heurística de agregación tunable, no medición.
+- rpe — cortes 3/8/24h declarados tunables (`rpe_config`).

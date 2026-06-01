@@ -100,6 +100,10 @@ continuar.
 | `3 ≤ total_findings < 8` | Continuar + emitir `WARN_LOW_VALUE_OVERHEAD`: "RPE agrega valor cuando hay dependencias cross-fix; con N hallazgos la ordenación por severidad puede ser suficiente." |
 | `total_findings ≥ 8` | Ejecución completa, sin advertencias de overhead |
 
+> Los cortes 3/8 (y la ventana de 24h de `WARNING_STALE_CONFLICT` en P.1b) son umbrales
+> tunables (override en `rpe_config`), no precisión: marcan dónde el overhead de planificar
+> deja de pagar contra ordenar por severidad a mano.
+
 **P.3 — Reconciliar con fix_log.yaml:**
 Leer `.nexus/fix_log.yaml`. Para cada entry con `status: applied`:
 - Si tiene `finding_id: CR-N` → marcar ese hallazgo como ya resuelto; excluir del FDG
@@ -247,9 +251,13 @@ nivel pueden ejecutarse en paralelo.
 **Critical Path:** Subgrafo mínimo de nodos tal que su eliminación desconecte el mayor
 número de nodos del resto. Algoritmo:
 1. Calcular `descendants(v)` para cada nodo v
-2. `critical_path = nodos con |descendants| ≥ threshold` donde
-   `threshold = N_total × 0.4` (un nodo en el CP desbloquea ≥40% de los demás)
-3. Si ningún nodo alcanza el threshold → CP = nodos del nivel 0 con mayor `|descendants|`
+2. `threshold = N_total × 0.4` (en grafos profundos un nodo del CP desbloquea ≥40%)
+3. `critical_path = nodos con |descendants| ≥ threshold`. **Si menos de 1 nodo califica**
+   — típico en grafos anchos-y-chatos: muchas raíces independientes, ningún nodo con 40%
+   de descendientes — bajar el threshold al `|descendants|` del 3er nodo más conectado, de
+   modo que el CP toma el top-3 por descendientes y **el camino primario siempre dispara**.
+   Calibrado en el dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): con N=24 el
+   40% fijo nunca disparaba y caía siempre al fallback.
 
 El CP es el primer elemento del plan. Si `--quickplan`, emitir solo el CP y terminar.
 
@@ -390,3 +398,4 @@ pending_proposals:
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}` (NEXUS-INV-007).
 - [x] Project Isolation — opera sobre `.nexus/` del proyecto activo (NEXUS-INV-001).
 - [x] D9 documentado: reconciliación completa requiere `finding_id` en fix_log entries; degradación a match fuzzy [H] si ausente.
+- [x] Validada por dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): el algoritmo reprodujo el orden de remediación que funcionó e identificó ADR-020 como Critical Path. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.

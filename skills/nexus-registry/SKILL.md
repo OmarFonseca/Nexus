@@ -275,8 +275,10 @@ architect puede aceptar con justificaci�n.
 ### Fase 8 � Versioning consistency + conflict detection (M3)
 
 Re-procesar BRs existentes: cambio de evidencia ? PATCH; cambio que invalida ACs ?
-MAJOR (requiere architect approval). Diff `description`/`evidence` > 30% tokens ? halt
-`description_significant_drift` con comparaci�n side-by-side.
+MAJOR (requiere architect approval). Diff `description`/`evidence` > umbral (default 30% tokens,
+configurable en `_state.yaml#registry_config.drift_threshold`) ? halt
+`description_significant_drift` con comparaci�n side-by-side. El 30% no es precisi�n: es el
+punto a partir del cual un cambio de redacci�n probablemente cambi� el *significado* de la BR.
 
 **Regla hu�rfana.** Antes de escribir, verificar que cada BR tiene =1 `evidence[].file`
 que existe en `inventory.yaml`. BR sin evidencia viva ? `lifecycle_status:

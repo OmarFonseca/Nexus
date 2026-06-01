@@ -54,6 +54,25 @@ Todo hallazgo se clasifica epistemológicamente (CORE §4):
 
 Nunca promover `[H] → [E]` sin evidencia verificable (NEXUS-INV-003).
 
+## Núcleo irreducible vs overlap (ADR-020 — Garantía Honesta)
+
+TESTING comparte maquinaria con otras skills de Capa K y **no lo oculta**:
+
+- validación estructural / regresión → solapa con **nexus-debug**
+- validación conductual / contradicción → solapa con **nexus-sentinel** (drift de conocimiento)
+- validación arquitectónica → solapa con **nexus-code-review** y **nexus-audit**
+
+Lo que **ninguna otra skill cubre** — el núcleo que justifica la existencia de TESTING —
+es la **detección de false_fix** (F3.5): un cambio que aparenta corregir pero (a) no altera
+el comportamiento (cosmético: renombre, whitespace), (b) silencia el error (`except: pass`,
+default sin manejo, logger suppress), o (c) contradice una BR del impact_set. Eso, bajo
+postura adversarial reactiva inmediatamente post-cambio, es el territorio propio de TESTING.
+
+**Regla de dueño único** cuando varias skills apliquen: false_fix → TESTING · drift de
+conocimiento → SENTINEL · confirmación de hipótesis de bug → DEBUG · calidad pre-PR →
+CODE-REVIEW. Las demás fases de TESTING (estructural, conductual, regresión, contradicción,
+runtime, arquitectónica) son red de seguridad reactiva, no reclamo de exclusividad.
+
 ## Procedimiento
 
 ### Pre-fase — Sanity + Carga de contexto
@@ -267,6 +286,11 @@ confidence_score = (validaciones_OK / total_validaciones) - severity_penalty
 severity_penalty  = critical_count × 0.30 + high_count × 0.15 + medium_count × 0.05
 ```
 Rango 0.0 (completamente inseguro) — 1.0 (máxima confianza posible).
+
+> Los pesos de penalización (0.30/0.15/0.05) y los cortes de `operational_safety`
+> (0.85/0.65/0.5) son una heurística de agregación tunable, NO una medición: ordenan la
+> severidad relativa de los hallazgos para resumirlos en un número, pero la decisión real
+> se funda en los hallazgos `[E/I/H]` individuales, no en el score. Override en `testing_config`.
 
 **7.3 — Determinar `operational_safety`:**
 - `SAFE`: 0 critical + 0 high, score ≥ 0.85

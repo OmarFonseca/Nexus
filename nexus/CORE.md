@@ -1225,10 +1225,18 @@ skill es a la vez productor y revisor de su propio output.
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
-**Distinción nexus-testing vs nexus-code-review:** testing es reactivo (scope = diff,
-pregunta = ¿rompió algo?); code-review es proactivo (scope configurable, pregunta =
-¿está bien escrito?). Ambas detectan hallazgos arquitectónicos pero con timing y scope
-distintos — no hay overlap funcional. Secuencia natural: code-review → fix/correct → testing.
+**Distinción nexus-testing vs el resto de Capa K (honestidad ADR-020 §2.6):** testing es
+reactivo (scope = diff, pregunta = ¿rompió algo?); code-review es proactivo (scope
+configurable, pregunta = ¿está bien escrito?). Comparten maquinaria de detección y **sí
+hay overlap parcial** — no se oculta: testing solapa con `nexus-debug` (validación
+estructural/regresión), con `nexus-sentinel` (conductual/contradicción ≈ drift de
+conocimiento) y con `nexus-code-review`/`nexus-audit` (validación arquitectónica). El
+**núcleo irreducible** de testing, que ninguna otra skill cubre, es la **detección de
+false_fix** (F3.5: fix cosmético, silenciamiento de error, fix que contradice una BR)
+bajo postura adversarial reactiva inmediatamente post-cambio. Regla de dueño único cuando
+varias apliquen: false_fix → testing; drift de conocimiento → sentinel; confirmación de
+hipótesis de bug → debug; calidad pre-PR → code-review. Secuencia natural:
+code-review → fix/correct → testing.
 
 **Diferida:** `nexus-forge` (propuestas de refactor) — no se construye en v1.x.
 

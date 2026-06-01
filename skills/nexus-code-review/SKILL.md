@@ -475,6 +475,8 @@ Output: `inverse_comprehension_report`.
 ```
 code_quality_score = max(0.0, 1.0 - (critical×0.25 + high×0.10 + medium×0.03 + low×0.01))
 ```
+> Pesos = heurística de agregación tunable (override en `code_review_config`), NO medición.
+> El score resume; la decisión se funda en los hallazgos individuales, no en el número.
 
 | Score | Classification | Decision |
 |---|---|---|

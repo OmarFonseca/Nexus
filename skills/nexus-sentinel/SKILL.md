@@ -109,6 +109,9 @@ Renderizar inmediatamente:
 
 **P.5 � Scope.** `full_tree` | `path:<sub>` | `since_hash:<hash>`. Cargar
 `_state.yaml#sentinel_config` (drift_policies, thresholds, external_drift_sources).
+Los thresholds (default: 100 commits ? re-INVENTORY full � 50% units ? `impact_explosion` �
+80% criticality ? bump severity � 48h batch window) son redes de seguridad tunables, no
+precisi�n: marcan d�nde un cambio deja de ser incremental y pasa a "probablemente masivo".
 
 **P.6 � `sentinel_pending` (integraci�n con CORRECT).** Leer `_state.yaml#sentinel_pending`.
 Si existe: los archivos en `sentinel_pending.files_modified` se incluyen en el scope de

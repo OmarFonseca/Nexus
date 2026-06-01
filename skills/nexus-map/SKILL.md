@@ -91,7 +91,7 @@ scope_limits:
   no_deep_behavioral_trace: true               # eso es EXTRACT
   no_runtime_execution: true                   # an�lisis est�tico + cognitivo
   no_rule_extraction: true
-  max_call_depth: 8
+  max_call_depth: 8          # cap de seguridad anti-explosión (= map_config.static_analysis_depth); >cap → truncated_at_depth ruidoso, no silencioso
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
@@ -213,8 +213,10 @@ componente y la consume el architect en la Map Review.
 
 `criticality_score(unit) = f(fan_in, blast_radius, centralidad, dependency_count)` con
 pesos de `map_config` (M2, default commands=0.30 paths=0.30 plugins=0.15 handlers=0.15
-validators=0.10). Buckets: `critical � high � standard � low � minimal`. Aplicar al
-ledger como `operational_criticality`.
+validators=0.10). **Estos pesos son una heur�stica default NO validada emp�ricamente** (CORE 2.6):
+ordenan la prioridad de EXTRACT pero no pretenden precisi�n � override en `map_config` si
+el ranking resultante no refleja la criticidad real del proyecto. Buckets:
+`critical � high � standard � low � minimal`. Aplicar al ledger como `operational_criticality`.
 
 ### Fase 6 � Cobertura final
 

@@ -72,7 +72,6 @@ failure_gates:
   - unsupported_stack                          # ning�n perfil + la cognici�n no resuelve un punto cr�tico
   - monorepo_detected
   - multi_framework_conflict
-  - architecture_unverifiable                  # =10% mismatch en verificaci�n
   - pattern_unresolved                         # M2 � ning�n patr�n = INFERIDA, architect no provey� custom
   - unclassified_unresolvable
   - canonical_project_id_invalid
@@ -82,7 +81,7 @@ retry_policy:
   enabled: true
   max_retries: 1
   retry_eligible: [atomic_write_failed]
-  retry_blocked: [architecture_unverifiable, monorepo_detected, unsupported_stack]
+  retry_blocked: [monorepo_detected, unsupported_stack]
 scope_limits:
   no_code_modification: true
   no_re_scan: true                             # consume inventory, no re-enumera
@@ -195,8 +194,14 @@ aristas evaluadas (B). Confianza:
 - Si **cualquier** entrypoint se ley� truncado (su `size_lines` del inventario excede
   el tope) ? `pattern_confidence` m�ximo `INFERIDA`, nunca `EXPLICITA`: la verificaci�n
   no vio el archivo entero, as� que el c�digo no pudo ser la regla (CORE �4).
-- `mismatches / total < 0.10` ? `INFERIDA` + anotaciones.
-- `mismatches / total = 0.10` ? halt `architecture_unverifiable`.
+- Umbral `architecture_mismatch_tolerance` (default 0.10, configurable en
+  `_state.yaml#discover_config`). Fundamento: hasta ~1 de cada 10 entrypoints en conflicto
+  es ruido tolerable de heurística; por encima, el patrón deja de ser confiable.
+- `mismatches / total < tolerance` → `INFERIDA` + anotaciones.
+- `mismatches / total ≥ tolerance` → continuar como `INFERIDA` +
+  `WARNING_ARCHITECTURE_LOW_CONFIDENCE` ruidoso. **NO halt** (ADR-020 §2.6: ante
+  incertidumbre, degradar confianza, no abortar el modelado — el architect decide sobre
+  un mapa explícitamente marcado low-confidence).
 
 **3.4 � Pol�tica de ciclos (M3).** Si `cycles_detected != []` ? `primary_pattern ?
 {layered, hexagonal, stage_pipeline}` ? bajar `pattern_confidence` un nivel.

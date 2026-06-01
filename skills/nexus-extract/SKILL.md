@@ -95,8 +95,8 @@ retry_policy:
   retry_eligible: [atomic_write_failed, pydantic_introspection_failed]
   retry_blocked: [unrelated_rule_detected, operational_skeleton_below_threshold, circular_flow_unsafe]
 scope_limits:
-  max_call_depth: 8
-  max_files_per_flow: 30
+  max_call_depth: 8          # cap de seguridad anti-explosión (no precisión); override en extract_config; >cap → truncated_at_depth ruidoso
+  max_files_per_flow: 30     # cap de seguridad por flujo; override en extract_config; superarlo escala, no rompe en silencio
   no_code_modification: true
   no_topology_construction: true               # el grafo lo construye MAP
   deletion: propose_only
@@ -238,6 +238,11 @@ declarar `coverage`.
 
 **7.1 � Clasificar extracci�n:** `complete` (sources =0.90, ratio =0.80, branches 1.00,
 =1 business_logic) � `partial` � `incomplete` � `failure`.
+
+> Umbrales tunables (default; override en `_state.yaml#extract_config`). Fundamento:
+> `branches 1.00` es duro a prop�sito (un branch sin trazar = comportamiento no modelado,
+> CORE 2.6); `sources =0.90`/`ratio =0.80` toleran ~1 de cada 10/5 referencias perif�ricas
+> sin que el flujo deje de ser "complete". No son medidas mec�nicas: son cobertura cognitiva declarada.
 
 **7.2 � Gate NEXUS-PRINCIPLE-001:** si != `complete`:
 - `failure` ? halt `extraction_below_completeness_threshold` (no se escribe).

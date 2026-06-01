@@ -41,7 +41,7 @@ exit_gates:
   - severity_assigned_per_finding: true
   - cross_flow_consistency_checked: true
   - convention_compliance_checked: true
-  - false_positive_check_passed: true          # =80% findings sobreviven self-audit
+  - false_positive_self_audit_executed: true   # self-audit corrido; survival_rate reportado como informacional (no gate — ADR-020)
   - adversarial_review_executed: true          # Gap-2 � revisi�n hostil del propio modelo
   - test_coverage_binding_executed: true       # M4 � flows vinculados a test files
   - secrets_scrubbed: true                     # NEXUS-INV-005 � excerpts de findings escaneados/redactados
@@ -58,8 +58,8 @@ objective_check:
     check: "every finding.six_hats_evaluation has all 6 perspectives non-empty"
     severity_if_fail: critical
   - rule: false_positive_survival_rate
-    check: "findings after self-audit >= 0.80 * findings before"
-    severity_if_fail: important
+    check: "reportar survival = findings_after_self_audit / findings_before — MÉTRICA INFORMACIONAL, no gate (descartar findings propios al revisarlos es disciplina sana, no falla; ADR-020/ADR-019 Permanent Skepticism). Un survival muy bajo es buena autocrítica; un survival ~1.00 puede señalar self-audit que no cuestionó nada."
+    severity_if_fail: informational
   - rule: affected_units_exist
     check: "every finding.affected_units exists in ledger"
     severity_if_fail: critical
@@ -217,7 +217,8 @@ Esta fase es la respuesta al gap de auto-certificaci�n: AUDIT expl�citamente
 rol de adversario del propio modelo de conocimiento.
 
 Para cada flow con `modeled_confident` (el mayor nivel de confianza � el m�s susceptible
-a falsa confianza): generar **exactamente 3 desaf�os adversariales** del tipo:
+a falsa confianza): generar **al menos 3 desaf�os adversariales (o hasta agotar los �ngulos
+de ataque relevantes)** del tipo:
 
 1. **Desaf�o de completitud**: "�hay branches del c�digo que el modelo NO captura?
    Revisar: �el flow tiene manejadores de error no modelados? �branches condicionales
