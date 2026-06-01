@@ -4,8 +4,14 @@
 doc: nexus_skill_remediation
 generated: 2026-05-30
 basis: deep-review skill-por-skill (4 métodos) — pipeline 10/10 completo; Capa K 0/8 pendiente
-status: COMPLETA (2026-06-01) — existenciales + Bucket 2 + H-047 + X1 mojibake cerrados; bump 1.18.0→1.19.0
-remaining_debt: flechas "?" pre-existentes (cp1252) en skills viejas — cosmético, separado de X1
+status: PARCIAL (2026-06-01) — CERRADOS: existenciales (testing/rpe) · Bucket 2 · H-047 · X1 mojibake · bump 1.18.0→1.19.0 · framework HEALTHY (health-048)
+abierto_substantivo:
+  - "G1.3 [ALTA] — registry_of_projects.yaml write global sin lock global (race multi-proyecto sigue presente; el lock P.3 es del proyecto, no global)"
+  - "G9.3 [ALTA] — dashboard entrypoint no adelgazado a resumen+punteros (ADR-010 map-centric)"
+  - "G2.3 [ALTA] — discover sigue con monorepo_detected→halt (gap de universalidad; requiere diseño/ADR)"
+  - "G1.5 [baja] — import_from_aegis + .nexus_imported legacy siguen (AEGIS archivado)"
+remaining_debt_cosmetico: flechas "?" / bordes "¦" pre-existentes (cp1252) en skills viejas — separado de X1
+nota: "HEALTHY valida coherencia estructural, NO completitud de remediación — estos 4 son decisiones de diseño, no violaciones de contrato"
 ```
 
 > Documento durable de la auditoría de construcción de las skills NEXUS. Persiste los
