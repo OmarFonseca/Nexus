@@ -34,6 +34,7 @@ inputs:
 exit_gates:
   - mode_determined: true
   - framework_files_checked: true
+  - core_self_consistency_checked: true          # A1 — HEALTH audita CORE contra sí mismo (BOM, versión interna, secciones canónicas)
   - skills_inventory_checked: true
   - vocabulary_consistency_verified: true
   - project_isolation_verified: true
@@ -89,6 +90,15 @@ objective_check:
   - rule: phase_c_complete_not_just_present
     check: "cada Capa K que declara Phase C (fix/validate/debug/code-review) la tiene COMPLETA: sin placeholders vacios (inline-code colgante, code-fence vacio tras C.4). Presencia del encabezado NO basta"
     severity_if_fail: critical
+  - rule: core_no_bom
+    check: "~/.claude/nexus/CORE.md NO empieza con BOM (U+FEFF). Deteccion: primer byte != EF BB BF. El CORE stale instalado lo tenia; ninguna skill lo detectaba (A1)"
+    severity_if_fail: important
+  - rule: core_internal_version_consistent
+    check: "el stamp `nexus_core_version:` del CUERPO de CORE.md (campo, ~linea 493) coincide con el `version:` declarado en su cabecera (~linea 5). Ningun header/footer interno lleva version distinta. EXENTO de match (no son version activa de CORE): el bloque changelog `minor_*` de la cabecera (historial legitimo: minor_1_6_0..minor_1_19_0), las referencias a §-secciones y ADRs, y el ejemplo BR `version: 1.0.0` de §15.4. NO usar grep de texto `1.6.0` -> falso positivo sobre el changelog. Cierra H28 (A1)"
+    severity_if_fail: important
+  - rule: core_canonical_sections_present
+    check: "CORE.md contiene las secciones canonicas reales de v1.19.0: '## 13. Header de Ejecucion' + '## 13. Concurrency Model', '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3), y el landmark mas reciente '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado instalado. Anclas verificadas contra el CORE corregido; el literal original del registro ('## 13. Pre-fase de skill', 'Regla 0') no existia en esta version (A1)"
+    severity_if_fail: important
 failure_gates:
   - core_unreadable
   - missing_framework_files
@@ -154,6 +164,23 @@ Por cada archivo de `~/.claude/nexus/` — CORE.md, los 3 contratos
 `architecture_decisions.md`, `INSTALL.md` — verificar existencia + parseabilidad +
 version. CORE structure: secciones core presentes (incl. §1.1 UOM, §20 Stack Profiles).
 Faltante → halt `missing_framework_files`.
+
+**CORE self-consistency (A1 — checks `core_*`).** P.1 *lee* CORE para cumplirlo; esta
+fase lo *audita contra sí mismo* (el CORE instalado se desincronizó del corregido — BOM,
+stamp de versión stale, sin que ninguna skill lo detectara). Sobre `~/.claude/nexus/CORE.md`
+aplicar los 3 checks del `objective_check`:
+1. **`core_no_bom`** — primer byte ≠ `EF BB BF`. BOM presente → finding `important`.
+2. **`core_internal_version_consistent`** — el stamp `nexus_core_version:` del cuerpo
+   (~L493) == `version:` de la cabecera (~L5). Distinto → finding `important`. **EXENTO**
+   del match: el bloque changelog `minor_*` (historial), refs a §/ADR, y el BR
+   `version: 1.0.0` de §15.4. Comparar campos, NO grep de la cadena `1.6.0` (falso
+   positivo sobre el changelog). Cierra H28.
+3. **`core_canonical_sections_present`** — presentes `## 13. Header de Ejecución`,
+   `## 13. Concurrency Model`, `### 24.3 Template CLAUDE.md` (tabla Regla 1/2/3) y
+   `### 2.6 Principio de Garantía Honesta`. Ausencia de cualquiera → finding `important`.
+
+Los 3 fallan a `important` (no halt: el CORE parsea — la inconsistencia es degradación,
+no ausencia). Tras correrlos, marcar el exit_gate `core_self_consistency_checked: true`.
 
 **Stack Profiles registry.** Verificar `~/.claude/nexus/stack_profiles/`: ≥3 perfiles,
 cada uno parsea y cumple `stack_profile.contract.md` (schema, `inventory_rules`,

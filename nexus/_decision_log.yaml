@@ -1,0 +1,229 @@
+# NEXUS framework — decision log de remediación (registro empírico PréstaFácil)
+# Una entrada por acción (A1, B1, B2, C1, D1/D2, B3, E1). Método antes de tocar.
+spec: nexus-framework-decision-log
+created_at: 2026-06-07
+gate: "cambios al framework = alto costo-de-error = método completo (M1/M2/M4 + veredicto + falsador). Sin auto-decline."
+
+decisions:
+  - id: A1
+    title: "HEALTH audita CORE contra sí mismo (BOM, versión interna, secciones canónicas)"
+    target: skills/nexus-health/SKILL.md
+    backup: skills/nexus-health/SKILL.md.bak-20260607
+    problem: >
+      El CORE instalado se desincronizó del corregido (BOM U+FEFF, stamp nexus_core_version
+      stale = 1.6.0, encoding mojibake) y ninguna skill lo detectaba. HEALTH leía CORE en P.1
+      para CUMPLIRLO, pero no lo AUDITABA.
+    method:
+      M1_decompose:
+        - "check 1: core_no_bom"
+        - "check 2: core_internal_version_consistent"
+        - "check 3: core_canonical_sections_present"
+        - "+ exit_gate core_self_consistency_checked (el registro pedía 'bloque outcome' — no existe en este HEALTH; análogo fiel = exit_gate)"
+        - "+ mover aplicación de los checks a fase de ejecución (Fase 1), no solo lectura en P.1"
+      M2_attack:
+        check1: "[E] SOBREVIVE tal cual. CORE actual sin BOM (PASA); .bak con BOM (FALLA). Discrimina."
+        check2: "[E] intención correcta, REDACCIÓN refutada. El literal 'no debe haber 1.6.0/1.7.0' hace falso positivo sobre el changelog (minor_1_6_0..minor_1_19_0, líneas 8-26) y refs §/ADR. Reformulado: comparar campo nexus_core_version del cuerpo (~L493) vs version: de cabecera (~L5); exentar changelog/§/ADR/BR §15.4. NO grep de cadena."
+        check3: "[H] LITERAL REFUTADO. '## 13. Pre-fase de skill' y 'Regla 0' NO existen en este CORE. Realidad: dos secciones '## 13. Header de Ejecución' + '## 13. Concurrency Model'; §24.3 tiene Regla 1/2/3. Reformulado (3a, elegido por architect) a anclas reales + landmark nuevo §2.6."
+      M4_labels: "check1=[E], check2-reformulado=[E], check3-literal-registro=[H] refutada"
+    verdict: "checks 1+2+3 reformulados aplicados. exit_gate añadido. Fase 1 ahora aplica los checks."
+    falsador: "si existiera un CORE stale con '## 13. Pre-fase de skill'/'Regla 0' o sin §13/§24.3, el literal del registro tendría base. No se encontró en los artefactos disponibles; el stale real difería por BOM+stamp+mojibake."
+    verification:
+      current_core: "checks 1,2,3 PASAN (no BOM · 1.19.0==1.19.0 · 4/4 secciones)"
+      stale_bak: "checks 1,2,3 FALLAN (BOM · stamp 1.6.0≠1.19.0 · 'Ejecuci?n' mojibake) — discriminación empírica total"
+      skill_structural: "frontmatter ok, fences balanceados, 3 reglas + exit_gate presentes"
+      health_runs: "OK — health-050 corrió end-to-end, verdict HEALTHY, 0 findings; los 3 checks core_* PASAN sobre el CORE corregido"
+    architect_decision:
+      check3_branch: "3a — reformular a anclas reales (confirmado vía AskUserQuestion)"
+      final_approval: "CONFIRMED por architect 2026-06-07 — A1 cerrado"
+
+  - id: B1
+    title: "Phase C ceremonial en VALIDATE — anti-simulación: declarar el efecto en vez de presentarlo como rigor"
+    target: skills/nexus-validate/SKILL.md
+    backup: skills/nexus-validate/SKILL.md.bak-20260607
+    problem: >
+      La Phase C (anti-confirmation-bias) ejecuta C.1-C.4 pero no declara su EFECTO. Si corre
+      y no altera ninguna conclusión, se presenta como rigor aplicado (teatro). Anti-simulación
+      CORE §2.6 / formulación prohibida §2.5: declarar cuándo un paso no cambió nada.
+    method:
+      M1_decompose:
+        - "definir 'Phase C cambió una conclusión' = C.3 disparó (contradicción / bajó confidence / revisó verdict)"
+        - "clasificar efecto + persistir"
+        - "surfacear honestamente sin presentar lo ceremonial como rigor"
+      M2_attack:
+        a_three_states: "[E] la propuesta del registro es BINARIA (cambió/no-cambió); la realidad tiene 3 estados. VALIDATE gatea Phase C en severity >= HIGH: una corrida con 0 hallazgos >= HIGH ni ejecuta Phase C (not_triggered/not_applicable) != corrió-y-no-cambió (ceremonial). Colapsarlos sería otra simulación."
+        b_gap_not_in_C1_C4: "[E] C.1-C.4 ya son honestos por-hallazgo (C.4 registra 'no se encontró contraejemplo en [scope]', NO 'verificado correcto'). El gap es AGREGADO/de-reporte. CORE prohíbe que una skill redefina §secciones -> NO tocar C.1-C.4 (doctrina §2.5); B1 vive en outcome+reporte (C.5 nuevo)."
+        c_mojibake_incidental: "[E] Read renderizaba '≥' como 'â‰¥' y el box como '¦' — artefacto de display; el archivo real está limpio (0 U+FFFD). El box usa '¦' reales (estilo degradado preexistente, fuera de B1)."
+      M4_labels: "riesgo de teatro=[I]; modelo 3-estados: not_triggered=[E], ceremonial/substantive=[I]"
+    verdict: "B1 aplicado REFINADO: 3 estados (no binario), sin tocar C.1-C.4. Campo phase_c_effect por-BR + rollup phase_c en stats + C.5 (clasificación+regla de honestidad) + surfacing en Tarjeta y 'Siguiente acción'."
+    architect_decision_branch: "Opción B — phase_c_effect como campo en validation.yaml + Tarjeta (confirmado vía AskUserQuestion). Queryable por SENTINEL/HEALTH downstream."
+    falsador: "si toda corrida que alcanza Phase C siempre altera >=1 conclusión, 'ceremonial' sería casi código muerto. Contra: not_triggered es común (0 hallazgos >= HIGH), la declaración honesta igual aporta."
+    verification:
+      structural: "CRLF puro preservado, fences balanceados, frontmatter intacto, 0 U+FFFD nuevo"
+      phase_c_complete: "C.1-C.5 presentes, sin placeholders vacíos reales (los `` eran marcadores de fence)"
+      box_width: "línea nueva de Tarjeta = 66, alineada con sus pares"
+      health_equivalent: "18/18 skills, 0 version mismatch, 0 U+FFFD, sin regresión"
+    edits:
+      - "schema annotations[].phase_c_effect: not_applicable | ceremonial | substantive"
+      - "stats.phase_c: {triggered, substantive, ceremonial} rollup"
+      - "Phase C C.5 — tabla 3 estados + regla de honestidad §2.5/§2.6"
+      - "Siguiente acción: línea Phase C con declaración 'sin efecto' si substantive=0"
+      - "Tarjeta sección 2: bullet phase_c (ancho 66)"
+    final_approval: "CONFIRMED por architect 2026-06-07 — B1 cerrado"
+
+  - id: B2
+    title: "El aparato adversarial no fue decisivo — no contar el desanclaje auto-inducido como valor único"
+    target: nexus/CORE.md (§2.6 regla 5)
+    backup: nexus/CORE.md.bak-20260607-b2
+    problem: >
+      A/B ciego (T2.10, H2 REFUTADA): el sombrero negro llevó a NEXUS de su opción-A (mala) a la
+      opción-B (correcta), pero la BASE llegó a opción-B sin método. El anti-sesgo resolvió un
+      anclaje que el propio NEXUS creó. Implicación: parte del valor auto-atribuido (R5) puede ser
+      el framework resolviendo problemas que él mismo introduce.
+    method:
+      M1_decompose:
+        - "claim 1: dejar de contar el desanclaje auto-inducido como valor único"
+        - "claim 2: medir contra baseline sin método, no contra la 1ª hipótesis de NEXUS"
+        - "claim 3: investigar si el pipeline induce anclaje temprano"
+      M2_attack:
+        no_existing_overclaim: "[E] grep en CORE + 18 skills por 'valor único/unique value/mueve la aguja/anti-sesgo': 0 coincidencias. El framework NO hace el overclaim por escrito; §2.6 regla 4 ya dice 'reviewer_pass = adversarialismo, no independencia'. El 'R5 valor' vive en la rúbrica del EXPERIMENTO, no en NEXUS. ⇒ B2 es guardrail preventivo, no fix de texto defectuoso."
+        claim3_not_code: "[H] investigar anclaje = tarea del architect, no edición. Al log, no se aplica."
+        claim2_methodology: "[I] NEXUS no auto-evalúa su valor en runtime; evaluation_protocol.md es seis-sombreros de PROYECTO (y está stale en 1.3.0, incidental tipo-A1 fuera de cobertura de los checks A1). Sin hogar de código limpio. Al log como disciplina de evaluación."
+        claim1_split: "[E/I] el registro mezcla (a) 'la conclusión revisada fue auto-generada' = HECHO trazable, confiable; (b) 'el pipeline INDUJO el anclaje' = causal introspectivo de baja confiabilidad [H] — pedirlo a una skill sería la falsa garantía que §2.6 combate. Lo implementable es (a)."
+      M4_labels: "claim1(a)=[E], claim1(b)=[H] rechazada, claim2=[I] metodología, claim3=[H] investigación"
+    verdict: "La propuesta del registro NO sobrevive como 'corrección de código' — B2 es mayormente metodología+investigación y el framework no tiene el overclaim. Residuo implementable y confiable: 1 regla doctrinal anti-simulación en §2.6 (sobre el hecho trazable, no la causa introspectiva)."
+    architect_decision_branch: "Opción B — regla doctrinal en §2.6 (confirmado vía AskUserQuestion). NO opción C (extensión por-skill: añadiría maquinaria de introspección poco confiable)."
+    edit_applied: "§2.6 regla 5 — 'Desanclaje propio no es valor': revisar una conclusión auto-generada es corrección interna, no valor; el adversarialismo se acredita solo contra un baseline independiente, nunca contra la 1ª hipótesis propia."
+    falsador: "si alguna skill/CORE presentara el anti-sesgo como 'por esto NEXUS vale', B2 sería fix correctivo urgente. Grep limpio ⇒ preventivo."
+    verification:
+      a1_checks_post_edit: "core_no_bom PASS · internal_version 1.19.0==1.19.0 PASS · canonical_sections 4/4 PASS"
+      anti_acretion: "0 'Fix N' (la regla entró como edición de §sección, no parche apilado)"
+      structural: "LF puro, sin BOM, §2.6 reglas 1-5 íntegras"
+    architect_owned_followups:
+      - "B2-claim2: medir el valor del método contra un baseline SIN método (no contra la opción-A de NEXUS) — disciplina de evaluación, próximo experimento."
+      - "B2-claim3: investigar si el pipeline induce anclaje temprano (¿NEXUS se ancla en opción-A por construcción?)."
+    incidental_findings:
+      - "evaluation_protocol.md declara nexus_core_version: 1.3.0 (≠ 1.19.0) — skew tipo-A1 en archivo no-CORE; los checks A1 solo cubren CORE.md. Candidato para una futura mejora (extender self-consistency a los contratos del framework)."
+    style_note: "tag '(B2)' inline REMOVIDO a pedido del architect — doctrina limpia, consistente con reglas 1-4."
+    final_approval: "CONFIRMED por architect 2026-06-07 — B2 cerrado"
+
+  - id: C1
+    title: "Scoping file-level explota cuando un archivo concentra el código — tiering line-overlap fail-safe"
+    scope_this_round: "INCREMENTAL — §10.1 + SENTINEL (REGISTRY queda como C1-bis)"
+    targets: [nexus/CORE.md (§10.1 + §21.2), skills/nexus-sentinel/SKILL.md]
+    backups: [nexus/CORE.md.bak-20260607-c1, skills/nexus-sentinel/SKILL.md.bak-20260607]
+    problem: >
+      services.py (~1000 líneas, 60% del repo) re-dispara el falso impact_explosion file-level
+      (REGISTRY T2.5 #7: 29/31 pending; SENTINEL T2.9 en cada fix). impact_set_physical (§10.1)
+      matchea por e.file ∈ changed_files e IGNORA los rangos de línea que la evidencia §8 ya tiene.
+    method:
+      M1_decompose: "3 sitios: §10.1 (raíz), SENTINEL (deriva + gate impact_explosion), REGISTRY (lookup by_file)."
+      M2_attack:
+        flow_level_no_fix: "[E] flow-level no arregla — el flow sigue citando el archivo."
+        function_level_no_data: "[E] function/block necesita índice de funciones que NEXUS no tiene (units son endpoints, understanding: unknown)."
+        line_overlap_is_mechanism: "[E] la evidencia §8 YA trae line_start/line_end; git diff YA da hunks. El mecanismo correcto es line-overlap, no función."
+        fail_safe_trap: "[E, crítica] reemplazar file-level por line-overlap SUB-INVALIDA (intra-file Y→Z→A no se captura) → viola §2.6 regla 2 (fail-safe) y §3.2. La propuesta literal del registro rompe doctrina."
+      M4_verdict: "NO reemplazar; ESTRATIFICAR (tiering) preservando fail-safe: directly_impacted (overlap) + possibly_impacted (mismo archivo sin overlap, NO descartado). El gate impact_explosion cuenta solo directly_impacted."
+      falsador: "sin rangos de línea fiables o sin hunks → degrada a file-level puro (grácil, sigue correcto)."
+    architect_decision_branch: "Incremental: §10.1 + SENTINEL esta tanda (confirmado vía AskUserQuestion). REGISTRY = C1-bis."
+    edits:
+      - "CORE §10.1: bloque tiering directly/possibly_impacted + overlaps() + changed_lines(f) + gate cuenta solo directly + degradación grácil"
+      - "CORE §21.2: revalidation_reason += same_file_no_line_overlap (enum registrado — exigido por vocab check de HEALTH)"
+      - "SENTINEL Fase 1.3a: cálculo de hunks (lado viejo del git diff)"
+      - "SENTINEL Fase 3: tiering + gate impact_explosion sobre directly_impacted; possibly_impacted con revalidation_reason: same_file_no_line_overlap"
+      - "SENTINEL failure_gate: comentario impact_explosion refleja directly_impacted"
+    design_note: "directly_impacted→physical_change (existente), possibly_impacted→same_file_no_line_overlap (1 valor nuevo). No se crea field/enum extra; mínima superficie."
+    verification:
+      core_a1_checks: "no_bom PASS · internal_version 1.19.0==1.19.0 PASS · canonical_sections 4/4 PASS"
+      anti_acretion: "0 Fix N · CORE LF puro · 0 U+FFFD"
+      sentinel_structural: "CRLF puro, fences balanceados, frontmatter+version 1.19.0 ok"
+      vocab_consistency: "los 3 valores revalidation_reason de SENTINEL ∈ enum CORE §21.2 (HEALTH Fase 3 ✓)"
+      regression: "18/18 skills, 0 version mismatch, 0 U+FFFD"
+    c1_bis:
+      title: "REGISTRY — line-overlap fail-safe en audit_finding lookup + shared-rule suggestion"
+      target: skills/nexus-registry/SKILL.md
+      backup: skills/nexus-registry/SKILL.md.bak-20260607
+      problem: "audit_critical_by_file (P.6) + heurística shared-rule (L226) matchean por evidence[].file → con services.py: 29/31 pending + sugerencias de dependencia infladas."
+      method_M2: >
+        Mirror de C1 pero adaptado: en REGISTRY pending BLOQUEA promoción, así que un tier
+        blando que igual queda pending NO arregla la explosión. Diseño correcto (fail-safe vía
+        visibilidad, no bloqueo): overlap → audit_finding (bloquea); same-file-sin-overlap →
+        audit_advisory_refs (campo nuevo, NO bloquea, visible en §9.6); sin rangos → fallback
+        file-level. shared-rule sugiere por overlap de línea.
+      architect_decision: "Opción 'advisory no-bloqueante' (confirmado vía AskUserQuestion). Cambia semántica de promoción: weak-links dejan de bloquear."
+      edits:
+        - "P.6 lookup: line-overlap → audit_finding_refs (fuerte) | same-file-no-overlap → audit_advisory_refs | sin rangos → fallback"
+        - "modelo pending: aclaración C1-bis (by_file requiere overlap; advisory no bloquea)"
+        - "schema BR: campo audit_advisory_refs (NO es valor de pending_reason — el enum §21.2 queda intacto)"
+        - "Fase 3 shared-rule: sugerir depends_on por overlap de línea, no por evidence[].file"
+      verification:
+        registry_structural: "CRLF puro, fences balanceados, frontmatter+version 1.19.0, 0 U+FFFD"
+        enum_untouched: "pending_reason §21.2 sin cambios (advisory es campo, no enum value)"
+        regression: "18/18 skills limpias"
+      confirmed: "CONFIRMED por architect 2026-06-07"
+
+  - id: D1_D2
+    title: "Economía de EXTRACT (D1) + REGISTRY declara esterilidad (D2)"
+    targets: [skills/nexus-registry/SKILL.md]
+    backup: skills/nexus-registry/SKILL.md.bak-20260607-d2
+    method:
+      M1: "D2 = honestidad de reporte (declarar esterilidad por extract parcial); D1 = economía (batching/modo ligero)."
+      M2_D1_refuted: >
+        [E] 'batchear/modo ligero' NO sobrevive: EXTRACT tiene invariantes duros
+        (extraction_classification: complete — parcial NO es done, NEXUS-PRINCIPLE-001; exhaustividad;
+        objective_check por flujo; foco 1-flujo). Batchear revienta contexto + contamina cross-flow;
+        modo ligero produce 'partial' = viola el invariante. El ~12k/flujo es el precio del valor
+        (MAP→EXTRACT→AUDIT es donde está el valor), no desperdicio.
+      M2_D1_converge: "El núcleo económico válido de D1 lo cubren D2 (declarar lo no extraído) + --next criticality-first (YA existe) + documentación E1. D1 no necesita cambio de código propio."
+      M2_D2: "[E] implementable y limpio. REGISTRY ya rehúsa congelar (L17-18); el gap era declarar POR QUÉ el output es escaso."
+      falsador_D1: "si existiera batching que preserve exhaustividad+foco por-flujo, la refutación caería. El costo dominante (razonamiento LLM por-flujo) es irreducible. No lo hay."
+    architect_decision: "D2 ahora + D1 documentado en E1 (confirmado vía AskUserQuestion). NO cost-estimate en PREPARE esta vez."
+    edits_D2:
+      - "REGISTRY Fase 9.4b: declaración de esterilidad — extract_coverage = flows_extraídos/flows_en_map; si <1.0, declarar 'estéril por cobertura parcial, no sin reglas' en report + _state.yaml#pipeline.registry.sterility. Prohibido presentar output vacío por sub-cobertura como completo (§2.5/§2.6)."
+      - "REGISTRY Tarjeta: línea 'esterilidad: <X/Y flujos extraídos>' (ancho 66)"
+    D1_status: "REFUTADO (batch/ligero rompe invariantes). Acción: documentar la característica en E1 — 'EXTRACT es el paso caro y valioso; extraer criticality-first; no extraer flujos que no se usarán'. Pendiente para la tanda E1."
+    verification:
+      registry_structural: "CRLF puro, fences balanceados, version 1.19.0, 0 U+FFFD, box 66"
+      regression: "18/18 skills limpias"
+    final_approval: "CONFIRMED por architect 2026-06-07 — D2 cerrado; D1 refutado (doc en E1)"
+
+  - id: B3
+    title: "RPE auto-validado por su propio dogfood — decisión existencial de skill"
+    target: skills/nexus-rpe/SKILL.md
+    backup: skills/nexus-rpe/SKILL.md.bak-20260607
+    method:
+      M1: "evidencia B3: (1) auto-validado por dogfood propio; (2) WARN_LOW_VALUE_OVERHEAD salvo ≥8; (3) modela fix→fix, no decisión→información. Propuesta: convertir en modo de otra skill."
+      M2:
+        already_documented: "[E] L401 YA documentaba L1 (fix→fix) y L2 (threshold 40%); gates de valor WARN_TRIVIAL/<8 YA declaran scope estrecho. B3 parcialmente ya atendido."
+        real_new_finding: "[E] el aporte nuevo es la CIRCULARIDAD: 'Validada por dogfood' presentaba rpe-sobre-rpe como validación — patrón B2 exacto. El KEEP de v1.19.0 descansó en validación circular."
+        convert_disproportionate: "[I] 'convertir en modo' = blast radius máximo (CORE §16.2/§5/routing ×3 + 4 enums §21.2 + HEALTH canonical_skills) por beneficio incierto (rpe SÍ produce resultado real a ≥8). Remover skill = máxima acción de costo-de-error; la evidencia justifica honestidad, no cirugía."
+      M4: "circularidad=[E]; desproporción de convertir=[I]"
+      falsador: "si el valor a ≥8 fuera replicable como modo delgado sin pérdida, convertir se justificaría. El dogfood que lo 'probó' era circular → no demostrado."
+    verdict: "La propuesta 'convertir en modo' NO sobrevive como acción inmediata (desproporcionada). Acción proporcionada: afilar honestidad (aplicar doctrina B2/§2.6.5 a la auto-validación + elevar el punto ciego)."
+    architect_decision: "Opción A — KEEP + afilar honestidad (confirmado vía AskUserQuestion). NO convertir/deprecar."
+    edits:
+      - "L401 Compliance: el dogfood se declara auto-validación (rpe sobre rpe), NO independiente (§2.6 regla 5); 'coherencia interna, no eficacia probada'; L1 explicitado (decisión/bifurcación invisible)"
+      - "intro/scope: salvedad de modelo visible — RPE modela fix→fix, no decisión→información; punto ciego elevado de nota enterrada a salvedad de scope"
+    verification:
+      rpe_structural: "CRLF puro, fences balanceados, version 1.19.0, 0 U+FFFD, sigue canónica (18/18)"
+      regression: "18/18 skills limpias"
+    final_approval: "CONFIRMED por architect 2026-06-07 — B3 cerrado (KEEP + honestidad)"
+
+  - id: E1
+    title: "Límite del scoping incremental (puntos ciegos) + economía de EXTRACT (D1) — documentación"
+    target: nexus/CORE.md (§10.5.1 nueva)
+    backup: nexus/CORE.md.bak-20260607-e1
+    method:
+      M1: "E1 = documentar el punto ciego del default incremental + recomendar cold-read periódico. + D1 (economía EXTRACT) que quedó pendiente de D1/D2."
+      M2: "[E] la propuesta del registro (documentar como límite conocido + cold-read) es honesta y no refutable — es §2.6 (deuda visible) aplicada al ciclo vivo. Mejor framing: enfatizar que es la cara B inherente de la ventaja (el ahorro VIENE de no re-examinar), no un bug; mitigación (cold-read complementa, no sustituye); citar evidencia empírica (AF-009/AF-011)."
+      M4: "[E] — tradeoff estructural confirmado empíricamente; no corregible sin perder la ventaja."
+      falsador: "si re-examinar todo fuera barato, el incremental no tendría ventaja y el límite no existiría. Pero el ahorro es real → el límite es inherente."
+    architect_decision: "Confirmado — documentar en CORE §10.5.1 (junto a §10.5 default incremental)."
+    edits:
+      - "CORE §10.5.1: punto ciego del incremental (no re-lee código intacto → defectos preexistentes invisibles; AF-009/AF-011) + 'cara B de la ventaja, no bug' + mitigación cold-read periódico (complementa, no sustituye, §2.6)"
+      - "CORE §10.5.1: economía de EXTRACT (D1) — cuello de botella, no abaratable sin romper exhaustividad; prioridad no profundidad (criticality-first --next); lo no extraído → esterilidad D2"
+    verification:
+      core_a1_checks: "no_bom PASS · internal_version 1.19.0 PASS · canonical_sections 4/4 PASS"
+      anti_acretion: "0 Fix N · LF puro · 0 U+FFFD"
+    closes: "D1 (refutado en D1/D2, su economía documentada aquí) + E1"
+    final_approval: "CONFIRMED por architect 2026-06-07 — E1 cerrado. REMEDIACIÓN COMPLETA (7/7)."
+    final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"

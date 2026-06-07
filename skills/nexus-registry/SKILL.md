@@ -165,9 +165,18 @@ Filtrar findings con `severity ? {blocker, critical}` y construir **dos índices
 - `audit_critical_by_file: {filepath: [{finding_id, severity, title}]}` — extraer
   `finding.evidence[].file` de cada finding crítico/blocker.
 
-Lookup en Fase 2: una BR matchea si `flow_slug in audit_critical_by_flow` O si
-cualquier `br.evidence[].file in audit_critical_by_file`. Recolectar todos los
-`finding_id` únicos que matchean ? `audit_finding_refs`.
+Lookup en Fase 2 (C1-bis — line-overlap fail-safe, CORE §10.1): una BR matchea por
+`flow_slug in audit_critical_by_flow` O por archivo+línea. Para el match by_file, comparar
+los rangos §8 de la BR contra los del finding en el MISMO archivo:
+- **overlap de línea** (`br.evidence[].[line_start,line_end]` solapa el rango de
+  `finding.evidence[]` del mismo file) → match fuerte → `audit_finding_refs` (bloquea, `pending`).
+- **mismo archivo, sin overlap** → NO bloquea → `audit_advisory_refs` (no-bloqueante,
+  visible en la Promotion Review §9.6). Fail-safe vía visibilidad, no vía bloqueo inútil:
+  un archivo que concentra el código deja de marcar 29/31 pending sin perder señal.
+- **sin rangos de línea** en alguna evidencia → fallback file-level a `audit_finding_refs`
+  (comportamiento previo; degradación grácil — nunca se pierde un match).
+Recolectar los `finding_id` únicos fuertes ? `audit_finding_refs`; los del mismo-archivo-
+sin-overlap ? `audit_advisory_refs`.
 
 ### Fase 1 — Cargar candidatos
 
@@ -194,6 +203,8 @@ cualquiera de estas 4 fuentes (acumulativas — `pending_reasons` es una lista):
 - `audit_finding` — lookup dual (by_flow + by_file, P.6) matchea =1 finding blocker/critical.
   Aplica incluso a BRs `EXPLICITA` — el audit detectó un riesgo que el architect debe
   revisar antes de que los ACs derivados puedan generarse. Requiere índice audit.yaml.
+  **C1-bis:** el match by_file requiere overlap de línea; el mismo-archivo-sin-overlap va a
+  `audit_advisory_refs` (no bloquea, se revisa en §9.6), no a `pending`.
 - `dispatch_unconfirmed` — el flow tiene `map_linkage.dispatch_confidence: HIPOTESIS`.
   La regla depende de un dispatch no confirmado en runtime.
 - `coverage_insufficient` — la evidencia de la BR cubre < 60% de los paths del flow
@@ -213,7 +224,8 @@ Campos de estado por BR: `confidence` (EXPLICITA|INFERIDA|CONDICIONAL — hereda
 EXTRACT, no modificar) · `verification_status` (active|pending) · `pending_reasons`
 (lista — vacía si active; valores: condicional_flag · audit_finding · dispatch_unconfirmed
 · coverage_insufficient) · `audit_finding_refs` (AF-NNN lista — presentes si
-audit_finding ? `pending_reasons`).
+audit_finding ? `pending_reasons`) · `audit_advisory_refs` (AF-NNN lista, C1-bis —
+findings en el mismo archivo SIN overlap de línea; NO bloquea promoción, se revisa en §9.6).
 
 **Campos de dependencia lógica (M1 — CORE §15.4).** Opcionalmente por BR:
 ```yaml
@@ -223,7 +235,9 @@ precondition_of: [BR-098]       # BRs cuya validez depende de este BR
 REGISTRY sugiere estos campos para BRs con `blast_radius: system_wide` o BRs que
 referencian los mismos archivos que otras BRs de alto blast_radius — el architect
 los confirma o ajusta en la Registry Promotion Review. La sugerencia se genera
-comparando los `evidence[].file` y buscando overlaps de más del 50% con otras BRs.
+comparando los rangos §8 (`evidence[].[line_start,line_end]`) y buscando overlap de línea
+con otras BRs en el mismo archivo (C1-bis — no por mera coincidencia de archivo; sin rangos
+de línea ? fallback a `evidence[].file`).
 Consistency check: si B declara `depends_on: [A]`, verificar que `A.precondition_of` ? `[B]`
 (o al menos no contradiga). Inconsistencia ? warning, no halt.
 
@@ -294,6 +308,15 @@ Health metrics (M4):** BRs activas/deprecated/pending (desglose de `pending_reas
 condicional_flag · audit_finding · dispatch_unconfirmed · coverage_insufficient), ACs sin
 test, INVs sin coverage, TCs sin consumers, deuda. Si `dispatch_unconfirmed > 0` ? nota
 HVP: "N BRs dependen de dispatch no confirmado — correlacionar con MAP pending_completion".
+
+**9.4b — Declaración de esterilidad (D2 — §2.6 deuda visible).** Computar
+`extract_coverage = flows_con_extract_done / flows_en_operational_map` (de `coverage_ledger`
++ map). Si < 1.0 (extract parcial), declarar EXPLÍCITAMENTE — en el report y en
+`_state.yaml#pipeline.registry.sterility` — que la escasez de output es por COBERTURA, no por
+ausencia de reglas: *"N BRs · M ACs · K INVs reflejan solo X/Y flujos extraídos; los Y-X
+flujos sin extraer NO contribuyeron — su aporte es DESCONOCIDO, no cero."* Un registry con 0
+ACs sobre extract 1/7 se reporta como **estéril por cobertura parcial**, nunca como "sistema
+sin reglas" (formulación prohibida §2.5). Si `extract_coverage == 1.0`: sin nota de esterilidad.
 **9.5 — _state.yaml** ? `pipeline.registry.status =
 review_pending`; backup antes. Log + engram. Liberar lock.
 
@@ -323,6 +346,7 @@ Al terminar — en cualquier outcome — REGISTRY rinde:
 ¦    ? tc_outcome_linkage               outcomes del map         ¦
 ¦    ? semver_consistency                                        ¦
 ¦ 3. ¿QUÉ NO SÉ?   BRs verification_status:pending · deuda       ¦
+¦    ? esterilidad: <X/Y flujos extraídos> (§2.6 deuda visible)  ¦
 ¦ 4. EVIDENCIA   registry/{business_rules,acceptance,inv,tc}.yaml¦
 ¦ 5. ¿QUÉ SIGUE?   Registry Promotion Review                     ¦
 +-----------------------------------------------------------------+

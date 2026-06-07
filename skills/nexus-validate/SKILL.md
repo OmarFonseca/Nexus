@@ -529,6 +529,7 @@ validation_session:
     brs_tier2_reviewed: <N>
     tier1_pending: <N>          # Tier 1 sin revisar — si > 0, cobertura incompleta
     tier2_pending: <N>
+    phase_c: {triggered: <N>, substantive: <N>, ceremonial: <N>}   # B1 — rollup honesto de Phase C; triggered=0 ⇒ not_triggered (0 hallazgos severity ≥ HIGH en la corrida)
 
 annotations:
   - br_id: BR-001
@@ -543,27 +544,43 @@ annotations:
     architect_verified: <bool>                  # true solo si verdict=verified (§4.2)
     architect_verified_at: <timestamp>          # timestamp del [v]
     architect_verified_note: "<contra qué>"     # evidencia externa usada
+    phase_c_effect: not_applicable | ceremonial | substantive   # B1 (§2.6 anti-simulación): not_applicable = verdict no alcanzó severity ≥ HIGH (Phase C no corrió sobre este BR); ceremonial = corrió y alteró 0 conclusiones; substantive = corrió y bajó confidence_level / revisó verdict / documentó contradicción
 ```
 
-## Phase C â€” Anti-Confirmation Bias (PS Â§2.5)
+## Phase C — Anti-Confirmation Bias (PS §2.5)
 
 Ejecutar antes de reportar cualquier hallazgo con severity â‰¥ HIGH:
 
 **C.1** Buscar activamente evidencia que contradiga o debilite el hallazgo.
 
-**C.2** Documentar al menos 1 explicaciÃ³n alternativa (aunque sea para descartarla).
+**C.2** Documentar al menos 1 explicación alternativa (aunque sea para descartarla).
 
 **C.3** Si se encuentra evidencia contradictoria:
-  - Bajar `confidence_level` y documentar la contradicciÃ³n, o
+  - Bajar `confidence_level` y documentar la contradicción, o
   - Revisar el hallazgo con la nueva evidencia.
 
 **C.4** Registrar:
 ```
-anti_bias_check: "no se encontrÃ³ contraejemplo en [scope analizado]"
+anti_bias_check: "no se encontró contraejemplo en [scope analizado]"
 confidence_level: UNKNOWN | LOW | MEDIUM | HIGH
 ```
 
-Si >=2 Cognitive Risk Indicators activos â†’ segunda pasada adversarial (sombrero negro).
+Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial (sombrero negro).
+
+**C.5 — Efecto de Phase C (B1 — anti-simulación, §2.6).** No presentar Phase C como rigor
+si no alteró nada. Clasificar el efecto y persistirlo en `phase_c_effect` (por BR en
+`annotations`) + rollup en `phase_c` (stats):
+
+| Estado | Condición | Declaración honesta |
+|---|---|---|
+| `not_applicable` | el BR no alcanzó el gate (verdict ≠ bug/unknown con severity ≥ HIGH) — Phase C no corrió sobre él | "Phase C no aplicó" — NO contar como rigor |
+| `ceremonial` | corrió y NO cambió ninguna conclusión (ninguna contradicción, ningún confidence bajado, ningún verdict revisado) | "Phase C ejecutada, 0 conclusiones alteradas (ceremonial en esta corrida)" |
+| `substantive` | corrió y cambió ≥1 conclusión (C.3 disparó: contradicción documentada, `confidence_level` bajado, o verdict revisado) | "Phase C alteró: <BRs/cambios>" |
+
+Regla de honestidad (§2.5, formulación prohibida): si todos los `phase_c_effect` de la
+corrida son `not_applicable`/`ceremonial`, la Tarjeta y el bloque "Siguiente acción" deben
+decir *"Phase C: sin efecto en esta corrida"* — nunca implicar que el anti-sesgo cambió el
+resultado. Un check que no movió ninguna conclusión es deuda visible (§2.6), no garantía.
 
 ---
 
@@ -580,6 +597,7 @@ Al terminar — en cualquier outcome — VALIDATE rinde:
 ¦    ? delta_clean verificadas contra coverage_ledger            ¦
 ¦    ? gaps escritos en validation_gaps.yaml                     ¦
 ¦    ? tier1_pending = <N> (explícito si > 0)                    ¦
+¦    ? phase_c: substantive <N> · ceremonial <N> · n/a <N>       ¦
 ¦ 3. ¿QUÉ NO SÉ?   Tier 2 pendiente · BRs saltadas              ¦
 ¦ 4. EVIDENCIA   .nexus/validation.yaml                          ¦
 ¦ 5. ¿QUÉ SIGUE?   revisar gaps · decidir fixes · /nexus-audit   ¦
@@ -591,6 +609,7 @@ Al terminar — en cualquier outcome — VALIDATE rinde:
 ```
 --- Siguiente acción ----------------------------------------------
 Validación: <N>/<total> BRs · <N> bugs · <N> desconocidos
+Phase C: substantive <N> · ceremonial <N> · n/a <N>  — si substantive=0, declarar "sin efecto en esta corrida" (no presentar como rigor, §2.6)
 
 [Si hay gaps]
   ? Revisar .nexus/validation_gaps.yaml

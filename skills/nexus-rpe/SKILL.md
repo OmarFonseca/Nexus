@@ -17,6 +17,11 @@ entre fixes como un DAG (Fix Dependency Graph) y resuelve el orden por sort topo
 El output de mayor valor es la **Critical Path**: el subgrafo mínimo que desbloquea
 todos los demás fixes. Siempre presente en el plan, siempre el primer elemento.
 
+**Salvedad de modelo (B3 — punto ciego conocido).** RPE modela `fix→fix` (un fix bloquea a
+otro), NO `decisión→información` (readiness). Si el verdadero primer paso es una
+**decisión/bifurcación** —no un fix— queda **invisible** en el orden topológico. Usar RPE con
+esa salvedad: para secuenciar decisiones (no fixes), RPE no es la herramienta.
+
 ## nexus_contract
 
 ```yaml
@@ -398,4 +403,4 @@ pending_proposals:
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}` (NEXUS-INV-007).
 - [x] Project Isolation — opera sobre `.nexus/` del proyecto activo (NEXUS-INV-001).
 - [x] D9 documentado: reconciliación completa requiere `finding_id` en fix_log entries; degradación a match fuzzy [H] si ausente.
-- [x] Validada por dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): el algoritmo reprodujo el orden de remediación que funcionó e identificó ADR-020 como Critical Path. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.
+- [x] **El dogfood retrospectivo es auto-validación, NO validación independiente (§2.6 regla 5, B3).** Corrió rpe SOBRE rpe (2026-06-01, `nexus/dogfood_rpe/`): reprodujo el orden de remediación e identificó ADR-020 como Critical Path — pero acreditar valor exige un baseline independiente, no la propia salida. Tómese como **coherencia interna, no eficacia probada**. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness — el primer paso real, si es una decisión/bifurcación, queda invisible en el orden topológico; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.

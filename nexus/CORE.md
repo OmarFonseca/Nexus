@@ -1,4 +1,4 @@
-﻿# NEXUS-CORE v1.19.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.19.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
@@ -319,6 +319,7 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 2. **Fail-safe.** Ante incertidumbre de clasificación o cobertura, sesgar a sobre-invalidar / degradar confianza, nunca a optimismo. El conocimiento stale que *parece* sincronizado es el peor estado.
 3. **Deuda visible.** La garantía externa es opt-in, pero su ausencia se reporta como deuda — nunca se esconde tras un veredicto cognitivo.
 4. **El reviewer_pass (§9) es adversarialismo estructurado, no independencia** — la única tierra externa es `architect_verified`.
+5. **Desanclaje propio no es valor.** Revisar una conclusión que NEXUS mismo generó —desanclar una hipótesis propia— es *corrección interna*, no evidencia de valor ni de rigor. El valor del adversarialismo (Phase C §2.5, reviewer_pass §9) solo se acredita contra un baseline **independiente** (sin método), nunca contra la primera hipótesis de NEXUS. Prohibido presentar la revisión de una conclusión auto-generada como "valor único". Corolario: si el pipeline puede inducir el anclaje que luego desancla, el método estaría resolviendo un problema que él mismo introduce — medir contra el baseline, no contra la opción-A propia.
 
 `nexus-health` verifica este principio: ningún gate cognitivo declara completitud mecánica; ninguna skill presenta el reviewer_pass como verificación externa.
 
@@ -462,7 +463,7 @@ real en el knowledge base.
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.7.0)
+  CORE.md                   # esta especificación (v1.19.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -478,7 +479,7 @@ real en el knowledge base.
   probe_history/            # historial de nexus-health modo cross_project
   registry_of_projects.yaml # registro de proyectos donde NEXUS está instalado
 
-~/.claude/skills/nexus-*/   # las 10 SKILL.md
+~/.claude/skills/nexus-*/   # las 18 SKILL.md (10 pipeline + 8 Capa K)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -490,7 +491,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.6.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.19.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -601,7 +602,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.19.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -650,7 +651,7 @@ Las skills de la Capa K (VALIDATE, FIX, DEBUG, CORRECT) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.6.0
+nexus_core_version: 1.19.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -744,6 +745,29 @@ impact_set_logical(impact_set_physical, registry) =          # M1 — §15.4
 impact_set = impact_set_physical ∪ impact_set_logical
 ```
 
+**Tiering por proximidad de línea (C1 — fail-safe §2.6.2).** `impact_set_physical` es el
+universo de lo *posiblemente* impactado. Con rangos de línea disponibles (evidencia §8 con
+`line_start/line_end` + `changed_lines(f)` = rangos del lado VIEJO de los hunks de `git diff`),
+se PARTICIONA — nunca se descarta:
+
+```
+directly_impacted = { x ∈ impact_set_physical :
+                        ∃ e ∈ x.evidence , e.file ∈ changed_files
+                        ∧ overlaps([e.line_start, e.line_end], changed_lines(e.file)) }
+possibly_impacted = impact_set_physical \ directly_impacted
+```
+
+`directly_impacted` → `revalidation_reason: physical_change` (alta confianza, revalida primero).
+`possibly_impacted` → `revalidation_reason: same_file_no_line_overlap` — **NO se descarta**
+(regla fail-safe §2.6.2): sigue en el impact_set, en tier blando. **El gate `impact_explosion`
+(>50%) cuenta solo `directly_impacted`** — un archivo que concentra el código (ej. ~1000 líneas,
+60% del repo) deja de disparar el falso pánico sin sub-invalidar.
+
+**Degradación grácil.** Si la evidencia carece de rangos de línea, o el diff no expone hunks
+(`added`/`removed`/binarios), `overlaps` es vacuamente verdadero → todo el match file-level cae
+en `directly_impacted` (= comportamiento previo). El tiering nunca pierde un impacto; solo
+prioriza cuando puede.
+
 100% derivado de las citas `evidence` (§8) y del grafo de dependencias lógicas (§15.4).
 Sin índice inverso almacenado — se computa en cada corrida.
 
@@ -814,6 +838,25 @@ los deriva del grafo de evidencia (§8, §10.1); el "cuándo" lo dispara SENTINE
 el ciclo completo sobre un proyecto ya modelado es un anti-patrón — desperdicia trabajo
 sin producir conocimiento nuevo. El reporte de PREPARE hace este razonamiento visible:
 qué archivos cambiaron, qué units se re-modelan y qué se conserva intacto.
+
+### 10.5.1 Límite conocido del default incremental (E1) + economía de EXTRACT (D1)
+
+El ahorro del ciclo vivo **viene** de no re-examinar lo no cambiado — y ahí vive su punto
+ciego: NEXUS no re-lee código intacto, así que un defecto preexistente en código que nunca
+cambió puede quedar **invisible** indefinidamente. Confirmado empíricamente: un cold-read
+amplio halló defectos (AF-009, AF-011) que el ciclo incremental, por diseño, omitió. **No es
+un bug — es la cara B de la ventaja** (precisión + costo bajo). Mitigación, no corrección:
+**complementar cada ciclo de NEXUS con un cold-read amplio periódico** (re-lectura completa,
+fuera del impact_set). El ciclo vivo es preciso y barato pero **no sustituye** una re-lectura
+amplia; presentarlo como si la sustituyera sería falsa garantía (§2.6).
+
+**Economía de EXTRACT (D1).** Dentro del trabajo caro, EXTRACT es el cuello de botella: ~1
+flujo por invocación, alto costo por flujo — y es donde se concentra el valor (MAP→EXTRACT→
+AUDIT). NO se abarata con batching ni "modo ligero" sin romper su exhaustividad
+(`extraction_classification: complete`, NEXUS-PRINCIPLE-001 — parcial no es done). La economía
+correcta es de **prioridad, no de profundidad**: extraer criticality-first (`--next` ya ordena
+por criticidad) y **no extraer flujos que no se usarán**. Lo no extraído REGISTRY lo declara
+como esterilidad por cobertura (§9.4b / D2), nunca como ausencia de reglas.
 
 ### 10.7 Reconciliation lifecycle — ciclo de vida formal
 
@@ -965,28 +1008,28 @@ gate en cada etapa. Su integridad descansa en esos gates, no en los 5 mecanismos
 
 ---
 
-## 13. Header de Ejecucion — CORE §13-HE
+## 13. Header de Ejecución — CORE §13-HE
 
-**La primera instruccion de toda skill — antes de cualquier tool call — es renderizar
-el header de ejecucion.** No hay excepcion: ni en el happy path, ni en halt inmediato.
-El arquitecto siempre sabe que skill esta corriendo.
+**La primera instrucción de toda skill — antes de cualquier tool call — es renderizar
+el header de ejecución.** No hay excepción: ni en el happy path, ni en halt inmediato.
+El arquitecto siempre sabe qué skill está corriendo.
 
 Formato obligatorio:
 
 ```
 ====================================================
-  NEXUS-<SKILL>  v<nexus_core_version>  |  <descripcion de capa>
+  NEXUS-<SKILL>  v<nexus_core_version>  |  <descripción de capa>
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
 
 Reglas:
-- Renderizar como texto plano ANTES de `P.1 CORE check` (la unica instruccion anterior
-  es obtener `repo_root` via `git rev-parse` para mostrar el nombre del proyecto).
+- Renderizar como texto plano ANTES de `P.1 CORE check` (la única instrucción anterior
+  es obtener `repo_root` vía `git rev-parse` para mostrar el nombre del proyecto).
 - Si `git rev-parse` falla (no es un repo git), mostrar `proyecto: [no-git-repo]`.
 - El `run_id` puede ser provisional en este momento; se confirma tras adquirir el lock.
-- El header es identico en outcome `done`, `halted`, `review_pending` o cualquier otro.
-- Skills que se llaman desde otra skill (sub-invocacion) igualmente rendiran su header.
+- El header es idéntico en outcome `done`, `halted`, `review_pending` o cualquier otro.
+- Skills que se llaman desde otra skill (sub-invocación) igualmente rendirán su header.
 
 ---
 
@@ -1171,8 +1214,8 @@ El registry de un proyecto maduro puede superar 50K tokens en `business_rules.ya
 2. INVs activos                         → SIEMPRE (los invariantes son sistema-wide por definición)
 3. BRs con flow_refs: [<flow_en_análisis>]  → cuando hay un flow específico en scope
 4. TCs con flow_refs: [<flow_en_análisis>]  → mismo scope
-5. BRs con blast_radius: flow_wide      → solo si el scope del análisis lo requiere
-6. BRs con blast_radius: feature_scoped → solo si el feature específico está en scope
+5. BRs con blast_radius: flow_only      → solo si el scope del análisis lo requiere
+6. BRs con blast_radius: module         → solo si el módulo específico está en scope
 ```
 
 **Declaración en nexus_contract.** Cada skill de Capa K declara su estrategia:
@@ -1188,7 +1231,7 @@ registry_load_strategy:
 
 ---
 
-## 16. Skill Set v1.16.0
+## 16. Skill Set v1.19.0
 
 NEXUS es una **sociedad de 18 skills**: 10 del pipeline orquestado + 8 de la Capa K
 interactiva.
@@ -1314,7 +1357,7 @@ Se presenta al architect en el gate de la skill que la origina.
 Con `[y]`, NEXUS no commitea: deja el cambio en el working-tree y entrega el comando
 exacto con el mensaje sugerido. Enum `commit_actor` (§21.2).
 
-**Regla 2 — Push prohibido (absoluto).** Ninguna skill hace `git push` bajo ninguna
+**Regla 3 — Push prohibido (absoluto).** Ninguna skill hace `git push` bajo ninguna
 circunstancia. No existe gate para push: es prohibición, no opción.
 
 **Declaración obligatoria en `scope_limits`.** Toda skill que pueda escribir artefactos
@@ -1409,7 +1452,7 @@ cognición resuelve un punto crítico, DISCOVER halt `unsupported_stack` y escal
 architect, que puede aportar un perfil nuevo o input. NEXUS nunca inventa reglas — pero
 tampoco se rinde ante lo desconocido.
 
-### 20.6 Perfiles incluidos en v1.3.0
+### 20.6 Perfiles incluidos
 
 `python-fastapi` · `python-flask` · `node-express`. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el
@@ -1473,7 +1516,7 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `deletion_proposal_status` | cualquier skill con borrado | `pending` · `authorized` · `rejected`             |
 | `br_dependency_status`     | registry · sentinel | `independent` · `depends_on_declared` · `logically_stale` · `dependency_graph_valid` |
 | `test_coverage_status`     | audit | `covered` · `partial` · `untested` · `not_analyzed`  |
-| `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` |
+| `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` · `same_file_no_line_overlap` |
 | `reconciliation_status`    | sentinel · prepare · correct | `open` · `completed` · `abandoned` |
 | `reconciliation_step`      | sentinel · prepare · correct | `re_inventory` · `re_discover` · `re_map` · `re_extract_for` · `re_registry_for` · `re_audit` |
 | `scope_exclusion_reason`   | discover | `generated` · `vendored` · `deprecated` · `test_only` · `infrastructure` · `out_of_modeling_scope` |

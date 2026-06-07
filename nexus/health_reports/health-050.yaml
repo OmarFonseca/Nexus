@@ -1,0 +1,32 @@
+run_id: health-050
+skill: nexus-health
+version: 1.19.0
+mode: local
+project: .claude [framework]
+date: 2026-06-07
+verdict: HEALTHY
+efficacy: "coherencia verificada, eficacia no medida (sin efficacy_probe — CORE §2.6)"
+
+trigger: "verificación de integración post-A1 (HEALTH audita CORE contra sí mismo)"
+
+phases:
+  fase_1_framework_files: {missing: 0, all_parse: true}
+  fase_1_core_self_consistency:        # A1 — checks nuevos
+    core_no_bom: PASS
+    core_internal_version_consistent: {result: PASS, declared: 1.19.0, body_stamp: 1.19.0}
+    core_canonical_sections_present: {result: PASS, sections_found: 4/4}
+    exit_gate_core_self_consistency_checked: true
+  fase_1_stack_profiles: {found: 4, threshold: 3, ok: true}
+  fase_2_skills_inventory: {found: 18, canonical: 18, missing: 0, extra: 0, version_skew: 0, encoding_ffffd: 0}
+  fase_5_anti_acretion: {fix_n_matches: 0}
+
+findings:
+  critical: 0
+  important: 0
+  informational: 0
+
+a1_verification:
+  skill_structural_ok: true            # fences balanceados, frontmatter intacto, 3 reglas + exit_gate presentes
+  checks_pass_on_current_core: true
+  checks_fail_on_stale_bak: true       # discriminación: BOM + stamp 1.6.0 + 'Ejecuci?n' mojibake
+  health_runs_after_edit: true

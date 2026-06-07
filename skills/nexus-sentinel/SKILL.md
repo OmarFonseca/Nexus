@@ -68,7 +68,7 @@ failure_gates:
   - inventory_stale_beyond_repair               # >100 commits — re-INVENTORY full
   - concurrent_invocation_detected
   - classification_indeterminate
-  - impact_explosion                            # >50% units invalidadas
+  - impact_explosion                            # >50% directly_impacted units (C1: possibly_impacted no cuenta)
   - atomic_write_failed
 exhaustiveness_threshold: 1.00                  # compara content_hash de TODOS los archivos
 retry_policy:
@@ -127,7 +127,11 @@ Construir `excluded_set` de módulos y globs. Los archivos que pertenezcan a est
 se detectan normalmente en el diff, pero en Fase 2 se clasifican como `out_of_scope`.
 
 **1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
-**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.3b — Commit log.**
+**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.3a — Hunks (C1, CORE §10.1):**
+por cada `changed` file, extraer del `git diff` los rangos de línea del lado VIEJO de cada hunk
+(`@@ -a,b +c,d @@` → líneas `[a, a+b-1]`) → `changed_lines[file]`. Archivos `added`/`removed`/
+binarios: sin hunks (el overlap será vacuamente verdadero → caen a `directly_impacted`, fail-safe).
+**1.3b — Commit log.**
 `git log --format="%H %s" <baseline_hash>..<HEAD>` ? `raw_commit_log: [{hash, subject}]`.
 Sin commits intermedios (diff de working tree) ? lista vacía. Se persiste en el
 drift_event como `commit_messages` — campo informacional; no modifica clasificación ni
@@ -161,8 +165,21 @@ Indeterminable con confidence = INFERIDA ? halt `classification_indeterminate`.
 ### Fase 3 — Impact derivation
 
 `impact_set` derivado de citas `evidence` (CORE §10.1) — incluye flows, BRs, units,
-paths, commands. > 50% units ? halt `impact_explosion` (probable bug en evidence
-linkage o cambio masivo legítimo — escalar).
+paths, commands.
+
+**Tiering por proximidad de línea (C1 — CORE §10.1, fail-safe §2.6.2).** Particionar el
+`impact_set_physical` con `changed_lines[file]` (Fase 1.3a) — sin descartar nada:
+- `directly_impacted` — su evidencia §8 solapa un hunk cambiado del mismo archivo →
+  `revalidation_reason: physical_change`. Revalida primero.
+- `possibly_impacted` — resto del impact_set físico (mismo archivo, sin overlap de línea).
+  **NO se descarta** (§2.6 regla 2, fail-safe — coherente con el sesgo ya declarado en Fase 2):
+  sigue en el impact_set con `revalidation_reason: same_file_no_line_overlap` (tier blando).
+- Sin rangos de línea en la evidencia, o archivo sin hunks (`added`/`removed`/binario): overlap
+  vacuamente verdadero → todo cae en `directly_impacted` (= comportamiento previo).
+
+**Gate `impact_explosion`: > 50% de las `directly_impacted` units → halt** (probable bug en
+evidence linkage o cambio masivo legítimo — escalar). `possibly_impacted` NO cuenta para el
+gate — un archivo que concentra el código deja de disparar el falso pánico sin sub-invalidar.
 
 **3.2 — Logical dependency propagation (CORE §15.4 — M1).** Tras computar
 `impact_set_physical`: cargar `registry/business_rules.yaml`. Para cada BR físicamente
