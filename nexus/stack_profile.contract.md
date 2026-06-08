@@ -1,4 +1,4 @@
-﻿# stack_profile — Contrato canónico
+# stack_profile — Contrato canónico
 
 ```yaml
 contract: stack_profile

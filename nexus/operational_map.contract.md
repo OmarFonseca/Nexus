@@ -1,4 +1,4 @@
-﻿# operational_map — Contrato canónico
+# operational_map — Contrato canónico
 
 ```yaml
 contract: operational_map

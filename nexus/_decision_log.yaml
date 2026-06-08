@@ -264,4 +264,37 @@ decisions:
     verification: {testing_structural: "CRLF puro, fences, version 1.19.0, 0 U+FFFD", regression: "18/18 limpias"}
     pattern_note: "B2 (§2.6 regla 5) rindió en B3 (rpe) Y B4 (testing) — una doctrina, tres correcciones de honestidad."
     final_approval: "CONFIRMED por architect 2026-06-07 — B4 cerrado"
+
+  - id: A1-bis
+    title: "Extender la self-consistency de A1 a los contratos no-CORE del framework"
+    targets:
+      - skills/nexus-health/SKILL.md (2 checks nuevos + Fase 1)
+      - "10 archivos de nexus/ de-BOM'd (3 contratos, framework_invariants, evaluation_protocol, error_templates, 4 stack_profiles)"
+    backups:
+      - skills/nexus-health/SKILL.md.bak-20260607-a1bis
+      - "<cada archivo de-BOM'd>.bak-20260607-a1bis"
+    discovery: >
+      El scan reveló drift FRAMEWORK-WIDE (A1 solo arregló CORE.md): 10/14 archivos con BOM
+      (3 contratos + framework_invariants + evaluation_protocol + error_templates + 4 stack_profiles)
+      y los 13 archivos no-CORE con nexus_core_version stale (contratos 1.3.0, error_templates 1.5.0,
+      framework_invariants 1.6.0, architecture_decisions 1.4.0, INSTALL 1.13.0, RULES 1.5.0, stack_profiles 1.3.0).
+      §19 (re-stamp en migración MINOR) nunca se aplicó a los no-CORE.
+    method:
+      M2:
+        bom_clean: "[E] BOM = defecto inequívoco; detectar trivial, ARREGLAR seguro (quitar 3 bytes, no-semántico). Severidad important (= A1)."
+        version_subtle: "[E, crítico] auto-bumpear todo a 1.19.0 = FALSA GARANTÍA (§2.6): estampar cumplimiento sin revisar el archivo. Un stamp viejo es deuda HONESTA. ⇒ surfacear como informational, NO auto-corregir. Distinguir nexus_core_version (tracks CORE) de schema_version/version propios (no cuentan)."
+      M4: "BOM=[E] fixable now; version=[E] deuda visible, no auto-fix"
+      falsador: "si un contrato 1.3.0 ya fuera semánticamente idéntico a 1.19.0, su stamp viejo sería cosmético — pero no verificable sin revisar; por eso surfacear, no bumpear."
+    architect_decision: "Opción B — checks + de-BOM ahora; versiones como deuda informacional (NO auto-bump). Confirmado vía AskUserQuestion."
+    edits:
+      - "nexus-health objective_check: framework_files_no_bom (important) + framework_version_not_silently_stale (informational); excluyen backups *.bak-*"
+      - "nexus-health Fase 1: aplicación framework-wide (BOM + nexus_core_version vs CORE; no halt, no auto-bump)"
+      - "de-BOM de 10 archivos (solo strip EF BB BF, byte-a-byte, con backup individual)"
+    verification:
+      health_structural: "CRLF puro, fences balanceados, version 1.19.0, 0 U+FFFD"
+      debom_effective: "0 BOMs en archivos reales del framework (excluyendo .bak)"
+      version_deuda: "13 archivos no-CORE reportados como informational deuda (no degradan; no auto-bumpeados)"
+      regression: "18/18 skills limpias"
+    followup_architect: "re-stamp por-archivo de los 13 no-CORE (revisión de migración a 1.19.0) — tarea del architect; el check ahora lo hace visible en cada HEALTH run en vez de dejarlo podrir como pasó con CORE."
+    final_approval: "CONFIRMED por architect 2026-06-07 — A1-bis cerrado"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"

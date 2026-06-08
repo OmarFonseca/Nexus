@@ -99,6 +99,12 @@ objective_check:
   - rule: core_canonical_sections_present
     check: "CORE.md contiene las secciones canonicas reales de v1.19.0: '## 13. Header de Ejecucion' + '## 13. Concurrency Model', '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3), y el landmark mas reciente '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado instalado. Anclas verificadas contra el CORE corregido; el literal original del registro ('## 13. Pre-fase de skill', 'Regla 0') no existia en esta version (A1)"
     severity_if_fail: important
+  - rule: framework_files_no_bom
+    check: "ningun archivo de ~/.claude/nexus/ (los 3 contratos .md, framework_invariants.yaml, evaluation_protocol.md, error_templates.yaml, RULES.md, architecture_decisions.md, INSTALL.md, stack_profiles/*.yaml) empieza con BOM (EF BB BF). Los backups *.bak-* (gitignored) quedan FUERA del scan. Extiende core_no_bom a los no-CORE: el drift de A1 era framework-wide — 10/14 archivos tenian BOM (A1-bis)"
+    severity_if_fail: important
+  - rule: framework_version_not_silently_stale
+    check: "todo archivo del framework que declara `nexus_core_version` coincide con CORE.md, o se REPORTA como deuda visible. Stamps viejos (contratos 1.3.0, error_templates 1.5.0, framework_invariants 1.6.0, etc.) NO se auto-bumpean (auto-bump = falsa garantia de cumplimiento sin revisar el archivo, §2.6) — se surfacean como nota informacional; el re-stamp real exige revision de migracion por-archivo. `schema_version`/`version:` propios del artefacto NO cuentan (A1-bis)"
+    severity_if_fail: informational
 failure_gates:
   - core_unreadable
   - missing_framework_files
@@ -181,6 +187,18 @@ aplicar los 3 checks del `objective_check`:
 
 Los 3 fallan a `important` (no halt: el CORE parsea — la inconsistencia es degradación,
 no ausencia). Tras correrlos, marcar el exit_gate `core_self_consistency_checked: true`.
+
+**Framework-wide self-consistency (A1-bis — extiende A1 a los no-CORE).** El drift de A1 era
+framework-wide: 10/14 archivos tenían BOM y todos los no-CORE estaban stale (los checks A1 solo
+miraban CORE.md). Sobre cada archivo de `~/.claude/nexus/` (los 3 contratos,
+`framework_invariants`, `evaluation_protocol`, `error_templates`, `RULES`,
+`architecture_decisions`, `INSTALL`, y `stack_profiles/*.yaml` — los backups `*.bak-*` gitignored quedan fuera):
+1. **BOM** (`framework_files_no_bom`): primer byte ≠ `EF BB BF`. Presente → finding `important`.
+2. **Versión** (`framework_version_not_silently_stale`): si el archivo declara `nexus_core_version`,
+   comparar con CORE.md. Distinto → finding `informational` — **deuda visible, NO halt y NO
+   auto-bump**: estampar 1.19.0 sin revisar el archivo sería falsa garantía (§2.6); el re-stamp
+   real exige revisión de migración por-archivo (architect). `schema_version` / `version:` propios
+   del artefacto NO cuentan (solo `nexus_core_version`).
 
 **Stack Profiles registry.** Verificar `~/.claude/nexus/stack_profiles/`: ≥3 perfiles,
 cada uno parsea y cumple `stack_profile.contract.md` (schema, `inventory_rules`,

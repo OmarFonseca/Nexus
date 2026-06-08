@@ -1,4 +1,4 @@
-﻿# NEXUS — Protocolo de Evaluación Estructurada
+# NEXUS — Protocolo de Evaluación Estructurada
 
 ```yaml
 contract: evaluation_protocol

@@ -1,4 +1,4 @@
-﻿# coverage_ledger — Contrato canónico
+# coverage_ledger — Contrato canónico
 
 ```yaml
 contract: coverage_ledger
