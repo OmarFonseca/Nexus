@@ -163,7 +163,10 @@ con el architect.
 sombrero verde — y presentarlas al architect en la apertura: *"FIX descartó estas
 alternativas con razonamiento estático: `<lista>`. La evidencia de runtime puede reabrir
 cualquiera — la hipótesis de FIX es la guía, no la verdad."* El modo live **investiga,
-no ratifica**: FIX descartó sin runtime; DEBUG sí lo tiene.
+no ratifica**: FIX descartó sin runtime; DEBUG sí lo tiene. Los claims de la hipótesis
+derivados de BRs del registry heredan el mismo trato (§15.2 M2): input bajo HVP, no verdad
+— la reproducción de runtime los confirma o los refuta; si el runtime contradice una BR,
+gana el runtime y la BR se marca candidata a drift (→ SENTINEL).
 
 Si falta algo crítico, preguntar:
 
@@ -285,24 +288,24 @@ con backup de `_state.yaml` antes de modificar (CORE §17).
 
 ---
 
-## Phase C â€” Anti-Confirmation Bias (PS Â§2.5)
+## Phase C — Anti-Confirmation Bias (PS §2.5)
 
 Ejecutar antes de P.2 cuando `outcome: confirmed` y severity del fix original â‰¥ HIGH:
 
-**C.1** Buscar activamente evidencia que contradiga la hipÃ³tesis confirmada por el debug.
+**C.1** Buscar activamente evidencia que contradiga la hipótesis confirmada por el debug.
 
-**C.2** Documentar al menos 1 explicaciÃ³n alternativa del sÃ­ntoma observado.
+**C.2** Documentar al menos 1 explicación alternativa del síntoma observado.
 
 **C.3** Si se encuentra evidencia contradictoria:
   - Cambiar `outcome` a `corrected` o `expanded` y ajustar evidencia.
 
 **C.4** Registrar en el bloque debug:
 ```yaml
-anti_bias_check: "no se encontrÃ³ contraejemplo en [scope de debug]"
+anti_bias_check: "no se encontró contraejemplo en [scope de debug]"
 confidence_level: UNKNOWN | LOW | MEDIUM | HIGH
 ```
 
-Si `confidence_reached: H` â†’ `confidence_level` mÃ¡x: MEDIUM.
+Si `confidence_reached: H` → `confidence_level` máx: MEDIUM.
 
 ---
 

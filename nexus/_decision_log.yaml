@@ -438,3 +438,88 @@ decisions:
     architect_decision: "Architect ordenó 'aplica las mejoras de NEXUS_mejoras_post_B2.md' tras ver el análisis del método (rechazó el AskUserQuestion de 3 opciones de diseño; tomé las decisiones recomendadas: kill-check liviano siempre + resto gateado · solo nexus-fix · sin modo forzable)."
     commit_status: "NO committeado (doc regla 5: no commitear hasta aprobación del architect por mejora). Pendiente: confirmación para proceder a M2."
     final_approval: "CONFIRMED por architect 2026-06-08 — diff revisado y aprobado ('el diff está bien')"
+
+  - id: M2
+    title: "BRs del .nexus como hipótesis, no como verdad (HVP §2.3 sobre el conocimiento propio)"
+    origin: "NEXUS_mejoras_post_B2.md §3 · experimento B2 · AF-008 (BR-012 ancló a NEXUS en causa falsa que la base sin esa BR evitó)"
+    evidence_limit: >
+      Mismo límite que M1 (doc §1): AF-008 fue el único bug discriminante y tuvo circularidad parcial.
+      M2 es seguro aun si la evidencia es débil: es método general (aplicar HVP al conocimiento propio),
+      NO memoriza la respuesta de AF-008.
+    targets: [nexus/CORE.md (§15.2), skills/nexus-fix/SKILL.md (P.4.1 + P.4.4), skills/nexus-debug/SKILL.md (A-08)]
+    backups: [nexus/CORE.md.bak-20260607-m2, skills/nexus-fix/SKILL.md.bak-20260607-m2, skills/nexus-debug/SKILL.md.bak-20260607-m2]
+    problem: >
+      En AF-008 la BR-012 del .nexus ancló a NEXUS en una causa falsa que Claude base (sin esa BR)
+      evitó. El conocimiento persistido se trató como HECHO cuando era una inferencia previa. §15.2
+      definía el ORDEN de carga de BRs para Capa K pero no decía nada de cómo TRATAR lo cargado.
+    verificacion_previa:
+      br_confidence_model: "[E] las BRs ya llevan confianza §4 (EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS) + verification_status (active|pending) + history[] con prev_confidence. No hubo que crear campos."
+      doctrine_exists: "[E] §2.3 HVP ya dice 'toda afirmación es hipótesis' y 'la experiencia previa no convierte una hipótesis en hecho'. M2 es OPERACIONALIZACIÓN de §2.3 sobre el conocimiento re-cargado (mismo patrón que B2: la doctrina estaba, faltaba aplicarla)."
+    method:
+      M1_decompose: >
+        El gap NO está repartido en las 4 skills. Por consumidor (§15.2 lista 5: VALIDATE/FIX/DEBUG/CORRECT/TESTING):
+        (1) nexus-fix P.4.1 = el gap REAL — carga verification_status pero NO la confianza §4, y no tiene regla
+        'BR cargada = input, no verdad; si el código la refuta, gana el código'. Trata las active como contexto firme.
+        (2) nexus-debug = casi nulo — debug:165 ya dice 'la hipótesis de FIX es la guía, no la verdad'; A.3 gradúa
+        por reproducción. (3) validate (cuestiona BRs por diseño) / correct (consume hipótesis) / testing (adversarial)
+        = sin gap. Target real: nexus-fix + la regla canónica en CORE §15.2 para los 5 consumidores.
+      M2_attack:
+        e_verified_still_questionable: >
+          [E] (ataque del doc §7) una BR active EXPLICITA sigue cuestionable si el código cambió — conecta con
+          drift/SENTINEL. El mecanismo YA existe: fix tiene el gate evidence_freshness (P.1). Hoy cubre exactitud de
+          file:line, no 'el claim fue refutado'. M2 lo extiende: BR active+stale o cuyo código ya no coincide → se
+          degrada a hipótesis. Cableo a evidence_freshness+SENTINEL existentes, no maquinaria nueva.
+        redundancy: >
+          [I] parcialmente redundante con lo que fix ya hace (pending surfaced, gate de frescura, sombrero verde).
+          M2 NO es construcción desde cero: endurece el trato de las BRs ACTIVE (hoy asumidas firmes) y vuelve
+          explícito 'puedo contradecir la BR'. Proporcionado = REGLA DE TRATAMIENTO, no campos/estructuras nuevas.
+        destroys_registry_value: >
+          [I] mi ataque más fuerte: si 'toda BR es solo hipótesis', se pierde el valor de gobernanza del contrato
+          congelado. Neutralizado con TRATO GRADUADO por confianza (active+EXPLICITA+fresh = guía fuerte; lo demás =
+          pista) y con 'contradecible cuando el código la refuta', NO 'ignorar'. Preserva el registry y previene el anclaje.
+        redundant_with_2_3: >
+          [E, crítico para la decisión CORE-vs-skill] §2.3 ya dice 'experiencia previa no es hecho' — ¿la cláusula
+          CORE es redundante? NO: existe TENSIÓN real entre §2.3 ('todo es hipótesis') y el propósito de REGISTRY
+          ('congelar reglas como contrato vinculante'). Un consumidor puede leer una BR active como 'contrato =
+          establecido' y anclarse (AF-008). §2.3 sola no desambigua. La cláusula §15.2 declara: active = estatus de
+          GOBERNANZA, no garantía EPISTÉMICA (§2.6). Eso NO está en §2.3.
+        coherence_with_M3: >
+          [E] el 'contradecir la BR' de M2 se REALIZA con la reproducción de M3 (doc §0/§5). M2 = 'no le creas ciego';
+          M3 = 'verifícalo reproduciendo'. La edición de fix queda lista para que M3 enganche encima sin reescribir.
+      M4_labels: >
+        BRs llevan §4+verification_status+history=[E] · §15.2 define orden no trato=[E] · §2.3 es doctrina madre=[E]
+        · fix P.4.1 gap=[E] · debug ya 'guía no verdad'=[E] · tensión §2.3-vs-freeze resuelta por cláusula CORE=[E]
+        · riesgo 'destruir registry' neutralizado por trato graduado=[I] · 'M2 hubiera evitado AF-008'=[H] (caso semi-circular)
+    architect_decision_branch: >
+      El architect cuestionó 'no debe actualizarse en ambas, A y B?' — y tiene razón: A (skill) + B (CORE) NO son
+      excluyentes, son las dos capas (CORE=doctrina, skill=ejecución). Mi recomendación inicial 'solo A' subponderaba
+      el valor canónico/HEALTH-checkable de la cláusula CORE y la tensión §2.3-vs-freeze que solo CORE resuelve.
+      Elegido: AMBAS.
+    verdict: >
+      Aplicado AMBAS capas (4 edits): (1) CORE §15.2 — cláusula 'Tratamiento del conocimiento cargado (M2)':
+      BR/TC consumida = input bajo §2.3 HVP; verification_status + confianza §4 viajan y modulan el peso; si el código
+      actual la contradice, gana el código (→ candidata a drift SENTINEL); active = gobernanza, no garantía epistémica
+      (§2.6); resuelve la tensión §2.3-vs-freeze. (2) fix P.4.1 — operacionaliza: cargar confianza §4 + evidence_freshness,
+      confrontar el claim de cada BR active contra el código antes de usarla, peso graduado. (3) fix P.4.4 — hook M1↔M2:
+      el kill-check negro (incondicional) ahora pregunta '¿estoy anclado en una BR/capture que el código refuta?'.
+      (4) debug A-08 — los claims derivados de BRs heredan el trato; la reproducción los confirma/refuta.
+    falsador: >
+      Si tratar las BRs como hipótesis degradara la corrección (NEXUS ignora reglas válidas y re-deriva mal), M2 sería
+      dañino. Contra: el trato es graduado (active+EXPLICITA+fresh sigue siendo guía fuerte) y 'contradecible', no
+      'ignorar'. Medible en un futuro experimento (¿fix con M2 evita el anclaje sin perder reglas buenas?).
+    verification:
+      core_a1: "no_bom · LF puro · version 1.19.0==1.19.0 · 4 secciones canónicas + §15.2 + cláusula M2 presentes · fences par · 0 U+FFFD"
+      fix: "CRLF puro · 0 BOM · fences par · P.4.1 ops + P.4.4 hook presentes"
+      debug: "CRLF puro · 0 BOM · fences par · línea A-08 M2 presente"
+      health_equivalent: "18/18 skills · framework BOM/fence/version ALL CLEAN · Phase C completa en las 4 Capa K"
+    incidental_working_tree: >
+      HONESTIDAD (corrige una afirmación mía en la revisión de M1): los archivos fix/debug/entrypoint/prepare
+      ya estaban modificados sin commitear al inicio de la sesión (git status inicial: ' M'). Ese cambio
+      pre-existente NO es mío y NO lo causó la herramienta Edit (como dije por error en M1). Ignorando CRLF↔LF,
+      es EXACTAMENTE limpieza de mojibake: fix=3 líneas (Phase C header + C.3 + línea CRI), debug=5 líneas
+      (Phase C header + C.1/C.2/C.4 + línea ≥/máx). 0 cambios semánticos pre-existentes — verificado con
+      'diff --strip-trailing-cr <(git show HEAD:...) <backup>'. El git diff vs HEAD mezcla mis edits con esa
+      limpieza; mis ediciones reales de M1/M2 son solo las descritas en verdict. entrypoint/prepare/registry_of_projects.yaml
+      siguen con cambios pre-existentes sin commitear, fuera del scope de M1/M2/M3.
+    commit_status: "NO committeado (doc regla 5)."
+    final_approval: "CONFIRMED por architect 2026-06-08 — 'procede con m3' aprobó M2; avanzó al análisis de M3"

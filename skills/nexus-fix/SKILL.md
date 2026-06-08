@@ -271,9 +271,14 @@ Para el bug seleccionado:
 **P.4.1 — Contexto completo**
 - Archivo completo donde ocurre (o sección relevante)
 - Archivos que dependen del componente afectado (upstream/downstream)
-- BRs del mismo flow en el registry — registrar el `verification_status` de cada una:
-  una BR `pending` (cualquier `pending_reason`, CORE §21.2) NO es contrato firme; al
-  listarla en «BRs en riesgo» se marca «? regla no validada» (I-05)
+- BRs del mismo flow en el registry — cargar bajo **§15.2 (tratamiento M2): input bajo HVP,
+  no verdad.** Registrar de cada una su `verification_status`, su confianza §4
+  (`EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS`) y su `evidence_freshness`. Una BR `pending`
+  (cualquier `pending_reason`, CORE §21.2) NO es contrato firme; al listarla en «BRs en
+  riesgo» se marca «? regla no validada» (I-05). **Confrontar el claim de cada BR `active`
+  contra el código actual en su evidencia antes de usarla:** si el código la contradice,
+  gana el código y la BR se marca candidata a drift (→ SENTINEL) — no anclar la hipótesis en
+  una BR no confrontada. Peso graduado: `active+EXPLICITA+fresh` = guía fuerte; lo demás = pista.
 - BRs de otros flows que referencian el mismo componente
 - Findings de audit relacionados
 - Captures relevantes en `.nexus/captures/` — si `_state.yaml#knowledge_captures` existe,
@@ -299,8 +304,9 @@ elevado de CORE §2.5, no en cada corrida. Lo que NO es condicional es el anti-a
 
 **Siempre, antes de cerrar la hipótesis (anti-anclaje, no ceremonia):**
 - Negro (kill-check): ¿qué contraevidencia disuelve la causa raíz aparente? ¿qué puede
-  estar mal en la interpretación más obvia? — poder MATAR la hipótesis aquí, antes de
-  formularla (no solo enumerar riesgos).
+  estar mal en la interpretación más obvia? **¿estoy anclado en una BR o capture que el
+  código actual refuta?** (§15.2 M2 — el conocimiento propio es input, no verdad) — poder
+  MATAR la hipótesis aquí, antes de formularla (no solo enumerar riesgos).
 - Azul: ¿qué nivel de confianza es honesto declarar?
 
 **Seis sombreros completos — solo si dispara el gate §2.5** (severity ≥ HIGH del bug o de un

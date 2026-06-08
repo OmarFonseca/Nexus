@@ -1241,6 +1241,21 @@ registry_load_strategy:
   full_load_threshold: 100      # si total BRs < threshold → carga completa (no hace falta sparse)
 ```
 
+**Tratamiento del conocimiento cargado (M2 — HVP sobre el conocimiento propio).** El orden de
+carga es ortogonal a **cómo se trata** lo cargado. Una BR/TC del registry, al ser consumida por
+una skill de Capa K, es **input bajo §2.3 HVP — hipótesis informada, no verdad de base.** El
+`verification_status` y la confianza §4 (`EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS`) **viajan con
+la regla** y modulan su peso: `active + EXPLICITA + evidence_freshness:fresh` = guía fuerte;
+`pending`, confianza ≤ `INFERIDA`, o `evidence_freshness:stale` = pista, no contrato. **Si el
+código actual en la evidencia de la BR la contradice, gana el código** — la BR se marca candidata
+a drift (→ SENTINEL); nunca se fuerza el análisis a conformar con ella. El `verification_status:
+active` (congelado por REGISTRY) es **estatus de gobernanza, no garantía epistémica** (§2.6): el
+freeze dice "esto es contrato vigente", no "esto es verdad inmutable". Prohibido anclar una
+conclusión en una BR sin haber confrontado su claim con el código actual. Esto resuelve la
+tensión entre §2.3 ("toda afirmación es hipótesis") y el freeze prescriptivo del registry:
+el conocimiento propio re-cargado es "experiencia previa" (§2.3) — no se convierte en hecho por
+estar persistido.
+
 **No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Solo aplica a las skills consumidoras de Capa K (VALIDATE, FIX, DEBUG, CORRECT, TESTING).
 
 ---
