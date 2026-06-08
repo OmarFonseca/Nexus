@@ -523,3 +523,43 @@ decisions:
       siguen con cambios pre-existentes sin commitear, fuera del scope de M1/M2/M3.
     commit_status: "NO committeado (doc regla 5)."
     final_approval: "CONFIRMED por architect 2026-06-08 — 'procede con m3' aprobó M2; avanzó al análisis de M3"
+
+  - id: M3
+    title: "Reproducir antes de concluir la causa (causa runtime-dependiente no se concluye [E] sin reproducción)"
+    origin: "NEXUS_mejoras_post_B2.md §4 · experimento B2 · AF-008 (la base ganó reproduciendo; NEXUS razonó desde el modelo sin verificar contra la ejecución)"
+    evidence_limit: "Mismo límite §1 (AF-008 único discriminante, semi-circular). M3 es método general (reproducir para [E] en causas dinámicas), NO memoriza respuestas — y debe poder fallar."
+    target: skills/nexus-fix/SKILL.md
+    backup: skills/nexus-fix/SKILL.md.bak-20260607-m3
+    debug_untouched: "nexus-debug NO se tocó — ya cumple M3 (MODO AUTOMÁTICO A.1-A.3 reproduce + gradúa [E]/[I]/[H]; degrada con gracia: escalar a live / continuar [I/H]). El architect confirmó 'procede con m3' = mi recomendación de fix-only."
+    problem: >
+      En AF-008 NEXUS concluyó la causa desde su modelo (estático + BRs) SIN reproducir; la causa era
+      runtime-dependiente (cross-flow refinanciación→score, invisible en estático). fix tenía una
+      INCONSISTENCIA INTERNA: P.0c (skip-debug) capa a [I] ('nunca [E] sin runtime'), pero la Tarjeta P.5
+      concedía '[E] posible sin debug' si no había supuestos sin verificar. Esa puerta dejó pasar el [E] estático erróneo.
+    verificacion_previa:
+      debug_ya_reproduce: "[E] nexus-debug A.1-A.3 ya reproduce y gradúa por reproducción; ya degrada con gracia (§7)."
+      doctrina_en_core: "[E] §2.5 (CRI 'runtime-dependent → confidence_level máx MEDIUM hasta runtime') + §3 (test-desde-hipótesis ≤[I]) + §4 (EXPLICITA = el código es la regla) YA tienen la doctrina. M3 = operacionalización skill-level. NO toca CORE (a diferencia de M2)."
+    method:
+      M1_decompose: "El gap es una CONTRADICCIÓN INTERNA de fix: Tarjeta P.5 L381 ('[E] sin debug si no hay supuestos') vs P.0c L115 ('nunca [E] sin runtime'). Resolverla a favor de reproducción-primero, calibrada por EXPLICITA (código-visible, [E] estático ok) vs runtime-dependiente ([E] solo tras reproducir)."
+      M2_attack:
+        over_restriction: "[I] mi ataque más fuerte (es lo que M1 combatió: no agregar ceremonia inútil). Forzar reproducción para causas código-visibles (null-check, off-by-one) sería costo sin beneficio. MITIGACIÓN: el carve-out EXPLICITA — solo las causas runtime-dependientes exigen reproducción para [E]. Simétrico con el espíritu de M1."
+        repro_impossible: "[E] §7 ya manejado (P.0c degrada a [I]; debug escala/continúa). M3 vuelve HONESTO el estado degradado ('causa [I] no confirmada por runtime'), no bloquea. Añadido explícito en RECOMENDACIÓN DE DEBUG."
+        teaching_to_test: "[E, crítico] §4 prohíbe escribir la causa de bugs conocidos. La edición es puro método (EXPLICITA vs runtime-dependiente). Además NO nombra AF-008 en el SKILL.md — sería pilot-coupling (INV-001 / HEALTH Fase 8). Verificado: 'AF-008' not in fix."
+        redundant_with_debug: "[E] no redundante: debug ya reproduce, PERO L381 permitía SALTARSE debug con [E] estático. M3 cierra ese bypass para causas dinámicas → garantiza que el bug LLEGUE a debug cuando la reproducción importa."
+        coherence: "[E] doc §0/§5: M1 quitó ceremonia, M3 pone empirismo (reproducir). El 'contradecir la BR' de M2 se REALIZA con la reproducción de M3. Las 3 ediciones de fix se apilan (M1:P.4.4 · M2:P.4.1+hook · M3:P.5/RECOMENDACIÓN) sin reescribir."
+      M4_labels: "debug ya cumple=[E] · doctrina en CORE §2.5/§3/§4=[E] · contradicción L381↔P.0c=[E] · carve-out EXPLICITA evita sobre-restricción=[I] · 'M3 hubiera cazado AF-008'=[H] semi-circular"
+    verdict: >
+      Aplicado skill-only a nexus-fix (3 edits, el más liviano de los tres): (1) Tarjeta P.5 — nuevo bloque
+      'NATURALEZA DE LA CAUSA (M3)': EXPLICITA → [E] estático legítimo; runtime-dependiente → máx [I] hasta
+      reproducir (§2.5); 'no tengo supuestos sin verificar' NO prueba suficiencia estática (Q7). La línea
+      '[E] posible sin debug' se condicionó: [E] sin debug SOLO si la causa es EXPLICITA — alinea con P.0c,
+      elimina la contradicción. (2) RECOMENDACIÓN DE DEBUG — runtime-dependiente+reproducible → debug no opcional
+      para [E]; reproducción imposible → degradar a [I], no bloquear (§7). (3) Compliance — 2 líneas (M2 + M3).
+      debug intacto. CORE intacto.
+    falsador: "Si forzar reproducción para causas dinámicas no mejorara la corrección (o el carve-out EXPLICITA se abusara para colar [E] dinámicos), M3 fallaría. Medible: ¿fix con M3 evita el [E] estático erróneo sin sobre-costo en bugs código-visibles? Debe poder fallar."
+    verification:
+      fix: "CRLF puro (666) · 0 BOM · fences 44 (par) · 0 U+FFFD · contradicción '[E] posible sin debug' ELIMINADA · NATURALEZA DE LA CAUSA + calibración + degradación §7 presentes"
+      project_isolation: "'AF-008' NOT in fix — sin pilot-coupling (INV-001)"
+      health_equivalent: "18/18 skills · framework BOM/fence/version/U+FFFD ALL CLEAN · CORE 1.19.0 intacto"
+    commit_status: "NO committeado (doc regla 5: el architect aprueba y commitea — git_authority)."
+    final_approval: "CONFIRMED por architect 2026-06-08 — 'ejecuta el push a main' aprobó M3 y el commit+push del set. CIERRA M1+M2+M3."

@@ -376,13 +376,25 @@ BRs EN RIESGO:  (? = verification_status: pending — regla no validada)
   [medio] BR-XXX — <riesgo>  [? si pending]
   [bajo]  BR-XXX — <riesgo>  [? si pending]
 
+NATURALEZA DE LA CAUSA (M3 — reproducir antes de concluir):
+  EXPLICITA (código-visible, runtime-independiente) | runtime-dependiente
+  <EXPLICITA: el código mismo es la regla (§4) → [E] estático legítimo.
+   runtime-dependiente (comportamiento dinámico, cross-flow, estado en ejecución):
+   máx [I] hasta reproducir (§2.5 runtime-dependent) → recomendar debug, no skip.
+   "No tengo supuestos sin verificar" NO prueba suficiencia estática — el Q7
+   (¿qué no analicé?, §2.5) cubre ese punto ciego.>
+
 SUPUESTOS NO VERIFICADOS ESTÁTICAMENTE:
   - <supuesto que solo runtime puede confirmar>
-  (si vacío ? confianza [E] posible sin debug)
+  (si vacío Y la causa es EXPLICITA → [E] sin debug; si la causa es runtime-dependiente
+   → [E] solo tras reproducción, aunque la lista esté vacía — alinea con P.0c)
 
 RECOMENDACIÓN DE DEBUG:
   modo: automated | live | both
   razón: <por qué ese modo para este tipo de bug>
+  <si la causa es runtime-dependiente y reproducible → debug NO es opcional para [E]:
+   recomendar automated/live, no skip (M3). Si la reproducción es imposible (efectos
+   externos, datos faltantes) → degradar a [I] "no confirmada por runtime", no bloquear (§7).>
 
 ???????????????????????????????????????????????????????
 ¿Apruebas esta hipótesis?
@@ -645,6 +657,8 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 
 - [x] Gate de Sentinel antes de investigación.
 - [x] Hipótesis explícita con [E]/[I]/[H] por afirmación antes de cualquier propuesta.
 - [x] Kill-check del sombrero negro siempre antes de formular; seis sombreros completos condicional al gate §2.5 (M1).
+- [x] BRs del registry consumidas como input bajo HVP, no verdad; el código actual gana si las contradice (M2, §15.2).
+- [x] Causa runtime-dependiente no se concluye [E] sin reproducción; reproducción imposible degrada a [I], no bloquea (M3).
 - [x] Architect sign-off obligatorio — nunca automático.
 - [x] Schema validation de fix_log.yaml antes de cada escritura.
 - [x] Rutas de recuperación para status inesperado en Modo 2.
