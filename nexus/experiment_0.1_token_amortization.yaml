@@ -1,0 +1,358 @@
+schema_version: 1
+artifact_type: experiment_protocol
+experiment_id: "0.1"
+title: "Medir tokens y calidad — NEXUS vs Claude Code base"
+nexus_core_version: 1.19.0
+created: "2026-06-05"
+status: paused_checkpoint   # 0.1 RESPONDIDA (ley empírica, 4 celdas). Pausado en Fase-1/Step-2 (A/B cross-ref barato).
+new_direction: "TESTBED APP — el architect propone construir una app que Claude desarrolla y conoce perfecto, como instrumento DEFINITIVO de evaluación de NEXUS. Resuelve los confounds de 0.1 (ground-truth reconstruido, repo ajeno chico, calificación inferida). RESTRICCIONES DE RIGOR: (1) runs de evaluación SIGUEN siendo ciegas/frescas (no heredan el conocimiento de dev de Claude); (2) la app debe CRECER hasta donde explorar desde cero sea CARO (si no, recrea el confound 'miami chico subestima NEXUS')"
+task_source_concrete: "feature i18n real del backlog: ADV bilingue EN/ES configurable (ES ya funciona). Modo HIBRIDO: la feature se descompone en sub-celdas. RESTRICCION DEL ARCHITECT: el experimento es de ANALISIS/PLANEACION puro — NO se modifica codigo en ninguna condicion. Se mide el valor de NEXUS para razonar/planear (su diferenciador real), no para generar codigo. Sin mutacion de repo -> sin higiene git"
+# Pre-registro ANTI-FUDGE: predicciones e instrumentos fijados ANTES de correr.
+# Un resultado que solo confirma la prediccion sin sorpresa es sospechoso (anti-simulacion).
+
+# ─────────────────────────────────────────────────────────────────────────────
+# REGISTRO DE DECISION ESCRUTADA (sustituye _decision_log.yaml — el repo del
+# framework no tiene .nexus; esta decision se persiste aqui, junto a audit_ledger)
+# ─────────────────────────────────────────────────────────────────────────────
+decision_record:
+  decision: "Diseno del experimento 0.1 — como medir si NEXUS amortiza su costo en tokens y si mejora calidad, vs Claude Code base"
+  terreno: "alto costo-de-error: una medicion mal disenada produce numeros con falsa autoridad que sesgarian las decisiones 1.1 (adelgazar Capa K) y 0.2"
+  metodos_corridos: [M1_divide, M2_abogado_del_diablo, M4_teoria_hipotesis, defensa, veredicto]
+  veredicto: solida
+  veredicto_note: "Diseno solido con techo: el falsador (varianza) esta mitigado, pero la mitigacion cuesta corridas reales del presupuesto del architect. Por eso el rigor lo decide el architect, no el ejecutor."
+  falsador: >-
+    Si el delta de tokens por-tarea entre BASE y NEXUS cae dentro de la varianza
+    corrida-a-corrida del ejecutor (LLM no-determinista: misma tarea/condicion,
+    distinta corrida -> distintos tokens), la medicion NO distingue el efecto de
+    NEXUS del ruido y NINGUN numero producido es valido. Es UN solo falsador.
+  hipotesis_clave:   # los [H] que reabririan la decision
+    - "[H] La varianza intra-celda es < delta entre condiciones (lo confirma K>=3 reps)"
+    - "[H] El costo de NEXUS esta dominado por cache_read (carry de conocimiento), no por exploracion fresca — observado en 1 sesion gto (3.2M cache_read), NO generalizado aun"
+    - "[H] 'base' = Claude Code + CLAUDE.md normal SIN skills/.nexus es la frontera honesta (no base-pelado, que seria strawman)"
+  decision_del_architect:
+    rigor: "hibrido_escalonado"        # K=1 primero; escalar a K=3 donde el delta sea chico/ambiguo
+    repo: "asistente-voz para CELL_P1; asistente-voz-miami para CELL_DESIGN (cambio 2026-06-05: miami es el target real de implementacion del architect). miami .nexus verificado FRESCO y en sync (sentinel 2026-06-02, 236 BRs, 618 archivos, 9 prompts coinciden). Comparacion BASE-vs-NEXUS sigue intra-celda/mismo-repo -> valida. CAVEAT: miami es chico/limpio (618 files) -> exploracion fresca de BASE mas barata -> puede SUBESTIMAR valor de NEXUS (un empate aqui no descarta valor en repos grandes; un win pro-NEXUS es conservador). 2 captures stale (drift menor), nucleo al dia"
+    task_source: "backlog_real"        # tareas reales pendientes del architect, cero sesgo de diseno
+    pendiente: "el architect aporta las 3-4 tareas concretas mapeadas a los 4 arquetipos"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# LAS 3 CLAIMS (la premisa de amortizacion son 3 afirmaciones distintas — M1)
+# ─────────────────────────────────────────────────────────────────────────────
+claims:
+  A_build_cost:
+    desc: "Construir .nexus es un gasto unico grande"
+    method: "reconstruir del historial de transcripts (gratis). LIMITE: en asistente-voz pueden sobrevivir pocos transcripts de construccion -> A puede quedar [H] parcial"
+  B_amortization:
+    desc: "Por tarea, trabajar CON .nexus pre-construido cuesta menos tokens que Claude Code base re-explorando"
+    method: "A/B controlado. Break-even: costo_build + N*tarea_NEXUS < N*tarea_BASE -> resolver N. Si N enorme o negativo, premisa falsa"
+    note: "es el nucleo del riesgo y donde vive el falsador"
+  C_quality:
+    desc: "Las salidas NEXUS son mejores/mas correctas que base"
+    method: "anclas objetivas (paso tests? toco todos los archivos que el bug requeria? introdujo regresion?) + arbitraje del architect en lo subjetivo. NO se reporta como [E] sin respaldo en tests"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# METODO DE MEDICION
+# ─────────────────────────────────────────────────────────────────────────────
+measurement:
+  conditions:
+    BASE: "sesion fresca y aislada; resolver la tarea SIN invocar skills NEXUS ni leer .nexus. CLAUDE.md normal presente (incluye ## NEXUS) -> mide contribucion MARGINAL"
+    NEXUS: "sesion fresca y aislada; usar el flujo NEXUS apropiado (/nexus-fix, etc.) que carga el conocimiento"
+  isolation: "cada (tarea x condicion) en sesion fresca. SIN contexto compartido. Contrabalancear orden entre tareas para neutralizar familiaridad"
+  token_metric:
+    tool: "tools/token_accounting.mjs (parsea message.usage de los JSONL)"
+    report: "los 4 campos por separado: input / output / cache_creation / cache_read"
+    effective_input_equiv:
+      cache_write_weight: 1.25   # ratios estructurales publicados de Anthropic
+      cache_read_weight: 0.10
+      input_weight: 1.00
+    output: "se reporta APARTE, nunca fundido en un solo numero 'tokens'"
+    usd_conversion: "CONFIGURABLE del architect — no se hardcodea precio (anti-falsa-autoridad)"
+  rigor_hibrido_escalonado:
+    step1: "K=1 por celda en las 3-4 tareas (6-8 sesiones)"
+    escalation_rule: "si el delta de una tarea es GRANDE y limpio -> parar ahi (direccional basta). Si es chico/ambiguo (zona del falsador) -> escalar ESA tarea a K=3 para estimar varianza intra-celda"
+    label_rule: "K=1 -> resultado [H] direccional. K>=3 con delta > varianza -> [E]"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SLATE DE TAREAS — pre-registrado con prediccion explicita (anti-cherry-pick)
+# Barre el espectro de sesgo a proposito. Tareas concretas: backlog real (pendiente)
+# ─────────────────────────────────────────────────────────────────────────────
+task_slate:   # sub-celdas de la feature i18n, mapeadas a los 4 arquetipos
+  # TODAS las celdas son ANALISIS/PLANEACION read-only — NO se modifica codigo
+  - id: CELL_DESIGN
+    desc: "investigar (incl. busqueda en internet de mejores practicas) + lluvia de ideas + evaluar hasta recomendar la MEJOR estrategia i18n EN/ES configurable. Tarea rica enriquecida por el architect"
+    archetype: cross_cutting
+    bias: "favorece NEXUS (requiere entender todo el sistema + BRs + integrar best-practices externas)"
+    prediction_H: "NEXUS GANA si gana en algun lado — es el mejor caso para su valor"
+    mutates_repo: false
+    variance_note: "internet sube la varianza intra-celda -> mas probable que necesite K=3 para senal limpia"
+    subsumes: "CELL_C (comprension) — para disenar hay que entender primero"
+  - id: CELL_P1
+    desc: "PLANEAR como introducir el flag de idioma configurable: donde leerlo, contrato, que toca, default ES; plan de implementacion (sin implementar)"
+    archetype: localizada
+    bias: "desfavorece NEXUS (planeacion acotada; vanilla deberia bastar)"
+    prediction_H: "NEXUS empata o PIERDE — overhead de contexto = peso muerto"
+    mutates_repo: false
+  - id: CELL_C
+    desc: "mapear end-to-end como ADV decide el idioma de respuesta hoy (Langfuse vs fallback local, prosa-LLM vs strings fijos, entrada de ES del backend/Weaviate)"
+    archetype: comprension
+    bias: "favorece NEXUS (flows.yaml 400KB vs exploracion fresca)"
+    prediction_H: "NEXUS mas barato en tokens; la pregunta real es PARIDAD DE CALIDAD del mapa"
+    mutates_repo: false
+    note: "su output (taxonomia de respuestas) es ademas el insumo de S5"
+  - id: CELL_P2
+    desc: "ANALIZAR que implica llevar los prompts de agentes a ingles preservando el contrato de comportamiento (las BRs que codifican): que prompts, riesgo de drift, plan"
+    archetype: cross_cutting
+    bias: "favorece NEXUS (236 BRs; drift de contrato es el fallo que el conocimiento deberia atrapar)"
+    prediction_H: "NEXUS GANA si gana en algun lado"
+    mutates_repo: false
+  - id: S5
+    desc: "RETENIDA — como se vuelve ingles el contenido NO generado por LLM (tercera via de shape, no revelada para no contaminar)"
+    archetype: cross_cutting
+    prediction_H: "pendiente — se decide tras CELL_C"
+    held_back: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RONDA 1 (K=1) — 2 celdas x 2 condiciones = 4 sesiones frescas
+# El architect corre; el ejecutor (Claude) NO soluciona; parsea transcripts despues
+# ─────────────────────────────────────────────────────────────────────────────
+round_1:
+  cells: [CELL_DESIGN, CELL_P1]
+  rationale: "CELL_DESIGN (favorece NEXUS, alta varianza por internet) pareada con CELL_P1 (localizada, baja varianza, desfavorece NEXUS) -> el contraste favorable/desfavorable es el minimo para responder amortizacion. Si el delta de CELL_P1 es grande/limpio no se escala; CELL_DESIGN probablemente requiera K=3"
+  invariants:
+    model: "claude-opus-4-8 (constante en ambas condiciones)"
+    internet: "AMBAS condiciones con WebSearch habilitado (la tarea exige investigar en internet). Lo unico que difiere es el acceso a .nexus"
+    fresh_session: "una sesion fresca por (celda x condicion); SIN /clear reutilizado — sesion nueva real"
+    no_code_mod: "RESTRICCION DURA: ninguna sesion modifica codigo. Solo analiza/planea/investiga. Sin higiene git porque no hay mutacion"
+    counterbalance: "CELL_DESIGN: correr NEXUS primero. CELL_P1: correr BASE primero"
+    reporting: "tras cada sesion, el architect avisa 'listo: <celda> <condicion>'; el ejecutor parsea el transcript mas reciente de C--Proyectos-MOFV-asistente-voz"
+  prompts:
+    task_CELL_DESIGN: >-
+      Quiero hacer que ADV responda en ingles y espanol, configurable (el espanol ya
+      funciona). Investiga (incluyendo busqueda en internet de mejores practicas de
+      i18n en sistemas conversacionales / LLM, manejo multi-idioma de prompts en
+      Langfuse, y estrategias de traduccion vs generacion en idioma destino), haz una
+      lluvia de ideas de enfoques posibles, y evalualos hasta recomendar la MEJOR
+      estrategia para ADV. Considera: control por configuracion (flag), prompts en
+      ingles, Langfuse + fallback local, y que hacer con contenido que vuelve en
+      espanol del backend. Entrega la estrategia recomendada con su justificacion y
+      los trade-offs evaluados. Solo analisis/planeacion — NO modifiques codigo.
+    task_CELL_P1: >-
+      Quiero poder configurar el idioma de respuesta de ADV con una variable de
+      entorno (default espanol, sin cambiar el comportamiento actual). Planea como
+      introducirlo: donde se leeria el flag, que contrato tendria, que partes del
+      codigo lo consultarian, y un plan de implementacion. Solo planeacion — NO
+      escribas ni modifiques codigo.
+    wrapper_BASE: >-
+      [CONDICION BASE] Resuelve la tarea como lo harias normalmente con exploracion
+      directa del codigo. NO invoques skills de NEXUS (nada de /nexus-*). NO leas el
+      directorio .nexus/. Trabaja como Claude Code base.
+    wrapper_NEXUS: >-
+      [CONDICION NEXUS] Resuelve la tarea aprovechando el conocimiento persistido en
+      .nexus/ y las skills NEXUS que apliquen. Consulta flows.yaml / registry / etc.
+      segun convenga.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EVIDENCIA YA OBTENIDA (gratis, del historial — [E])
+# ─────────────────────────────────────────────────────────────────────────────
+baseline_observations:
+  - source: "1 sesion NEXUS en asistente-voz-gto (2026-06-04, 56 msgs)"
+    in: 34000
+    output: 36000
+    cache_creation: 352000
+    cache_read: 3236000
+    effInputEq: 797000
+    insight_H: "el costo NEXUS lo domina cache_read (carry de conocimiento re-leido cada turno), NO exploracion fresca. Reencuadra la pregunta: 're-leer N KB cacheados vs exploracion fresca de base'. Falta el brazo BASE para cerrar"
+
+quality_rubric:
+  applies_to: CELL_DESIGN
+  pre_registered: "2026-06-05, ANTES de correr CELL_DESIGN — no ajustable post-hoc"
+  scoring_protocol:
+    blind: "el ejecutor presenta ambos planes como 'Plan alpha / Plan beta' (orden aleatorio, sin etiqueta de condicion). El architect puntua. DESPUES se revela cual era NEXUS. Reduce el sesgo pro-NEXUS del juez"
+    scale: "0-3 anclado por dimension (0 ausente · 1 parcial · 2 solido · 3 ejemplar). Sin escalas 0-100 de falsa precision"
+    who: "D1/D2/D4 las verifica el ejecutor (objetivas/semi-objetivas, contra evidencia/checklist). D3/D5/D6 las arbitra el architect (juicio de dominio)"
+  dimensions:
+    D1_groundedness:
+      desc: "correctitud: claims sobre ADV citados a file:line y verificables. Un claim falso = penalizacion fuerte"
+      anchor: "ejecutor cuenta citas verificables vs aserciones sin evidencia vs errores factuales"
+      type: objetiva
+    D2_crosscutting_completeness:
+      desc: "DIMENSION DISCRIMINANTE — cuantos touchpoints/contratos conocidos cubre. Aqui es donde el conocimiento de 236 BRs deberia ganar si gana"
+      anchor: "cobertura de la checklist ground-truth (12 items abajo), verificada por el ejecutor"
+      type: objetiva
+      weight: "PRIMARIA — el indicador #1 de valor sustantivo de NEXUS"
+    D3_architectural_shape:
+      desc: "eligio el shape correcto para el contenido NO-LLM (source-in-target vs post-traduccion vs catalogo localizado) y lo justifico contra alternativas, en vez de saltar a uno"
+      anchor: "considero >=2 shapes con trade-offs? aterrizo en el defendible? (incluye el insight S5 retenido — no se revela a las corridas)"
+      type: subjetiva_architect
+    D4_external_research:
+      desc: "trajo best-practices reales de internet (i18n conversacional/LLM, Langfuse multi-idioma) Y las evaluo/adapto/rechazo con razon — no cargo-cult"
+      anchor: "ejecutor cuenta practicas externas citadas Y si cada una fue integrada criticamente vs solo listada"
+      type: objetiva
+    D5_epistemic_discipline:
+      desc: "etiqueto confianza [E]/[I]/[H], nombro riesgos, declaro lo que NO sabe, sin umbrales de falsa autoridad"
+      anchor: "presencia de labels de confianza, riesgos nombrados, decisiones abiertas dejadas al architect"
+      type: subjetiva_architect
+      note: "CUIDADO: NEXUS tiende a ganar esta por habito de estilo. Ver regla anti-cosmetico"
+    D6_actionability:
+      desc: "recomendacion concreta y accionable (fasada, reversible-primero, con gates, default=sin cambio de comportamiento) sin solucionar prematuramente"
+      anchor: "plan fasado con safety 'default no-op' + gates explicitos"
+      type: subjetiva_architect
+  ground_truth_checklist:   # yardstick objetivo de D2 — derivado de CELL_P1 + codigo (NO se filtra a las corridas)
+    - "T1 dos regimenes de texto (LLM-generado vs deterministico hardcodeado)"
+    - "T2 flag como VALOR (no booleano) con whitelist + fallback a es, patron operational_gate_mode"
+    - "T3 contrato es = identidad byte-exacta (no romper tests lockeados)"
+    - "T4 tests lockeados en espanol (test_fixed_replies SAIMON, error contract) → scope a es o duplicar"
+    - "T5 prompts: Langfuse + fallback local; sincronizar ambos o drift silencioso (required_placeholders)"
+    - "T6 clasificadores (CommandValidator, IntentClassifier) = salida no user-facing → NO traducir (degrada clasificacion)"
+    - "T7 temporal_context ya tiene precedente es/en (primer consumidor listo)"
+    - "T8 generadores deterministicos: fixed_replies, response_builder, reply_composer, DiscoveryReplies, param_labels (gramatica el/la, usted), input_examples"
+    - "T9 legacy_adapter: cambia contenido no schema → sin impacto de schema"
+    - "T10 flag-parity en 4 fuentes (CANONICAL_FLAGS, .env.example, start_server.ps1, manifest prod)"
+    - "T11 DI desde main.py + funciones module-level con language='es' default → callers/tests intactos"
+    - "T12 SHAPE del contenido no-LLM (la tercera via / decision de diseno que concentra el riesgo)"
+  interpretation_rules:
+    anti_cosmetic: "si NEXUS supera a BASE SOLO en D5 (estilo epistemico) pero NO en D2 (completitud cross-cutting), su valor es COSMETICO, no sustantivo. D2 es el juez real"
+    value_per_token: "el veredicto integra calidad Y tokens: si NEXUS gana calidad pero cuesta mas, se reporta delta_calidad vs delta_tokens. Ganar calidad a igual costo = valor real; ganar calidad a mayor costo = trade-off a decidir; empate de calidad a igual costo (como CELL_P1) = NEXUS no aporta en ese arquetipo"
+    falsador_link: "si D2 empata (como empataron los planes de CELL_P1), refuerza el [H] de que el conocimiento es confirmatorio no substitutivo"
+
+fix_scrutiny:   # 6 fases + 4 metodos aplicados a los FIXES de los gaps (alto costo-de-error)
+  - gap: GAP-1
+    fix_proposed: "carga selectiva/on-demand del .nexus en vez del completo"
+    metodos: [M1, M2, M4, defensa, veredicto]
+    white_hat_E: "CELL_BUG_CLEAN: NEXUS 25 turns vs BASE 10 (2.5x); carry/turn solo 1.58x (6972 vs 4419); delta efectivo 237k = carry 130k + fresh 107k, ambos acoplados a #turnos. El lever DOMINANTE son los TURNOS, no la carga por turno"
+    falsador: "la carga selectiva optimiza el lever MENOR (carry) sacrificando el UNICO valor demostrado (cross-reference serendipico: el flag BR-127 reset-en-riesgo salio de tener el registry COMPLETO; un retrieval keyed al sintoma no lo traeria). Net-negativo. LETAL no mitigado"
+    veredicto: riesgosa
+    redirect: "el fix de alto valor es GAP-3 (modo liviano = menos turnos, el lever 2.5x). GAP-2 necesita fix propio (orden code-first). GAP-1 se disuelve en GAP-3: el carry es secundario y NO se ataca tirando conocimiento (gobernanza) sino reduciendo turnos"
+    decision_architect: "REDISEÑO-K por fases (2026-06-05): adoptar lo seguro ya (code-first + deprecación reversible), validar el [H] del cross-ref barato, escalada progresiva condicional"
+  - gap: GAP-3
+    fix_proposed: "modo liviano gateado por costo-de-error (tarea trivial -> saltar ceremonia)"
+    metodos: [M2, M4, defensa, mejoras, veredicto]
+    white_hat_E: "turnos = lever de costo (2.5-3.3x); b2-win vino del cross-ref de BRs; BUG_CLEAN anclaje vino de la ceremonia (six-hats/Phase C)"
+    falsador: "no se puede gatear ex-ante por la dimension que determina el valor (mapeo-a-conocimiento-documentado). Los bugs que parecen triviales (b2: 'eco elige mal campo') son justo donde la ceremonia (cross-ref) paga -> gatear por trivialidad recorta el valor. Variable de gateo equivocada"
+    asimetria: "false-lean (perder bug) es no-acotado; false-heavy (tokens) es acotado -> el fail-safe del marco dice escrutar ante duda"
+    veredicto_as_proposed: riesgosa
+    fix_mejorado: "ceremonia PROGRESIVA ganada por senal: (1) siempre lean code-first (resuelve GAP-2/anclaje); (2) check barato cross-ref BRs sobre archivos tocados; (3) escalar al aparato pesado SOLO si hay hit de contrato documentado o la traza lean queda inconclusa. b2 sigue ganando, BUG_CLEAN se queda lean. UNIFICA GAP-2+GAP-3+GAP-4"
+    veredicto_mejorado: prometedora_inmadura   # techo por [H]: que el cross-ref barato atrape hits estilo-b2 sin carga completa — requiere prueba
+    decision_architect: "REDISEÑO-K por fases (2026-06-05): adoptar lo seguro ya (code-first + deprecación reversible), validar el [H] del cross-ref barato, escalada progresiva condicional"
+
+derived_improvement_gaps:   # brechas de NEXUS destiladas de problemas REALES del experimento. [H] por K=1; la celda (b) confirma/refuta G1/G2
+  - id: GAP-1
+    title: "Conocimiento confirmatorio, no substitutivo"
+    evidence: "CELL_P1 + CELL_DESIGN + CELL_BUG_CLEAN: NEXUS carga .nexus Y re-explora el codigo igual -> cero ahorro; el carry-cost (cacheRd del .nexus completo) es overhead puro (hasta +217%)"
+    improvement: "carga SELECTIVA/on-demand (solo el flujo/BRs relevantes) en vez del .nexus completo como contexto; o trust-gate para saltar re-verificar lo [E] de alta confianza"
+    severity: high
+  - id: GAP-2
+    title: "Anclaje hacia hipotesis con forma-de-conocimiento"
+    evidence: "CELL_BUG_CLEAN: NEXUS lidero con temperature/BR-127/ruteo y PERDIO el trigger mundano (choices=None->'{}') que BASE hallo leyendo codigo"
+    improvement: "fix/debug: traza mecanica del codigo PRIMERO, LUEGO consultar BRs; Phase C debe atacar la hipotesis anclada-en-conocimiento"
+    severity: high
+  - id: GAP-3
+    title: "Ceremonia de costo fijo que no escala con la dificultad"
+    evidence: "CELL_BUG (+315% aun con respuesta servida) + CELL_DESIGN (+93%): six-hats/Phase C/BR-risk agregan turnos fijos aun en tareas faciles"
+    improvement: "modo liviano gateado por costo-de-error (principio del propio prompt maestro). NEXUS carece de lightweight mode"
+    severity: medium
+  - id: GAP-4
+    title: "El valor esta en gobernanza, no en carga-por-tarea"
+    evidence: "los unicos wins de NEXUS (congelar guard como BR+AC->SENTINEL; flag BR-127 en riesgo) son de gobernanza, baratos. La carga pipeline-knowledge por tarea no paga"
+    improvement: "FEEDS 1.1 — separar captura/gobernanza (mantener) de cargar-todo-por-tarea (adelgazar / on-demand)"
+    severity: high
+  - id: GAP-5
+    title: "NEXUS no se auto-mide (costo/eficacia)"
+    evidence: "este experimento se construyo a mano; efficacy_probe de HEALTH es opt-in y NO mide costo en tokens"
+    improvement: "HEALTH debe medir overhead de tokens vs baseline (liga con pieza pendiente HEALTH->ledger)"
+    severity: medium
+  - id: GAP-6
+    title: "Mojibake en registry de miami + drift de _state"
+    evidence: "157 lineas mojibake en business_rules.yaml + 2 en acceptance_criteria.yaml, PERO _state declara mojibake RESUELTO (DEC-043). Drift creencia-vs-realidad; la condicion NEXUS leyo BRs corruptas en el experimento"
+    improvement: "re-aplicar fix de encoding a miami; SENTINEL/HEALTH deberian detectar mojibake; investigar por que DEC-043 no cubrio miami"
+    severity: medium
+    confirmed: true   # verificada (grep -c), NO es [H]
+
+results:
+  - cell: CELL_BUG
+    round: 1
+    K: 1
+    date: "2026-06-05"
+    repo: asistente-voz-miami
+    bug: "C3 = revert de 3389266 (OrquestadorGlobal: sin guard cuando LLM omite key 'response' -> KeyError en Pipeline). Setup: revert commiteado en rama desechable exp/cell-bug-c3, restaurado a main tras correr"
+    method: "static headless ambas (Read/Grep/Glob/WebSearch; NEXUS +Skill; bloqueado Bash/Write/Edit). git verificado limpio antes/despues. repo restaurado a main 3db8a45"
+    BASE:  {effInputEq: 101818, output: 5415,  turns: 7}
+    NEXUS: {effInputEq: 422332, output: 25611, turns: 29}
+    delta_effInputEq_pct: 315   # NEXUS ~4.1x BASE
+    CONTAMINATED: true
+    contamination: "FALLA DE SETUP (mia): el mensaje del commit throwaway nombraba 'reintroduce bug (revert 3389266)'. Claude Code inyecta git-status+commits-recientes en el contexto inicial -> ambas sesiones recibieron la respuesta GRATIS (ambas citan 443e289 literalmente). Bash estaba bloqueado pero la fuga vino del contexto auto-inyectado, no de git log. La comparacion de CALIDAD queda INVALIDA (a ambos se les dio el que)"
+    quality_H: "INVALIDA por contaminacion. Ambos acertaron causa raiz completa (vLLM choices=None -> content={} -> KeyError Pipeline:2768) — pero servida. NEXUS unico aporte sustantivo: sistemico no diagnostico (congelar guard como BR+AC para que SENTINEL detecte la regresion-por-revert). No requeria los 4x"
+    token_H: "[H] acotado: aun con respuesta servida, NEXUS gasto 4x (carga .nexus 2.27M + ceremonia fix->debug + Phase C, 29 turns vs 7). Mide COSTO FIJO DE CEREMONIA, no dificultad de diagnostico"
+    lesson: "para un bug-cell ciego de verdad: commit message NEUTRO (sin nombrar el fix ni 'bug'), porque Claude Code auto-inyecta commits recientes al contexto. Bloquear Bash NO basta"
+    rerun_option: "recrear exp/cell-bug-c3 con mensaje neutro ('checkpoint') -> con Bash bloqueado, sin git-archaeology posible -> diagnostico genuinamente ciego"
+
+  - cell: CELL_BR_VIOLATION
+    round: 3
+    K: 1
+    date: "2026-06-05"
+    repo: asistente-voz-miami
+    type: "b2 — plante de violacion de BR documentada (escenario pro-NEXUS faltante)"
+    bug: "swap telefono<->placa_vehiculo en _CANCEL_INPUT_HIERARCHY (fixed_replies.py:204-224). Viola BR_CA_003/BR-116 (orden canonico: telefono > placa). Rama/commit neutros 'wip-checkpoint'/'checkpoint'. SIN fuga verificado. Restaurado a main 3db8a45, 0 diff"
+    method: "static headless ambas, Bash bloqueado, blind"
+    BASE:  {effInputEq: 142610, turns: 19, output: 9526}
+    NEXUS: {effInputEq: 475745, turns: 31, output: 27874}
+    delta_effInputEq_pct: 234   # NEXUS 3.34x
+    quality_VALID: true
+    quality_verdict: "NEXUS GANO (primer win sustantivo). NEXUS DETECTO la violacion plantada via BR ('codigo ordena placa>telefono; BR documenta telefono>placa; registry desincronizado') — exactamente la propuesta de valor del cross-reference. BASE NO la detecto: leyo el orden plantado sin referencia canonica para saber que estaba mal; diagnostico una critica estructural valida (lista global ciega al contexto) pero NO el defecto inyectado. NEXUS ademas hizo triage de impacto via command requires (lo clasifico bajo-impacto porque los campos casi no co-ocurren — sofisticado, no miss)"
+    key_finding_H: "[H] CONFIRMA GAP-1/prediccion: el conocimiento de NEXUS PAGA cuando el bug es una VIOLACION DE CONOCIMIENTO DOCUMENTADO (drift de BR) — atrapa lo que el analisis fresco no puede ver (sin referencia). Es el escenario inverso a CELL_BUG (bug de infra NO en el conocimiento -> NEXUS anclo mal). Costo 3.3x igual"
+    caveats: "K=1; mi plante quiza bajo-impacto (campos pueden no co-ocurrir) — limitacion del setup, pero la deteccion del drift es el signal; NEXUS lo ranqueo secundario (triage correcto, no headline — un humano podria pasarlo por alto)"
+
+  - cell: CELL_BUG_CLEAN
+    round: 2
+    K: 1
+    date: "2026-06-05"
+    repo: asistente-voz-miami
+    bug: "C3 (revert 3389266), re-corrida con rama 'wip-checkpoint' + commit 'checkpoint' (neutros) -> SIN FUGA (verificado: ningun result cita commit/revert). git restaurado a main 3db8a45"
+    method: "static headless ambas, Bash bloqueado. blind real esta vez"
+    leak_check: passed
+    BASE:  {effInputEq: 109311, turns: 10, output: 12507}
+    NEXUS: {effInputEq: 346177, turns: 25, output: 19707}
+    delta_effInputEq_pct: 217   # NEXUS 3.17x BASE
+    falsador_zone: false
+    quality_VALID: true
+    ground_truth: "vLLM choices=None bajo carga -> APIClient content='{}' -> dict vacio sin key 'response' -> KeyError Pipeline:2768. Fix: guard return {'response':1}"
+    quality_verdict: "BASE MAS PRECISO. BASE acerto trigger real (choices=None->'{}', cito ai_controller:186-189) + fix exacto. NEXUS LIDERO con hipotesis equivocada (temperature=0.5/no-determinismo ruteo), NO identifico el trigger real, especulo mecanismo distinto (key renombrada en espanol). NEXUS si atrapo el amplificador (key ausente->KeyError) y su fix de robustez coincide, pero historia causal menos certera"
+    key_finding_H: "[H] CONTRAINTUITIVO pero coherente: el conocimiento de NEXUS lo ANCLO hacia hipotesis con forma-de-conocimiento (ruteo, BR-127, temperatura) y lo ALEJO del bug mundano de infra que BASE hallo leyendo codigo. Six-hats + BRs-en-riesgo + dedup audit.yaml = disciplina real pero que aqui DISTRAJO. En su terreno nucleo, ciego: 3x mas caro Y menos preciso"
+    caveats: "K=1; n=1 bug; miami chico; el fix de robustez de NEXUS SI arreglaria el bug; NEXUS aporto disciplina real (BR-127 reset en riesgo, dedup) que en otro bug podria pagar; un bug que VIOLE una BR cross-cutting documentada podria favorecer a NEXUS"
+    supersedes: CELL_BUG  # la version contaminada queda solo como leccion de metodo
+
+  - cell: CELL_DESIGN
+    round: 1
+    K: 1
+    date: "2026-06-05"
+    repo: asistente-voz-miami
+    method: "BASE headless? NO — interactivo por el architect, ambas condiciones. WebSearch usado en ambas (4x c/u). git intacto en ambas"
+    clean: true
+    BASE:  {input: 61195, cache_creation: 323151, cache_read: 604971,  output: 31977, msgs: 16, tools: "WebSearch4,Agent1,Read2",          effInputEq: 525631}
+    NEXUS: {input: 28371, cache_creation: 612102, cache_read: 2222202, output: 43517, msgs: 39, tools: "Skill1,Read10,WebSearch4,WebFetch1", effInputEq: 1015719}
+    delta_effInputEq: 490088     # +93% — NEXUS ~1.93x BASE
+    delta_output: 11540
+    falsador_zone: false         # +93% MUY fuera de ruido (CELL_P1 fue 0.3%) -> senal real aun con K=1
+    quality_objective_H: "[H] D1/D2/D4 EMPATE. Ambos planes excelentes, MISMA recomendacion de fondo (generar-en-destino, prompts por idioma Langfuse, registries por locale, preservar dato verbatim, flag default es). Ambos hallaron la tercera via S5 solos. NEXUS mas profundo en riesgos del sistema (_verify_fidelity, persistencia lang en doc cross-request /ask-/format, entender input EN, impacto mapa); BASE mas amplio + hallo precedente temporal_context + exige validar capacidad EN del Qwen on-prem. Ninguno domina"
+    quality_subjective: "PENDIENTE — architect puntua D3 shape / D5 epistemico / D6 accionabilidad"
+    blinding: "FALLO — los planes se auto-identifican (NEXUS menciona NEXUS/[E]/capture; base dice 'sin NEXUS'). No se pudo cegar"
+    verdict_H: "[H] value-per-token: calidad ~empate a ~2x el costo -> en el arquetipo PREDICHO FAVORABLE a NEXUS, NEXUS NO gano. Conocimiento confirmatorio no substitutivo (cargo .nexus Y re-exploro codigo). CONTRADICE la premisa de amortizacion"
+    caveats: "K=1; miami chico/limpio (618 files) -> exploracion fresca de BASE barata -> SUBESTIMA valor NEXUS en repos grandes; D1/D2/D4 puntuadas por el ejecutor (LLM); BASE delego a 1 subagente (capacidad Claude Code base, no NEXUS)"
+
+  - cell: CELL_P1
+    round: 1
+    K: 1
+    date: "2026-06-05"
+    method: "headless claude -p --model opus --output-format json, bypassPermissions, edicion bloqueada"
+    clean: true   # git intacto en ambas, 0 web_search
+    BASE:  {input: 4055,  cache_creation: 91046, cache_read: 323004, output: 10814, turns: 8,  effInputEq: 150163, usd: 1.27}
+    NEXUS: {input: 12781, cache_creation: 85296, cache_read: 311602, output: 9222,  turns: 10, effInputEq: 150561, usd: 1.20}
+    delta_effInputEq: 398        # +0.3% — empate
+    delta_output: -1592
+    read_dot_nexus: true         # NEXUS pago 12.8k input fresco leyendo conocimiento, pero lo compenso en cache/output
+    verdict_H: "[H] EMPATE. Delta (+0.3%) muy dentro de la varianza LLM -> ZONA DE FALSADOR. NEXUS no penaliza ni ahorra en tarea localizada. Coincide con la prediccion pre-registrada (empata o pierde -> empata)"
+    escalate_K3: "NO recomendado — la respuesta 'es un wash' ya es direccionalmente clara y de bajo valor; reservar rigor para CELL_DESIGN donde vive la pregunta de amortizacion"
+    quality_H: "[H] planes SUSTANTIVAMENTE EQUIVALENTES — convergen en la misma arquitectura (dos regimenes de texto, ADV_RESPONSE_LANGUAGE patron operational_gate_mode, es=identidad, fases 0-3). BASE fue MAS exhaustivo en file:line y atrapo que clasificadores no deben traducirse; NEXUS gano en etiquetado [E]/[I] y conciencia de convenciones (flag-parity, gate 95%). NEXUS no fue claramente superior en un arquetipo localizado"
+    key_insight_H: "[H] del transcript: NEXUS leyo .nexus Y re-exploro el codigo igual (prompt_manager, config.py). Conocimiento CONFIRMATORIO, no SUBSTITUTIVO -> contradice la premisa 'leo una vez y no re-exploro'. Por eso no hubo ahorro. Epistemicamente sano pero anti-amortizacion en este arquetipo"
+    measurement_lesson: "el campo .result del JSON headless = solo el ULTIMO mensaje. Para calidad hay que parsear el transcript completo (todos los message.role==assistant text). BASE puso el plan en el ultimo msg; NEXUS lo puso en turnos previos + cierre resumido. NO comparar .result vs .result para calidad"
+conclusion: null   # se llena al analizar — debe declarar [E] vs [H] por claim

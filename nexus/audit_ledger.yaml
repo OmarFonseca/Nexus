@@ -1,0 +1,338 @@
+schema_version: 1
+artifact_type: audit_ledger
+nexus_core_version: 1.19.0
+last_updated: "2026-06-05"
+maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
+
+# ─────────────────────────────────────────────────────────────────────────────
+# REGISTRO DE AUDITORÍA VERSIONADO DE NEXUS
+#
+# Calificación híbrida: veredicto cualitativo + 5 dimensiones (0-5) + hallazgos
+# citables. Cada dimensión se ancla a hallazgos concretos, nunca a impresión
+# (anti-teatro, §2.5). Los hallazgos referencian hilos sistémicos H1-H28.
+#
+# Veredictos: excelente · solida · prometedora_inmadura · riesgosa · deficiente
+#
+# Dimensiones (0=ausente/roto · 3=aceptable · 5=ejemplar):
+#   D1 coherencia_interna    — contratos claros, sin contradicciones internas
+#   D2 honestidad_epistemica — cumple §2.5/§2.6, declara límites, no infla garantía
+#   D3 cumplimiento_contrato — declara campos §7, respeta su capa, fronteras explícitas
+#   D4 integridad_tecnica    — encoding, vocabulario, sin deuda mecánica
+#   D5 valor_diferencial     — qué aporta que Claude Code base no haría igual
+# ─────────────────────────────────────────────────────────────────────────────
+
+audit_methodology:
+  framework: "6 fases (Comprensión·Hipótesis·Ataque·Defensa·Mejoras·Veredicto) + 4 métodos (M1 Divide·M2 Abogado del diablo·M3 Seis sombreros·M4 Teoría de hipótesis)"
+  sessions:
+    - id: AUDIT-2026-06-05
+      scope: "18 skills (encoding + diseño) + CORE 24 secciones (6 bloques)"
+      auditor_note: "primera auditoría consolidada. Veredictos derivados de análisis por tandas + barrido de CORE."
+    - id: EXP-0.1-2026-06-05
+      scope: "experimento empírico NEXUS vs Claude Code base — 4 celdas A/B headless en asistente-voz-miami (medición real de tokens vía transcripts + calidad)"
+      detail: "ver experiment_0.1_token_amortization.yaml (protocolo, resultados, fix_scrutiny, derived_improvement_gaps). Respondió 0.1 con una ley precisa y destiló 6 gaps + un rediseño convergente. 1 fix-scrutiny mató mi propio fix (carga selectiva) y redirigió."
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CORE
+# ═══════════════════════════════════════════════════════════════════════════
+core:
+  version: 1.19.0
+  audited_at: AUDIT-2026-06-05
+  verdict: solida
+  verdict_note: "Sólido, epistémicamente Excelente, con deuda de mantenimiento. La base conceptual (§1, §2.3, §2.5, §2.6, §11, §12) es de las mejores; los problemas son de mantenimiento, no de diseño."
+  dimensions:
+    coherencia_interna: 3       # violaba 'una fuente de verdad' (§13 dup, 10-vs-18) — parcialmente corregido
+    honestidad_epistemica: 5    # §2.5/§2.6 son ejemplares — el modelo de garantía honesta es referencia
+    cumplimiento_contrato: 4    # define bien los contratos; rpe diverge de §16
+    integridad_tecnica: 3       # version-skew (4 versiones), blast_radius fantasma, §13-HE sin tildes — corregido
+    valor_diferencial: 5        # el UOM + honestidad epistémica son el diferencial real de NEXUS
+  findings:
+    resolved:   # corregidos en AUDIT-2026-06-05, CORE.md v1.19.0 entregado
+      - {id: H28, desc: "version-skew interno (v1.3/1.6/1.7/1.16) → unificado a 1.19.0"}
+      - {id: H26, desc: "blast_radius fantasma §15.2 (flow_wide/feature_scoped) → valores canónicos §21.1"}
+      - {ref: "§5", desc: "'10 SKILL.md' → '18 SKILL.md'"}
+      - {ref: "§13-HE", desc: "tildes faltantes (ejecución/instrucción/única/está) → corregidas"}
+      - {ref: "§18.1", desc: "'Regla 2' duplicada (commit/push) → Regla 2 + Regla 3"}
+      - {ref: "encoding", desc: "BOM eliminado, UTF-8 limpio"}
+      - {id: "§13-dup", desc: "dos secciones '## 13' (Header + Concurrency) → consolidadas bajo §13 padre (§13.1 Header + §13.2 Concurrency); 0 citas rotas, sin renumeración en cascada"}
+      - {id: H27, desc: "template §24.3 → añadida 'Regla 0 — Confianza antes de actuar' con gate 95% universal que referencia §2.3/§4/§8/§2.5; se propaga a proyectos nuevos vía PREPARE"}
+    open:       # requieren protocolo (rompen citas) o decisión de diseño
+      - {id: "orden", severity: low, desc: "subsecciones fuera de orden: §10.6 antes de §10.5; §15.2 después de §15.3/15.4"}
+      - {id: H12, severity: medium, desc: "rpe en §16 declara requires que su SKILL.md no formaliza — divergencia CORE↔realidad"}
+      - {id: H24, severity: medium, desc: "declaración de 'núcleo irreducible' solo en testing; falta para code-review/debug/correct"}
+      - {id: "§10.3", severity: medium, desc: "'cambio trivial' ambiguo — debería anclarse a criterio objetivo (E/I/H + reversibilidad)"}
+      - {id: "§10.7", severity: high, desc: "CORRECT (Capa K) cierra reconciliations del pipeline sin verificación de cadena"}
+      - {id: "§11", severity: medium, desc: "'Capa K fuera de la cadena' no es estricto — toca reconciliations y _state.yaml"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SKILLS — Pipeline orquestado (Capa 1, 2, 2-rev, 3, meta)
+# ═══════════════════════════════════════════════════════════════════════════
+skills:
+
+  nexus-inventory:
+    layer: 1
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Diseño operacional de primer nivel (concurrencia, exclusiones, bootstrap). Rebajada de Excelente por la retórica de 'determinismo' sobre un ejecutor cognitivo."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 3, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 4}
+    findings:
+      open:
+        - {ref: "L16", severity: medium, desc: "'produce inventarios idénticos' = vocabulario mecánico sobre proceso cognitivo (viola §2.6 R1)"}
+        - {ref: "gate 1.00", severity: medium, desc: "exhaustividad 1.00-o-halt: gate binario sobre proceso probabilístico"}
+        - {ref: "Tarjeta", severity: low, desc: "caja ASCII corrupta (uniforme en 13 skills)"}
+
+  nexus-discover:
+    layer: 2
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Cognición bien estructurada con herencia epistémica honesta. Rebajada por 'exhaustividad' que sobrevende su alcance y fricción de UX (paradas múltiples)."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    findings:
+      open:
+        - {ref: "Brazo B", severity: medium, desc: "'verificación EXHAUSTIVA' sobre grafo que pudo construir incompleto (imports dinámicos)"}
+        - {ref: "0.10", severity: low, desc: "umbral de tolerancia sin fundamento empírico"}
+
+  nexus-map:
+    layer: 2
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "La reconciliación de endpoints (4.1b) es lo mejor de la tanda — único punto donde el error se CORTA en vez de etiquetarse. Patrón recurrente: vocabulario mecánico sobre proceso cognitivo."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      open:
+        - {ref: "0.85", severity: medium, desc: "umbral skeleton sin denominador documentado en SKILL.md (vive en contract.md externo)"}
+        - {ref: "criticidad", severity: medium, desc: "pesos de ranking marcados 'no validados' pero dirigen atención del architect"}
+        - {ref: "objective_check", severity: low, desc: "checks 'critical' ejecutados por el mismo modelo cognitivo que trazó los paths"}
+
+  nexus-extract:
+    layer: 2
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida   # rozando excelente
+    verdict_note: "La mejor diseñada del pipeline. Mejor diseño anti-alucinación (evidence_excerpt_matches verificable). Grietas de borde, no de concepción."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      open:
+        - {ref: "excerpt", severity: low, desc: "rigor opcional: 'if excerpt provided' permite reglas EXPLICITA sin excerpt verificado"}
+        - {ref: "cap 30", severity: medium, desc: "flujos >30 archivos hacen halt → los flujos más complejos quedan sin modelar"}
+
+  nexus-registry:
+    layer: 2
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Gobernanza madura (DORMANT default, pending unificado, bypass honesto). Rebajada por confiar ciegamente en confianza heredada — punto donde el error acumulativo se SOLIDIFICA en canon."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      open:
+        - {ref: "confianza heredada", severity: high, desc: "congela BRs confiando 100% en etiqueta E/I/H de EXTRACT sin re-verificar. Mitigado solo por architect_verified (opcional)"}
+        - {ref: "complejidad", severity: medium, desc: "628 líneas, 12 objective_checks — mayor superficie de deuda futura"}
+
+  nexus-audit:
+    layer: 2-rev
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Cumple su rol con honestidad ejemplar sobre sus límites ('LLM-sobre-LLM, no verificación independiente'). El false_positive_survival_rate es epistemología de alto nivel."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    findings:
+      open:
+        - {id: H6, severity: high, desc: "Phase C duplicada con divergencia entre §2.5 (canónico) y la implementación de la skill"}
+
+  nexus-sentinel:
+    layer: 3
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida   # rozando excelente
+    verdict_note: "El órgano que hace que el conocimiento no se pudra. Detección de drift por content_hash es garantía MECÁNICA real (rara en NEXUS). Corta el error acumulativo y limpia architect_verified honestamente."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      open:
+        - {id: H18, severity: medium, desc: "propagación lógica profundidad 1 — cadenas >2 pueden quedar invalidadas en silencio"}
+        - {ref: "impact_explosion", severity: low, desc: "gate >50% units hace halt — puede paralizar refactors grandes legítimos"}
+
+  nexus-prepare:
+    layer: 3
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Orquestador que cumple su mandato de integridad. MODO READY con comprehension check es honestidad estructural. Encoding reconstruido (lossy tipo 2) en AUDIT-2026-06-05."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      resolved:
+        - {ref: "encoding", desc: "corrupción lossy (? por ¿/—/acentos) reconstruida; UTF-8 sin BOM/CRLF"}
+        - {id: H27, desc: "template §24.3 ahora tiene gate 95% (Regla 0); PREPARE lo propaga a proyectos nuevos"}
+      open:
+        - {ref: "Capa K", severity: medium, desc: "no orquesta Capa K — el uso diario (fix/correct) corre sin los 5 mecanismos"}
+
+  nexus-entrypoint:
+    layer: 3
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "Buen dashboard del pipeline. Tiene tabla de routing (Fase ROUTE) pero solo actúa si se entra por /nexus — no intercepta cada mensaje. Encoding reconstruido en AUDIT-2026-06-05."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    findings:
+      resolved:
+        - {ref: "encoding", desc: "corrupción lossy en description (?qu? sabe NEXUS) reconstruida — era causa del síntoma de activación"}
+      open:
+        - {ref: "routing", severity: medium, desc: "tabla de routing opt-in (solo vía /nexus), no ambiental — síntoma 'no sugiere skill adecuada'"}
+
+  nexus-health:
+    layer: meta
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida   # rozando excelente
+    verdict_note: "La mejor pieza de gobernanza. Se diagnostica a sí mismo (detectó la Phase C rota antes que la auditoría). Límite irreducible: meta-validador cognitivo puede dar el mismo falso positivo que valida."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    findings:
+      open:
+        - {ref: "Fase 8b", severity: medium, desc: "efficacy_probe (único punto que mide si el modelo es CORRECTO, no solo coherente) es opt-in"}
+        - {id: H25, severity: medium, desc: "no detectó divergencia §16↔SKILL.md (rpe) — el check puede tener huecos"}
+        - {id: "nuevo", severity: medium, desc: "no audita CORE contra sí mismo — nadie verificó CORE hasta esta auditoría"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SKILLS — Capa K (interactivas, architect-in-the-loop)
+# Lente aplicada: ¿usa el conocimiento persistido o solo acompaña a Claude Code?
+# ═══════════════════════════════════════════════════════════════════════════
+
+  nexus-fix:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "NÚCLEO-K legítimo. La que más justifica la Capa K — registry_load_strategy + cruce de BRs es imposible sin el conocimiento persistido. Es el diferenciador de NEXUS hecho producto."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "USA el conocimiento intensamente (17 refs). Núcleo-K indiscutible."
+    findings:
+      resolved:
+        - {id: H6, desc: "mojibake Phase C (â€—/Â§/hipÃ³tesis) corregido en AUDIT-2026-06-05"}
+      open:
+        - {ref: "Tarjeta", severity: low, desc: "caja ASCII corrupta"}
+
+  nexus-validate:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "NÚCLEO-K crítico. Único productor de architect_verified — la única tierra externa del sistema. Irreemplazable."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "USA y PRODUCE el conocimiento (20 refs). Tierra externa. Núcleo-K crítico."
+    findings:
+      resolved:
+        - {id: H6, desc: "mojibake Phase C corregido en AUDIT-2026-06-05"}
+      open:
+        - {id: H11, severity: high, desc: "architect_verified es opcional/no-bloqueante (§4.2) — proyecto puede estar READY con 0 verificadas. DECISIÓN 0.2: hacer obligatorio para system_wide"}
+
+  nexus-debug:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "FRONTERA. Disciplina valiosa (4 gates de confianza, anti-anclaje) pero atada a fix, no al conocimiento directamente. 'NEXUS-flavored Claude Code'."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
+    layer_k_lens: "Dependencia INDIRECTA del conocimiento (vía fix_log). Aporta método, no uso del conocimiento."
+    findings:
+      resolved:
+        - {id: H6, desc: "mojibake Phase C corregido en AUDIT-2026-06-05"}
+
+  nexus-correct:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "FRONTERA, la más riesgosa: única skill que ESCRIBE código, y opera fuera de los 5 mecanismos de integridad. Tiene check post-apply propio (lo reconoce como 'el extremo más riesgoso')."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
+    layer_k_lens: "Usa conocimiento de segunda mano (final_scope de fix). Escribe código sin verificación de cadena."
+    findings:
+      open:
+        - {id: H19, severity: high, desc: "declara final_scope sin verificación externa, y CORRECT cierra reconciliations del pipeline con él (§10.7)"}
+        - {id: H20, severity: medium, desc: "modifica artefactos del pipeline (reconciliation) saltando los 5 mecanismos"}
+
+  nexus-capture:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: solida
+    verdict_note: "NÚCLEO-K modesto pero legítimo. Alimenta el store de conocimiento que fix/debug consultan. Chica, enfocada, fronteras claras."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "USA y alimenta el conocimiento. Coherente y barata. Se queda."
+    findings: {open: []}
+
+  nexus-testing:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: prometedora_inmadura
+    verdict_note: "Honesta hasta declarar su propio solapamiento. Valor único = detección de false_fix (~80 líneas de 386). El resto es 'red de seguridad reactiva' que ella misma admite solapada."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "Solo el núcleo false_fix usa el conocimiento (vs BRs). El resto solapa con debug/sentinel/code-review."
+    findings:
+      open:
+        - {id: "1.1", severity: medium, desc: "candidata a adelgazar — valor único cabría en ~80 líneas; el resto es solapamiento declarado"}
+
+  nexus-code-review:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: riesgosa
+    verdict_note: "Sobredimensión: 617 líneas, 12 fases, pero ~85% es linter-LLM genérico que Claude Code ya hace. Solo Fase 3.2 (contradicción BR) y Fase 10 usan el conocimiento NEXUS. Principal sospechosa de diluir el espacio de activación."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "~15% usa el conocimiento. ~85% reempaqueta Claude Code base. Candidata fuerte a adelgazar (decisión 1.1)."
+    findings:
+      open:
+        - {id: "1.1", severity: high, desc: "adelgazar: absorber Fase 3.2 + Fase 10 en fix; el resto es ceremonia que compite por activación"}
+
+  nexus-rpe:
+    layer: K
+    version: 1.19.0
+    audited_at: AUDIT-2026-06-05
+    verdict: prometedora_inmadura
+    verdict_note: "Intelectualmente elegante (Kahn, Critical Path) pero la que MENOS usa el conocimiento NEXUS — opera sobre artefactos de la propia Capa K. Sus gates dicen 'no me uses con <8 hallazgos'. Caso de uso estrechísimo."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "3 refs. Capa sobre capa — planifica trabajo de otras skills K. Validada por dogfood sobre sí misma."
+    findings:
+      open:
+        - {id: H12, severity: medium, desc: "§16 declara requires nexus-code-review que su SKILL.md no formaliza (requires: [])"}
+        - {id: "1.1", severity: medium, desc: "candidata a ser modo de 'fix --all' en vez de skill independiente"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# RESUMEN EJECUTIVO
+# ═══════════════════════════════════════════════════════════════════════════
+summary:
+  total_skills: 18
+  by_verdict:
+    excelente: 0
+    solida: 14          # 4 rozando excelente: extract, sentinel, health, (map alto)
+    prometedora_inmadura: 3   # testing, rpe + (ninguna más)
+    riesgosa: 1         # code-review
+    deficiente: 0
+  core_verdict: solida
+  highest_rated: [nexus-extract, nexus-sentinel, nexus-health]   # núcleo del diferenciador
+  most_at_risk: [nexus-code-review, nexus-rpe, nexus-testing]    # candidatas de la decisión 1.1 (adelgazar Capa K)
+
+  key_systemic_threads:    # los hilos que cruzan múltiples componentes
+    - {id: H6,  status: resolved,  desc: "Phase C mojibake en fix/debug/validate — corregido"}
+    - {id: H11, status: open,      desc: "architect_verified opcional — decisión 0.2 pendiente"}
+    - {id: H18, status: open,      desc: "propagación lógica profundidad 1"}
+    - {id: H19, status: open,      desc: "Capa K cierra reconciliations sin verificación de cadena"}
+    - {id: H27, status: resolved,  desc: "gate 95% (UNIVERSAL) añadido al template §24.3 (Regla 0)"}
+    - {id: H28, status: resolved,  desc: "version-skew de CORE — unificado a 1.19.0"}
+    - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Drift/violación de BR → NEXUS gana (cross-ref atrapa lo invisible al análisis fresco, confirmado en CELL_BR_VIOLATION). Problema novedoso → empata o pierde (ancla mal, CELL_BUG_CLEAN). SIEMPRE 2-4× costo (turn-driven). Ver experiment_0.1"}
+    - {id: "REDISEÑO-K", status: proposed, desc: "GAP-1/2/3/4 convergen en 'ceremonia progresiva ganada por señal + code-first': lean por defecto, cross-ref barato de BRs, escalar al aparato pesado solo con hit de contrato documentado. Veredicto prometedora_inmadura ([H]: ¿cross-ref barato atrapa hits sin cargar todo?)"}
+    - {id: GAP-6, status: open, desc: "mojibake en business_rules.yaml de miami (157 líneas) + acceptance_criteria (2), PERO _state declara RESUELTO (DEC-043). Drift creencia-vs-realidad; accionable ya. SENTINEL/HEALTH deberían detectar mojibake"}
+
+  product_decisions_pending:   # del catálogo de mejoras — decisión del architect
+    - {id: "0.1", status: resolved, desc: "RESPONDIDA por EXP-0.1: la premisa de amortización NO se sostiene como se enunció. NEXUS cuesta 2-4× y solo aporta valor único en detección de drift/violación de BR documentada (ver EXP-0.1-LEY). Direccional [H] (K=1, miami chico subestima NEXUS en repos grandes)"}
+    - {id: "0.2", desc: "política architect_verified — gate 95% UNIVERSAL confirmado; falta aplicar a system_wide"}
+    - {id: "1.1", status: DECIDED, decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 (segura, adoptar): code-first lean start + deprecación REVERSIBLE de lo redundante (code-review linter-genérico, rpe), proteger cross-ref de BRs. Fase 1: VALIDAR el [H] (¿cross-ref barato atrapa hits estilo-b2 sin cargar todo?). Fase 2 (condicional al [H]): escalada progresiva. NO comprometer lo no-probado. Implementación = cada cambio su propio protocolo + gate"}
+
+  next_actions:
+    - "Decidir 1.1 (REDISEÑO-K) — evidencia lista en experiment_0.1"
+    - "GAP-6: re-aplicar fix de encoding a miami (accionable ya, independiente)"
+    - "GAP-5 + pieza (2): extender HEALTH para auto-medir overhead de tokens y generar/versionar este ledger (tool token_accounting.mjs ya existe)"
+    - "Aplicar cambios estructurales de CORE (§13 ya consolidado, §24.3+gate ya hecho — quedan §10.6/§15.2 orden, §10.3 'cambio trivial')"
+    - "Validar el [H] del REDISEÑO-K antes de implementarlo (¿cross-ref barato atrapa hits estilo-b2?)"
+    - "Re-auditar tras correcciones y comparar dimensiones vs línea base AUDIT-2026-06-05"
