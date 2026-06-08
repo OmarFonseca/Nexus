@@ -23,7 +23,7 @@ Un bug entendido estáticamente no es un bug confirmado.
 NEXUS-FIX aplica el principio operacional de NEXUS al proceso de análisis:
 
 ```
-comprender (estático) ? confirmar (runtime) ? actuar (nexus-correct)
+comprender (estático) → confirmar (runtime) → actuar (nexus-correct)
 ```
 
 Corre dos veces en el pipeline:
@@ -42,12 +42,12 @@ requires: [nexus-registry]
 produces: [.nexus/fix_log.yaml, .nexus/structural_debts.yaml, _state.yaml#knowledge_layer.fix, _state.yaml#resolution]
 inputs: {bug_id: {required: false}, request: {required: false}, confirm: {required: false}, all: {required: false}, skip_debug: {required: false}, update: {required: false}}
 preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
-  - bug_source_present                # si ninguna fuente tiene bugs ? halt no_bugs_found
+  - bug_source_present                # si ninguna fuente tiene bugs → halt no_bugs_found
   - sentinel_freshness: {threshold_hours: 48, on_stale: warn_and_stamp}
 registry_load_strategy:
   always: [blast_radius:system_wide, invariants]
   scoped_by_flow: true          # carga BRs del flow bajo análisis
-  full_load_threshold: 100      # si total BRs < 100 ? carga completa
+  full_load_threshold: 100      # si total BRs < 100 → carga completa
 scope_limits:
   no_code_modification: true
   no_runtime_execution: true
@@ -82,23 +82,23 @@ scope_limits:
 ```
 
 Detectar modo antes de P.1:
-- `request` en lenguaje natural (no un BR-id ni un flag) ? saltar a **MODO RESOLUCIÓN**
-- `--confirm <fix_id>` ? saltar a **Modo 2**
-- `--skip-debug <fix_id>` ? saltar a **P.0c — Skip con registro**
-- `--update <fix_id> <status>` ? saltar a **P.0b — Update**
-- `--all` ? **Modo 1** con el bug de mayor severidad sin ciclo activo preseleccionado
-- Sin flags ? **Modo 1** mostrando la lista completa para que el architect elija
+- `request` en lenguaje natural (no un BR-id ni un flag) → saltar a **MODO RESOLUCIÓN**
+- `--confirm <fix_id>` → saltar a **Modo 2**
+- `--skip-debug <fix_id>` → saltar a **P.0c — Skip con registro**
+- `--update <fix_id> <status>` → saltar a **P.0b — Update**
+- `--all` → **Modo 1** con el bug de mayor severidad sin ciclo activo preseleccionado
+- Sin flags → **Modo 1** mostrando la lista completa para que el architect elija
 
 ## P.0b — Modo update
 
 Si `--update <fix_id> <status>`:
-1. Leer `fix_log.yaml`. Buscar entrada con `fix_id`. No encontrada ? informar y terminar.
+1. Leer `fix_log.yaml`. Buscar entrada con `fix_id`. No encontrada → informar y terminar.
 2. Actualizar `status` en `fix_log.yaml`.
 3. Sincronizar `validation.yaml`:
-   - `applied`   ? `fix_applied: true`
-   - `verified`  ? `verdict: fixed`, `resolved_at: <timestamp>`, `pending_fix: false`
-   - `rejected`  ? `pending_fix: false`, `linked_fix: null`
-   - `escalated` ? `pending_fix: false`, `linked_fix: null`, agregar nota: "escalado a deuda estructural"
+   - `applied`   → `fix_applied: true`
+   - `verified`  → `verdict: fixed`, `resolved_at: <timestamp>`, `pending_fix: false`
+   - `rejected`  → `pending_fix: false`, `linked_fix: null`
+   - `escalated` → `pending_fix: false`, `linked_fix: null`, agregar nota: "escalado a deuda estructural"
 4. Actualizar `_state.yaml#knowledge_layer.fix.progress`.
 5. Confirmar: "FIX-XXX marcado como `<status>`. validation.yaml sincronizado."
 6. **Terminar.**
@@ -106,11 +106,11 @@ Si `--update <fix_id> <status>`:
 ## P.0c — Skip con registro
 
 Si `--skip-debug <fix_id>`:
-1. Verificar que `fix_log.yaml#<fix_id>.status == proposed`. Si no ? halt con diagnóstico.
+1. Verificar que `fix_log.yaml#<fix_id>.status == proposed`. Si no → halt con diagnóstico.
 2. Advertir explícitamente:
 
 ```
-? Skip de debug solicitado — FIX-<ID>
+⚠ Skip de debug solicitado — FIX-<ID>
   Sin debug, la hipótesis no tiene confirmación de runtime.
   La confianza máxima alcanzable es [I] — nunca [E] sin evidencia de runtime.
 
@@ -146,19 +146,19 @@ request:
   ubicacion_sugerida: "<archivo/flow si el architect lo mencionó — opcional>"
 ```
 
-Si el reporte es demasiado vago para estructurarlo (falta el "debería" o el "hace") ? preguntar al architect, no adivinar. Abrir `_state.yaml#resolution` con `resolution_id: RES-<fecha>-NNN`, `stage: R.0`.
+Si el reporte es demasiado vago para estructurarlo (falta el "debería" o el "hace") → preguntar al architect, no adivinar. Abrir `_state.yaml#resolution` con `resolution_id: RES-<fecha>-NNN`, `stage: R.0`.
 
 ### R.1 — Clasificación
 
 Corre tras verificar `registry: done` (precondición de FIX); el gate de frescura de SENTINEL (P.1) se evalúa al entrar a MODO 1 en R.2. Dos preguntas:
 
-**R.1a — Gate de discrepancia.** ¿El `request` afirma que algo está mal? Si NO afirma discrepancia (es una pregunta — "¿qué hace X?", "explícame Y") ? no es una corrección: halt suave, redirigir a `/nexus-entrypoint --drill-into` o responder directo. No entra al lazo.
+**R.1a — Gate de discrepancia.** ¿El `request` afirma que algo está mal? Si NO afirma discrepancia (es una pregunta — "¿qué hace X?", "explícame Y") → no es una corrección: halt suave, redirigir a `/nexus-entrypoint --drill-into` o responder directo. No entra al lazo.
 
 **R.1b — Clasificación.** Contrastando el `request` contra el modelo de NEXUS (operational_map, flows, BRs):
-- `defecto` — el comportamiento descrito está mal (algo modelado está roto) ? continúa a R.2.
-- `cambio` — el comportamiento deseado no existe ? halt `out_of_scope_cambio` (el ciclo cerrado v1.3.0 cubre solo `defecto`; ADR-014 cubrirá `cambio`).
-- mixto (defecto + cambio) ? halt, separar: atender el defecto, diferir el cambio.
-- confianza < `INFERIDA` ? halt `request_classification_indeterminate`, preguntar.
+- `defecto` — el comportamiento descrito está mal (algo modelado está roto) → continúa a R.2.
+- `cambio` — el comportamiento deseado no existe → halt `out_of_scope_cambio` (el ciclo cerrado v1.3.0 cubre solo `defecto`; ADR-014 cubrirá `cambio`).
+- mixto (defecto + cambio) → halt, separar: atender el defecto, diferir el cambio.
+- confianza < `INFERIDA` → halt `request_classification_indeterminate`, preguntar.
 
 Registrar `request_kind` y `classification_confidence` en `_state.yaml#resolution`.
 
@@ -167,9 +167,9 @@ Registrar `request_kind` y `classification_confidence` en `_state.yaml#resolutio
 Para `defecto`: ejecutar **MODO 1** (P.1–P.5) — la investigación estática produce la hipótesis con causa raíz, evidencia, `final_scope` y `root_cause_confidence`; el `comportamiento_esperado/observado` del `request` la alimenta. "Sin cabos sueltos" = la exhaustividad de MODO 1: cada BR del impact set listada, cadena causal completa.
 
 **Gate R.2 — revisión del trazado.** FIX presenta la hipótesis al architect:
-- `continuar` ? al fix (R.3).
-- `solo entender` ? el architect quería el diagnóstico; el flujo termina aquí, el trazado queda en `fix_log.yaml`.
-- `investiga más` ? vuelve a P.4 con los supuestos a resolver.
+- `continuar` → al fix (R.3).
+- `solo entender` → el architect quería el diagnóstico; el flujo termina aquí, el trazado queda en `fix_log.yaml`.
+- `investiga más` → vuelve a P.4 con los supuestos a resolver.
 
 ### R.3 — Confirmación
 
@@ -197,16 +197,16 @@ Leer `_state.yaml#pipeline.sentinel.last_run`. Si SENTINEL no ha corrido, o corr
 más de 48h:
 
 ```
-? Sentinel no ha corrido desde <fecha>.
+⚠ Sentinel no ha corrido desde <fecha>.
   El código puede haber cambiado. Los file:line referenciados podrían ser inexactos.
   Opciones:
     [s] correr /nexus-sentinel primero (recomendado)
     [c] continuar de todas formas (los file:line pueden no ser exactos)
 ```
 
-Si el architect elige `[c]` ? estampar en el fix `evidence_freshness: {status: stale,
+Si el architect elige `[c]` → estampar en el fix `evidence_freshness: {status: stale,
 sentinel_last_run: <fecha>, repo_hash_at_analysis: <git HEAD>}` (S-06). Si SENTINEL está
-fresco ? `evidence_freshness: {status: fresh, sentinel_last_run, repo_hash_at_analysis}`.
+fresco → `evidence_freshness: {status: fresh, sentinel_last_run, repo_hash_at_analysis}`.
 El sello viaja a `fix_log.yaml` y de ahí al prompt de CORRECT — el architect siempre
 sabe contra qué snapshot se calcularon los `file:line`. FIX es Capa K (interactiva): el
 architect decide; no hay halt duro.
@@ -216,12 +216,12 @@ architect decide; no hay halt duro.
 Cargar bugs de todas las fuentes disponibles:
 - `validation_gaps.yaml` — verdict: bug | unknown
 - `audit.yaml` — severity: critical | important
-- Reporte directo del architect ? generar `direct_bug_id: BUG-<YYYYMMDD>-NNN`, vincular al `flow_id` más cercano en `operational_map.yaml`
+- Reporte directo del architect → generar `direct_bug_id: BUG-<YYYYMMDD>-NNN`, vincular al `flow_id` más cercano en `operational_map.yaml`
 
-**Deduplicación:** mismo BR-ID o mismo file:line ? consolidar con `sources: [audit, validate]`.
+**Deduplicación:** mismo BR-ID o mismo file:line → consolidar con `sources: [audit, validate]`.
 
 **Deduplicación de fix existente:** si ya existe entrada en `fix_log.yaml` con `br_id == X` y
-`status ? {proposed, debug_pending}` ? no crear nueva, ofrecer:
+`status → {proposed, debug_pending}` → no crear nueva, ofrecer:
 
 ```
 Ya existe FIX-XXX para BR-<ID> en estado '<status>'.
@@ -230,23 +230,23 @@ Ya existe FIX-XXX para BR-<ID> en estado '<status>'.
 ```
 
 **Conflicto validate vs audit:** si un BR está `correct` en `validation.yaml` pero `critical`
-en `audit.yaml` ? flaggear y esperar respuesta del architect antes de continuar.
+en `audit.yaml` → flaggear y esperar respuesta del architect antes de continuar.
 
 ### P.3 — Lista consolidada + selección de uno
 
 Mostrar todos los bugs disponibles ordenados por severidad — solo como contexto para que
 el architect elija. nexus-fix procesa **un bug por sesión**. El ciclo completo
-(fix ? debug ? fix --confirm ? correct) debe completarse antes de pasar al siguiente.
+(fix → debug → fix --confirm → correct) debe completarse antes de pasar al siguiente.
 
 ```
 Bugs documentados — <N> total  |  pendientes de pipeline: <N>
-+------------------------------------------------------------------------------------------------+
-¦ ID         ¦ Severity ¦ Problema                           ¦ Fuente   ¦ Estado    ¦ Confianza  ¦
-+------------+----------+------------------------------------+----------+-----------+------------¦
-¦ BR-185     ¦ critical ¦ <descripción>                      ¦ audit+v  ¦ pendiente ¦ low ?      ¦
-¦ BR-224     ¦ critical ¦ <descripción>                      ¦ validate ¦ en ciclo  ¦ high       ¦
-¦ BR-204     ¦ important¦ <descripción>                      ¦ audit    ¦ pendiente ¦ —          ¦
-+------------------------------------------------------------------------------------------------+
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ID         │ Severity │ Problema                           │ Fuente   │ Estado    │ Confianza  │
+├────────────┼──────────┼────────────────────────────────────┼──────────┼───────────┼────────────┤
+│ BR-185     │ critical │ <descripción>                      │ audit+v  │ pendiente │ low →      │
+│ BR-224     │ critical │ <descripción>                      │ validate │ en ciclo  │ high       │
+│ BR-204     │ important│ <descripción>                      │ audit    │ pendiente │ —          │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 Confianza: confianza del architect al validar esta BR en nexus-validate.
   high = "sí, lo diseñé así" · medium = "sí, pero..." · low = "no sabía" · — = sin dato de validate
@@ -328,11 +328,11 @@ antes de aprobar. El resto permanece interno.
 Formato del bloque visible:
 
 ```
-? Riesgos de esta hipótesis:
+⚠ Riesgos de esta hipótesis:
   · <por qué podría estar equivocada la causa raíz propuesta>
   · <qué no puede ver el análisis estático — requiere runtime para confirmar>
 
-?? Alternativas consideradas:
+▸ Alternativas consideradas:
   · <hipótesis alternativa 1> — descartada porque <razón con evidencia>
   · <hipótesis alternativa 2> — descartada porque <razón con evidencia>
   (Si no se encontraron alternativas viables: declarar explícitamente)
@@ -349,7 +349,7 @@ Solo después presentar la hipótesis completa. Si el architect pide ajustar el
 razonamiento antes de continuar, hacerlo antes de mostrar el cuadro de hipótesis.
 
 ```
-??? Hipótesis — BR-<ID> / BUG-<ID> ?????????????????????
+─── Hipótesis — BR-<ID> / BUG-<ID> ─────────────────────
 
 COMPORTAMIENTO ACTUAL:
   <qué hace el sistema hoy>
@@ -396,7 +396,7 @@ RECOMENDACIÓN DE DEBUG:
    recomendar automated/live, no skip (M3). Si la reproducción es imposible (efectos
    externos, datos faltantes) → degradar a [I] "no confirmada por runtime", no bloquear (§7).>
 
-???????????????????????????????????????????????????????
+───────────────────────────────────────────────────────
 ¿Apruebas esta hipótesis?
   [a] aprobar — registrar y pasar a /nexus-debug
   [m] modificar — ajustar causa raíz o cambio propuesto
@@ -439,7 +439,7 @@ Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial obligato
 
 **Schema validation antes de escribir:**
 Verificar que todos los campos requeridos están presentes y bien formados.
-Si alguno falta ? halt con diagnóstico: "Campo `<campo>` requerido para status `proposed`."
+Si alguno falta → halt con diagnóstico: "Campo `<campo>` requerido para status `proposed`."
 
 ```yaml
 - fix_id: FIX-<YYYYMMDD>-NNN
@@ -475,7 +475,7 @@ Si alguno falta ? halt con diagnóstico: "Campo `<campo>` requerido para status 
 ```
 
 Actualizar `_state.yaml#knowledge_layer.fix`:
-- `status`: `not_started` ? `has_pending`
+- `status`: `not_started` → `has_pending`
 - `progress.proposed`: incrementar en 1
 
 Actualizar `validation.yaml` si existe anotación para este `br_id`:
@@ -499,23 +499,23 @@ Actualizar `validation.yaml` si existe anotación para este `br_id`:
 
 ### P.7 — Cargar y validar estado
 
-1. Leer `fix_log.yaml`. Buscar `fix_id`. No encontrada ? halt con diagnóstico claro.
+1. Leer `fix_log.yaml`. Buscar `fix_id`. No encontrada → halt con diagnóstico claro.
 2. **Schema validation del estado esperado:**
 
 ```
 Status actual: <status>
 
 Si status == proposed (sin debug):
-  ? Este fix no pasó por nexus-debug.
+  → Este fix no pasó por nexus-debug.
   Opciones:
     [d] correr /nexus-debug FIX-<ID> primero (recomendado)
     [s] continuar igual — registrar como debug_skipped
 
 Si status == confirmed | applied | verified:
-  ? Este fix ya fue confirmado el <fecha>.
+  → Este fix ya fue confirmado el <fecha>.
   ¿Quieres re-analizar con nueva evidencia? [s/n]
 
-Si status == debug_done ? continuar normalmente.
+Si status == debug_done → continuar normalmente.
 ```
 
 ### P.8 — Síntesis de evidencia
@@ -543,7 +543,7 @@ Cruzar y determinar outcome:
 ### P.9 — Propuesta de confirmación
 
 ```
-??? Confirmación — FIX-<ID> ????????????????????????????
+─── Confirmación — FIX-<ID> ────────────────────────────
 
 OUTCOME: <confirmed | expanded | corrected>
 
@@ -562,9 +562,9 @@ RIESGOS DESCARTADOS (del análisis estático):
   - BR-XXX: <por qué ya no aplica>
 
 SUPUESTOS RESUELTOS POR DEBUG:
-  - <supuesto original> ? <qué confirmó debug>
+  - <supuesto original> → <qué confirmó debug>
 
-???????????????????????????????????????????????????????
+───────────────────────────────────────────────────────
 ¿Apruebas esta confirmación?
   [a] aprobar — sellar como confirmed, proceder a /nexus-correct
   [m] modificar — ajustar alcance o causa raíz
@@ -575,7 +575,7 @@ SUPUESTOS RESUELTOS POR DEBUG:
 
 **Schema validation antes de escribir:**
 Verificar que `debug` section existe con campos requeridos.
-Si falta ? halt: "fix_log.yaml#FIX-<ID>.debug incompleto — ¿nexus-debug completó su ejecución?"
+Si falta → halt: "fix_log.yaml#FIX-<ID>.debug incompleto — ¿nexus-debug completó su ejecución?"
 
 ```yaml
 # Agregar a la entrada existente:
@@ -639,17 +639,17 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 
 ## Tarjeta de Skill (CORE §22)
 
 ```
-+- NEXUS-FIX  ·  outcome: <status> -----------------------------+
-¦ 1. ¿QUÉ HICE?   <Modo 1: hipótesis | Modo 2: confirmación>     ¦
-¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      ¦
-¦    ? hipótesis aprobada por architect                          ¦
-¦    ? kill-check negro siempre · 6 sombreros si gate §2.5       ¦
-¦    ? BRs en riesgo identificadas                               ¦
-¦    ? schema validation antes de escribir fix_log.yaml          ¦
-¦ 3. ¿QUÉ NO SÉ?   supuestos sin verificar · debug pendiente     ¦
-¦ 4. EVIDENCIA   .nexus/fix_log.yaml                             ¦
-¦ 5. ¿QUÉ SIGUE?   /nexus-debug FIX-<ID> | /nexus-correct FIX-<ID> ¦
-+------------------------------------------------------------------+
+┌─ NEXUS-FIX  ·  outcome: <status> ─────────────────────────────┐
+│ 1. ¿QUÉ HICE?   <Modo 1: hipótesis | Modo 2: confirmación>     │
+│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      │
+│    ✓ hipótesis aprobada por architect                          │
+│    ✓ kill-check negro siempre · 6 sombreros si gate §2.5       │
+│    ✓ BRs en riesgo identificadas                               │
+│    ✓ schema validation antes de escribir fix_log.yaml          │
+│ 3. ¿QUÉ NO SÉ?   supuestos sin verificar · debug pendiente     │
+│ 4. EVIDENCIA   .nexus/fix_log.yaml                             │
+│ 5. ¿QUÉ SIGUE?   /nexus-debug FIX-<ID> | /nexus-correct FIX-<ID> │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
 ## Compliance
