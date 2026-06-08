@@ -609,3 +609,59 @@ decisions:
       Límite: el '?'-lossy sigue sin detectarse (igual que HEALTH) — lo cubre el contrato CORE §19.
     final_state_encoding: "Fix de raíz COMPLETO (5/5 capas): baseline UTF-8 + .gitattributes EOL + CORE §19 charset + HEALTH check important + pre-commit hook. EOL no puede recurrir; BOM/mojibake-firma se frenan en commit (hook) y en cada corrida (HEALTH); '?'-lossy = contrato + disciplina."
     final_approval: "PENDING — aplicado y verificado; espera OK del architect para commit+push."
+
+  - id: SKILLS-DESIGN-BUILD
+    title: "Instalar nexus-design (planea función nueva) + nexus-build (construye `cambio`) — Capa K, 18→20 skills"
+    target: [skills/nexus-design/SKILL.md, skills/nexus-build/SKILL.md, skills/nexus-health/SKILL.md]
+    backup: [skills/nexus-health/SKILL.md.bak-20260608-skills20, nexus/_decision_log.yaml.bak-20260608-skills]
+    problem: >
+      Dos borradores del architect (nexus-design, nexus-build) cubrían el hueco ADR-014: el resto de
+      NEXUS es retrospectivo (analiza lo existente) y nexus-fix hace halt out_of_scope_cambio ante una
+      función nueva. Los borradores NO estaban en formato canónico Capa K: sin H1/título, sin
+      nexus_core_version/skill_name/produces, usaban objective_check (prohibido en Capa K, §7.1),
+      scope_limits en prosa SIN el contrato de destrucción INV-007 (deletion+git_actions), Tarjeta en
+      caja `====` (estilo P.0) en vez de `┌─` §22, y un bloque `## outcome` que NO existe en ninguna
+      skill canónica. Instalarlos a ciegas habría metido findings critical (INV-007) en HEALTH.
+    method:
+      M1_decompose:
+        - "comparar borradores vs canónico Capa K (nexus-fix/correct/rpe) + contrato §7.1 que HEALTH exige"
+        - "reformatear: H1 título · nexus_core_version 1.19.0 · skill_name · produces · objective_check→preconditions · scope_limits estructurado con INV-007 · Tarjeta §22 5-partes · +Lo-que-NO-hace +Compliance · −bloque outcome"
+        - "registrar en canonical_skills de HEALTH (18→20) + floor missing_skills 18→20"
+        - "backup health, instalar una a la vez, correr health, mirror drafts a fuente"
+      M2_attack:
+        objective_check_capa_k: "[E] el borrador declaraba objective_check; HEALTH §7.1 (capa_k_skills_declare_7_1_contract) dice que Capa K NO lo declara — PREPARE no la orquesta. Removido y reemplazado por preconditions auto-enforced. Verificado: sweep objc=no en design/build, =yes en pipeline."
+        inv007_contract: "[E, crítico] sin deletion: propose_only + git_actions {commit: gated, push: forbidden}, el check pipeline_skills_declare_destruction_contract (critical, aplica a TODA skill) habría degradado a UNHEALTHY. Añadido a ambos. Verificado: INV7=yes 20/20."
+        outcome_block_no_canonico: "[E] ningún SKILL.md tiene `## outcome`/`outcome:` (grep 0 fuera de Tarjeta). El borrador lo tenía. Sus invariantes honestos (code_written:false, is_cambio_not_defecto) se plegaron a Compliance + Tarjeta. No se inventó superficie."
+        boundary_collisions: "[E] design no construye (no_code_modification) · build solo desde DESIGN aprobado (halt no_design) y hace `cambio` no `defecto` (nexus-fix R.1b halt out_of_scope_cambio = el hueco exacto) · ninguna duplica rpe (ordena fixes existentes, no planea nuevo) / registry (no congela) / validate (no valida). Fronteras escritas en scope_limits + Lo-que-NO-hace."
+        health_self_mod: "[I] modificar el validador para que pase es circular SOLO si se relaja un check; aquí se REGISTRA una skill oficial nueva en el inventario canónico (paso real y necesario; sin registrar quedarían 'extra' informational, no 20/20). No se tocó ningún umbral ni severidad."
+      M4_labels: "objective_check=[E] · inv007=[E] · outcome-block=[E] · boundaries=[E] · health-self-mod=[I]"
+    verdict: >
+      Instaladas en formato canónico Capa K. HEALTH run 055 = HEALTHY (0 crit / 0 imp / 0 info),
+      20/20 skills consistentes: version 1.19.0, P.0 §13-HE, INV-007, Tarjeta §22, encoding limpio,
+      §7.1 completo, Project Isolation, INV-006 sin hardcoding. canonical_skills 18→20.
+    falsador: "Si design/build declararan objective_check, o les faltara el contrato INV-007, o tuvieran skew de versión, HEALTH degradaría. Verificado: sweep 20/20 limpio en los 8 ejes; objc=no en ambas (correcto Capa K)."
+    dry_run:
+      target: "adv (C:/Proyectos_MOFV/asistente-voz) — proyecto NEXUS-prepared real (registry+map done)"
+      request: "confirmación hablada antes de ejecutar comandos no-reversibles"
+      resultado: >
+        El núcleo M2 (BR=hipótesis, confrontar contra código) cazó el trap I-2 NonExecutableIntercept:
+        los comandos CAD irreversibles son is_executable_by_adv=False → ADV ya los rechaza por voz, el
+        premise del feature se cae [E]. BR firme (INV-005 2-turn auto-escape, system_wide) vs BR pending
+        (BR-002 StallTracker) se distinguieron correctamente. Phase C condicional disparó y CAMBIÓ una
+        conclusión (no ceremonia). Gate P.1 abrió bien con knowledge base presente.
+      asperezas_detectadas:
+        - "P.9 asumía que .nexus/designs/ existe (no lo crea como inventory crea .nexus/)"
+        - "el artefacto DESIGN no tenía schema → handoff a build sería no-determinista"
+    refinements:
+      target: [skills/nexus-design/SKILL.md, skills/nexus-build/SKILL.md]
+      r1: "nexus-design P.9 crea .nexus/designs/ si no existe (atomic write §17)"
+      r2: "nexus-design P.8 declara el Schema del DESIGN (contrato de handoff: design_id/status/ya_existe/reusar/patron/ubicacion/conflictos[]/blast_radius/supuestos_abiertos[]/preguntas_architect)"
+      r3: "nexus-build P.1 schema-valida el DESIGN + exige status: approved (halt design_malformed/design_not_approved/nothing_to_build); P.2 re-verifica campo-por-campo contra el código (conflictos/supuestos pending → re-confrontados; plan refutado → halt plan_contradicted_by_code)"
+      no_version_bump: "refinamiento de §sección, anti-acreción §19 — skills siguen v1.19.0"
+    verification:
+      health_run: "health-055.yaml (instalación) + health-056.yaml (post-refinamiento) — ambos HEALTHY, 20/20"
+      contract_7_1: "design/build: runtime_mode interactive + requires/produces/inputs/preconditions — completos"
+      encoding: "first3=2d2d2d (sin BOM) · fences pares (design 10 / build 8) · mojibake fuera-de-backtick=0 · skew=none"
+      boundaries: "design no_code_modification · build code_modification working-tree-only desde DESIGN approved · sin solape rpe/registry/validate"
+    final_state: "20 skills Capa-K-consistentes, refinadas tras dry-run sobre adv. HEALTH 056 = HEALTHY. Listo para commit."
+    final_approval: "APROBADO por architect 2026-06-08 — 'aplicá los dos refinamientos y commiteá las 20 skills'."

@@ -1,0 +1,37 @@
+run_id: 055
+generated_at: 2026-06-08T17:41:10Z
+mode: local
+nexus_core_version: 1.19.0
+trigger: "instalación de nexus-design + nexus-build (Capa K) — verificación de consistencia 20/20"
+verdict: HEALTHY
+findings:
+  critical: 0
+  important: 0
+  informational: 0
+skills:
+  found: 20
+  canonical: 20
+  missing: 0
+  extra: 0
+  new_this_run: [nexus-design, nexus-build]
+checks:
+  framework_files: ok            # 10/10 presentes y parseables
+  core_no_bom: clean
+  stack_profiles: 4              # >= 3
+  every_skill_checked: 20/20
+  version_consistency: 20/20 == 1.19.0   # sin version_mismatch ni inline skew
+  execution_header_present: 20/20
+  destruction_contract_INV007: 20/20
+  report_card_tarjeta: 20/20
+  encoding_utf8_clean: 20/20     # mojibake fuera-de-backtick = 0
+  objective_check_by_layer: ok   # pipeline {1,2,2-rev,3,meta} lo declaran; Capa K (incl. design/build) NO (correcto §7.1)
+  capa_k_7_1_contract: ok        # design/build: runtime_mode interactive + requires/produces/inputs/preconditions
+  project_isolation: ok          # git rev-parse en ambos; 0 paths hardcoded
+  no_language_hardcoding_INV006: ok
+  anti_acretion: 0
+new_skills_boundaries:
+  nexus-design: "no_code_modification + no_remediation_planning(rpe) + no_registry + no_validation"
+  nexus-build:  "code_modification working-tree-only desde DESIGN aprobado; no_defect_repair(fix) + no_registry + no_validation"
+notes:
+  - "coherencia verificada, eficacia no medida (sin efficacy_probe) — CORE §2.6"
+  - "nexus-health canonical_skills actualizado 18→20 + floor missing_skills 18→20"
