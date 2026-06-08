@@ -335,4 +335,29 @@ decisions:
       structural: "CRLF puro, fences balanceados, 0 U+FFFD"
       fase4_recheck: "18/18 skills ahora con rev-parse (antes: validate era la única sin él)"
     final_approval: "CONFIRMED por architect 2026-06-07 — header de validate alineado con §13-HE"
+
+  - id: CORE-13-CONSOLIDATION
+    title: "Consolidar §13 en un padre '## 13. Pre-fase de skill' (§13.1 Header + §13.2 Concurrency) + reajustar core_canonical_sections_present"
+    target: nexus/CORE.md (§13), skills/nexus-health/SKILL.md (check + Fase 1)
+    backups: [nexus/CORE.md.bak-20260607-pre13consolidation, skills/nexus-health/SKILL.md.bak-20260607-13anchors]
+    context: >
+      El architect instaló una versión nueva de CORE que consolida §13. Pero el archivo que dejó
+      (CORE_solo_13.md) estaba basado en un CORE VIEJO: le faltaban B2/C1/A2/E1 committeados.
+      ALARMA surfaceada (no instalé wholesale). Architect eligió Opción A: injertar solo la
+      consolidación de §13 en el CORE ACTUAL (fuente de verdad con todo el trabajo), usando el
+      contenido actual de Header/Concurrency, NO el del archivo viejo.
+    method:
+      M2: "[E] instalar CORE_solo_13.md entero revertiría 5 cambios committeados y rompería consistencia (SENTINEL usa same_file_no_line_overlap §21.2; validate/rpe/testing citan §2.6 r5 / §12.1). Injerto quirúrgico = direccion segura."
+    edits:
+      core: "§13: dos '## 13' (Header de Ejecución §13-HE + Concurrency Model) → un padre '## 13. Pre-fase de skill' con intro de secuencia (git rev-parse → header → lock → P.1) + '### 13.1 Header de Ejecución — CORE §13-HE' + '### 13.2 Concurrency Model — CORE §13-CM'. Contenido = el ACTUAL (con mi trabajo), solo reorganizado. §14+ NO renumerado. Citas: §13-HE→§13.1, §13-CM→§13.2, §13→padre."
+      health: "core_canonical_sections_present reajustado: anclas nuevas '## 13. Pre-fase de skill' + '### 13.1' + '### 13.2' + §24.3 (Regla 1/2/3, Regla 0 correctamente ausente) + §2.6. Fase 1 prose idem."
+    verification:
+      structure: "1 '## 13. Pre-fase de skill' + ### 13.1 + ### 13.2; 0 '## 13' viejos; §13-HE/§13-CM presentes; §14 intacto"
+      work_preserved: "B2/C1(§10.1+§21.2)/E1/A2 committeados SOBREVIVIERON el injerto (verificado)"
+      a1_sanity: "sin BOM, version 1.19.0==1.19.0, 0 Fix N, LF puro"
+      discrimination: "core_canonical_sections_present PASA sobre CORE consolidado, FALLA sobre CORE.bak-pre13consolidation (dos '## 13') — discrimina hacia el consolidado"
+      no_dangling_cites: "ninguna skill referencia los headers '## 13' viejos ni §13-CM; citan §13-HE/§13 que resuelven"
+    note: "CORE_solo_13.md (staging viejo del architect) borrado tras cumplir su función (orden del architect)."
+    health_gate: "health-053 corrido sobre el CORE consolidado: VERDICT HEALTHY · 18/18 skills · §13 consolidado · 0 BOM · 0 stale · 0 findings. Limpio → commit autorizado."
+    final_approval: "APPROVED"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"

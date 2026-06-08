@@ -1,0 +1,30 @@
+run_id: health-053
+skill: nexus-health
+version: 1.19.0
+mode: local
+project: .claude [framework]
+date: 2026-06-07
+verdict: HEALTHY
+efficacy: "coherencia verificada, eficacia no medida (sin efficacy_probe — CORE §2.6)"
+trigger: "gate pre-commit del injerto de consolidación de §13 (orden del architect)"
+
+phases:
+  fase_1_framework_files: {present: 10/10}
+  fase_1_A1_core_self_consistency: {core_no_bom: PASS, core_internal_version: PASS, core_canonical_sections: PASS}
+  fase_1_§13_consolidation: {parent_pre_fase_de_skill: 1, sub_13_1: present, sub_13_2: present, old_double_13: 0}
+  fase_1_A1bis: {boms: 0, version_stale: 0}
+  fase_1_stack_profiles: {count: 3, threshold: 3}
+  fase_2_skills: {found: 18, canonical: 18, missing: 0, extra: 0, version_skew: 0, encoding_ffffd: 0}
+  fase_3_vocabulary: {violations: 0}
+  fase_4_project_isolation: {skills_without_rev_parse: 0}
+  fase_5_anti_acretion: {fix_n: 0}
+  fase_6_contracts: {objective_check_lt3: 0, phase_c_incomplete: 0}
+  fase_7_invariants: {present: 7/7}
+
+findings: {critical: 0, important: 0, informational: 0}
+
+notes:
+  - "§13 consolidado a '## 13. Pre-fase de skill' (### 13.1 Header §13-HE + ### 13.2 Concurrency §13-CM); §14+ sin renumerar; citas §13-HE/§13-CM/§13 resuelven."
+  - "core_canonical_sections_present reajustado a las anclas nuevas; discrimina PASS(consolidado)/FAIL(bak viejo dos ## 13)."
+  - "trabajo committeado B2/C1/E1/A2 preservado en el injerto."
+  - "eficacia no medida (solo coherencia, §2.6)."

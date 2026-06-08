@@ -97,7 +97,7 @@ objective_check:
     check: "el stamp `nexus_core_version:` del CUERPO de CORE.md (campo, ~linea 493) coincide con el `version:` declarado en su cabecera (~linea 5). Ningun header/footer interno lleva version distinta. EXENTO de match (no son version activa de CORE): el bloque changelog `minor_*` de la cabecera (historial legitimo: minor_1_6_0..minor_1_19_0), las referencias a §-secciones y ADRs, y el ejemplo BR `version: 1.0.0` de §15.4. NO usar grep de texto `1.6.0` -> falso positivo sobre el changelog. Cierra H28 (A1)"
     severity_if_fail: important
   - rule: core_canonical_sections_present
-    check: "CORE.md contiene las secciones canonicas reales de v1.19.0: '## 13. Header de Ejecucion' + '## 13. Concurrency Model', '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3), y el landmark mas reciente '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado instalado. Anclas verificadas contra el CORE corregido; el literal original del registro ('## 13. Pre-fase de skill', 'Regla 0') no existia en esta version (A1)"
+    check: "CORE.md contiene las secciones canonicas reales de v1.19.0: '## 13. Pre-fase de skill' (padre) con '### 13.1' (Header de Ejecucion, §13-HE) + '### 13.2' (Concurrency Model, §13-CM); '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3 — 'Regla 0' NO debe existir, espera a un experimento); y el landmark '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado. §13 se CONSOLIDO (antes eran dos '## 13' separados Header+Concurrency); por eso las anclas viejas '## 13. Header de Ejecucion'/'## 13. Concurrency Model' ahora FALLAN = el check discrimina hacia la version consolidada (A1 + reajuste post-consolidacion §13)"
     severity_if_fail: important
   - rule: framework_files_no_bom
     check: "ningun archivo de ~/.claude/nexus/ (los 3 contratos .md, framework_invariants.yaml, evaluation_protocol.md, error_templates.yaml, RULES.md, architecture_decisions.md, INSTALL.md, stack_profiles/*.yaml) empieza con BOM (EF BB BF). Los backups *.bak-* (gitignored) quedan FUERA del scan. Extiende core_no_bom a los no-CORE: el drift de A1 era framework-wide — 10/14 archivos tenian BOM (A1-bis)"
@@ -181,9 +181,11 @@ aplicar los 3 checks del `objective_check`:
    del match: el bloque changelog `minor_*` (historial), refs a §/ADR, y el BR
    `version: 1.0.0` de §15.4. Comparar campos, NO grep de la cadena `1.6.0` (falso
    positivo sobre el changelog). Cierra H28.
-3. **`core_canonical_sections_present`** — presentes `## 13. Header de Ejecución`,
-   `## 13. Concurrency Model`, `### 24.3 Template CLAUDE.md` (tabla Regla 1/2/3) y
-   `### 2.6 Principio de Garantía Honesta`. Ausencia de cualquiera → finding `important`.
+3. **`core_canonical_sections_present`** — presentes `## 13. Pre-fase de skill` (con
+   `### 13.1` Header §13-HE + `### 13.2` Concurrency §13-CM), `### 24.3 Template CLAUDE.md`
+   (tabla Regla 1/2/3 — sin Regla 0) y `### 2.6 Principio de Garantía Honesta`. Ausencia de
+   cualquiera → finding `important`. (§13 consolidado: las anclas `## 13. Header`/`## 13.
+   Concurrency` viejas ahora fallan = discrimina hacia el consolidado.)
 
 Los 3 fallan a `important` (no halt: el CORE parsea — la inconsistencia es degradación,
 no ausencia). Tras correrlos, marcar el exit_gate `core_self_consistency_checked: true`.

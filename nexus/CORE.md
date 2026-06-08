@@ -1011,7 +1011,20 @@ gate en cada etapa. Su integridad descansa en esos gates, no en los 5 mecanismos
 
 ---
 
-## 13. Header de Ejecución — CORE §13-HE
+## 13. Pre-fase de skill
+
+Antes de su trabajo, toda skill ejecuta una **pre-fase** en secuencia fija:
+1. Resolver `repo_root` vía `git rev-parse --show-toplevel` (si falla → halt en pre-fase
+   con `not_a_git_repo`, §12.1).
+2. Renderizar el **header de ejecución** (§13.1 / §13-HE).
+3. Adquirir o heredar el **lock** de concurrencia (§13.2 / §13-CM).
+4. `P.1` — CORE check.
+
+Las dos sub-secciones siguientes son partes de esta pre-fase. **Resolución de citas:**
+`§13-HE` → §13.1 (header) · `§13-CM` → §13.2 (concurrency) · `§13` a secas → esta pre-fase
+completa (el padre).
+
+### 13.1 Header de Ejecución — CORE §13-HE
 
 **La primera instrucción de toda skill — antes de cualquier tool call — es renderizar
 el header de ejecución.** No hay excepción: ni en el happy path, ni en halt inmediato.
@@ -1034,9 +1047,7 @@ Reglas:
 - El header es idéntico en outcome `done`, `halted`, `review_pending` o cualquier otro.
 - Skills que se llaman desde otra skill (sub-invocación) igualmente rendirán su header.
 
----
-
-## 13. Concurrency Model
+### 13.2 Concurrency Model — CORE §13-CM
 
 NEXUS protege su estado contra invocaciones simultáneas vía `.nexus/.lock`:
 
