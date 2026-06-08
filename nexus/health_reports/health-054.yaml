@@ -1,0 +1,35 @@
+run_id: health-054
+skill: nexus-health
+version: 1.19.0
+mode: local
+project: .claude [framework]
+date: 2026-06-08
+verdict: HEALTHY
+efficacy: "coherencia verificada, eficacia no medida (sin efficacy_probe — CORE §2.6)"
+trigger: "/nexus-health (architect, corrida manual)"
+
+phases:
+  fase_1_framework_files: {present: 14/14}
+  fase_1_A1_core_self_consistency: {core_no_bom: PASS, core_internal_version: PASS, core_canonical_sections: PASS}
+  fase_1_A1bis: {boms: 0, version_stale: 0, mojibake: 0}
+  fase_1_stack_profiles: {count: 3, threshold: 3, contract_compliant: true}
+  fase_2_skills: {found: 18, canonical: 18, missing: 0, extra: 0, version_skew: 0, p0_header: 18/18, encoding_ffffd: 0, tarjeta: 18/18}
+  fase_3_vocabulary: {violations: 0}
+  fase_4_project_isolation: {skills_without_rev_parse: 0, hardcoded_paths: 0}
+  fase_5_anti_acretion: {fix_n: 0}
+  fase_6_contracts: {objective_check_lt3: 0, capa_k_interactive: 8/8, evidence_mapping: 0, phase_c_incomplete: 0, inv_007: 18/18}
+  fase_7_invariants: {present: 7/7}
+  fase_8_cross_project: skipped
+  fase_8b_efficacy: not_measured
+
+findings: {critical: 0, important: 0, informational: 1}
+
+core_check_detail:
+  core_internal_version: "header L5 (1.19.0) == body L494 (1.19.0)"
+  canonical_sections: "§13 + 13.1 + 13.2, §24.3 (sin Regla 0), §2.6, §20, §1.1 — todas presentes"
+  core_mojibake: "hits L1430/L1433 son ejemplos §19 dentro de backticks — no corrupción"
+
+notes:
+  - "Artefacto `?`-lossy (→ corrupto a ?) en nexus-fix L159/L442 y nexus-inventory L121. No detectable automáticamente (ambiguo con '?', CORE §19) → deuda visible per §2.6. INFORMATIONAL, no degrada verdict."
+  - "Framework files: 14/14 a 1.19.0 (restamp completo, sin staleness silenciosa)."
+  - "eficacia no medida (solo coherencia, §2.6)."
