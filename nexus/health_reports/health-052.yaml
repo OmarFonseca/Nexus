@@ -1,0 +1,30 @@
+run_id: health-052
+skill: nexus-health
+version: 1.19.0
+mode: local
+project: .claude [framework]
+date: 2026-06-07
+verdict: HEALTHY
+efficacy: "coherencia verificada, eficacia no medida (sin efficacy_probe — CORE §2.6)"
+trigger: "corrida del architect tras cerrar remediación + A1-bis + re-stamp de los 13"
+
+phases:
+  fase_1_framework_files: {present: 10/10, parse: ok}
+  fase_1_core_self_consistency_A1: {core_no_bom: PASS, core_internal_version: PASS, core_canonical_sections: PASS}
+  fase_1_framework_wide_A1bis: {boms: 0, version_stale: 0, all_at: 1.19.0}
+  fase_1_stack_profiles: {count: 3, threshold: 3}
+  fase_2_skills: {found: 18, canonical: 18, missing: 0, extra: 0, version_skew: 0, encoding_ffffd: 0}
+  fase_3_vocabulary: {violations: 0}
+  fase_4_project_isolation: {hardcoded_leaks: 0}
+  fase_5_anti_acretion: {fix_n: 0}
+  fase_6_contracts: {objective_check_lt3: 0, phase_c_incomplete: 0}
+  fase_7_invariants: {present: 7/7}
+  fase_8_cross_project: "N/A (mode: local)"
+  fase_8b_efficacy: "no medida (opt-in)"
+
+findings: {critical: 0, important: 0, informational: 0}
+
+honest_notes:
+  - "eficacia no medida — solo coherencia (CORE §2.6, deuda visible declarada)."
+  - "nexus-validate P.0 header DIVERGE de §13-HE: muestra 'proyecto: <id>' y NO resuelve repo_root via git rev-parse. El check execution_header_present pasa (estructural), pero la divergencia es real y relevante tras A2 (gate de git pre-fase). Candidato a fix futuro — no degrada el verdict."
+  - "framework recién migrado: 32 archivos uniformes en 1.19.0, 0 BOMs, 0 stale (cierre de A1-bis + RESTAMP, commits 9aa07eb + 6d39844)."

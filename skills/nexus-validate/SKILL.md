@@ -73,16 +73,21 @@ scope_limits:
 /nexus-validate --verify <BR-ID>           # verifica un BR específico contra evidencia real (§4.2)
 ```
 
-## P.0 — Header de ejecución
+## P.0 — Header de ejecución (CORE §13-HE)
 
-Al iniciar, mostrar:
+**Primera instrucción — antes de cualquier tool call.** Obtener `repo_root` vía
+`git rev-parse --show-toplevel`. Si falla (no es repo git) → halt en pre-fase con el
+template `not_a_git_repo` (indica el comando `git init`; CORE §12.1 / A2); para el header,
+mostrar `proyecto: [no-git-repo]`. Renderizar inmediatamente:
 
 ```
 ====================================================
-    NEXUS-VALIDATE  |  Capa K — normativa
-    proyecto : <id>  |  run: iniciando
+  NEXUS-VALIDATE  v1.19.0  |  Capa K — normativa
+  proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
+
+El header es idéntico en cualquier outcome (done/halted/...); las sub-invocaciones igual lo rinden (§13-HE).
 
 ## P.0.5 — Gate de precondición (auto-enforced)
 

@@ -319,4 +319,20 @@ decisions:
     final_state: "32 archivos del framework (CORE + 13 no-CORE + 18 skills) uniformes en nexus_core_version 1.19.0; 0 BOMs; 0 stale. A1-bis checks: deuda cero."
     backups: "<archivo>.bak-20260607-restamp por cada uno de los 13"
     final_approval: "CONFIRMED por architect 2026-06-07 — RESTAMP completo (13 archivos a 1.19.0; framework uniforme; deuda cero)"
+
+  - id: VALIDATE-HEADER
+    title: "Alinear el P.0 header de nexus-validate con §13-HE (hallazgo de health-052)"
+    target: skills/nexus-validate/SKILL.md
+    backup: skills/nexus-validate/SKILL.md.bak-20260607-header
+    origin: "health-052 lo surfaceó como nota honesta (no degradó el verdict): validate tenía P.0 pero no resolvía repo_root vía rev-parse."
+    method:
+      M2: "[E] divergencia real. §13-HE NO exime a Capa K ('las sub-invocaciones igual rinden su header'). El header de validate mostraba 'proyecto: <id>' sin version ni repo_root via rev-parse. Alinear también lo wirea al gate de git pre-fase de A2 (sinergia)."
+      falsador: "si validate dependiera siempre de un parent que ya resolvió repo_root, podría omitir rev-parse — pero §13-HE/§12.1 exigen que cada skill lo resuelva; no hay exención."
+    edit: "P.0 reescrito a §13-HE: obtener repo_root via git rev-parse (halt not_a_git_repo/A2 si falla, fallback [no-git-repo]); box con 'NEXUS-VALIDATE v1.19.0' + 'proyecto: basename(repo_root)' + run_id; nota de idempotencia de outcome + sub-invocación."
+    verification:
+      header_canonical: "rev-parse · basename(repo_root) · v1.19.0 · not_a_git_repo wired · [no-git-repo] fallback — todo presente"
+      inline_version_consistent: "header v1.19.0 == frontmatter (pasa el check)"
+      structural: "CRLF puro, fences balanceados, 0 U+FFFD"
+      fase4_recheck: "18/18 skills ahora con rev-parse (antes: validate era la única sin él)"
+    final_approval: "CONFIRMED por architect 2026-06-07 — header de validate alineado con §13-HE"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"
