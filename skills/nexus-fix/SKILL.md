@@ -3,8 +3,8 @@ name: nexus-fix
 description: >
   NEXUS Capa K — análisis y confirmación de bugs, y ejecutor del ciclo cerrado
   de corrección (MODO RESOLUCIÓN). Primera pasada: investiga estáticamente,
-  formula hipótesis con [E]/[I]/[H], aplica sombreros internamente, recomienda
-  modo de debug. Segunda pasada (post-debug): absorbe evidencia de runtime,
+  formula hipótesis con [E]/[I]/[H], aplica un kill-check adversarial (seis
+  sombreros condicional al gate §2.5), recomienda modo de debug. Segunda pasada (post-debug): absorbe evidencia de runtime,
   confirma o expande o corrige la hipótesis, determina alcance real. NO genera
   instrucción de implementación — eso es nexus-correct. Trigger con "/nexus-fix",
   "/nexus-fix BR-XXX", "/nexus-fix --confirm FIX-XXX", "/nexus-fix --all", con un
@@ -290,20 +290,34 @@ Identificar BRs impactadas por el fix potencial:
 - `medio` — el fix podría alterar en edge cases
 - `bajo` — impacto improbable pero posible
 
-**P.4.4 — Aplicar sombreros**
-Antes de formular hipótesis, pasar por los seis sombreros internamente:
-- Blanco: ¿qué dice el código exactamente?
-- Rojo: ¿qué intuición genera este bug?
-- Negro: kill-check **antes** de cerrar la hipótesis — ¿qué puede estar mal en la
-  interpretación más obvia? ¿hay contraevidencia que disuelva la causa raíz aparente?
-  (no solo enumerar riesgos: poder matar la hipótesis aquí, antes de formularla)
-- Amarillo: ¿qué beneficio produce el fix correcto?
-- Verde: ¿hay alternativas a la causa raíz aparente?
+**P.4.4 — Kill-check adversarial (siempre) + seis sombreros (condicional §2.5)**
+
+B2 (decision_log M1): correr el aparato adversarial completo por default no mejoró ningún
+fix vs Claude base, costó hasta 3× tokens, y en un caso desvió hacia la respuesta incorrecta.
+El aparato pasa de obligatorio a **condicional** — disparado por el gate de escepticismo
+elevado de CORE §2.5, no en cada corrida. Lo que NO es condicional es el anti-anclaje barato:
+
+**Siempre, antes de cerrar la hipótesis (anti-anclaje, no ceremonia):**
+- Negro (kill-check): ¿qué contraevidencia disuelve la causa raíz aparente? ¿qué puede
+  estar mal en la interpretación más obvia? — poder MATAR la hipótesis aquí, antes de
+  formularla (no solo enumerar riesgos).
 - Azul: ¿qué nivel de confianza es honesto declarar?
 
-**Sombrero negro y verde se muestran al architect** antes de presentar la hipótesis.
-Son los más críticos para detectar sesgo — el architect debe poder corregirlos antes de aprobar.
-Blanco, rojo, amarillo y azul permanecen internos.
+**Seis sombreros completos — solo si dispara el gate §2.5** (severity ≥ HIGH del bug o de un
+BR-en-riesgo · `confidence_level` ≤ MEDIUM tras el kill-check · ó ≥2 Cognitive Risk Indicators
+activos):
+- Blanco: ¿qué dice el código exactamente?
+- Rojo: ¿qué intuición genera este bug?
+- Amarillo: ¿qué beneficio produce el fix correcto?
+- Verde: ¿hay alternativas a la causa raíz aparente?
+
+Si el gate NO dispara, se omite la pasada completa y se registra en `fix_log.yaml#hypothesis`
+`adversarial_apparatus: not_triggered (gate §2.5 inactivo)` — declararlo, no simular rigor
+(§2.6 anti-simulación). El kill-check negro + azul corrieron igual.
+
+**El sombrero negro se muestra siempre al architect**; el verde, cuando corrió la pasada
+completa. Son los más críticos para detectar sesgo — el architect debe poder corregirlos
+antes de aprobar. El resto permanece interno.
 
 Formato del bloque visible:
 
@@ -373,10 +387,14 @@ RECOMENDACIÓN DE DEBUG:
   [d] descartar — este bug no se corrige ahora
 ```
 
-### Phase C â€” Anti-Confirmation Bias (PS Â§2.5)
+### Phase C — Anti-Confirmation Bias (PS §2.5)
 
-Ejecutar antes de P.6 para toda hipótesis de confianza `[E]` o `[I]` con
-cualquier supuesto sin verificar o BR-en-riesgo de severity >= HIGH:
+Ejecutar antes de P.6 **solo cuando dispara el gate §2.5** — severity >= HIGH (del bug o de
+un BR-en-riesgo) · `confidence_level` <= MEDIUM tras el kill-check de P.4.4 · ó >=2 Cognitive
+Risk Indicators activos. Si el gate no dispara, Phase C no corre; registrar en
+`fix_log.yaml#hypothesis` `phase_c: not_triggered (gate §2.5 inactivo)` — no presentarla como
+rigor aplicado (§2.6 anti-simulación). (M1, decision_log: antes corría con "cualquier supuesto
+sin verificar", lo que la disparaba casi siempre — ceremonia, no escepticismo gateado.)
 
 **C.1** Buscar activamente evidencia que contradiga o debilite la hipótesis formulada
 — la causa raíz propuesta podría no ser la real.
@@ -386,7 +404,7 @@ descartarla con evidencia) — alimenta el sombrero verde de P.4.4.
 
 **C.3** Si se encuentra evidencia contradictoria:
   - Bajar el `confidence_level` y registrar la contradicción en `fix_log.yaml#hypothesis`, o
-  - Revisar la hipÃ³tesis con la nueva evidencia antes de continuar.
+  - Revisar la hipótesis con la nueva evidencia antes de continuar.
 
 **C.4** Registrar el resultado del check en `fix_log.yaml#hypothesis`:
 ```yaml
@@ -395,7 +413,7 @@ confidence_level: UNKNOWN | LOW | MEDIUM | HIGH
 ```
 
 Si una sola fuente de evidencia sostiene la causa raíz → `confidence_level` máx: MEDIUM.
-Si >=2 Cognitive Risk Indicators activos â†’ segunda pasada adversarial obligatoria (sombrero negro).
+Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial obligatoria (sombrero negro).
 
 ---
 
@@ -607,7 +625,7 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 
 ¦ 1. ¿QUÉ HICE?   <Modo 1: hipótesis | Modo 2: confirmación>     ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      ¦
 ¦    ? hipótesis aprobada por architect                          ¦
-¦    ? sombreros aplicados antes de formular                     ¦
+¦    ? kill-check negro siempre · 6 sombreros si gate §2.5       ¦
 ¦    ? BRs en riesgo identificadas                               ¦
 ¦    ? schema validation antes de escribir fix_log.yaml          ¦
 ¦ 3. ¿QUÉ NO SÉ?   supuestos sin verificar · debug pendiente     ¦
@@ -620,7 +638,7 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 
 
 - [x] Gate de Sentinel antes de investigación.
 - [x] Hipótesis explícita con [E]/[I]/[H] por afirmación antes de cualquier propuesta.
-- [x] Sombreros aplicados internamente antes de formular hipótesis.
+- [x] Kill-check del sombrero negro siempre antes de formular; seis sombreros completos condicional al gate §2.5 (M1).
 - [x] Architect sign-off obligatorio — nunca automático.
 - [x] Schema validation de fix_log.yaml antes de cada escritura.
 - [x] Rutas de recuperación para status inesperado en Modo 2.

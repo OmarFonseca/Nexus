@@ -361,3 +361,80 @@ decisions:
     health_gate: "health-053 corrido sobre el CORE consolidado: VERDICT HEALTHY · 18/18 skills · §13 consolidado · 0 BOM · 0 stale · 0 findings. Limpio → commit autorizado."
     final_approval: "APPROVED"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"
+
+  # ── Set post-B2 (NEXUS_mejoras_post_B2.md): M1 → M2 → M3, una a la vez, stop entre cada una ──
+  - id: M1
+    title: "Aparato adversarial condicional, no default (seis sombreros + Phase C gateados por §2.5)"
+    origin: "NEXUS_mejoras_post_B2.md §2 · experimento B2 (EXPERIMENTO_B2.md) · AF-008"
+    evidence_limit: >
+      B2 fue n=4 bugs y SOLO 1 (AF-008) discriminó entre condiciones; los otros 3 los acertaron
+      las tres condiciones. AF-008 tuvo circularidad parcial (su verdad-base se corrigió tras las
+      corridas adoptando la causa de la condición ganadora). Evidencia SUGESTIVA, no abrumadora.
+      M1 es seguro aun si la evidencia fuera débil: hace el aparato condicional, NO lo elimina —
+      si en alta incertidumbre sí valía, el gate §2.5 lo conserva.
+    target: skills/nexus-fix/SKILL.md
+    backup: skills/nexus-fix/SKILL.md.bak-20260607-m1
+    problem: >
+      Phase C / seis sombreros / auto-refutación corridos por DEFAULT no mejoraron la corrección
+      de ningún fix vs Claude base, costaron hasta 3× tokens (pico 101k en AF-008), y en AF-008
+      desviaron hacia la respuesta incorrecta mientras la base acertó reproduciendo el código.
+    verificacion_previa_gate_2_5: >
+      VERIFICADO antes de tocar (el architect lo pidió explícito): el gate de Cognitive Risk
+      Indicators de §2.5 YA EXISTE y YA es condicional (CORE.md:247-285). NO hay que definir el
+      umbral. La tabla de 8 CRI sirve de disparador tal cual. La 2ª pasada adversarial ya gatea en
+      severity ≥ HIGH · confidence_level ≤ MEDIUM · ≥2 CRI; Phase C canónica gatea en severity ≥ HIGH.
+    method:
+      M1_decompose: >
+        El 'aparato adversarial' NO es monolítico — son 3 piezas con 3 estados de disparo distintos:
+        (1) P.4.4 seis sombreros en nexus-fix = INCONDICIONAL ('antes de formular hipótesis, pasar por
+        los seis sombreros') — el único ritual default real; (2) Phase C en nexus-fix = gate LAXO
+        ('cualquier supuesto sin verificar OR severity ≥ HIGH') → dispara casi siempre; (3) Phase C en
+        validate (sev ≥ HIGH) y debug (confirmed + sev ≥ HIGH) = YA condicional; 2ª pasada (≥2 CRI) =
+        YA condicional. Conclusión: M1 es edición de skill (solo nexus-fix), NO de CORE — §2.5 ya tiene
+        la doctrina condicional correcta.
+      M2_attack:
+        scope_refutacion: >
+          [E] el doc lista 'fix, debug, validate, correct'. Refutado por evidencia: nexus-correct NO
+          tiene aparato (grep: 0 coincidencias Phase C/sombrero/adversarial) — nada que volver condicional.
+          validate/debug YA gatean en severity ≥ HIGH — cumplen sin cambio. La única skill con aparato
+          incondicional es nexus-fix (P.4.4). (nexus-code-review tiene Phase C pero ya gateada; fuera del
+          scope de M1 por el doc, sin cambio funcional necesario.)
+        b2b_acoplamiento: >
+          [I] riesgo serio: B2b dice que el pipeline INDUCE el anclaje que el aparato luego resuelve.
+          El kill-check del sombrero negro corre ANTES de cerrar la hipótesis = es el anti-anclaje. Gatear
+          P.4.4 a OFF-por-default sin atacar el anclaje arrastra riesgo de regresión (NEXUS se ancla y ya
+          no se auto-corrige). Mitigación elegida: el kill-check negro + azul quedan INCONDICIONALES
+          (baratos, una pasada), solo la ceremonia completa (6 sombreros + bloque visible) se gatea. Además
+          M3 (reproducir) cubre el anclaje empíricamente en el set completo.
+        gobernanza: >
+          [E] B2 §6 pre-registró que el aparato 'puede justificarse por gobernanza' aunque no mejore el fix.
+          Por eso M1 NO elimina — gatea. En severity ≥ HIGH (dominios críticos) el aparato sigue corriendo.
+          (Modo --adversarial forzable NO añadido: scope creep; el architect puede pedirlo en el prompt.)
+        interpolacion: >
+          [H] 'condicional' es interpolación de B2 — B2 midió always-on (C) vs off (B), no on-condicional.
+          Que el condicional preserve corrección no fue medido directo. Acotado por arriba: B (aparato TOTAL
+          apagado) ya empató a C; el condicional apaga MENOS que B.
+      M4_labels: >
+        P.4.4 incondicional=[E] (fix:293) · gate laxo Phase C=[E] (fix:378) · validate/debug ya condicional=[E]
+        · correct sin aparato=[E] · acoplamiento B2b=[I] · valor gobernanza=[E] · 'condicional preserva
+        corrección'=[H] (no medido, acotado por B≈C)
+    verdict: >
+      Aplicado a nexus-fix (5 edits): (1) P.4.4 reescrito — kill-check sombrero negro + azul SIEMPRE
+      (anti-anclaje barato), seis sombreros completos SOLO si dispara gate §2.5 (severity ≥ HIGH ·
+      confidence_level ≤ MEDIUM · ≥2 CRI); si no dispara se registra 'adversarial_apparatus: not_triggered'
+      (declarar, no simular §2.6). (2) Phase C — gate laxo 'cualquier supuesto sin verificar' → gate canónico
+      §2.5; si no dispara, 'phase_c: not_triggered'. (3) Tarjeta L610, (4) Compliance L623, (5) descripción
+      frontmatter — alineadas a 'condicional'. validate/debug/correct/code-review SIN cambio (ya cumplen o
+      no tienen aparato).
+    falsador: >
+      Si existiera un tipo de bug donde correr el aparato SIEMPRE mejora la corrección y el gate §2.5 NO lo
+      captura, M1 perdería valor ahí. B2 no halló ese caso (B≈C en 4/4); si futuros datos lo muestran, el
+      gate se amplía — no se revierte a always-on.
+    verification:
+      structural: "sin BOM · CRLF puro (646 CRLF, 0 bare LF) · 0 U+FFFD · fences 44 (par) · frontmatter intacto · 1.19.0"
+      no_residual: "0 'pasar por los seis sombreros' · 0 'Sombreros aplicados internamente antes de formular hipótesis'"
+      health_equivalent: "18/18 skills · 0 BOM framework-wide · fences pares · version==CORE · Phase C completa en fix/validate/debug/code-review (0 placeholders vacíos)"
+      tarjeta_box_width: "línea nueva de Tarjeta = 66 (alineada con el ancho dominante de la caja)"
+    architect_decision: "Architect ordenó 'aplica las mejoras de NEXUS_mejoras_post_B2.md' tras ver el análisis del método (rechazó el AskUserQuestion de 3 opciones de diseño; tomé las decisiones recomendadas: kill-check liviano siempre + resto gateado · solo nexus-fix · sin modo forzable)."
+    commit_status: "NO committeado (doc regla 5: no commitear hasta aprobación del architect por mejora). Pendiente: confirmación para proceder a M2."
+    final_approval: "CONFIRMED por architect 2026-06-08 — diff revisado y aprobado ('el diff está bien')"
