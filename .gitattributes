@@ -1,0 +1,6 @@
+# NEXUS encoding/EOL contract — todo archivo de texto es UTF-8, sin BOM, LF.
+# Causa raíz del drift histórico (BOM + CRLF/LF mezclados): no había contrato de
+# line-endings declarado; git dependía del autocrlf implícito de cada máquina.
+# Esto lo hace explícito y machine-independent. El charset (UTF-8/no-BOM) se enforce
+# en CORE (contrato) + nexus-health (check), no por git.
+* text=auto eol=lf

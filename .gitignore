@@ -4,6 +4,7 @@
 !install.sh
 !install.ps1
 !README.md
+!.gitattributes
 skills/*
 !skills/nexus-*/
 
