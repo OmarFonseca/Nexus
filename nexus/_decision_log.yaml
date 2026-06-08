@@ -226,4 +226,42 @@ decisions:
       anti_acretion: "0 Fix N · LF puro · 0 U+FFFD"
     closes: "D1 (refutado en D1/D2, su economía documentada aquí) + E1"
     final_approval: "CONFIRMED por architect 2026-06-07 — E1 cerrado. REMEDIACIÓN COMPLETA (7/7)."
+
+  # ── Acciones extra (no estaban en las 7 priorizadas; el architect las pidió tras cerrar las 7) ──
+  - id: A2
+    title: "Gate de git duro sin mensaje claro — wirear al template + comando exacto + pre-fase"
+    targets: [nexus/CORE.md (§12.1), nexus/error_templates.yaml (not_a_git_repo)]
+    backups: [nexus/CORE.md.bak-20260607-a2, nexus/error_templates.yaml.bak-20260607]
+    problem: "Sin git, NEXUS rehúsa operar (Tanda 1 meta-6.1) con un halt MUDO: CORE §12.1 decía '→ halt' sin referenciar el template ni dar el comando. El template not_a_git_repo YA existía pero no estaba wireado ni traía el comando literal."
+    method:
+      M2: "[E] el halt es estructuralmente CORRECTO (sin repo_root no hay dónde vivir .nexus/ — Project Isolation INV-001). El registro acierta: A2 es fix de MENSAJE+TIMING, no de comportamiento. Infraestructura ya existía (template not_a_git_repo) → solo wirear + comando exacto + pre-fase. Sin refutación."
+      M4: "[E] requirement correcto; gap = surfacing."
+      falsador: "si algún skill pudiera operar sin repo_root (sin .nexus/), el halt universal sería discutible. Pero el knowledge base ES <repo_root>/.nexus/ → sin repo_root no hay base. Halt correcto."
+    edits:
+      - "CORE §12.1: '→ halt' ahora exige halt EN PRE-FASE con el template not_a_git_repo + comando git init; prohíbe el halt mudo y el fallo a media corrida"
+      - "error_templates.yaml not_a_git_repo.body: + 'ejecutá `git init` ... y reintentá' + nota de pre-fase"
+    verification:
+      core_a1_checks: "no_bom · version 1.19.0 · sections 4/4 PASS · 0 Fix N · LF puro"
+      error_templates: "body con comando exacto + nota pre-fase; bloque del template intacto"
+    incidental: "error_templates.yaml tiene BOM (igual patrón que el CORE stale de A1) — fuera de cobertura de los checks A1 (solo CORE.md). Candidato a la extensión de self-consistency."
+    final_approval: "CONFIRMED por architect 2026-06-07 — A2 cerrado"
+
+  - id: B4
+    title: "testing cazó el false_fix pero pre-informado por el pipeline — no probó descubrimiento independiente"
+    target: skills/nexus-testing/SKILL.md
+    backup: skills/nexus-testing/SKILL.md.bak-20260607
+    problem: "testing detectó el false_fix (T2.3) PERO informado por el pipeline que ya había hallado el bug (T2.5 #10). No prueba descubrimiento independiente. L65 reclama 'el núcleo que justifica la existencia de TESTING = detección de false_fix'."
+    method:
+      M2:
+        real_claim_exists: "[E] a diferencia de B2 (grep limpio), aquí SÍ hay reclamo de valor (L65). Pero es de COBERTURA única, no de descubrimiento-independiente — matiz fino."
+        matiz_a_favor: "[E] testing SÍ pasó su examen; el cap [I] de debug demostró no ser vacío (un PASSED falso lo invalidaría). Valor real → honestidad, NO remoción (análogo exacto de B3)."
+        blind_measure_is_research: "[I] 'medir en escenario ciego (false_fix no pre-señalado)' = tarea del architect, no código."
+      M4: "overclaim suave=[E]; medición ciega=[I] research"
+      falsador: "si testing detectara false_fix en escenario ciego (sin pre-señal del pipeline), probaría descubrimiento independiente. No medido aún."
+    verdict: "Aplicar salvedad de honestidad (§2.6 regla 5 / B2): la detección post-cambio es confirmación INFORMADA por el pipeline, no descubrimiento independiente. NO remover (el valor es real). Medición ciega = tarea del architect."
+    architect_decision: "Confirmado — pedido tras cerrar las 7 (junto con A2)."
+    edit: "nexus-testing F3.5: salvedad de honestidad — false_fix detection es pipeline-informed-by-design; lo que SÍ prueba (veredicto no vacío + resiste postura adversarial) vs lo que NO (descubrimiento independiente, queda por medir en escenario ciego)"
+    verification: {testing_structural: "CRLF puro, fences, version 1.19.0, 0 U+FFFD", regression: "18/18 limpias"}
+    pattern_note: "B2 (§2.6 regla 5) rindió en B3 (rpe) Y B4 (testing) — una doctrina, tres correcciones de honestidad."
+    final_approval: "CONFIRMED por architect 2026-06-07 — B4 cerrado"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"

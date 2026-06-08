@@ -999,7 +999,10 @@ gate en cada etapa. Su integridad descansa en esos gates, no en los 5 mecanismos
 
 ## 12. Project Isolation — NEXUS-INV-001
 
-1. `repo_root = git rev-parse --show-toplevel`. Si falla → halt.
+1. `repo_root = git rev-parse --show-toplevel`. Si falla → halt **en pre-fase** (antes de
+   cualquier trabajo, nunca a media corrida) con el template `not_a_git_repo`
+   (`error_templates.yaml`), que indica el comando exacto `git init`. El halt es mudo solo si
+   la skill no rinde el template — toda skill DEBE surfacearlo en P.0/pre-fase (A2).
 2. Toda lectura/escritura de conocimiento DENTRO de `<repo_root>/.nexus/` +
    `.nexus_preview/`. Framework knowledge desde `~/.claude/nexus/`.
 3. **Prohibido** leer `.nexus/` de otro repo. Cross-project read → halt + escalate.

@@ -68,6 +68,16 @@ el comportamiento (cosmético: renombre, whitespace), (b) silencia el error (`ex
 default sin manejo, logger suppress), o (c) contradice una BR del impact_set. Eso, bajo
 postura adversarial reactiva inmediatamente post-cambio, es el territorio propio de TESTING.
 
+**Salvedad de honestidad (B4 — §2.6 regla 5).** TESTING corre **reactivamente post-cambio**:
+conoce el fix y el contexto que el pipeline ya produjo. Por eso cazar un false_fix es
+**confirmación informada por el pipeline, NO descubrimiento independiente** — acreditar valor
+de *descubrimiento* exigiría un escenario ciego (el false_fix no pre-señalado por otra skill).
+Presentar la detección como descubrimiento independiente sería sobre-atribución (la misma
+trampa que §2.6 regla 5 / B2). Lo que TESTING sí prueba sin reservas: que su veredicto no es
+vacío (un `PASSED` falso lo invalidaría) y que el false_fix declarado resiste su postura
+adversarial. El valor de descubrimiento independiente queda **por medir** (escenario ciego —
+tarea del architect).
+
 **Regla de dueño único** cuando varias skills apliquen: false_fix → TESTING · drift de
 conocimiento → SENTINEL · confirmación de hipótesis de bug → DEBUG · calidad pre-PR →
 CODE-REVIEW. Las demás fases de TESTING (estructural, conductual, regresión, contradicción,

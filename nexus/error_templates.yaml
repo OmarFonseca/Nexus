@@ -29,6 +29,8 @@ templates:
     body: |
       NEXUS requiere `git rev-parse --show-toplevel` para resolver el repo_root
       y garantizar Project Isolation (NEXUS-INV-001).
+      Solución: ejecutá `git init` en este directorio (o `cd` a un repo git válido) y reintentá.
+      Este gate se evalúa en pre-fase — NEXUS no empieza a trabajar sin repo_root (A2).
     architect_options:
       - {key: init_git, label: "Inicializar git en este directorio"}
       - {key: change_dir, label: "Cambiar a un repo git válido"}
