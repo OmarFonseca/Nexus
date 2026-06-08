@@ -1424,6 +1424,18 @@ PREPARE en pre-fase: si `.nexus/` declara version MAJOR menor al CORE instalado 
 **Política anti-acreción:** los cambios a CORE entran como ediciones de §sección,
 nunca como "Fix N". Si el conteo de parches crece sin consolidar, toca un MAJOR.
 
+**Contrato de encoding de archivos.** Todo archivo del framework (`~/.claude/nexus/*`,
+`~/.claude/skills/nexus-*/`) es **UTF-8, sin BOM, line-endings LF**. Prohibido editar con
+herramientas que asuman cp1252/latin-1 (PowerShell `Out-File`/`Set-Content` sin `-Encoding utf8`,
+redirects de consola cp1252): convierten acentos/`—`/`¿` en mojibake (`Ã©`, `â€"`, `Â§`) o en
+`?` lossy **irreversible**. Editar solo con herramientas UTF-8. El EOL lo enforce `.gitattributes`
+(`text=auto eol=lf`, machine-independent); el charset lo audita `nexus-health` (`encoding_utf8_clean`,
+severity **important**). La detección automática cubre firmas `Ã`/`â€`/`Â`, BOM y `U+FFFD`
+**en contenido real** (las firmas dentro de inline-code/backticks son ejemplos del patrón —
+como esta misma línea — y no cuentan); el `?`-lossy **NO** es detectable de forma fiable (se confunde con signos de pregunta) — su única
+defensa es este contrato + la disciplina de herramienta UTF-8. Causa raíz del drift histórico
+(A1/A1-bis): el contrato no estaba declarado.
+
 ---
 
 ## 20. Stack Profiles & Polyglot Policy — NEXUS-INV-006

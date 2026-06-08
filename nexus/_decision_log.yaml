@@ -563,3 +563,40 @@ decisions:
       health_equivalent: "18/18 skills · framework BOM/fence/version/U+FFFD ALL CLEAN · CORE 1.19.0 intacto"
     commit_status: "NO committeado (doc regla 5: el architect aprueba y commitea — git_authority)."
     final_approval: "CONFIRMED por architect 2026-06-08 — 'ejecuta el push a main' aprobó M3 y el commit+push del set. CIERRA M1+M2+M3."
+
+  # ── Fix de raíz de encoding (recurrente A1/A1-bis): baseline + contrato EOL + contrato charset + check ──
+  - id: ENC-CONTRACT
+    title: "Encoding de raíz — sweep baseline + .gitattributes (EOL) + CORE §19 contrato charset + HEALTH check important"
+    origin: "Problema recurrente identificado por el architect: BOM/mojibake/CRLF se arrastraban hace tiempo (A1, A1-bis) porque el contrato de encoding nunca se definió ni se hizo cumplir."
+    diagnosis: >
+      Causa raíz en 3 piezas: (1) sin contrato EOL declarado (.gitattributes ausente) → git usaba
+      autocrlf implícito por-máquina; (2) edición en plataforma cp1252 (Windows) → roundtrips lossy
+      UTF-8→cp1252 que vuelven acentos/—/¿ en mojibake (Ã©/â€/Â§) o en '?' irreversible; (3) HEALTH
+      detectaba solo U+FFFD a severity informational → el drift no paraba ninguna corrida, se acumulaba.
+    targets:
+      - ".gitattributes (nuevo) + .gitignore (!.gitattributes)"
+      - "nexus/CORE.md (§19 — Contrato de encoding de archivos)"
+      - "skills/nexus-health/SKILL.md (encoding_utf8_clean informational→important + firmas + Fase1/Fase2)"
+      - "sweep baseline: entrypoint, prepare, extract, fix, map, discover, inventory + registry de-BOM"
+    backups: [nexus/CORE.md.bak-20260608-enc, skills/nexus-health/SKILL.md.bak-20260608-enc]
+    method:
+      M1_decompose: "5 capas: (1) sweep baseline limpio; (2) .gitattributes EOL; (3) CORE contrato charset; (4) HEALTH check enforcement; (5) hook opcional (diferido)."
+      M2_attack:
+        false_positives_docs: "[E] subir el check a important + firmas Ã/â€/Â flaggearía la DOCUMENTACIÓN de corrupción (audit_ledger, _decision_log, NEXUS_*, B2_*) que la usa como ejemplo → DEGRADED falso. Mitigación: el check se acota al set OPERACIONAL (= lista framework_files_no_bom + skills + CORE), que ya excluye esos meta-docs."
+        self_degrade: "[E, crítico — atrapado durante la aplicación] mis propias ediciones escribieron las firmas Ã©/â€/Â§ como EJEMPLOS en CORE §19 y en los checks de HEALTH → el check escanearía CORE/health y se auto-degradaría. Mitigación: exención de inline-code/backticks (firma dentro de codespan = ejemplo del patrón, no corrupción). Verificado: CORE 6 firmas / 0 fuera-de-backtick; health 9 / 0 fuera-de-backtick."
+        lossy_q_undetectable: "[E] el '?'-lossy NO es detectable de forma fiable (se confunde con signos de pregunta). HONESTIDAD: HEALTH cubre firmas Ã/â€/Â + BOM + U+FFFD; el '?'-lossy lo cubre SOLO el contrato CORE §19 + disciplina de herramienta UTF-8. No se vende garantía que no existe."
+        eol_renormalize: "[E] .gitattributes + git add --renormalize quedó NO-OP en contenido (blobs ya LF por autocrlf) → confirma que el churn venía de no DECLARAR el contrato, no de blobs mezclados. El valor es hacerlo explícito/machine-independent."
+      M4_labels: "false-positives-docs=[E] · self-degrade=[E] · '?'-lossy-undetectable=[E] · renormalize-noop=[E]"
+    verdict: >
+      Aplicado en commits: f525316 (sweep baseline) + c562ce5 (.gitattributes/.gitignore) ya pusheados; este
+      (CORE §19 + HEALTH) pendiente. El check encoding_utf8_clean sube a important y detecta firmas Ã/â€/Â +
+      BOM + U+FFFD en el set operacional, exento de meta-docs y de firmas-en-backticks. Convierte el encoding
+      de 'deuda invisible que se arrastra' a 'finding que degrada el verdict de HEALTH'. Sin bump de versión
+      (edición de §sección, anti-acreción §19, como M1/M2/M3).
+    falsador: "Si una corrupción real (no en backticks, en archivo operacional) NO degradara HEALTH, el check fallaría. Verificado: 32 operacionales = 0 corrupción real → PASA; las firmas de CORE/health (en backticks) NO cuentan (exención probada)."
+    verification:
+      design_self_consistent: "32 operacionales sin firmas fuera-de-backtick · CORE 6/0 · health 9/0"
+      integrity: "18/18 skills · CORE 1.19.0 · BOM/fence/version ALL CLEAN · Phase C completa · HEALTH CRLF preservado"
+      eol: "renormalize no-op (blobs ya LF); .gitattributes hace el contrato explícito"
+    pending: "Paso 5 (pre-commit hook) — diferido a decisión del architect. Misma limitación con el '?'-lossy."
+    final_approval: "PENDING — aplicado y verificado; espera OK del architect para commit+push."

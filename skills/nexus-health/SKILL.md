@@ -85,8 +85,8 @@ objective_check:
     check: "ningun SKILL.md tiene version embebida en el cuerpo (header P.0, CORE check, footer Compliance) distinta del nexus_core_version del frontmatter. version_mismatch solo mira frontmatter; este mira el CUERPO"
     severity_if_fail: important
   - rule: encoding_utf8_clean
-    check: "ningun SKILL.md contiene U+FFFD ni mojibake de acentos/box-drawing -- senal de corrupcion de encoding (cosmetico, no funcional -- mojibake lossy U+FFFD, ver G-X1)"
-    severity_if_fail: informational
+    check: "ningun archivo OPERACIONAL del framework (skills nexus-*/SKILL.md + CORE.md + la lista de framework_files_no_bom) contiene U+FFFD, BOM, ni firmas mojibake (`Ã`/`â€`/`Â` = UTF-8 leido como latin1; CORE §19). EXCLUIDOS: docs de meta-trabajo que documentan corrupcion como ejemplo (audit_ledger.yaml, _decision_log.yaml, NEXUS_*.md, B2_*.md, MEJORA_*.md, EXPERIMENTO_*) + backups *.bak-*. Tampoco cuentan las firmas DENTRO de inline-code/code-fence (backticks): son ejemplos del patron (este SKILL + CORE §19), no corrupcion real. El `?`-lossy NO se detecta (ambiguo con signos de pregunta) -> lo cubre el contrato CORE §19 + disciplina, no este check. Subio de informational a important: el encoding roto es deuda que se arrastra (A1/A1-bis)."
+    severity_if_fail: important
   - rule: phase_c_complete_not_just_present
     check: "cada Capa K que declara Phase C (fix/validate/debug/code-review) la tiene COMPLETA: sin placeholders vacios (inline-code colgante, code-fence vacio tras C.4). Presencia del encabezado NO basta"
     severity_if_fail: critical
@@ -201,6 +201,12 @@ miraban CORE.md). Sobre cada archivo de `~/.claude/nexus/` (los 3 contratos,
    auto-bump**: estampar 1.19.0 sin revisar el archivo sería falsa garantía (§2.6); el re-stamp
    real exige revisión de migración por-archivo (architect). `schema_version` / `version:` propios
    del artefacto NO cuentan (solo `nexus_core_version`).
+3. **Mojibake** (`encoding_utf8_clean`, parte framework — CORE §19): el archivo no contiene firmas
+   `Ã`/`â€`/`Â` (UTF-8 leído como latin1) ni `U+FFFD` → presente = finding `important`. Solo la
+   lista de arriba; los docs de meta-trabajo (`audit_ledger`, `_decision_log`, `NEXUS_*`, `B2_*`,
+   `MEJORA_*`, `EXPERIMENTO_*`) quedan FUERA — documentan corrupción pasada como ejemplo (falso
+   positivo). Tampoco cuentan firmas dentro de backticks (ejemplos del patrón, p.ej. este SKILL /
+   CORE §19). El `?`-lossy NO se detecta (ambiguo con signos de pregunta) → lo cubre el contrato.
 
 **Stack Profiles registry.** Verificar `~/.claude/nexus/stack_profiles/`: ≥3 perfiles,
 cada uno parsea y cumple `stack_profile.contract.md` (schema, `inventory_rules`,
@@ -257,9 +263,11 @@ nexus-*/SKILL.md, además del frontmatter:
   footer Compliance) difiere del `nexus_core_version` del frontmatter → finding
   `inline_version_skew` (important). El failure_gate `version_mismatch` solo mira el
   frontmatter; **este mira el CUERPO** (atrapa el skew que dejó pasar la corrida 046).
-- **Encoding:** el archivo no contiene U+FFFD ni mojibake de acentos/box-drawing →
-  finding `encoding_corrupted` (informational — cosmético; el mojibake U+FFFD es lossy,
-  no auto-reparable por script; fix semántico opcional, ver G-X1).
+- **Encoding (contrato CORE §19):** el SKILL.md no contiene U+FFFD, BOM ni firmas mojibake
+  (`Ã`/`â€`/`Â`) → finding `encoding_corrupted` (**important** — el encoding roto es deuda que
+  se arrastra, no cosmético; subió de informational tras A1/A1-bis). Las firmas dentro de backticks
+  son ejemplos del patrón (p.ej. nexus-health) → no cuentan. El `?`-lossy NO es detectable
+  de forma fiable (ambiguo con signos de pregunta) → lo cubre el contrato + disciplina de herramienta.
 
 ### Fase 3 — Vocabulary consistency
 
