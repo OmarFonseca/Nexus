@@ -5,6 +5,7 @@
 !install.ps1
 !README.md
 !.gitattributes
+!hooks/
 skills/*
 !skills/nexus-*/
 

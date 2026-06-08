@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+# NEXUS encoding guard (contrato CORE 19).
+# Rechaza BOM / mojibake (firmas C3=A-tilde, E2-80, C2) / U+FFFD / UTF-8 invalido
+# en archivos OPERACIONALES del framework (skills + CORE + contratos/yaml).
+#
+# Limites honestos:
+#  - El '?'-lossy NO se detecta (es ambiguo con signos de pregunta reales) -> lo cubre
+#    el contrato CORE 19 + disciplina de herramienta UTF-8, no este guard.
+#  - Las firmas DENTRO de inline-code/code-fence (backticks) son ejemplos del patron
+#    (este mismo archivo, CORE 19, los checks de HEALTH) -> no cuentan.
+#
+# Modos:
+#  - sin args  -> escanea los archivos STAGED (uso como pre-commit hook).
+#  - con args  -> escanea esos paths del working tree (uso de test/manual).
+import subprocess, sys, re, os, fnmatch
+
+SIG = re.compile("Ã|â€|Â")  # C3.. | E2 80.. (â€) | C2..
+FFFD = "�"
+
+
+def staged_files():
+    out = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+        capture_output=True, text=True).stdout
+    return [l.strip() for l in out.splitlines() if l.strip()]
+
+
+def is_operational(p):
+    p = p.replace("\\", "/")
+    base = os.path.basename(p)
+    # meta-docs que documentan corrupcion como ejemplo -> NUNCA operacionales
+    if base in ("audit_ledger.yaml", "_decision_log.yaml", "registry_of_projects.yaml"):
+        return False
+    for g in ("NEXUS_*.md", "B2_*.md", "MEJORA_*.md", "EXPERIMENTO_*", "*.bak", "*.bak-*", "*.bak_*"):
+        if fnmatch.fnmatch(base, g):
+            return False
+    if fnmatch.fnmatch(p, "skills/nexus-*/SKILL.md"):
+        return True
+    if p == "nexus/CORE.md":
+        return True
+    OPS = {"coverage_ledger.contract.md", "operational_map.contract.md",
+           "stack_profile.contract.md", "framework_invariants.yaml",
+           "evaluation_protocol.md", "error_templates.yaml", "RULES.md",
+           "architecture_decisions.md", "INSTALL.md"}
+    if p.startswith("nexus/") and base in OPS:
+        return True
+    if fnmatch.fnmatch(p, "nexus/stack_profiles/*.yaml"):
+        return True
+    return False
+
+
+def staged_bytes(p):
+    return subprocess.run(["git", "show", ":" + p], capture_output=True).stdout
+
+
+def strip_code(t):
+    t = re.sub(r"```.*?```", "", t, flags=re.S)   # code fences
+    t = re.sub(r"`[^`\n]*`", "", t)               # inline code
+    return t
+
+
+def scan(name, raw):
+    if raw[:3] == b"\xef\xbb\xbf":
+        return "BOM (U+FEFF)"
+    try:
+        t = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return "UTF-8 invalido"
+    real = strip_code(t)
+    if SIG.search(real):
+        return "mojibake (firma C3/E2-80/C2 fuera de backticks)"
+    if FFFD in real:
+        return "U+FFFD (replacement char)"
+    return None
+
+
+def main():
+    args = sys.argv[1:]
+    problems = []
+    if args:
+        for f in args:
+            try:
+                raw = open(f, "rb").read()
+            except OSError as e:
+                problems.append((f, "no leible: %s" % e)); continue
+            why = scan(f, raw)
+            if why:
+                problems.append((f, why))
+    else:
+        for f in staged_files():
+            if not is_operational(f):
+                continue
+            why = scan(f, staged_bytes(f))
+            if why:
+                problems.append((f, why))
+
+    if problems:
+        w = sys.stderr.write
+        w("\n[NEXUS pre-commit] BLOQUEADO - corrupcion de encoding (contrato CORE 19):\n")
+        for f, why in problems:
+            w("  - %s: %s\n" % (f, why))
+        w("\n  Arregla el archivo a UTF-8 limpio (sin BOM, sin mojibake) y re-stagealo.\n")
+        w("  El '?'-lossy NO se detecta aqui (ambiguo con signos de pregunta).\n")
+        w("  Bypass deliberado (solo si sabes lo que haces): git commit --no-verify\n\n")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

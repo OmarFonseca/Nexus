@@ -598,5 +598,14 @@ decisions:
       design_self_consistent: "32 operacionales sin firmas fuera-de-backtick · CORE 6/0 · health 9/0"
       integrity: "18/18 skills · CORE 1.19.0 · BOM/fence/version ALL CLEAN · Phase C completa · HEALTH CRLF preservado"
       eol: "renormalize no-op (blobs ya LF); .gitattributes hace el contrato explícito"
-    pending: "Paso 5 (pre-commit hook) — diferido a decisión del architect. Misma limitación con el '?'-lossy."
+    step5_hook: >
+      HECHO (architect aprobó 'hacé el hook versionado + instalador'). Hook versionado en hooks/:
+      pre-commit (sh) + check-encoding.py (detección BOM/firmas Ã/â€/Â/U+FFFD en archivos
+      operacionales staged, con exención de backticks y de meta-docs — mismo scope que el check de
+      HEALTH) + install-hooks.{sh,ps1} (activan `git config core.hooksPath hooks`). Activado en este
+      clon. NO se wirea a install.ps1/sh: ese instalador COPIA el framework a un ~/.claude que el
+      end-user no versiona (no commitea) → el hook es dev-tooling del repo, no de la instalación.
+      Probado end-to-end: rechaza archivo operacional con mojibake (exit 1), pasa limpio y firmas-en-backtick.
+      Límite: el '?'-lossy sigue sin detectarse (igual que HEALTH) — lo cubre el contrato CORE §19.
+    final_state_encoding: "Fix de raíz COMPLETO (5/5 capas): baseline UTF-8 + .gitattributes EOL + CORE §19 charset + HEALTH check important + pre-commit hook. EOL no puede recurrir; BOM/mojibake-firma se frenan en commit (hook) y en cada corrida (HEALTH); '?'-lossy = contrato + disciplina."
     final_approval: "PENDING — aplicado y verificado; espera OK del architect para commit+push."

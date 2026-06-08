@@ -1,0 +1,13 @@
+#!/bin/sh
+# NEXUS pre-commit hook — guard de encoding (contrato CORE 19). Versionado en hooks/.
+# Activar (una vez, en el clon de desarrollo):
+#   git config core.hooksPath hooks      (o: hooks/install-hooks.sh | hooks/install-hooks.ps1)
+if command -v python3 >/dev/null 2>&1; then
+    PY=python3
+elif command -v python >/dev/null 2>&1; then
+    PY=python
+else
+    echo "[NEXUS pre-commit] python no encontrado - guard de encoding OMITIDO." >&2
+    exit 0
+fi
+exec "$PY" "$(git rev-parse --show-toplevel)/hooks/check-encoding.py"
