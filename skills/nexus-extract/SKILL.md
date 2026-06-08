@@ -1,6 +1,6 @@
 ---
 name: nexus-extract
-description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input?validación?branches?business logic?side effects?outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton = 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
+description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton = 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
 # NEXUS-EXTRACT v1.19.0 (Capa 2 — cognitiva)
@@ -183,7 +183,7 @@ variation ? verificar chassis existe o halt `chassis_referenced_not_exists`.
 
 ### Fase 2 — Behavioral trace (input ? output)
 
-> ? **F2/7 — Behavioral trace** · leyendo <N> archivos fuente · trazando input?output...
+> → **F2/7 — Behavioral trace** · leyendo <N> archivos fuente · trazando input→output...
 > (actualizar scope si se descubren archivos adicionales al leer el código)
 
 **2.1 — Skeleton del map.** EXTRACT NO re-construye el call graph: toma el path del map.

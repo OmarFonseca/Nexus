@@ -1,8 +1,26 @@
-﻿schema_version: 1
+schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-05-20T00:00:00Z
+last_updated: 2026-06-03T00:00:00Z
 projects:
+  - project_id: asistente_voz
+    repo_root: C:/Proyectos_MOFV/adv-gto/asistente-voz
+    registered_at: "2026-06-03T00:00:00Z"
+    last_inventory_hash: d8acd13
+    last_inventory_run_id: prep-20260603-asistente-voz
+    last_seen: "2026-06-03T00:00:00Z"
+    last_nexus_action: inventory
+    pipeline_status:
+      inventory: done
+      discover: not_started
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: not_started
+      sentinel: not_started
+    stack_profiles_applied:
+      - python-fastapi
+    mode: profile
   - project_id: adv
     repo_root: C:/Proyectos_MOFV/asistente-voz
     registered_at: "2026-05-21T16:56:20Z"

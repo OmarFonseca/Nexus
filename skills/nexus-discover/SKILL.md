@@ -38,7 +38,7 @@ exit_gates:
   - inventory_consumed: true
   - stack_profiles_resolved: true              # CORE §20 — perfiles confirmados o degradación cognitiva
   - stack_and_frameworks_identified: true
-  - classification_refined: true               # unclassified raro resuelto + file?support + medium/low revisadas
+  - classification_refined: true               # unclassified raro resuelto + file→support + medium/low revisadas
   - architecture_pattern_verified: true        # verificación EXHAUSTIVA
   - project_id_canonical: true
   - profile_integrity_computed: true

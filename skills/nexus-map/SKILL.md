@@ -197,7 +197,7 @@ health/frontend, `disconnected` (4.2), **o `scope_excluded` (P.3b)**. Una unidad
 MAP no se declara `done` con endpoints del inventario sin explicar. INVENTORY cuenta
 unidades, MAP las clasifica — pero el conjunto debe cuadrar, no solo la cifra agregada.
 El cruce se persiste en `operational_map.yaml#endpoint_reconciliation` (contrato §12) —
-el cross-walk explícito unidad?bucket, para que el `objective_check` de PREPARE lo
+el cross-walk explícito unidad→bucket, para que el `objective_check` de PREPARE lo
 re-derive y verifique. **Las unidades `scope_excluded` no son `disconnected`** — son
 exclusiones conscientes declaradas por el architect; el denominador de
 `operational_skeleton_coverage` (NEXUS-INV-002) y `operational_modeling` (§15) excluye

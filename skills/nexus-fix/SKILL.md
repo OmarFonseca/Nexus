@@ -251,7 +251,7 @@ Bugs documentados — <N> total  |  pendientes de pipeline: <N>
 Confianza: confianza del architect al validar esta BR en nexus-validate.
   high = "sí, lo diseñé así" · medium = "sí, pero..." · low = "no sabía" · — = sin dato de validate
 
-? Un bug por sesión — el pipeline fix?debug?fix--confirm?correct
+→ Un bug por sesión — el pipeline fix→debug→fix--confirm→correct
   se completa para cada bug antes de empezar el siguiente.
 
 ¿Cuál analizamos? (escribe el ID — critical + low confianza tiene prioridad máxima)
