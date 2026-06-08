@@ -2,7 +2,7 @@
 
 ```yaml
 contract: operational_map
-nexus_core_version: 1.3.0
+nexus_core_version: 1.19.0
 map_schema_version: 2
 status: active
 referenced_by: CORE.md §1, §15
@@ -269,6 +269,7 @@ endpoint_reconciliation:
     as_command: <int>                      # enumeradas como command (§2)
     as_health_frontend_path: <int>         # clasificadas en un path health/frontend
     as_disconnected: <int>                 # listadas en disconnected[] (§8) con causa
+    as_scope_excluded: <int>               # en scope_exclusions declaradas (CORE §10.8) — scope_excluded, NO disconnected (1.10)
   unaccounted: <int>                       # DEBE ser 0 para que MAP llegue a `done`
   units:                                   # cross-walk explícito — una entrada por unidad endpoint del inventario
     - {unit_id: "EP:POST /adv/llm/ask", bucket: command,             ref: "CMD:http:POST /adv/llm/ask"}
@@ -279,7 +280,9 @@ endpoint_reconciliation:
 INVENTORY (Capa 1, exhaustiva) es la autoridad canónica sobre qué endpoints existen;
 MAP los clasifica. Este bloque hace el cruce **explícito y verificable**: cada unidad
 `kind:endpoint` del inventario (incluidas las sub_units `EP:`) queda asignada a
-exactamente un bucket. `unaccounted > 0` → MAP halt `endpoint_reconciliation_incomplete`
+exactamente un bucket (command · health_frontend_path · disconnected · scope_excluded). Una
+unidad en una `scope_exclusion` declarada (CORE §10.8) se cuenta `scope_excluded`, nunca
+`disconnected`. `unaccounted > 0` → MAP halt `endpoint_reconciliation_incomplete`
 (no llega a `done`). El `objective_check` `inventory_endpoints_reconciled` de nexus-map
 re-deriva este bloque desde `inventory.yaml` + este artefacto — resuelve la discrepancia
 histórica de conteo de endpoints (18 INVENTORY vs 14 MAP en ADV, hallazgo S-03).
@@ -292,7 +295,7 @@ histórica de conteo de endpoints (18 INVENTORY vs 14 MAP en ADV, hallazgo S-03)
 schema_version: 1
 map_schema_version: 2
 artifact_type: operational_map
-nexus_core_version: 1.3.0
+nexus_core_version: 1.19.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```

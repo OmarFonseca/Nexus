@@ -15,7 +15,7 @@
 
 schema_version: 1
 artifact_type: stack_profile_index
-nexus_core_version: 1.3.0
+nexus_core_version: 1.19.0
 last_updated: "2026-05-20T00:00:00Z"
 
 profiles:

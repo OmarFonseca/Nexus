@@ -2,7 +2,7 @@
 
 ```yaml
 contract: evaluation_protocol
-nexus_core_version: 1.3.0
+nexus_core_version: 1.19.0
 status: active
 referenced_by: CORE.md §9 (Reviewer pass)
 ```

@@ -2,7 +2,7 @@
 
 ```yaml
 doc: architecture_decisions
-nexus_core_version: 1.4.0
+nexus_core_version: 1.19.0
 ```
 
 > Registro de las decisiones arquitectónicas del framework NEXUS. Cada ADR documenta

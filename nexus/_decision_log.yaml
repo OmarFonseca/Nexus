@@ -297,4 +297,26 @@ decisions:
       regression: "18/18 skills limpias"
     followup_architect: "re-stamp por-archivo de los 13 no-CORE (revisión de migración a 1.19.0) — tarea del architect; el check ahora lo hace visible en cada HEALTH run en vez de dejarlo podrir como pasó con CORE."
     final_approval: "CONFIRMED por architect 2026-06-07 — A1-bis cerrado"
+
+  - id: RESTAMP
+    title: "Re-stamp por-archivo de los 13 no-CORE a nexus_core_version 1.19.0 (migración real, no bump ciego)"
+    method: "Por archivo: stamp actual → MINORS de CORE que lo tocan → ¿contenido ya refleja? → re-stamp si compliant, actualizar contenido primero si hay brecha. Bumpear solo el stamp + auto-refs de estado actual; NO la historia (ej. refs ADR-versión en architecture_decisions, igual que el changelog de CORE)."
+    triage:
+      clean_9: "architecture_decisions (ya ADR-001..020), framework_invariants (7 INVs), RULES (R-01..11), stack_profile.contract, error_templates, 4 stack_profiles — contenido ya actual."
+      gaps_4: "INSTALL (faltan testing/code-review/rpe), coverage_ledger.contract (sin denominator §7/1.12), operational_map.contract (sin scope_excluded/1.10), evaluation_protocol (sin reviewer=adversarial-no-independencia §2.6)."
+    batch_clean:
+      status: "DONE — 9 archivos re-estampados a 1.19.0"
+      backups: "<archivo>.bak-20260607-restamp por cada uno"
+      bumped: "solo stamp + auto-refs current (RULES compliance L157, stack_profile.contract ejemplo L44 + título §7, error_templates mensaje L22). Historia NO tocada (architecture_decisions 1.14-1.18 ADR-version refs intactas, verificado)."
+      verification: "0 BOMs · stamps=1.19.0 · historia intacta · deuda de versión baja a los 4 gaps"
+    batch_gaps:
+      status: "DONE — 4 evaluados leyendo (no por keyword); 2 eran falsos positivos"
+      INSTALL: "GAP REAL — faltaban nexus-testing/code-review/rpe en el árbol + '15/15'→'18/18' skills. Arreglado + re-stamp."
+      operational_map_contract: "GAP REAL (chico) — §12 endpoint_reconciliation sin bucket scope_excluded (CORE §10.8/1.10). Agregado as_scope_excluded + nota (scope_excluded ≠ disconnected) + re-stamp."
+      coverage_ledger_contract: "FALSO POSITIVO — ya tenía §7 tabla de denominadores + structural_units + scope_excluded_count. Re-stamp limpio. (El keyword 'denominator' en inglés falló; el contrato dice 'denominador'.)"
+      evaluation_protocol: "FALSO POSITIVO — el six-hats es compliant; 'reviewer=adversarial-no-independencia' es doctrina de CORE §2.6, no del protocolo (que no reclama independencia). Re-stamp limpio."
+      method_note: "ausencia de keyword ≠ gap. Leer descartó 2 de 4 'gaps' antes de agregar contenido innecesario."
+    final_state: "32 archivos del framework (CORE + 13 no-CORE + 18 skills) uniformes en nexus_core_version 1.19.0; 0 BOMs; 0 stale. A1-bis checks: deuda cero."
+    backups: "<archivo>.bak-20260607-restamp por cada uno de los 13"
+    final_approval: "CONFIRMED por architect 2026-06-07 — RESTAMP completo (13 archivos a 1.19.0; framework uniforme; deuda cero)"
     final_approval: "CONFIRMED por architect 2026-06-07 — C1 COMPLETO (§10.1 + SENTINEL + REGISTRY/C1-bis) cerrado"

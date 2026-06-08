@@ -2,7 +2,7 @@
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.13.0
+nexus_core_version: 1.19.0
 ```
 
 NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio
@@ -77,7 +77,10 @@ Los scripts copian desde el repo a `~/.claude/`:
     ├── nexus-fix/SKILL.md        # Capa K
     ├── nexus-debug/SKILL.md      # Capa K
     ├── nexus-correct/SKILL.md    # Capa K
-    └── nexus-capture/SKILL.md    # Capa K
+    ├── nexus-capture/SKILL.md    # Capa K
+    ├── nexus-testing/SKILL.md    # Capa K
+    ├── nexus-code-review/SKILL.md # Capa K
+    └── nexus-rpe/SKILL.md        # Capa K
 ```
 
 **No se sobreescribe:**
@@ -94,7 +97,7 @@ En Claude Code, verificar que el framework quedó sano:
 /nexus-health
 ```
 
-Debe retornar `verdict: HEALTHY` — 15/15 skills, 7/7 invariantes, 0 findings.
+Debe retornar `verdict: HEALTHY` — 18/18 skills, 7/7 invariantes, 0 findings.
 Si retorna `DEGRADED` o `UNHEALTHY` → el reporte incluye `fix_suggestions`.
 
 ---
