@@ -925,3 +925,16 @@ decisions:
     consistencia: "core_internal_version_consistent intacto (header==body, ambos 1.20.0, no toqué versiones). Encoding CLEAN: CORE firmas 2/2/2 sin cambio + sin BOM; HEALTH 3/3/3 sin cambio + sin BOM (las firmas son los ejemplos §19 en backticks)."
     no_bump: "1.20.0 — corrección editorial + documentación de categoría existente; ningún contrato de skill cambia."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: ANCLAJE-HOOKS-INSTALLER
+    title: "nexus-anclaje — instalador versionado del cableado de hooks (cierra el gap de settings.json gitignored)"
+    target: skills/nexus-anclaje/install/
+    trigger: "Architect: '¿de qué sirve settings.json? ¿lo dejamos fuera?'. settings.json ENCIENDE la capa ENFORCE (sin él los 5 scripts no corren), pero está gitignored por la whitelist `/*` del .gitignore (config personal + rutas absolutas machine-specific). Dejar el cableado SOLO ahí = se pierde en otra máquina/reset sin aviso."
+    decision: "Replicar el patrón ya usado para el pre-commit de encoding (commit 8d195a8): script versionado + instalador. El cableado (cómo) viaja con el repo (Knowledge-First §2.2); settings.json personal sigue fuera."
+    diseño:
+      install_py: "merge idempotente y NO destructivo en Python (los hooks ya son Python; el merge de JSON en PS 5.1 es frágil). Detecta sus entries por marcador 'nexus-anclaje/hooks/', las reemplaza (idempotencia) y hace APPEND al array de cada evento → preserva hooks ajenos (engram SessionStart:compact, NEXUS UserPromptSubmit). Backup pre-escritura, atomic write, forward-slashes en rutas (lección \t→TAB), aborta si settings no parsea o falta un script."
+      wrappers: "install.ps1 + install.sh delegan a install.py (patrón ps1+sh del commit 8d195a8). Soportan --uninstall / --dry-run / --settings <path>."
+      readme: "install/README.md — uso, tabla de cableado (fuente única = WIRING en install.py), garantías."
+    verificacion: "probado contra settings.json simulado con engram+NEXUS: (1) instala 5 eventos con forward-slashes; (2) preserva model/UserPromptSubmit/SessionStart-engram; (3) idempotente (re-install no duplica: SessionStart sigue en 2); (4) --uninstall quita solo lo nuestro; (5) backup generado. Output ASCII-limpio (sin mojibake de consola cp1252)."
+    nota: "El settings.json REAL del architect ya tiene el cableado correcto (editado a mano antes); correr el instalador lo normaliza al mismo resultado (idempotente)."
+    final_approval: "PENDING — aplicado y verificado; espera commit."
