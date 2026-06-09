@@ -1,0 +1,16 @@
+run_id: 057
+generated_at: 2026-06-09T00:12:48Z
+mode: local
+nexus_core_version: 1.19.0
+trigger: "fix de defecto observado: nexus-design ignoraba el knowledge base (0/236 BRs, 0/20 flows, IDs fabricados) + salida .yaml→.md"
+verdict: HEALTHY
+findings: {critical: 0, important: 0, informational: 0}
+skills: {found: 20, canonical: 20, missing: 0, extra: 0}
+changed_this_run:
+  - "nexus-design: P.1 construye andamiaje (flows+BR/AC/TC/INV+audit) ANTES de código; P.3/P.4 anclan por ID real; regla anti-fabricación; P.5.1 self-check de anclaje; salida .md con plantilla H2 fija"
+  - "nexus-build: P.1 lee el .md (status gate) en vez de schema YAML; P.2 re-verifica anchors inline contra código"
+defect_evidence:
+  project: "asistente-voz-poc (.nexus completo: 236 BRs, 20 flows, 65 AC, 14 TC, 5 INV)"
+  design_cited: {brs: 0, flows: 0, registry_ids_real: 0, fabricated_ids: [AC-SAIMON-IDENTITY, TC-LEGACY-SCHEMA], raw_file_line: 28}
+checks: {version: 20/20, INV007: 20/20, P0: 20/20, tarjeta: 20/20, encoding: clean, capaK_no_objective_check: ok}
+notes: ["coherencia verificada, eficacia (¿el nuevo andamiaje produce mejores designs?) se mide al re-correr design sobre un proyecto preparado"]

@@ -665,3 +665,52 @@ decisions:
       boundaries: "design no_code_modification · build code_modification working-tree-only desde DESIGN approved · sin solape rpe/registry/validate"
     final_state: "20 skills Capa-K-consistentes, refinadas tras dry-run sobre adv. HEALTH 056 = HEALTHY. Listo para commit."
     final_approval: "APROBADO por architect 2026-06-08 — 'aplicá los dos refinamientos y commiteá las 20 skills'."
+
+  - id: DESIGN-ANCHORING-AND-MD
+    title: "Fix defecto de nexus-design: ignoraba el knowledge base + salida .yaml→.md (evaluación basada en hechos)"
+    target: [skills/nexus-design/SKILL.md, skills/nexus-build/SKILL.md]
+    trigger: "Architect: '¿la salida debe ser .yaml o .md? probé design en una implementación real y no dio buenos resultados. Evaluar la propuesta con hechos, no dar la razón.'"
+    problem: >
+      Hechos medidos sobre asistente-voz-poc/.nexus (proyecto NEXUS-preparado COMPLETO: 236 BRs,
+      20 flows/6821L, 65 AC, 14 TC, 5 INV): el DESIGN-20260608-001 citó 0 de 236 BRs, 0 de 20
+      flows, 0 IDs de registry reales, y FABRICÓ dos (AC-SAIMON-IDENTITY, TC-LEGACY-SCHEMA — no
+      existen; los reales son AC-001/TC-001). Spine del diseño = 28 file:line de código crudo.
+      Diagnóstico: design hizo arqueología de código en vez de anclar en el conocimiento curado.
+      Defecto de SKILL (no de precondición — la knowledge estaba toda ahí): P.1 cargaba el
+      conocimiento pero P.3/P.4 no FORZABAN anclar en él, así que el LLM cayó a su modo natural
+      (leer código). Causa secundaria: la salida .yaml + 'schema fijo' del refinamiento previo
+      hizo que el modelo PELEARA el contenedor — inventó ~10 campos fuera de schema, banners en
+      comentarios, prosa en folded scalars >-. Un diseño es un DOCUMENTO, no un record.
+    evaluation_of_user_proposal:
+      claim_design_should_be_better_on_nexus_project: "CONFIRMADO con números — es defecto real, no opinión."
+      claim_output_should_be_md: >
+        ACEPTADO sobre hechos, no por deferencia: build re-verifica contra CÓDIGO (M2 'el código
+        manda'), y el handoff de nexus-correct ya es prosa. Un frontmatter YAML duplicando anchors
+        que build re-deriva del código sería ceremonia redundante (el mismo over-structuring que se
+        bloweó). Se eligió .md PURO con esqueleto H2 fijo + línea status (no el hybrid que yo había
+        empujado el turno previo — corregido por evidencia).
+    method:
+      M1_decompose:
+        - "PRIMARIO: P.1 construye andamiaje (flows + BR/AC/TC/INV scoped + audit findings) ANTES de leer código crudo; es el spine"
+        - "P.3/P.4 expresan reuso/conflicto por flow-slug + ID REAL; file:line = evidencia bajo la claim, no en su lugar"
+        - "regla anti-fabricación dura: ID inexistente → [code-finding], nunca un ID inventado → halt si se fabrica"
+        - "P.5.1 self-check de anclaje (§2.6): ~0 flows/BRs citados en proyecto preparado = alarma → re-anclar o justificar greenfield"
+        - "SECUNDARIO: salida .md con plantilla H2 fija + status line; build P.1 lee el doc (no schema YAML), P.2 re-verifica anchors inline vs código"
+      M2_attack:
+        anclar_no_es_cuota: "[E] el self-check NO exige citar N BRs (ceremonia); exige CONSIDERAR el andamiaje y justificar si el área es greenfield. Anclar irrelevantes sería tan malo como ignorarlos."
+        md_pierde_determinismo: "[I] build ya no schema-valida; mitigado con encabezados H2 fijos + status line greppable. El re-verify real es contra CÓDIGO (M2), no contra la estructura del doc — así que .md no debilita el gate de build."
+        rigid_schema_lesson: "[E] el schema YAML del refinamiento previo fue justo lo que el modelo blowó (10 campos ad-hoc). Imponer estructura que el modelo pelea = anti-patrón. .md la elimina."
+      M4_labels: "defecto-medido=[E] · md-acertado=[E] · self-check-no-cuota=[E] · md-determinismo=[I mitigado]"
+    verdict: >
+      Aplicado. nexus-design ahora ancla en flows+BRs reales antes del código, prohíbe IDs
+      fabricados, y se auto-audita el anclaje; emite .md documento. nexus-build consume el .md.
+      HEALTH 057 = HEALTHY 20/20. NO se dio la razón a ciegas: la propuesta .md se aceptó por
+      consistencia con M2 (build confronta código), y se identificó que el problema MAYOR era el
+      bypass del conocimiento, no el formato.
+    falsador: "Si al re-correr design sobre asistente-voz-poc volviera a citar ~0 flows/BRs, el fix de anclaje habría fallado. Pendiente de medir (eficacia, no coherencia — §2.6)."
+    verification:
+      health_run: "health-057.yaml — HEALTHY 20/20"
+      encoding: "design/build: sin BOM · fences pares (10/8) · mojibake fuera-de-backtick=0 · skew=none · INV007 ok · objc=no (Capa K)"
+      no_stale_refs: "0 referencias .yaml/schema-fijo residuales en ambos skills"
+    final_state: "design produce .md anclado en conocimiento; build lo consume. Pendiente de MEDIR eficacia re-corriendo design sobre un proyecto preparado."
+    final_approval: "APROBADO por architect 2026-06-08 (evaluación basada en hechos solicitada y entregada)."

@@ -40,7 +40,7 @@ layer: K
 runtime_mode: interactive
 requires: [nexus-registry]            # Capa K: precondición real (registry + map) verificada en P.1
 produces:
-  - .nexus/designs/DESIGN-<YYYYMMDD>-NNN.yaml
+  - .nexus/designs/DESIGN-<YYYYMMDD>-NNN.md   # documento: cuerpo legible + línea status; build re-verifica anchors vs código
 inputs:
   request:    {required: true}        # descripción de la función nueva a diseñar
   scope_hint: {required: false}       # módulo/flujo donde el architect cree que cae
@@ -80,13 +80,28 @@ scope_limits:
 
 Luego leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
-## P.1 — Gate de conocimiento (precondición auto-enforced)
+## P.1 — Gate de conocimiento + construcción del andamiaje (precondición auto-enforced)
 
-NEXUS no puede verificar una función nueva contra un sistema que no conoce.
-- Si no existe `.nexus/registry` y `.nexus/operational_map` → halt `no_knowledge_base`
-  ("corré /nexus-prepare primero; sin el modelo, diseñar sería a ciegas").
-- Cargar el conocimiento del área indicada por `scope_hint` (o del sistema si no se da),
-  bajo `registry_load_strategy: scoped_by_flow`.
+NEXUS no puede verificar una función nueva contra un sistema que no conoce — y **el valor de
+design sobre un proyecto NEXUS-preparado es ANCLAR en el conocimiento curado, no re-leer el
+código desde cero.** Si design termina apoyándose en `file:line` crudos cuando había flows y
+BRs disponibles, falló su propósito (defecto observado: una corrida real citó 0 de 236 BRs y
+0 de 20 flows, y fabricó IDs de registry que no existían).
+
+1. **Precondición.** Si no existe `.nexus/registry` y `.nexus/operational_map` → halt
+   `no_knowledge_base` ("corré /nexus-prepare primero; sin el modelo, diseñar sería a ciegas").
+2. **Construir el andamiaje (obligatorio, ANTES de leer código crudo).** Del área indicada por
+   `scope_hint` (o del sistema), materializar explícitamente:
+   - **flows** del `operational_map` / `flows.yaml` que caen en el blast-radius estimado de la
+     petición — por slug.
+   - el **conjunto scoped de BR / AC / TC / INV** del registry que gobiernan esos flows — por
+     ID real (leídos del registry, no inventados).
+   - los **findings de `audit.yaml`** (riesgos/deuda ya conocidos) en esa área.
+   Este andamiaje es el SPINE del diseño. El código crudo entra después, como **evidencia
+   `file:line` bajo** una claim anclada en un flow/BR — nunca en su lugar.
+3. **Regla anti-fabricación (dura).** Todo `BR-/AC/-TC/-INV-` citado DEBE existir en el registry
+   (verificable por ID). Si no encontrás el ID, es un hallazgo de código, no una regla:
+   etiquétalo como `[code-finding]`, no como un ID inventado. Fabricar un ID = halt y re-anclar.
 
 ## P.2 — Comprensión de la petición
 
@@ -96,28 +111,41 @@ algo que cambia el diseño, preguntar al architect ANTES de seguir (no asumir).
 
 ## FASE 1 — Verificación contra lo existente (read-only)
 
-### P.3 — ¿Ya existe algo parecido?
+### P.3 — ¿Ya existe algo parecido? (anclado en el andamiaje de P.1)
 
-Buscar en inventory / operational_map / registry funciones, flujos o BRs que cubran total o
-parcialmente lo pedido. Reportar:
-- **Ya existe:** si algo equivalente ya está → decirlo y parar; quizá no hay nada que construir.
-- **Existe parcial:** qué se puede reusar (función, patrón, módulo) en vez de duplicar.
-- **No existe:** confirmado como función genuinamente nueva.
+Recorrer los **flows del andamiaje** y el **conjunto scoped de BRs** primero — el reuso se
+expresa por **flow-slug y BR/AC/TC-ID real**, con `file:line` como evidencia de soporte. Reportar:
+- **Ya existe:** si un flow o una capacidad cubierta por una BR ya hace lo pedido → decirlo y
+  parar (citar el flow-slug / BR-ID); quizá no hay nada que construir.
+- **Existe parcial:** qué flow/módulo/patrón ya documentado se reusa en vez de duplicar.
+- **No existe:** confirmado como función genuinamente nueva — y si el área SÍ tenía flows/BRs
+  cargados pero ninguno aplica, decir por qué (no basta "no encontré nada").
 
-### P.4 — ¿Choca con algo?
+### P.4 — ¿Choca con algo? (contra el conjunto scoped, por ID real)
 
-Verificar conflictos contra el conocimiento congelado:
-- ¿Contradice una BR congelada del registry? (citar BR + `file:line`).
-- ¿Rompe o altera un flujo existente del operational_map?
-- ¿Viola un invariante (§2 guardrails, NEXUS-INV-*)?
+Confrontar la función pedida contra el conjunto BR/AC/TC/INV del andamiaje:
+- ¿Contradice una BR/AC/TC del registry? → citar el **ID real** + su `verification_status` +
+  el `file:line` de su evidencia.
+- ¿Rompe o altera un flow existente? → citar el slug.
+- ¿Viola un invariante (NEXUS-INV-* del proyecto)? → citar el `inv_id`.
 - **Cada conflicto se etiqueta [E]/[I]/[H]** (B2/M2): una BR es hipótesis hasta confirmarla
   contra el código actual. Si una BR parece chocar, verificar el código real antes de afirmar
-  el conflicto — la BR puede estar stale (gana el código, → SENTINEL).
+  el conflicto — la BR puede estar stale (gana el código, → SENTINEL). El `file:line` confirma;
+  no reemplaza al ID.
 
 ### P.5 — ¿Choca con una skill o capacidad ya existente?
 
 (petición explícita del architect) Verificar que la función pedida no duplique algo que el
 sistema ya hace por otra vía. Reportar solapamientos.
+
+### P.5.1 — Self-check de anclaje (honestidad, §2.6)
+
+Antes de pasar a FASE 2, contar: ¿cuántos flows y BRs/AC/TC del registry ancló el análisis?
+Sobre un proyecto preparado (registry done), **un diseño que cita ~0 flows y ~0 BRs es una
+señal de alarma** — o el área es genuinamente greenfield (declararlo y justificar por qué la
+petición no toca nada modelado), o el análisis se saltó el andamiaje y debe **re-anclar (volver
+a P.3 con el conjunto scoped en mano)**. No entregar un diseño code-only en silencio cuando
+había conocimiento curado disponible.
 
 ## FASE 2 — Diseño del plan
 
@@ -140,41 +168,52 @@ detectados (P.4/P.5) y cómo el diseño los resuelve o evita · patrón y ubicac
 blast-radius y BRs/flows afectados (P.7) · supuestos abiertos, cada uno [E]/[I]/[H], con qué
 los confirmaría · preguntas pendientes para el architect.
 
-**Schema del DESIGN (contrato de handoff a nexus-build).** El plan se serializa con este
-esquema fijo — nexus-build (P.2) re-verifica cada campo contra el código antes de construir, así
-que la estructura es contrato, no prosa libre:
+**Plantilla del DESIGN (documento `.md`, no YAML).** Un diseño es un documento que el architect
+lee y aprueba — narrativa, decisiones, plan por pasos — no un record. Se escribe como Markdown
+con **encabezados H2 fijos** (para que nexus-build los navegue) y una **línea `status:`** que
+build usa como gate. Los `file:line` y los IDs (BR/AC/TC/flow-slug) van **inline** en el texto;
+build los re-verifica contra el código (M2), así que no se duplican en un bloque máquina aparte
+(eso sería ceremonia redundante). Encabezados obligatorios:
 
-```yaml
-design_id: DESIGN-<YYYYMMDD>-NNN
-request: "<la función pedida, tal cual>"
-status: draft | approved             # el architect lo pasa a approved; build exige approved
-ya_existe: no | parcial | si         # si == si → no construir
-reusar: [<componente / patrón / módulo a reusar en vez de duplicar>]
-patron: "<patrón arquitectónico del sistema a seguir (layered, etc.)>"
-ubicacion: "<capa / módulo / archivo donde vive la función nueva>"
-conflictos:
-  - id: "<BR-/INV-/I- id, o etiqueta>"
-    regla: "<qué regla/flujo choca>"
-    confianza: E | I | H             # BR = hipótesis hasta confrontarla contra el código (M2)
-    severidad: flow_only | module | cross_module | system_wide
-    verification_status: active | pending_verification   # de la BR; pending → ⚠ no validada
-    resolucion: "<cómo el diseño lo evita o resuelve>"
-blast_radius: flow_only | module | cross_module | system_wide   # §21.1
-brs_flows_afectados: ["<BR-id / flow_slug>"]
-supuestos_abiertos:
-  - txt: "<supuesto que el plan asume>"
-    confianza: E | I | H
-    confirmar_con: architect | codigo | runtime
-preguntas_architect: ["<pregunta pendiente que bloquea o ajusta el diseño>"]
+```markdown
+# DESIGN-<YYYYMMDD>-NNN — <request en una línea>
+
+status: draft            <!-- el architect lo pasa a `approved`; build exige approved -->
+blast_radius: <flow_only | module | cross_module | system_wide>   <!-- §21.1 -->
 generated_at: <timestamp>
+
+## Requerimientos
+<qué se pide y qué NO; decisiones de alcance resueltas con el architect>
+
+## Andamiaje (P.1) — flows y reglas del área
+<flows por slug · BR/AC/TC/INV por ID real · findings de audit en el blast-radius>
+
+## Reuso (P.3)
+<qué flow/módulo/patrón ya existe se reusa — flow-slug / BR-ID, con file:line de evidencia>
+
+## Arquitectura y ubicación (P.6)
+<patrón a seguir + dónde vive la función; pasos de implementación si aplica>
+
+## Conflictos (P.4/P.5)
+<por ID real: regla, confianza [E/I/H], verification_status, cómo el diseño lo resuelve.
+ Hallazgos sin ID de registry → marcados [code-finding], nunca un ID inventado>
+
+## Supuestos abiertos
+<cada uno: confianza [E/I/H] + confirmar_con (architect | codigo | runtime)>
+
+## Preguntas para el architect
+<lo que bloquea o ajusta el diseño>
+
+## Phase C  (solo si corrió el gate §2.5)
+<contraevidencia buscada, alternativa, ajuste; o "0 cambios" si no alteró nada>
 ```
 
 ### P.9 — Registro y entrega
 
 Crear `.nexus/designs/` si no existe (igual que inventory crea `.nexus/` — no asumir el dir).
-Guardar el plan en `.nexus/designs/DESIGN-<YYYYMMDD>-NNN.yaml` con el schema de P.8, atomic
-write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El plan es el input
-de `nexus-build` si el architect lo pasa a `status: approved`.
+Guardar el plan en `.nexus/designs/DESIGN-<YYYYMMDD>-NNN.md` con la plantilla de P.8, atomic
+write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El plan es el input de
+`nexus-build` si el architect cambia la línea `status:` a `approved`.
 
 ## Phase C — Anti-confirmation bias (condicional, B2/M1)
 
@@ -208,12 +247,12 @@ corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 │ 1. ¿QUÉ HICE?   Verifiqué "<request>" contra el sistema y produje  │
 │    un plan de construcción.                                        │
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                         │
-│    ✓ verificado contra el código real, no solo contra BRs (M2)     │
-│    ✓ conflictos etiquetados [E]/[I]/[H] — BR = hipótesis           │
-│    ✓ reuso vs nuevo identificado — no duplica lo existente         │
-│    ✓ blast-radius y patrón a seguir declarados                     │
+│    ✓ anclado en flows + BRs reales del registry (no code-only)     │
+│    ✓ IDs verificados — 0 fabricados; file:line = evidencia         │
+│    ✓ conflictos [E]/[I]/[H] — BR=hipótesis, código manda (M2)      │
+│    ✓ self-check de anclaje pasado (§2.6) · blast-radius declarado  │
 │ 3. ¿QUÉ NO SÉ?   supuestos abiertos [H] a confirmar al construir   │
-│ 4. EVIDENCIA   .nexus/designs/DESIGN-<id>.yaml                     │
+│ 4. EVIDENCIA   .nexus/designs/DESIGN-<id>.md                       │
 │ 5. ¿QUÉ SIGUE?   architect decide → /nexus-build DESIGN-<id>       │
 └───────────────────────────────────────────────────────────────────┘
 ```

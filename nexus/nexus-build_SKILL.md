@@ -79,28 +79,31 @@ Luego leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## P.1 — Gate de plan aprobado (precondición auto-enforced)
 
-- Sin `design_id`, o el DESIGN no existe en `.nexus/designs/` → halt `no_design`
+- Sin `design_id`, o el DESIGN no existe en `.nexus/designs/DESIGN-<id>.md` → halt `no_design`
   ("nexus-build solo construye desde un plan de nexus-design aprobado; corré /nexus-design primero").
-- **Schema validation:** parsear el DESIGN con el schema de `nexus-design` (§ Schema del
-  DESIGN: `design_id`, `status`, `ya_existe`, `reusar`, `patron`, `ubicacion`, `conflictos[]`,
-  `blast_radius`, `supuestos_abiertos[]`). Campos requeridos ausentes o malformados → halt
-  `design_malformed` con diagnóstico.
-- `status != approved` → halt `design_not_approved` (build solo construye un plan que el
-  architect selló). `ya_existe == si` → halt `nothing_to_build` (design ya dijo que existe).
-- Si `supuestos_abiertos[]` tiene entradas con `confianza: H` sin resolver → avisar al architect
-  y pedir confirmación antes de construir sobre supuestos no confirmados.
+- **Lectura del documento.** El DESIGN es un `.md` con encabezados H2 fijos (§ Plantilla del
+  DESIGN de nexus-design): `## Requerimientos`, `## Andamiaje`, `## Reuso`, `## Arquitectura y
+  ubicación`, `## Conflictos`, `## Supuestos abiertos`, `## Preguntas para el architect`, más una
+  línea `status:` y `blast_radius:` en la cabecera. Localizar esas secciones; si faltan las
+  estructurales (status, Arquitectura, Conflictos) → halt `design_malformed` con diagnóstico.
+- Leer la línea `status:`. `status != approved` → halt `design_not_approved` (build solo
+  construye un plan que el architect selló). Si Requerimientos dice que la función ya existe
+  (`ya_existe`) → halt `nothing_to_build`.
+- Si `## Supuestos abiertos` tiene entradas `[H]` sin resolver → avisar al architect y pedir
+  confirmación antes de construir sobre supuestos no confirmados.
 
 ## P.2 — Re-verificación del plan contra el código actual (B2/M3 — crítico)
 
-El plan se hizo en un momento; el código pudo cambiar desde entonces. ANTES de construir,
-recorrer el DESIGN **campo por campo** contra el código real:
-- `reusar[]` → confirmar que cada componente listado todavía existe y se comporta como el plan
-  asume (citar `file:line`).
-- `conflictos[]` → confirmar que cada conflicto sigue como se describió; toda entrada con
-  `confianza: I|H` o `verification_status: pending_verification` se **re-confronta contra el
-  código** (no se hereda como verdad — §15.2 M2). Si el código la refuta, gana el código.
-- `supuestos_abiertos[]` con `confirmar_con: codigo` → comprobarlos ahora (son baratos por
-  diseño). `confirmar_con: runtime` → reproducir si es factible; si no, degradar a [I] y avisar.
+El plan se hizo en un momento; el código pudo cambiar desde entonces. ANTES de construir, extraer
+del documento sus **anclas** (los `file:line`, BR/AC/TC-IDs y flow-slugs citados inline en
+`## Reuso` y `## Conflictos`) y recorrerlas contra el código real:
+- **Reuso** → confirmar que cada componente/flow citado todavía existe y se comporta como el plan
+  asume (re-citar `file:line`; line-drift esperado, los símbolos mandan).
+- **Conflictos** → confirmar que cada conflicto sigue como se describió; toda entrada `[I]/[H]` o
+  con `verification_status: pending_verification`, y todo `[code-finding]`, se **re-confronta
+  contra el código** (no se hereda como verdad — §15.2 M2). Si el código la refuta, gana el código.
+- **Supuestos** con `confirmar_con: codigo` → comprobarlos ahora (son baratos por diseño).
+  `confirmar_con: runtime` → reproducir si es factible; si no, degradar a [I] y avisar.
 - Si un supuesto o conflicto del plan resulta **falso** en el código actual → halt
   `plan_contradicted_by_code` y devolver al architect ("el plan asumía X, el código dice Y;
   reconsiderar el diseño en nexus-design"). No construir alrededor de un plan refutado.
