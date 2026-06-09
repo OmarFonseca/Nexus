@@ -42,7 +42,7 @@ produces:
   - working-tree-changes
 inputs:
   design_id: {required: true}         # el DESIGN-<id> aprobado a construir
-  confirm:   {required: false}        # sella la construcción tras revisión
+  confirm:   {required: false}        # pre-autoriza el gate de preview de P.3 (el architect ya revisó el DESIGN)
 preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
   - design_approved_present: true     # DESIGN-<id> existe en .nexus/designs/ — gate P.1
 scope_limits:
@@ -58,7 +58,7 @@ scope_limits:
 
 ```
 /nexus-build DESIGN-20260607-1                 # construye este plan aprobado
-/nexus-build DESIGN-20260607-1 --confirm       # tras revisión, sella la construcción
+/nexus-build DESIGN-20260607-1 --confirm       # pre-autoriza el preview (architect ya revisó el DESIGN)
 ```
 
 ---
@@ -111,44 +111,86 @@ del documento sus **anclas** (los `file:line`, BR/AC/TC-IDs y flow-slugs citados
 Esto es la lección de B2: no construir sobre el modelo/plan sin confirmar que el código real
 lo respalda. El plan informa; el código manda.
 
-## P.3 — Construcción incremental
+## P.2.5 — Pre-check del working-tree (Knowledge-First — no sobreescribir)
 
-Construir la función siguiendo el patrón y la ubicación del DESIGN (P.6 de design). Por cada
-pieza:
-- escribir el código en working-tree (no commit — §3 invariante absoluto)
-- respetar el patrón arquitectónico del sistema (no introducir un estilo ajeno)
-- mantener el alcance del DESIGN; si se descubre que hace falta tocar algo fuera del
-  blast-radius planeado → **PARAR** y avisar al architect (`scope_creep` no autorizado).
+ANTES de escribir nada, `git status` de los archivos del scope del DESIGN (los citados en
+`## Reuso` / `## Arquitectura y ubicación` + el blast-radius). Knowledge-First (CORE §2.2):
+build no re-hace ni pisa lo ya hecho.
+- Si esos archivos **ya tienen el comportamiento del DESIGN** (el feature parece construido) →
+  **halt `already_built`**: NO sobreescribir; ofrecer al architect **verificar lo existente**
+  contra los anchors del DESIGN (correr P.4 sobre lo que ya hay) en vez de reconstruir.
+- Si hay **cambios sin commitear** del architect en esos archivos → **gate explícito**: confirma
+  "construí sobre mis cambios — el revert no será limpio", o se ofrece `git stash` primero. No
+  se procede con un aviso pasivo.
+- Working-tree limpio en el scope → seguir.
 
-## P.4 — Auto-verificación de lo construido
+## Phase C — Anti-confirmation bias (condicional, B2/M1) — antes de construir
 
-- ¿La función hace lo que el DESIGN pedía? Comprobar contra el código que se escribió.
-- ¿Se tocó solo lo que el blast-radius del DESIGN preveía? Reportar cualquier desvío.
-- NO declarar "funciona" sin evidencia — si no se ejecutó/comprobó, decirlo: "construido, no
-  verificado en runtime" (§2.6 garantía honesta: distinguir lo comprobado de lo supuesto).
-
-## P.5 — Registro y handoff
-
-- Guardar lo construido en `.nexus/builds/BUILD-<YYYYMMDD>-NNN.yaml`, vinculado al DESIGN.
-- NO valida (eso es validate / testing / code-review) ni congela reglas nuevas (eso es
-  registry, después). Marcar explícitamente: la función nueva probablemente introduce BRs
-  nuevas que registry deberá congelar, y drift que sentinel detectará.
-- Entregar al architect con la Tarjeta + el handoff: "construido; siguiente paso recomendado:
-  /nexus-validate y /nexus-testing sobre el cambio; luego /nexus-registry para congelar las
-  reglas nuevas".
-
-## Phase C — Anti-confirmation bias (condicional, B2/M1)
-
-NO por default. Corre SOLO si se disparan los Cognitive Risk Indicators del gate §2.5 (el
-cambio es `system_wide` · alta incertidumbre en la construcción). Si corre:
-- **C.1** Buscar activamente evidencia de que el plan no se sostiene en el código real antes
-  de seguir construyendo (un supuesto [H] del DESIGN que el código refuta).
+Corre **antes de P.3**, NO por default. SOLO si se disparan los Cognitive Risk Indicators del
+gate §2.5 (el cambio es `system_wide` · alta incertidumbre en la construcción). Si corre:
+- **C.1** Buscar activamente evidencia de que el plan no se sostiene en el código real antes de
+  construir (un supuesto [H] del DESIGN que el código refuta).
 - **C.2** Documentar al menos una forma alternativa de construir la pieza (aunque sea para
   descartarla con evidencia del código).
 - **C.3** Si aparece evidencia que invalida el plan, parar y volver al architect / a design.
 
 Si el gate NO dispara, Phase C no corre. Si corre y no cambia nada, declararlo ("Phase C
 corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
+
+## P.3 — Construcción incremental (con preview antes de escribir)
+
+**Preview — gate de contenido (CORE §11).** ANTES de tocar el working-tree, presentar al
+architect el **plan de construcción concreto**: qué archivos se crean/modifican, qué se agrega
+en cada uno, y cómo encaja en el patrón/ubicación del DESIGN (P.6). Esperar consentimiento:
+
+```
+¿Construyo?   [s] sí    [a] ajustar el plan    [n] no
+```
+
+`[a]` → el architect describe el ajuste; re-previsualizar (loop acotado, máx 3). Si el input
+trae `confirm`/`--confirm`, el gate se resuelve sin preguntar (el architect ya autorizó el DESIGN).
+
+**Construcción.** Con el consentimiento, escribir el código en working-tree, pieza por pieza:
+- escribir SOLO en working-tree (nunca `git add`/commit/push — §3 invariante absoluto)
+- respetar el patrón arquitectónico del sistema (no introducir un estilo ajeno)
+- mantener el alcance del DESIGN; si se descubre que hace falta tocar algo fuera del
+  blast-radius planeado → **PARAR** y avisar al architect (`scope_creep` no autorizado), no
+  expandir en silencio.
+
+## P.4 — Auto-verificación + check post-apply (diff ⊆ scope)
+
+- ¿La función hace lo que el DESIGN pedía? Comprobar contra el código que se escribió.
+- **Check post-apply (CORE §11 — duro, no soft).** Re-derivar el diff aplicado (`git diff` de
+  los archivos tocados) y verificar que el **conjunto de archivos ⊆ blast-radius del DESIGN**.
+  Diff fuera de scope → **halt `built_diff_outside_scope` + revertir** (`git checkout` de los
+  archivos tocados; limpio y total porque nada se commiteó) y volver al architect / a design. Es
+  el único chequeo externo automático sobre el extremo más riesgoso (build modifica código fuera
+  de los 5 mecanismos de §11).
+- NO declarar "funciona" sin evidencia — si no se ejecutó/comprobó, decirlo: "construido, no
+  verificado en runtime" (§2.6 garantía honesta: distinguir lo comprobado de lo supuesto).
+
+## P.5 — Registro y handoff
+
+Guardar lo construido en `.nexus/builds/BUILD-<YYYYMMDD>-NNN.yaml`, vinculado al DESIGN, con
+este schema mínimo:
+
+```yaml
+build_id: BUILD-<YYYYMMDD>-NNN
+from_design: DESIGN-<id>             # su status debió ser `approved` (P.1)
+outcome: built | already_built_verified | halted_outside_scope | plan_contradicted
+files_touched: [...]                # working-tree, sin commit
+within_blast_radius: true           # del check post-apply (P.4); false → hubo halt+revert
+runtime_verified: false             # honesto (§2.6): si no se ejecutó, false
+brs_nuevas_estimadas: <N>           # registry deberá congelarlas
+anchors_reverificados: [...]        # del P.2 — file:line confirmados vs el código actual
+generated_at: <timestamp>
+```
+
+NO valida (validate / testing / code-review) ni congela reglas nuevas (registry, después).
+Marcar explícitamente: la función nueva probablemente introduce BRs nuevas que registry deberá
+congelar, y drift que sentinel detectará. Entregar al architect con la Tarjeta + el handoff:
+"construido; siguiente paso recomendado: /nexus-validate y /nexus-testing sobre el cambio; luego
+/nexus-registry para congelar las reglas nuevas".
 
 ---
 
@@ -165,17 +207,17 @@ corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 ## Tarjeta de Skill (CORE §22)
 
 ```
-┌─ NEXUS-BUILD  ·  outcome: <status> ───────────────────────────────┐
-│ 1. ¿QUÉ HICE?   Construí la función de <design_id> en working-tree.│
-│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                         │
-│    ✓ plan re-verificado contra el código actual (B2/M3)            │
-│    ✓ construido dentro del blast-radius del DESIGN                 │
-│    ✓ runtime declarado honestamente (sí / NO ejecutado)           │
-│    ✓ es `cambio`, no `defecto` — frontera con nexus-fix            │
-│ 3. ¿QUÉ NO SÉ?   comportamiento no ejecutado · BRs nuevas sin congelar│
-│ 4. EVIDENCIA   .nexus/builds/BUILD-<id>.yaml · git diff (working-tree)│
-│ 5. ¿QUÉ SIGUE?   /nexus-validate + /nexus-testing → /nexus-registry │
-└───────────────────────────────────────────────────────────────────┘
+┌─ NEXUS-BUILD  ·  outcome: <status> ──────────────────────────────────┐
+│ 1. ¿QUÉ HICE?   Construí <design_id> en working-tree (tras preview). │
+│ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                           │
+│    ✓ no sobreescribí lo existente (pre-check working-tree, KF)       │
+│    ✓ plan re-verificado vs código (B2/M3) · preview consentido       │
+│    ✓ diff ⊆ scope (check post-apply) · revert si fuera de scope      │
+│    ✓ runtime declarado honesto · es `cambio`, no `defecto`           │
+│ 3. ¿QUÉ NO SÉ?   comportamiento no ejecutado · BRs sin congelar      │
+│ 4. EVIDENCIA   .nexus/builds/BUILD-<id>.yaml · git diff              │
+│ 5. ¿QUÉ SIGUE?   /nexus-validate + /nexus-testing → /nexus-registry  │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Compliance
@@ -186,6 +228,8 @@ corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 - [x] Construye SOLO desde un DESIGN aprobado — sin plan → halt `no_design`.
 - [x] Construye `cambio`, NO repara `defecto` — frontera explícita con nexus-fix.
 - [x] Re-verifica el plan contra el código real antes de construir (B2/M3); el código manda.
+- [x] Pre-check del working-tree: no sobreescribe lo ya hecho (Knowledge-First §2.2; halt `already_built`).
+- [x] Preview/gate antes de escribir + check post-apply (diff ⊆ scope) + revert en fallo (CORE §11).
 - [x] Afirmaciones con [E]/[I]/[H] (INV-003); runtime no ejecutado se declara, no se simula (§2.6).
 - [x] Escribe solo working-tree — no commit, no push (§3, §18.1).
 - [x] No toca registry/validate — fronteras declaradas en scope_limits.

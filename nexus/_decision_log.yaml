@@ -841,5 +841,31 @@ decisions:
     no_aplicado_aun: "BAJA: mecanismo de aprobación (cómo se pasa a status: approved) sin definir; P.5 (¿choca con otra skill?) sigue vago — deuda registrada"
     no_bump: "edición de §sección de la skill, sin bump (1.20.0); consistente con la decisión Knowledge-First y para no arriesgar otra corrupción"
     verificacion: "fences 10 par · sin mojibake · 1.20.0 · sin 1.21.0 residual · P.2.a-d presentes · Phase C antes de P.9 · captures en P.1; draft nexus/ sincronizado"
-    final_state: "nexus-design reforzada en su dimensión conversacional. NO commiteada — junto al pendiente Knowledge-First."
-    final_approval: "PENDING — aplicado y verificado; espera aprobación del architect para commit."
+    final_state: "nexus-design reforzada en su dimensión conversacional. Commiteada en 64a0397."
+    final_approval: "APROBADO por architect 2026-06-08; commiteado+pusheado (64a0397)."
+
+  - id: BUILD-HARDENING
+    title: "Endurecer nexus-build — escribía código SIN las barandas que CORE §11 le exige (gap de seguridad)"
+    target: skills/nexus-build/SKILL.md
+    trigger: "Architect pidió revisar/calificar build. Análisis dio ~6/10: re-verificación sólida, pero la skill que escribe código era la menos protegida."
+    diagnostico: >
+      Hallazgo verificado: CORE §11 (L1032-1034) le atribuye a build las MISMAS barandas que a
+      correct (preview/gate · check post-apply diff⊆scope · revert), pero el SKILL.md NO las
+      implementaba — correct sí (A.1/A.3/A.6). Además build no tenía pre-check del working-tree
+      (no-sobreescribir), gap confirmado EMPÍRICAMENTE en el dogfood de hoy (build se topó con el
+      feature ya construido y tuve que razonar 'no pisar' yo, sin que la skill lo ordenara). Es la
+      skill más riesgosa (toca código) y era la menos protegida + incumplía su propia §11.
+    cambios:
+      P_2_5: "NUEVO pre-check del working-tree (Knowledge-First §2.2): si el feature ya existe → halt already_built (no sobreescribir, ofrecer verificar); si hay cambios sin commitear → gate explícito (como correct A.1)"
+      P_3: "preview/gate antes de escribir — mostrar el plan de construcción y pedir consentimiento [s/a/n]; --confirm pre-autoriza (como correct A.3)"
+      P_4: "check post-apply DURO: diff ⊆ blast-radius; fuera de scope → halt built_diff_outside_scope + revert git checkout (como correct A.6) — ya no soft 'reportar desvío'"
+      P_5: "schema mínimo del BUILD record (estaba sin definir; lo improvisé en el dogfood)"
+      phase_c: "movida a su lugar: ANTES de P.3 (construir); corría post-P.5 (handoff) — incoherente con su propio C.1 'antes de construir'"
+      confirm: "input definido (pre-autoriza el preview); era un input declarado sin comportamiento"
+      tarjeta: "reconstruida con ancho uniforme (estaba desalineada 69-73) + refleja las barandas"
+    consistencia_core: "0 cambios a CORE — las barandas YA estaban prometidas en §11; el fix es que la skill las CUMPLA. No hubo drift CORE↔skill nuevo."
+    no_bump: "edición de §sección de la skill, sin bump (1.20.0)"
+    verificacion: "fences 12 par · sin mojibake · 1.20.0 · Phase C única y antes de P.3 · pre-check/preview/check-post/schema presentes · Tarjeta uniforme; draft sincronizado"
+    deuda: "BAJA: mecanismo de aprobación del DESIGN (compartido con design) · resumibilidad de construcción parcial"
+    final_state: "build ahora tan protegido como correct en el extremo de escritura de código. Cumple las barandas de §11."
+    final_approval: "PENDING — aplicado y verificado; espera commit."
