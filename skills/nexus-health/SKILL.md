@@ -52,7 +52,7 @@ objective_check:
     check: "skills block has an entry for each skill found via ls ~/.claude/skills/nexus-*/SKILL.md (count dinámico)"
     severity_if_fail: critical
   - rule: core_skills_inventory_consistent
-    check: "CORE.md conoce las skills instaladas: el conteo de §5 (`~/.claude/skills/nexus-*/ # las N SKILL.md`) y la suma §16.1+§16.2 == |found_skills|; cada skill de layer K aparece como fila en §16.2; cada artefacto `produces` de una skill (designs/, builds/, etc.) está enumerado en §5. Cierra el blind spot: instalar una skill sin integrarla en CORE pasaba HEALTHY porque ningún check cruzaba CORE↔skills (defecto real: design/build se instalaron en una minor previa sin que CORE las conociera)."
+    check: "CORE.md conoce las skills instaladas: el conteo de §5 (`~/.claude/skills/nexus-*/ # las N SKILL.md`) y la suma §16.1+§16.2 == |found_skills ∖ companion_skills|; cada skill de layer K aparece como fila en §16.2; cada artefacto `produces` de una skill (designs/, builds/, etc.) está enumerado en §5. Las `companion_skills` (Fase 2) NO cuentan: viven fuera del inventario de CORE por diseño (son standalone NEXUS-aware, no producen artefactos del pipeline). Cierra el blind spot: instalar una skill DE PIPELINE/CAPA K sin integrarla en CORE pasaba HEALTHY porque ningún check cruzaba CORE↔skills (defecto real: design/build se instalaron en una minor previa sin que CORE las conociera)."
     severity_if_fail: important
   - rule: all_invariants_validated
     check: "invariants_compliance block has an entry for each of the 7 NEXUS-INVs"
@@ -72,8 +72,11 @@ objective_check:
   - rule: capa_k_skills_declare_7_1_contract
     check: "every Capa K SKILL.md (layer: K) declara el contrato §7.1: runtime_mode interactive + preconditions auto-enforced; NO se le exige objective_check"
     severity_if_fail: important
+  - rule: companion_skills_recognized
+    check: "las companion_skills (Fase 2 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion declarada debe EXISTIR en ~/.claude/skills/; companion declarada pero ausente → finding important."
+    severity_if_fail: important
   - rule: every_skill_renders_report_card
-    check: "every nexus-*.SKILL.md tiene fase de Report conforme a la Tarjeta de Skill (CORE §22)"
+    check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene fase de Report conforme a la Tarjeta de Skill (CORE §22). Las companion_skills no rinden Tarjeta §22 (no son skills de fase) -> exentas."
     severity_if_fail: important
   - rule: evidence_schema_conformant
     check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} → debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
@@ -82,10 +85,10 @@ objective_check:
     check: "ningún SKILL.md de pipeline declara que puede asignar architect_verified: true → solo VALIDATE vía [v] explícito (CORE §4.2); scope_limits debe declarar no_architect_verified_self_assignment: true en skills que producen BRs (registry, audit)"
     severity_if_fail: critical
   - rule: execution_header_present
-    check: "every nexus-*.SKILL.md tiene una seccion P.0 que renderiza un box de header de ejecucion ANTES de P.1 (CORE 13-HE). Deteccion por ESTRUCTURA (existe '## P.0' o '### Pre-fase' con un box de header antes de P.1/Fase 1), NO por la cita textual '13-HE' -- buscar el literal daba falsos 'missing' en headers presentes pero no-canonicos (H-047-03). Skills sin seccion P.0 == fail"
+    check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene una seccion P.0 que renderiza un box de header de ejecucion ANTES de P.1 (CORE 13-HE). Deteccion por ESTRUCTURA (existe '## P.0' o '### Pre-fase' con un box de header antes de P.1/Fase 1), NO por la cita textual '13-HE' -- buscar el literal daba falsos 'missing' en headers presentes pero no-canonicos (H-047-03). Skills de framework sin seccion P.0 == fail. Las companion_skills NO renderizan header de fase (no son skills de fase) -> exentas."
     severity_if_fail: important
   - rule: inline_version_consistent
-    check: "ningun SKILL.md tiene version embebida en el cuerpo (header P.0, CORE check, footer Compliance) distinta del nexus_core_version del frontmatter. version_mismatch solo mira frontmatter; este mira el CUERPO"
+    check: "ningun SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills, que no declaran nexus_core_version) tiene version embebida en el cuerpo (header P.0, CORE check, footer Compliance) distinta del nexus_core_version del frontmatter. version_mismatch solo mira frontmatter; este mira el CUERPO"
     severity_if_fail: important
   - rule: encoding_utf8_clean
     check: "ningun archivo OPERACIONAL del framework (skills nexus-*/SKILL.md + CORE.md + la lista de framework_files_no_bom) contiene U+FFFD, BOM, ni firmas mojibake (`Ã`/`â€`/`Â` = UTF-8 leido como latin1; CORE §19). EXCLUIDOS: docs de meta-trabajo que documentan corrupcion como ejemplo (audit_ledger.yaml, _decision_log.yaml, NEXUS_*.md, B2_*.md, MEJORA_*.md, EXPERIMENTO_*) + backups *.bak-*. Tampoco cuentan las firmas DENTRO de inline-code/code-fence (backticks): son ejemplos del patron (este SKILL + CORE §19), no corrupcion real. El `?`-lossy NO se detecta (ambiguo con signos de pregunta) -> lo cubre el contrato CORE §19 + disciplina, no este check. Subio de informational a important: el encoding roto es deuda que se arrastra (A1/A1-bis)."
@@ -111,7 +114,7 @@ objective_check:
 failure_gates:
   - core_unreadable
   - missing_framework_files
-  - missing_skills                              # < 20 skills en ~/.claude/skills/nexus-*/
+  - missing_skills                              # falta alguna de las 20 canonical en ~/.claude/skills/nexus-*/ (companion NO cuentan)
   - version_mismatch
   - vocabulary_inconsistency_critical
   - project_isolation_leak_detected
@@ -230,26 +233,42 @@ canonical_skills:
   - nexus-rpe         - nexus-design      - nexus-build
 ```
 
+**Companion skills (NEXUS-aware, fuera del pipeline).** Skills de Claude Code standalone
+que cooperan con NEXUS pero NO son del pipeline ni de la Capa K formal: frontmatter sólo
+`name`+`description`, sin `nexus_contract`. Se reconocen como legítimas y se eximen del
+contrato (ver regla `companion_skills_recognized`). Lista (actualizar al agregar una):
+```
+companion_skills:
+  - nexus-anclaje      # disciplina de contexto anti-drift (hooks + contrato de tarea)
+```
+
 `ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
 
-Comparar contra `canonical_skills`:
+Comparar contra `canonical_skills` **y** `companion_skills`:
 - `missing = canonical_skills - found_skills` → si no vacío → halt `missing_skills`
-  listando exactamente qué falta.
-- `extra = found_skills - canonical_skills` → si no vacío → finding `informational`
-  "skills no registradas en el framework canónico: <lista>" (no halt — pueden ser
-  skills de usuario o en desarrollo).
+  listando exactamente qué falta. (Las companion NO entran en este conteo — su ausencia
+  es deuda, no halt: ver abajo.)
+- `companion_missing = companion_skills - found_skills` → si no vacío → finding `important`
+  "companion declarada pero ausente: <lista>" (no halt — no rompe el pipeline).
+- `extra = found_skills - canonical_skills - companion_skills` → si no vacío → finding
+  `informational` "skills no registradas en el framework canónico: <lista>" (no halt —
+  pueden ser skills de usuario o en desarrollo). **Las companion ya NO caen acá.**
 
-Por cada SKILL.md encontrado: frontmatter parsea, declara `nexus_core_version`,
-`layer`/`runtime_mode`/`requires` válidos. Version distinta de CORE → halt
-`version_mismatch`. El **contrato se valida según la capa**:
-- `layer ∈ {1,2,2-rev,3,meta}` (skills del pipeline) → `nexus_contract` completo de CORE
-  §7: `exit_gates`, `objective_check`, `failure_gates`, `role`, `scope_limits`.
-- `layer: K` (skills interactivas — §16.2: validate/fix/debug/correct) → contrato ligero
-  de CORE §7.1: `requires`, `produces`, `inputs`, `preconditions` auto-enforced. NO se
-  exige `objective_check`/`exit_gates`/`role` — PREPARE no orquesta la Capa K; exigirlos
-  sería un falso negativo. Sí se exige `runtime_mode: interactive` y la Tarjeta §22.
+Por cada SKILL.md encontrado, **según su categoría**:
+- **companion_skills** → SÓLO higiene universal: encoding limpio (§19) + Project Isolation
+  (§4). NO se valida `nexus_core_version`/`layer`/contrato/Tarjeta §22/header P.0 — no los
+  tiene por diseño; exigirlos sería falso negativo (§2.6). No gatilla `version_mismatch`.
+- **canonical (pipeline + Capa K)** → frontmatter parsea, declara `nexus_core_version`,
+  `layer`/`runtime_mode`/`requires` válidos. Version distinta de CORE → halt
+  `version_mismatch`. El **contrato se valida según la capa**:
+  - `layer ∈ {1,2,2-rev,3,meta}` (skills del pipeline) → `nexus_contract` completo de CORE
+    §7: `exit_gates`, `objective_check`, `failure_gates`, `role`, `scope_limits`.
+  - `layer: K` (skills interactivas — §16.2: validate/fix/debug/correct) → contrato ligero
+    de CORE §7.1: `requires`, `produces`, `inputs`, `preconditions` auto-enforced. NO se
+    exige `objective_check`/`exit_gates`/`role` — PREPARE no orquesta la Capa K; exigirlos
+    sería un falso negativo. Sí se exige `runtime_mode: interactive` y la Tarjeta §22.
 
-Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N>`.
+Reportar en la Tarjeta: `<N>/<N_canonical> skills · faltantes: <N> · extra: <N> · companion: <N>`.
 
 **Evidence schema check (M3 — CORE §8).** Para cada SKILL.md de pipeline (layer ∈
 {1,2,2-rev,3,meta}) que declare BRs o evidence en su esquema: verificar que el schema
@@ -291,9 +310,10 @@ Buscar patrón `Fix \d+` en CORE.md. 0 → ok; 1-10 → DEGRADED; > 10 → UNHEA
 
 ### Fase 6 — Cross-skill contracts + objective_check + Tarjeta de Skill
 
-Por cada SKILL.md: `nexus_contract` con los campos de **su capa** (§7 pipeline / §7.1
-Capa K — ver Fase 2); `requires` apunta a skills o artefactos existentes; `produces`
-coincide con artefactos del CORE §5; **rinde la Tarjeta de Skill conforme a CORE §22**
+Por cada SKILL.md **canonical** (las `companion_skills` están exentas de esta fase — sin
+`nexus_contract` ni Tarjeta §22 por diseño): `nexus_contract` con los campos de **su capa**
+(§7 pipeline / §7.1 Capa K — ver Fase 2); `requires` apunta a skills o artefactos
+existentes; `produces` coincide con artefactos del CORE §5; **rinde la Tarjeta de Skill conforme a CORE §22**
 — su fase final de Report es una Tarjeta de 5 partes (¿qué hice? · ¿cómo sé que está
 bien? · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report no sea una Tarjeta
 conforme → finding `report_card_non_compliant`. **Solo para skills del pipeline:**
@@ -397,6 +417,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 │    ✓ no_language_hardcoding           <N>/<N> skills limpias   │
 │    ✓ pipeline_skills_declare_obj_check <N>/<N> ≥3 rules         │
 │    ✓ every_skill_renders_report_card  <N>/<N> Tarjeta conforme │
+│    ✓ companion_skills_recognized      <N> companion · higiene  │
 │ 3. ¿QUÉ NO SÉ?   findings informativos · cross_project pend.   │
 │ 4. EVIDENCIA   health_reports/health-<run_id>.yaml             │
 │ 5. ¿QUÉ SIGUE?   verdict HEALTHY / DEGRADED / UNHEALTHY        │

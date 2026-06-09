@@ -886,3 +886,24 @@ decisions:
     leccion: "La doc oficial daba PostCompact.additionalContext como 'incierto'. La prueba lo cerró a [E] negativo. Garantía robusta = handoff en disco (PreCompact, confirmado); el reinject inmediato va por SessionStart, no PostCompact."
     deuda: "settings.json tiene paths absolutos machine-specific — NO commitear as-is (recomendación pendiente al architect)."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: HEALTH-RECOGNIZES-COMPANION-SKILLS
+    title: "nexus-health reconoce companion_skills (nexus-anclaje) — categoría nueva: standalone NEXUS-aware exenta del contrato de pipeline/Capa K"
+    target: skills/nexus-health/SKILL.md
+    trigger: "Architect: 'actualizá nexus-health para reconocer nexus-anclaje'. nexus-anclaje matchea ls nexus-*/SKILL.md → HEALTH la reportaba como `extra` rogue (ruido) y, si se la metía en canonical_skills, haría halt version_mismatch (no declara nexus_core_version)."
+    diagnostico: >
+      nexus-anclaje es una skill de Claude Code STANDALONE NEXUS-aware (frontmatter sólo
+      name+description, sin nexus_contract, sin layer, sin header P.0 ni Tarjeta §22). No es del
+      pipeline ni de la Capa K formal. Forzarla por la validación de contrato sería falso negativo
+      (§2.6); dejarla como `extra` informacional es ruido perpetuo. Faltaba una tercera categoría.
+    cambios:
+      categoria_nueva: "Fase 2 declara companion_skills (lista; nexus-anclaje la primera). Partición de 3 vías: pipeline / Capa K / companion."
+      objective_check: "+regla companion_skills_recognized (important): companion se reconocen, sólo higiene universal (encoding §19 + Project Isolation §4), EXENTAS de nexus_core_version/layer/header P.0/Tarjeta §22/objective_check/contrato §7-§7.1. Companion declarada pero ausente → important."
+      checks_acotados: "execution_header_present, every_skill_renders_report_card, inline_version_consistent → ahora dicen 'DE FRAMEWORK (pipeline+Capa K; EXCLUYE companion)'. encoding_utf8_clean SIGUE incluyendo companion (higiene universal aplica)."
+      cross_check_core: "core_skills_inventory_consistent: §16.1+§16.2 == |found_skills ∖ companion_skills| (companion viven fuera del inventario de CORE por diseño — no producen artefactos del pipeline). Sin esto, agregar companion rompería ese check."
+      extra_y_gates: "extra = found - canonical - companion (companion ya no cae en extra). missing_skills sólo cuenta las 20 canonical. companion_missing → important, no halt."
+      tarjeta: "+línea companion_skills_recognized (ancho 66, alineada) + campo 'companion: <N>' en el resumen de skills."
+    consistencia_core: "0 cambios a CORE. companion es un concepto SÓLO de HEALTH (cómo audita), no del pipeline. Deuda: si crecen las companion, evaluar si CORE §5/§16 debe documentar la categoría formalmente."
+    no_bump: "edición de skill, sin bump (1.20.0); HEALTH ya estaba sincronizada con CORE 1.20.0."
+    verificacion: "encoding limpio (firmas mojibake 3/3/3 sin cambio = ejemplos en backticks; 0 U+FFFD; sin BOM) · línea de Tarjeta ancho 66 = siblings · 26 menciones 'companion' coherentes."
+    final_approval: "PENDING — aplicado y verificado; espera commit."
