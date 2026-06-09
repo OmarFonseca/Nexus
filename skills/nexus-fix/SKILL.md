@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -76,7 +76,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.19.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.20.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
@@ -156,7 +156,7 @@ Corre tras verificar `registry: done` (precondición de FIX); el gate de frescur
 
 **R.1b — Clasificación.** Contrastando el `request` contra el modelo de NEXUS (operational_map, flows, BRs):
 - `defecto` — el comportamiento descrito está mal (algo modelado está roto) → continúa a R.2.
-- `cambio` — el comportamiento deseado no existe → halt `out_of_scope_cambio` (el ciclo cerrado v1.3.0 cubre solo `defecto`; ADR-014 cubrirá `cambio`).
+- `cambio` — el comportamiento deseado no existe → halt `out_of_scope_cambio`, **rutear a MODO CONSTRUCCIÓN**: `/nexus-design` planea/verifica la función nueva → architect aprueba → `/nexus-build` la construye (ADR-014, CORE §11). MODO RESOLUCIÓN cubre solo `defecto`.
 - mixto (defecto + cambio) → halt, separar: atender el defecto, diferir el cambio.
 - confianza < `INFERIDA` → halt `request_classification_indeterminate`, preguntar.
 

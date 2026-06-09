@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.19.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.20.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -51,6 +51,9 @@ objective_check:
   - rule: every_skill_checked
     check: "skills block has an entry for each skill found via ls ~/.claude/skills/nexus-*/SKILL.md (count dinámico)"
     severity_if_fail: critical
+  - rule: core_skills_inventory_consistent
+    check: "CORE.md conoce las skills instaladas: el conteo de §5 (`~/.claude/skills/nexus-*/ # las N SKILL.md`) y la suma §16.1+§16.2 == |found_skills|; cada skill de layer K aparece como fila en §16.2; cada artefacto `produces` de una skill (designs/, builds/, etc.) está enumerado en §5. Cierra el blind spot: instalar una skill sin integrarla en CORE pasaba HEALTHY porque ningún check cruzaba CORE↔skills (defecto real: design/build se instalaron en una minor previa sin que CORE las conociera)."
+    severity_if_fail: important
   - rule: all_invariants_validated
     check: "invariants_compliance block has an entry for each of the 7 NEXUS-INVs"
     severity_if_fail: critical
@@ -97,7 +100,7 @@ objective_check:
     check: "el stamp `nexus_core_version:` del CUERPO de CORE.md (campo, ~linea 493) coincide con el `version:` declarado en su cabecera (~linea 5). Ningun header/footer interno lleva version distinta. EXENTO de match (no son version activa de CORE): el bloque changelog `minor_*` de la cabecera (historial legitimo: minor_1_6_0..minor_1_19_0), las referencias a §-secciones y ADRs, y el ejemplo BR `version: 1.0.0` de §15.4. NO usar grep de texto `1.6.0` -> falso positivo sobre el changelog. Cierra H28 (A1)"
     severity_if_fail: important
   - rule: core_canonical_sections_present
-    check: "CORE.md contiene las secciones canonicas reales de v1.19.0: '## 13. Pre-fase de skill' (padre) con '### 13.1' (Header de Ejecucion, §13-HE) + '### 13.2' (Concurrency Model, §13-CM); '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3 — 'Regla 0' NO debe existir, espera a un experimento); y el landmark '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado. §13 se CONSOLIDO (antes eran dos '## 13' separados Header+Concurrency); por eso las anclas viejas '## 13. Header de Ejecucion'/'## 13. Concurrency Model' ahora FALLAN = el check discrimina hacia la version consolidada (A1 + reajuste post-consolidacion §13)"
+    check: "CORE.md contiene las secciones canonicas reales de v1.20.0: '## 13. Pre-fase de skill' (padre) con '### 13.1' (Header de Ejecucion, §13-HE) + '### 13.2' (Concurrency Model, §13-CM); '### 24.3 Template CLAUDE.md canonico' con su tabla de routing (Regla 1/2/3 — 'Regla 0' NO debe existir, espera a un experimento); y el landmark '### 2.6 Principio de Garantia Honesta' (ADR-020). Ausencia de cualquiera = CORE stale/truncado. §13 se CONSOLIDO (antes eran dos '## 13' separados Header+Concurrency); por eso las anclas viejas '## 13. Header de Ejecucion'/'## 13. Concurrency Model' ahora FALLAN = el check discrimina hacia la version consolidada (A1 + reajuste post-consolidacion §13)"
     severity_if_fail: important
   - rule: framework_files_no_bom
     check: "ningun archivo de ~/.claude/nexus/ (los 3 contratos .md, framework_invariants.yaml, evaluation_protocol.md, error_templates.yaml, RULES.md, architecture_decisions.md, INSTALL.md, stack_profiles/*.yaml) empieza con BOM (EF BB BF). Los backups *.bak-* (gitignored) quedan FUERA del scan. Extiende core_no_bom a los no-CORE: el drift de A1 era framework-wide — 10/14 archivos tenian BOM (A1-bis)"
@@ -154,7 +157,7 @@ excepción — renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-HEALTH  v1.19.0  |  meta - reviewer del framework
+  NEXUS-HEALTH  v1.20.0  |  meta - reviewer del framework
   proyecto : <basename(repo_root)> o [framework]  |  run: iniciando
 ====================================================
 ```
@@ -198,7 +201,7 @@ miraban CORE.md). Sobre cada archivo de `~/.claude/nexus/` (los 3 contratos,
 1. **BOM** (`framework_files_no_bom`): primer byte ≠ `EF BB BF`. Presente → finding `important`.
 2. **Versión** (`framework_version_not_silently_stale`): si el archivo declara `nexus_core_version`,
    comparar con CORE.md. Distinto → finding `informational` — **deuda visible, NO halt y NO
-   auto-bump**: estampar 1.19.0 sin revisar el archivo sería falsa garantía (§2.6); el re-stamp
+   auto-bump**: estampar 1.20.0 sin revisar el archivo sería falsa garantía (§2.6); el re-stamp
    real exige revisión de migración por-archivo (architect). `schema_version` / `version:` propios
    del artefacto NO cuentan (solo `nexus_core_version`).
 3. **Mojibake** (`encoding_utf8_clean`, parte framework — CORE §19): el archivo no contiene firmas
@@ -403,7 +406,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.19.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.20.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
   + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.

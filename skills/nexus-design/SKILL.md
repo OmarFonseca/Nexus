@@ -11,9 +11,9 @@ description: >
   "diseña el feature Z". Requiere registry + operational_map.
 ---
 
-# NEXUS-DESIGN v1.19.0 · Capa K — Diseño de Función Nueva
+# NEXUS-DESIGN v1.20.0 · Capa K — Diseño de Función Nueva
 
-> **Comply with NEXUS-CORE v1.19.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## Propósito
 
@@ -34,7 +34,7 @@ desactualizada y anclar el diseño en un supuesto falso (§15.2, tratamiento M2)
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-design
 layer: K
 runtime_mode: interactive
@@ -73,7 +73,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-DESIGN  v1.19.0  |  Capa K - diseno de funcion nueva
+  NEXUS-DESIGN  v1.20.0  |  Capa K - diseno de funcion nueva
   proyecto : <basename(repo_root)>  |  request: "<request>"
 ====================================================
 ```
@@ -259,7 +259,7 @@ corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 
 ## Compliance
 
-- [x] `nexus_core_version: 1.19.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.20.0` + cumple RULES.md.
 - [x] `layer: K`, `runtime_mode: interactive` — contrato §7.1 (requires/produces/inputs/preconditions).
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
 - [x] NO escribe código — invariante de frontera con nexus-build / nexus-fix.

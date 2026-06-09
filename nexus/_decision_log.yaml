@@ -714,3 +714,46 @@ decisions:
       no_stale_refs: "0 referencias .yaml/schema-fijo residuales en ambos skills"
     final_state: "design produce .md anclado en conocimiento; build lo consume. Pendiente de MEDIR eficacia re-corriendo design sobre un proyecto preparado."
     final_approval: "APROBADO por architect 2026-06-08 (evaluación basada en hechos solicitada y entregada)."
+
+  - id: CORE-INTEGRATION-DESIGN-BUILD
+    title: "Integrar design/build en CORE (ADR-014, MODO CONSTRUCCIÓN) + bump v1.19.0→1.20.0 + cerrar blind spot HEALTH"
+    target: [nexus/CORE.md, nexus/architecture_decisions.md, "skills/nexus-*/SKILL.md (20)"]
+    backup: [nexus/CORE.md.bak-20260608-designbuild]
+    trigger: "Architect: '¿el core está preparado para design y build?' — y al confirmar que NO: 'haz tu trabajo, corrige las cosas'."
+    problem: >
+      Hecho medido: CORE.md tenía CERO menciones de nexus-design/nexus-build/ADR-014/cambio-routing.
+      architecture_decisions.md:233 listaba el ciclo de `cambio` (ADR-014) como 'fuera de alcance'.
+      Las 2 skills se instalaron (commits previos) y HEALTH dio 20/20 HEALTHY — pero HEALTH valida
+      la consistencia INTERNA de CORE y usa su PROPIO canonical_skills, nunca cruza CORE↔skills.
+      Blind spot real: una skill podía existir sin que la constitución la conociera.
+    method:
+      M1_decompose:
+        - "§1 tabla de capas: Capa K = 10 skills (agregar design/build)"
+        - "§3 + §11: autorizar BUILD como 2º escritor de código productivo (junto a CORRECT apply) + MODO CONSTRUCCIÓN"
+        - "§5: artefactos designs/ + builds/; conteo 18→20 SKILL.md"
+        - "§16.1/§16.2: 'sociedad de 20' + filas design/build (planner/executor)"
+        - "§24.1/§24.3: routing 'función nueva' → design→build (tabla canónica + template CLAUDE.md)"
+        - "§2.5: Phase C condicional en design/build"
+        - "FIX R.1b: `cambio` → MODO CONSTRUCCIÓN (cierra out_of_scope_cambio)"
+        - "ADR-014 documentado + ADR-013 actualizado (faseado → implementado)"
+        - "HEALTH: check core_skills_inventory_consistent (CORE §5/§16.2 ↔ skills) — cierra el blind spot"
+        - "bump MINOR v1.19.0→1.20.0: CORE (header+body, preservando changelog minor_*) + 20 SKILL.md (sed por-archivo)"
+      M2_attack:
+        version_cascade: "[E] bump de CORE obliga a TODAS las skills a 1.20.0 (failure_gate version_mismatch). Resuelto: sed por-skill (no tienen changelog histórico) + sed `/minor_/!` en CORE (preserva minor_1_1_0..1_19_0). Verificado: 20/20==1.20.0, body==header, 0 residual 1.19.0."
+        historical_ref_false_skew: "[E, atrapado en sweep] escribí 'v1.19.0' como ref histórica en el nuevo check de HEALTH → mi sweep crudo lo marcó skew. El check REAL inline_version_consistent solo mira P.0/CORE-check/footer, no descripciones — falso positivo de mi sweep. Reformulado a 'una minor previa' para no ensuciar."
+        framework_files_stale: "[I] contratos/invariants/error_templates quedan en su stamp viejo — HEALTH los trata informational (deuda visible, no auto-bump §2.6). No degradan. Decisión consciente: re-stamp exige revisión de migración por-archivo."
+        build_code_authority: "[E] BUILD escribe código productivo fuera de los 5 mecanismos §11 — igual que CORRECT apply (ADR-013). Autorizado explícitamente en §3+§11 con las mismas barandas (working-tree, gate, scope sellado, revert)."
+      M4_labels: "version-cascade=[E resuelto] · false-skew=[E] · framework-stale=[I por diseño] · build-authority=[E]"
+    verdict: >
+      CORE ahora CONOCE design/build en 8 secciones + ADR-014 + el ciclo de `cambio` ruteado.
+      HEALTH 058 = HEALTHY 20/20 a v1.20.0. El blind spot CORE↔skills queda cerrado por un check
+      nuevo, así que esto no puede repetirse en silencio. No se dio la razón a ciegas: se MIDIÓ
+      que CORE estaba ciego (0 menciones) antes de actuar.
+    falsador: "Si HEALTH corriera el nuevo check core_skills_inventory_consistent y CORE §5/§16.2 no listara las 20 skills, degradaría. Verificado: §5='las 20 SKILL.md', §16='sociedad de 20', filas design/build presentes."
+    verification:
+      health_run: "health-058.yaml — HEALTHY 20/20 a v1.20.0"
+      version: "CORE header==body==1.20.0; 20/20 skills==1.20.0; 0 residual 1.19.0; changelog minor_* histórico intacto"
+      core_sections: "§1/§3/§5/§11/§16.1/§16.2/§24.1/§24.3/§2.5 integrados; ADR-014 en architecture_decisions"
+      encoding: "CORE sin BOM · fences pares · mojibake fuera-de-backtick=0"
+    final_state: "CORE preparado para design/build. Pendiente único: MEDIR eficacia del design anclado re-corriéndolo sobre un proyecto preparado."
+    final_approval: "APROBADO por architect 2026-06-08 ('haz tu trabajo')."

@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -73,7 +73,7 @@ applied / verified    ? fix ya aplicado. Sin acción de debug necesaria.
 
 ```
 ====================================================
-  NEXUS-DEBUG  v1.19.0  |  Capa K - confirmacion de runtime
+  NEXUS-DEBUG  v1.20.0  |  Capa K - confirmacion de runtime
   proyecto : <basename(repo_root)>  |  fix: <fix_id>  |  modo: <modo>
 ====================================================
 ```

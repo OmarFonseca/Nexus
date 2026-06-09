@@ -230,8 +230,46 @@ flujo de un ejecutor existente es el patrón ya probado de PREPARE/CADENA.
 `code_modification`; §11 revisado (la Capa K puede recorrer `MODO RESOLUCIÓN` — opt-in,
 fuera de la cadena PREPARE); §16.2 actualizado; §21.2 gana `request_kind` y
 `delivery_mode`. `error_templates.yaml` gana 3 halts. Bump MINOR a v1.3.0 — aditivo,
-backward-compatible. Faseado fuera de alcance: el ciclo para `cambio`/mejora (ADR-014);
-la inferencia de `project_conventions` por DISCOVER; la vista Mermaid de ENTRYPOINT.
+backward-compatible. Faseado: el ciclo para `cambio`/mejora → **implementado en ADR-014
+(v1.20.0)**; la inferencia de `project_conventions` por DISCOVER; la vista Mermaid de ENTRYPOINT.
+
+---
+
+## ADR-014 — Ciclo de `cambio`: MODO CONSTRUCCIÓN (design → build) (v1.20.0)
+
+**Contexto.** ADR-013 cerró el ciclo para `defecto` (reparar lo que existe y está mal), pero
+dejó explícitamente **fuera de alcance el `cambio`** (construir lo que no existe). FIX clasifica
+el intake en `defecto`/`cambio` y ante un `cambio` hacía halt `out_of_scope_cambio` — un callejón
+sin salida. El conocimiento curado de NEXUS (flows, BRs, audit) no se usaba para diseñar ni
+construir funciones nuevas; el architect salía del framework para eso.
+
+**Decisión.** v1.20.0 introduce **MODO CONSTRUCCIÓN** con dos skills nuevas de la Capa K:
+- **`nexus-design`** (planner) — planea/verifica una función nueva **anclada en el modelo**:
+  construye un andamiaje desde flows + BR/AC/TC/INV reales del registry + findings de audit
+  ANTES de leer código crudo; expresa reuso/conflicto por flow-slug e ID real (regla
+  anti-fabricación: ningún ID inventado); las BRs son hipótesis a confrontar contra el código
+  (M2). Produce un **DESIGN** (documento `.md` aprobable). NO escribe código.
+- **`nexus-build`** (executor) — construye la función (`cambio`) **desde un DESIGN aprobado**,
+  working-tree only. Re-verifica el plan campo-por-campo contra el código (B2/M3) antes de
+  construir; halt si el código refuta el plan. Es la contraparte de FIX: FIX repara `defecto`,
+  BUILD construye `cambio`. Segundo escritor de código productivo junto a CORRECT (apply),
+  bajo las mismas barandas (§11).
+
+FIX rutea: `defecto` → MODO RESOLUCIÓN (ADR-013); `cambio` → MODO CONSTRUCCIÓN (design→build).
+
+**Razón.** El que mejor entiende el sistema debe diseñar y construir lo nuevo dentro de él —
+no en un vacío. El valor de design sobre un proyecto preparado es ANCLAR en el conocimiento
+curado (defecto empírico observado: una corrida citó 0/236 BRs y fabricó IDs); por eso el
+andamiaje es obligatorio y hay self-check de anclaje (§2.6). El rigor de ADR-013 se hereda:
+working-tree only, gate del architect, dentro del scope sellado, revert limpio.
+
+**Consecuencias.** CORE: §1 (Capa K = 10 skills); §3 + §11 (BUILD autorizada a escribir
+working-tree + MODO CONSTRUCCIÓN); §5 (`designs/` + `builds/`, 20 SKILL.md); §16.1/§16.2 (filas
+design/build); §24.1/§24.3 (routing función nueva); §2.5 (Phase C condicional en design/build).
+FIX R.1b rutea `cambio` → design→build. HEALTH gana el check `core_skills_inventory_consistent`
+(CORE §5/§16.2 ↔ skills instaladas — cierra el blind spot que dejó instalar 2 skills sin que
+CORE lo supiera). Bump MINOR a v1.20.0 — aditivo, backward-compatible. Detalle empírico del
+anclaje y el formato `.md` en `_decision_log.yaml` (DESIGN-ANCHORING-AND-MD).
 
 ---
 

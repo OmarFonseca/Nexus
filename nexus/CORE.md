@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.19.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.20.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.19.0
+version: 1.20.0
 status: active
 activated_at: 2026-05-19
 minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
@@ -24,6 +24,7 @@ minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort
 minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
 minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
 minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival≥0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
+minor_1_20_0: "NEXUS-DESIGN + NEXUS-BUILD (ADR-014) — ciclo de `cambio` (MODO CONSTRUCCIÓN): design planea/verifica una función nueva contra el modelo (anclada en flows+BRs reales, regla anti-fabricación de IDs, salida .md documento) → architect aprueba → build construye desde el DESIGN, working-tree only (segundo escritor de código productivo junto a CORRECT apply). §1 tabla de capas (Capa K = 10 skills); §3 + §11 autorización de escritura BUILD + MODO CONSTRUCCIÓN; §5 designs/ + builds/ (20 SKILL.md = 10 pipeline + 10 Capa K); §16.1/§16.2 filas design/build; §24.1/§24.3 routing función nueva; §2.5 Phase C condicional en design/build; FIX R.1b rutea `cambio` → design→build (cierra out_of_scope_cambio); HEALTH check core_skills_inventory_consistent (CORE §5/§16.2 ↔ skills instaladas)"
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -55,7 +56,7 @@ NEXUS opera en 3 capas con naturalezas distintas:
 | **1 — Inventario** | ¿Qué existe? | mecánica, determinista, exhaustiva | INVENTORY |
 | **2 — Comprensión** | ¿Cómo funciona? | cognitiva/híbrida, incremental, con confianza explícita | DISCOVER · MAP · EXTRACT · REGISTRY |
 | **2-rev — Revisión** | ¿Es coherente lo comprendido? | reviewer, read-only | AUDIT |
-| **K — Conocimiento aplicado** | ¿Esto es correcto? ¿Cómo se corrige? | interactiva, architect-in-the-loop | VALIDATE · FIX · DEBUG · CORRECT |
+| **K — Conocimiento aplicado** | ¿Esto es correcto? ¿Cómo se corrige? ¿Cómo se construye lo nuevo? | interactiva, architect-in-the-loop | VALIDATE · FIX · DEBUG · CORRECT · CAPTURE · TESTING · CODE-REVIEW · RPE · DESIGN · BUILD |
 | **3 — Gobernanza** | ¿Cómo se mantiene vivo? | orquestación + read-only | SENTINEL · PREPARE · ENTRYPOINT |
 | **meta** | ¿Está sano el framework? | read-only, sobre NEXUS mismo | HEALTH |
 
@@ -254,7 +255,7 @@ evidencia que la derribe. En contexto LLM se implementa como sombrero negro expl
 operativo en nexus-fix). "Segunda pasada independiente" no aplica — la independencia
 real no es garantizable; el adversarialismo sí.
 
-**Phase C — Anti-Confirmation Bias (para Capa K: fix, validate, debug, code-review):**
+**Phase C — Anti-Confirmation Bias (para Capa K: fix, validate, debug, code-review; condicional también en design/build):**
 
 Antes de reportar cualquier finding con severity ≥ HIGH:
 
@@ -337,8 +338,11 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 | **metadata_authority** | skills (su bloque) + modo governance | `_state.yaml`, `coverage_ledger.yaml`, archivos de configuración del repo (`.gitignore`, `.dockerignore`) |
 | **client_knowledge_authority** | skills, scoped a `<repo>/.nexus/` + `.nexus_preview/` | el knowledge base del proyecto |
 
-**Invariante absoluto:** ninguna skill modifica código del repo cliente ni ejecuta
-git. Las skills proponen; el architect dispone.
+**Invariante absoluto:** ninguna skill commitea ni ejecuta git; las skills proponen, el
+architect dispone. Dos ejecutores de la Capa K escriben código **productivo** en el
+working-tree bajo gate explícito y nunca commit/push — CORRECT en modo `apply` (corrige un
+`defecto`, ADR-013) y BUILD (construye un `cambio` desde un DESIGN aprobado, ADR-014); sus
+barandas están en §11. El `code_authority` sobre la historia de git sigue siendo del architect.
 
 **Excepción acotada — tests efímeros de verificación (ADR-020 / D4).** DEBUG y CORRECT
 pueden **crear y ejecutar tests de reproducción/validación** en el working-tree como
@@ -459,11 +463,13 @@ real en el knowledge base.
   code_review_reports/      # reportes de revisión técnica adversarial (nexus-code-review)
   quality_history/          # histórico de code_quality_score por corrida (nexus-code-review)
   remediation_plans/        # planes de remediación ordenados topológicamente (nexus-rpe)
+  designs/                  # planes verificados de función nueva (nexus-design) — DESIGN-<fecha>-NNN.md
+  builds/                   # registro de construcción de función nueva (nexus-build) — BUILD-<fecha>-NNN.yaml
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.19.0)
+  CORE.md                   # esta especificación (v1.20.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -479,7 +485,7 @@ real en el knowledge base.
   probe_history/            # historial de nexus-health modo cross_project
   registry_of_projects.yaml # registro de proyectos donde NEXUS está instalado
 
-~/.claude/skills/nexus-*/   # las 18 SKILL.md (10 pipeline + 8 Capa K)
+~/.claude/skills/nexus-*/   # las 20 SKILL.md (10 pipeline + 10 Capa K)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -491,7 +497,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.19.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.20.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -602,7 +608,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -651,7 +657,7 @@ Las skills de la Capa K (VALIDATE, FIX, DEBUG, CORRECT) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -985,15 +991,33 @@ retry automático (transitorias — IO, atomic write). `max_retries` default 1. 
 estructurales (rule_origin unrelated, skeleton below threshold, inheritance violation)
 NUNCA son elegibles para retry.
 
-**Capa K — fuera de la cadena PREPARE.** Las skills VALIDATE, FIX, DEBUG y CORRECT no
-son orquestadas por PREPARE y quedan fuera de los 5 mecanismos anteriores. No participan
-en la cadena del pipeline de comprensión. Su integridad es responsabilidad compartida
-entre precondiciones auto-enforced (§7.1) y la verificación del architect en vivo.
+**Capa K — fuera de la cadena PREPARE.** Las 10 skills de la Capa K (VALIDATE, FIX, DEBUG,
+CORRECT, CAPTURE, TESTING, CODE-REVIEW, RPE, DESIGN, BUILD) no son orquestadas por PREPARE y
+quedan fuera de los 5 mecanismos anteriores. No participan en la cadena del pipeline de
+comprensión. Su integridad es responsabilidad compartida entre precondiciones auto-enforced
+(§7.1) y la verificación del architect en vivo.
 
 FIX, DEBUG y CORRECT pueden además recorrer `MODO RESOLUCIÓN` — el flujo de corrección
 de ciclo cerrado, opt-in, ejecutado por FIX (ADR-013). MODO RESOLUCIÓN no es la cadena
 PREPARE ni la sustituye: es una orquestación interactiva, architect-in-the-loop, con
 gate en cada etapa. Su integridad descansa en esos gates, no en los 5 mecanismos.
+
+**Escritura de código productivo — dos skills autorizadas, bajo gate (ADR-013 + ADR-014).**
+El invariante de §3 (las skills proponen; el architect dispone) admite exactamente DOS
+ejecutores que escriben código productivo en el working-tree, nunca commit/push:
+- **CORRECT** (modo `apply`, ADR-013) — escribe la corrección de un `defecto` confirmado.
+- **BUILD** (ADR-014) — escribe una función nueva (`cambio`) desde un DESIGN aprobado.
+Ambas comparten las mismas barandas: working-tree only · preview/gate del architect · dentro
+del scope sellado (final_scope / blast-radius del DESIGN) · check post-apply de que el diff ⊆
+scope · revert limpio por git en fallo. El `code_authority` sobre commit/push sigue siendo
+exclusivo del architect (§3, §18.1). Las demás skills de la Capa K NO escriben código
+productivo (sólo tests efímeros DEBUG/CORRECT — carve-out §3).
+
+**MODO CONSTRUCCIÓN — el ciclo de `cambio` (ADR-014).** El complemento de MODO RESOLUCIÓN:
+una petición de **función nueva** se rutea `nexus-design` (planea/verifica contra el modelo →
+DESIGN) → architect aprueba → `nexus-build` (construye desde el DESIGN). FIX clasifica el
+intake: `defecto` → MODO RESOLUCIÓN; `cambio` → MODO CONSTRUCCIÓN (design→build). Interactivo,
+architect-in-the-loop, con gate en cada etapa — no es la cadena PREPARE.
 
 ---
 
@@ -1260,9 +1284,9 @@ estar persistido.
 
 ---
 
-## 16. Skill Set v1.19.0
+## 16. Skill Set v1.20.0
 
-NEXUS es una **sociedad de 18 skills**: 10 del pipeline orquestado + 8 de la Capa K
+NEXUS es una **sociedad de 20 skills**: 10 del pipeline orquestado + 10 de la Capa K
 interactiva.
 
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
@@ -1283,7 +1307,7 @@ interactiva.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (8 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (10 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1295,6 +1319,8 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
 | `nexus-code-review` | reviewer | K | interactive | nexus-inventory | revisión técnica adversarial; 12 fases de calidad; code_quality_score; fix_packages para fix/correct (ADR-017) |
 | `nexus-rpe` | planner | K | interactive | nexus-code-review | Fix Dependency Graph; sort topológico; Critical Path; plan de remediación ordenado (ADR-018) |
+| `nexus-design` | planner | K | interactive | nexus-registry | planea/verifica una función nueva contra el modelo (flows+BRs); produce un DESIGN aprobable; NO escribe código (ADR-014) |
+| `nexus-build` | executor | K | interactive | nexus-design | construye la función nueva (`cambio`) desde un DESIGN aprobado, working-tree only; contraparte de fix (`defecto`) (ADR-014) |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
@@ -1675,6 +1701,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
 | Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` | "revisá este código", "hacé code review", "¿tiene deuda técnica?", "¿está bien escrito?" |
 | Planificación de remediación · "¿en qué orden?" · ≥8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planificá la remediación", "tengo muchos hallazgos" |
+| Función nueva · feature · "quiero agregar X" (`cambio`, no `defecto`) | `/nexus-design` → (aprobar) → `/nexus-build` | "quiero agregar X", "diseñá el feature Y", "¿cómo encajaría Z?", "construí lo nuevo" |
 
 ### 24.2 Regla universal
 
@@ -1727,6 +1754,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
 | "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
 | "¿en qué orden aplico los fixes?", planning pre-sprint, ≥8 hallazgos | `/nexus-rpe` |
+| "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
 
 ### Regla 3 — Prohibido en este proyecto
 

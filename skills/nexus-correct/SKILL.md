@@ -12,7 +12,7 @@ description: >
   Requiere fix_log.yaml con status: confirmed.
 ---
 
-# NEXUS-CORRECT v1.19.0 · Capa K — Corrección Informada
+# NEXUS-CORRECT v1.20.0 · Capa K — Corrección Informada
 
 ## Propósito
 
@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.19.0
+nexus_core_version: 1.20.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
@@ -84,7 +84,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-CORRECT  v1.19.0  |  Capa K - correccion informada
+  NEXUS-CORRECT  v1.20.0  |  Capa K - correccion informada
   proyecto : <basename(repo_root)>  |  fix: <fix_id>  |  modo: <full | validate-only>
 ====================================================
 ```

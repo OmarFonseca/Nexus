@@ -1,0 +1,24 @@
+run_id: 058
+generated_at: 2026-06-09T00:28:36Z
+mode: local
+nexus_core_version: 1.20.0
+trigger: "integración de design/build en CORE (ADR-014, MODO CONSTRUCCIÓN) — el architect detectó que CORE no conocía las skills; bump v1.19.0→1.20.0"
+verdict: HEALTHY
+findings: {critical: 0, important: 0, informational: 0}
+version_bump: {from: 1.19.0, to: 1.20.0, scope: "CORE + 20 SKILL.md (frontmatter + body stamps); framework files no-skill quedan informational stale por diseño"}
+core_integration:
+  layer_table_§1: "Capa K = 10 skills (incl. design/build)"
+  §3_§11: "BUILD autorizada a escribir working-tree + MODO CONSTRUCCIÓN documentado"
+  §5: "designs/ + builds/ enumerados; conteo 18→20 SKILL.md"
+  §16: "sociedad de 20 (10 pipeline + 10 Capa K); filas design/build en §16.2"
+  §24_1_3: "routing función nueva → design→build (tabla canónica + template CLAUDE.md)"
+  §2_5: "Phase C condicional en design/build"
+  fix_R1b: "cambio → MODO CONSTRUCCIÓN (cierra out_of_scope_cambio)"
+  ADR-014: "documentado e implementado en architecture_decisions.md"
+  changelog: "minor_1_20_0"
+blind_spot_closed:
+  check: core_skills_inventory_consistent
+  que: "CORE §5 count + §16 suma == |skills instaladas|; cada Capa K es fila en §16.2; cada produces está en §5"
+  por_que: "instalar design/build en v1.19.0 pasó HEALTHY sin que CORE las conociera — ningún check cruzaba CORE↔skills"
+checks: {version: 20/20==1.20.0 + CORE, core_internal_version: body==header, core_canonical_sections: present, INV007: 20/20, encoding: clean, capaK_no_objective_check: ok}
+notes: ["coherencia verificada; eficacia del nuevo design (anclaje) aún sin medir — re-correr sobre proyecto preparado"]
