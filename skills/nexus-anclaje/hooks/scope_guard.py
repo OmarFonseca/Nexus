@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""
+nexus-anclaje · PreToolUse scope-guard  (pieza 1 — ENFORCE)
+
+Lee <repo>/.nexus/_task_contract.json y DENIEGA tool calls que escapan el scope
+de la tarea activa. Frontera honesta (§2.6):
+  - Edit/Write/MultiEdit/NotebookEdit  -> airtight: compara tool_input.file_path
+    contra scope_in/scope_out.
+  - Bash                               -> enforced para señales de escritura
+    DETECTABLES (sed -i, >, tee, cp/mv/rm, git checkout/restore, open('w'), ...);
+    best-effort para ofuscación arbitraria (un hook no parsea shell completo).
+    Política para tarea scoped: forzar que toda edición pase por Edit/Write.
+
+Fail-OPEN cuando no hay contrato activo (no interferir fuera de tarea scoped).
+Fail-CLOSED dentro de tarea scoped para escrituras detectables.
+
+Input : JSON por stdin (PreToolUse): {tool_name, tool_input, cwd, ...}
+Output: exit 0 sin salida = no opinar (defer a permisos normales);
+        exit 0 + JSON permissionDecision:"deny" = bloquear.
+"""
+import sys, json, os, fnmatch, re
+
+def out_allow():
+    # sin salida -> el guard no abre puertas, solo agrega bloqueos (defer)
+    sys.exit(0)
+
+def out_deny(reason):
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason}}))
+    sys.exit(0)
+
+def load_contract(cwd):
+    d = os.path.abspath(cwd or os.getcwd())
+    for _ in range(25):
+        p = os.path.join(d, ".nexus", "_task_contract.json")
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8") as f:
+                    return json.load(f), d
+            except Exception:
+                return None, None
+        nd = os.path.dirname(d)
+        if nd == d:
+            break
+        d = nd
+    return None, None
+
+def rel_of(path, root):
+    if not os.path.isabs(path):
+        path = os.path.join(root, path)
+    try:
+        r = os.path.relpath(os.path.normpath(path), root)
+    except ValueError:
+        r = path
+    return r.replace("\\", "/")
+
+def matches(rel, globs):
+    for g in globs:
+        g = g.replace("\\", "/")
+        if fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(rel, g.rstrip("/") + "/*"):
+            return True
+    return False
+
+# señales de ESCRITURA de archivos en un comando Bash (deny dentro de tarea scoped)
+WRITE_SIG = re.compile(
+    r"(>>?\s*\S|\btee\b|\bsed\b\s+-i|\bperl\b\s+-i|\bcp\b|\bmv\b|\brm\b|\bmkdir\b|"
+    r"\btouch\b|\bdd\b|\bchmod\b|\bchown\b|\btruncate\b|"
+    r"\bgit\s+(checkout|restore|reset|clean|add|commit|rm|mv|apply|stash)\b|"
+    r"open\([^)]*['\"][wax]|\.write\(|\.writelines\(|Set-Content|Out-File|Add-Content)"
+)
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        out_allow()
+    contract, root = load_contract(data.get("cwd"))
+    if not contract or not contract.get("active"):
+        out_allow()  # sin tarea scoped activa -> el guard no opina
+
+    tool = data.get("tool_name", "")
+    ti = data.get("tool_input", {}) or {}
+    scope_in = contract.get("scope_in") or []
+    scope_out = contract.get("scope_out") or []
+    task = contract.get("task", "?")
+
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        fp = ti.get("file_path") or ti.get("notebook_path") or ""
+        if not fp:
+            out_allow()
+        rel = rel_of(fp, root)
+        if scope_out and matches(rel, scope_out):
+            out_deny(f"scope-guard: '{rel}' está en scope_out del contrato. "
+                     f"Tarea: {task}. Pedí expansión de scope (con confirmación) o usá otro archivo.")
+        if scope_in and not matches(rel, scope_in):
+            out_deny(f"scope-guard: '{rel}' fuera de scope_in {scope_in}. "
+                     f"Tarea: {task}. Si de verdad hace falta, expandí scope con confirmación del architect.")
+        out_allow()
+
+    if tool == "Bash":
+        if contract.get("bash_write_policy", "block_in_scoped") != "block_in_scoped":
+            out_allow()
+        cmd = ti.get("command", "") or ""
+        if WRITE_SIG.search(cmd):
+            out_deny("scope-guard: Bash con capacidad de escritura de archivos bloqueado en tarea "
+                     "scoped — toda edición debe pasar por Edit/Write (que el guard sí acota). "
+                     f"Tarea: {task}. Escotilla: pedí al architect expandir scope o poner "
+                     f"bash_write_policy:off. cmd: {cmd[:90]}")
+        out_allow()  # Bash de solo-ejecución/lectura (tests, build, git status, grep): permitido
+
+    out_allow()
+
+if __name__ == "__main__":
+    main()

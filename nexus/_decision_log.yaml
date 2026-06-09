@@ -869,3 +869,20 @@ decisions:
     deuda: "BAJA: mecanismo de aprobación del DESIGN (compartido con design) · resumibilidad de construcción parcial"
     final_state: "build ahora tan protegido como correct en el extremo de escritura de código. Cumple las barandas de §11."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: ANCLAJE-E2E-POSTCOMPACT-FINDING
+    title: "nexus-anclaje — e2e /compact real: PreCompact ✅, PostCompact NO inyecta contexto → reinject movido a SessionStart"
+    target: skills/nexus-anclaje/ + settings.json
+    trigger: "Prueba end-to-end con un /compact real (no aislamiento): contrato activo, handoff ausente antes, los 2 hooks de compactación disparados por el harness de verdad."
+    resultado_empirico:
+      precompact: "✅ PASÓ — precompact_dump.py escribió .nexus/_handoff.md (timestamp 2026-06-08T21:25:11) con tarea, criterio, scope y los 2 archivos_tocados. El estado efímero sobrevivió a la compactación. [E]"
+      postcompact: "❌ FALLÓ — el harness rechazó el additionalContext con 'Hook JSON output validation failed'. El mensaje de error lista los hookEventName que SÍ pueden inyectar additionalContext: PreToolUse, UserPromptSubmit, PostToolUse, PostToolBatch, Stop, SubagentStop. PostCompact NO está. [E]"
+      sessionstart: "✅ vía correcta — el hook SessionStart:compact de engram entró limpio tras el MISMO /compact (visible en el contexto post-compactación). Prueba que SessionStart inyecta additionalContext. [E]"
+    correccion:
+      hook: "postcompact_reinject.py → sessionstart_reinject.py (hookEventName 'SessionStart'); borrado el viejo"
+      settings: "bloque PostCompact eliminado; agregado SessionStart con matcher 'compact|resume'"
+      doc: "SKILL.md tabla ENFORCE + references/invariantes-nexus.md corregidos: el reinject lo hace SessionStart, NO PostCompact (con la advertencia empírica)"
+    validacion: "hook nuevo probado en aislamiento: contrato activo → JSON válido hookEventName:SessionStart; inactivo → callado. Artefactos e2e limpiados (_anclaje_e2e/, contrato desactivado)."
+    leccion: "La doc oficial daba PostCompact.additionalContext como 'incierto'. La prueba lo cerró a [E] negativo. Garantía robusta = handoff en disco (PreCompact, confirmado); el reinject inmediato va por SessionStart, no PostCompact."
+    deuda: "settings.json tiene paths absolutos machine-specific — NO commitear as-is (recomendación pendiente al architect)."
+    final_approval: "PENDING — aplicado y verificado; espera commit."
