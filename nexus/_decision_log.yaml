@@ -907,3 +907,21 @@ decisions:
     no_bump: "edición de skill, sin bump (1.20.0); HEALTH ya estaba sincronizada con CORE 1.20.0."
     verificacion: "encoding limpio (firmas mojibake 3/3/3 sin cambio = ejemplos en backticks; 0 U+FFFD; sin BOM) · línea de Tarjeta ancho 66 = siblings · 26 menciones 'companion' coherentes."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: CORE-RECOGNIZES-COMPANION-16-3
+    title: "CORE reconoce companion skills (§16.3) — Knowledge-First: la fuente de verdad del catálogo vuelve a CORE; cierra el hueco que dejó HEALTH-RECOGNIZES-COMPANION-SKILLS"
+    target: nexus/CORE.md + skills/nexus-health/SKILL.md
+    trigger: "Architect preguntó '¿falta algo en el core?' tras reconocer companion solo en HEALTH. Sí faltaba: (1) §5 L510 decía '20 SKILL.md' pero el glob nexus-*/ ahora matchea 21 (dato falso, M2); (2) hueco Knowledge-First: la existencia de nexus-anclaje vivía SOLO en HEALTH (el auditor sabía algo que la constitución ignoraba — fuente de verdad invertida)."
+    decision: "Knowledge-First completo, editorial dentro de 1.20.0, SIN bump (no cambia el contrato ni el comportamiento de ninguna skill; un bump habría forzado re-estampar las 20 skills o HEALTH haría halt version_mismatch)."
+    cambios_core:
+      s5: "L510: '# las 20 SKILL.md (10 pipeline + 10 Capa K)' → '# 21 SKILL.md: 20 canonical (10 pipeline + 10 Capa K) + 1 companion (§16.3)'. Corrige el dato falso."
+      s16_header: "L1311: 'sociedad de 20 skills' → '20 skills canonical' + reconoce companion (§16.3)."
+      s16_3_nueva: "§16.3 'Companion skills (NEXUS-aware, fuera del pipeline)' — define la categoría (standalone, sin nexus_contract, no PREPARE, no artefactos, solo higiene universal) + tabla con nexus-anclaje + declara explícito 'CORE §16.3 = fuente; HEALTH = auditor'."
+    cambios_health:
+      core_skills_inventory_consistent: "ahora cruza 3 cosas: §5==|found total|, §16.1+§16.2==|found ∖ companion|, y §16.3==set companion encontrado (cada una existe; ninguna NEXUS-aware sin nexus_contract queda sin clasificar)."
+      companion_list: "la lista companion de HEALTH ahora apunta a CORE §16.3 como fuente canónica (la lee, no la define) — Knowledge-First."
+      companion_skills_recognized: "referencia §16.3 + check de 'sin clasificar → important'."
+    cierra_deuda: "HEALTH-RECOGNIZES-COMPANION-SKILLS dejó 'si crecen las companion, evaluar si CORE §5/§16 debe documentarlas' → RESUELTO: §16.3 es la fuente."
+    consistencia: "core_internal_version_consistent intacto (header==body, ambos 1.20.0, no toqué versiones). Encoding CLEAN: CORE firmas 2/2/2 sin cambio + sin BOM; HEALTH 3/3/3 sin cambio + sin BOM (las firmas son los ejemplos §19 en backticks)."
+    no_bump: "1.20.0 — corrección editorial + documentación de categoría existente; ningún contrato de skill cambia."
+    final_approval: "PENDING — aplicado y verificado; espera commit."

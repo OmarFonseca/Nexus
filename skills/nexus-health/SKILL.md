@@ -52,7 +52,7 @@ objective_check:
     check: "skills block has an entry for each skill found via ls ~/.claude/skills/nexus-*/SKILL.md (count dinámico)"
     severity_if_fail: critical
   - rule: core_skills_inventory_consistent
-    check: "CORE.md conoce las skills instaladas: el conteo de §5 (`~/.claude/skills/nexus-*/ # las N SKILL.md`) y la suma §16.1+§16.2 == |found_skills ∖ companion_skills|; cada skill de layer K aparece como fila en §16.2; cada artefacto `produces` de una skill (designs/, builds/, etc.) está enumerado en §5. Las `companion_skills` (Fase 2) NO cuentan: viven fuera del inventario de CORE por diseño (son standalone NEXUS-aware, no producen artefactos del pipeline). Cierra el blind spot: instalar una skill DE PIPELINE/CAPA K sin integrarla en CORE pasaba HEALTHY porque ningún check cruzaba CORE↔skills (defecto real: design/build se instalaron en una minor previa sin que CORE las conociera)."
+    check: "CORE.md conoce TODAS las skills instaladas (Knowledge-First §2.2 — CORE es la fuente, HEALTH audita). (a) El conteo de §5 (`~/.claude/skills/nexus-*/`) == |found_skills| total (canonical + companion). (b) §16.1+§16.2 == |found_skills ∖ companion|; cada skill de layer K aparece como fila en §16.2; cada artefacto `produces` (designs/, builds/, etc.) está enumerado en §5. (c) la tabla de CORE §16.3 == el set companion encontrado: cada companion de §16.3 existe en ~/.claude/skills/, y ninguna skill NEXUS-aware instalada sin `nexus_contract` queda fuera de §16.3 (companion sin clasificar → finding important). Las companion NO cuentan en §16.1+§16.2 ni en missing_skills, pero SÍ deben estar en §16.3. Cierra el blind spot: instalar una skill (de cualquier categoría) sin integrarla en CORE pasaba HEALTHY porque ningún check cruzaba CORE↔skills (defecto real: design/build se instalaron en una minor previa sin que CORE las conociera; nexus-anclaje vivía sólo en HEALTH hasta §16.3)."
     severity_if_fail: important
   - rule: all_invariants_validated
     check: "invariants_compliance block has an entry for each of the 7 NEXUS-INVs"
@@ -73,7 +73,7 @@ objective_check:
     check: "every Capa K SKILL.md (layer: K) declara el contrato §7.1: runtime_mode interactive + preconditions auto-enforced; NO se le exige objective_check"
     severity_if_fail: important
   - rule: companion_skills_recognized
-    check: "las companion_skills (Fase 2 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion declarada debe EXISTIR en ~/.claude/skills/; companion declarada pero ausente → finding important."
+    check: "las companion_skills (declaradas en CORE §16.3 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion de §16.3 debe EXISTIR en ~/.claude/skills/ (ausente → important); y ninguna skill instalada sin nexus_contract debe quedar fuera de §16.3 (sin clasificar → important)."
     severity_if_fail: important
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene fase de Report conforme a la Tarjeta de Skill (CORE §22). Las companion_skills no rinden Tarjeta §22 (no son skills de fase) -> exentas."
@@ -236,9 +236,11 @@ canonical_skills:
 **Companion skills (NEXUS-aware, fuera del pipeline).** Skills de Claude Code standalone
 que cooperan con NEXUS pero NO son del pipeline ni de la Capa K formal: frontmatter sólo
 `name`+`description`, sin `nexus_contract`. Se reconocen como legítimas y se eximen del
-contrato (ver regla `companion_skills_recognized`). Lista (actualizar al agregar una):
+contrato (ver regla `companion_skills_recognized`). **La fuente canónica de esta lista es
+CORE §16.3** (Knowledge-First §2.2) — HEALTH la lee de ahí y la audita contra el filesystem,
+NO la define unilateralmente. A la fecha, CORE §16.3 declara:
 ```
-companion_skills:
+companion_skills (de CORE §16.3):
   - nexus-anclaje      # disciplina de contexto anti-drift (hooks + contrato de tarea)
 ```
 

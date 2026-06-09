@@ -507,7 +507,7 @@ real en el knowledge base.
   probe_history/            # historial de nexus-health modo cross_project
   registry_of_projects.yaml # registro de proyectos donde NEXUS está instalado
 
-~/.claude/skills/nexus-*/   # las 20 SKILL.md (10 pipeline + 10 Capa K)
+~/.claude/skills/nexus-*/   # 21 SKILL.md: 20 canonical (10 pipeline + 10 Capa K) + 1 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1308,8 +1308,9 @@ estar persistido.
 
 ## 16. Skill Set v1.20.0
 
-NEXUS es una **sociedad de 20 skills**: 10 del pipeline orquestado + 10 de la Capa K
-interactiva.
+NEXUS es una **sociedad de 20 skills canonical**: 10 del pipeline orquestado + 10 de la
+Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
+standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
 
@@ -1360,6 +1361,25 @@ hipótesis de bug → debug; calidad pre-PR → code-review. Secuencia natural:
 code-review → fix/correct → testing.
 
 **Diferida:** `nexus-forge` (propuestas de refactor) — no se construye en v1.x.
+
+### 16.3 Companion skills (NEXUS-aware, fuera del pipeline)
+
+Skills de **Claude Code standalone** que cooperan con NEXUS pero **no** son del pipeline
+orquestado ni de la Capa K formal. Frontmatter sólo `name`+`description`, **sin
+`nexus_contract`**: no declaran `nexus_core_version`/`layer`, no rinden header de ejecución
+(§13-HE) ni Tarjeta de Skill (§22), no participan en PREPARE ni producen artefactos del
+pipeline (§5). NEXUS las **reconoce** (no son rogue) pero **no las gobierna** — exigirles el
+contrato §7/§7.1 sería un falso negativo (§2.6). Se les aplica sólo **higiene universal**:
+charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
+
+| Companion | función | acopla con NEXUS por |
+|---|---|---|
+| `nexus-anclaje` | disciplina de contexto anti-drift en sesiones largas: escribe un contrato de tarea que hooks ENFORCEAN (scope-guard, handoff en `PreCompact`, re-anclaje en `SessionStart`) | lee invariantes durables por referencia desde `CLAUDE.md`/`_state.yaml` (Knowledge-First §2.2); declara grados `[E]/[I]/[H]`, *el código manda* (M2) y garantía honesta (§2.6) |
+
+`nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
+declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
+quedar sin clasificar. Las companion NO cuentan en el inventario de §16.1+§16.2 ni en el
+gate `missing_skills` de HEALTH.
 
 ---
 
