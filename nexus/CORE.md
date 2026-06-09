@@ -24,7 +24,7 @@ minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort
 minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
 minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
 minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival≥0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
-minor_1_20_0: "NEXUS-DESIGN + NEXUS-BUILD (ADR-014) — ciclo de `cambio` (MODO CONSTRUCCIÓN): design planea/verifica una función nueva contra el modelo (anclada en flows+BRs reales, regla anti-fabricación de IDs, salida .md documento) → architect aprueba → build construye desde el DESIGN, working-tree only (segundo escritor de código productivo junto a CORRECT apply). §1 tabla de capas (Capa K = 10 skills); §3 + §11 autorización de escritura BUILD + MODO CONSTRUCCIÓN; §5 designs/ + builds/ (20 SKILL.md = 10 pipeline + 10 Capa K); §16.1/§16.2 filas design/build; §24.1/§24.3 routing función nueva; §2.5 Phase C condicional en design/build; FIX R.1b rutea `cambio` → design→build (cierra out_of_scope_cambio); HEALTH check core_skills_inventory_consistent (CORE §5/§16.2 ↔ skills instaladas)"
+minor_1_20_0: "NEXUS-DESIGN + NEXUS-BUILD (ADR-014) — ciclo de `cambio` (MODO CONSTRUCCIÓN): design planea/verifica una función nueva contra el modelo (anclada en flows+BRs reales, regla anti-fabricación de IDs, salida .md documento) → architect aprueba → build construye desde el DESIGN, working-tree only (segundo escritor de código productivo junto a CORRECT apply). §1 tabla de capas (Capa K = 10 skills); §3 + §11 autorización de escritura BUILD + MODO CONSTRUCCIÓN; §5 designs/ + builds/ (20 SKILL.md = 10 pipeline + 10 Capa K); §16.1/§16.2 filas design/build; §24.1/§24.3 routing función nueva; §2.5 Phase C condicional en design/build; FIX R.1b rutea `cambio` → design→build (cierra out_of_scope_cambio); HEALTH check core_skills_inventory_consistent (CORE §5/§16.2 ↔ skills instaladas); + principio Knowledge-First nombrado en §2.2 (post-design/build, misma ola de dogfooding): unifica §10.5 + §18.1/INV-007 + §2.3 HVP/requires SIN redefinirlos, con desglose por tipo de skill; el .nexus/ = punto de partida bajo HVP §2.3 (hipótesis a confrontar con el código), NO 'fuente de verdad' incuestionable; §24.2 = la cara de conversación. Aplica a TODA skill por construcción → 0 contenido nuevo en las 20 SKILL.md. Edición de §sección sin bump de versión (anti-acreción §19); refinado por método (la propuesta original 'fuente de verdad' + 'línea por skill' fue refutada en M2)."
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -177,6 +177,28 @@ output no-compliant → inválido.
 Los 7 invariantes formales del framework — NEXUS-INV-001 (§12), -002 (§15), -003
 (§2.3), -004 (§5), -005 (§14), -006 (§20), -007 (§18.1) — tienen registro canónico en
 `framework_invariants.yaml`.
+
+**Knowledge-First — el `.nexus/` existente se consulta antes de actuar.** Principio
+transversal que **unifica tres mecanismos ya normados, sin redefinirlos**: ninguna skill
+re-hace lo ya hecho (§10.5, re-ejecución mínima), ni borra/sobreescribe sin gate del architect
+(§18.1 · NEXUS-INV-007), ni actúa sobre un conocimiento que no consultó (§2.3 HVP + el campo
+`requires`). Como los demás guardrails, **aplica a TODA skill por construcción** — no se
+declara skill por skill. Desglose por la relación de cada skill con el `.nexus/`:
+
+- **Constructoras** (inventory → registry): no re-ejecutan trabajo válido — comparan
+  `content_hash` y re-hacen solo lo que cambió (§10.5).
+- **Actuadoras sobre código** (fix · correct · build): verifican contra el conocimiento
+  existente ANTES de actuar, para **no duplicar ni pisar** lo ya hecho (§18.1 + HVP). Ej.:
+  build hace halt si el feature del DESIGN ya está en el working-tree, en vez de reconstruirlo.
+- **Lectoras / informativas** (entrypoint · audit · health): halt si falta el `.nexus/` o un
+  prerequisito (`requires` → `blocked`); nunca rellenan con suposición.
+
+El `.nexus/` es el **punto de partida obligatorio** — el conocimiento e intención del proyecto,
+no una consulta opcional. Pero **no es verdad incuestionable**: bajo el HVP (§2.3), el
+conocimiento del `.nexus/` es una **hipótesis a confrontar contra el código** — si el código lo
+contradice, gana el código (→ SENTINEL). En la capa de conversación, §24.2 (`.nexus/`
+presente → NEXUS siempre primero) es la cara de Knowledge-First que gobierna a Claude; este
+párrafo es la cara que gobierna a las skills. Mismo principio, dos audiencias.
 
 ### 2.3 Hypothesis Validation Principle (HVP) — NEXUS-INV-003
 
@@ -1315,7 +1337,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-fix` | reviewer | K | interactive | registry | analiza y formula hipótesis de bugs; sella alcance post-debug; ejecuta MODO RESOLUCIÓN (ciclo cerrado, ADR-013) |
 | `nexus-debug` | executor | K | interactive | nexus-fix | confirma hipótesis en runtime; produce evidencia para fix --confirm |
 | `nexus-correct` | executor | K | interactive | nexus-fix | genera el prompt de corrección o lo aplica (modo apply, ADR-013); valida post-aplicación |
-| `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug antes del análisis |
+| `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug/design antes del análisis |
 | `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
 | `nexus-code-review` | reviewer | K | interactive | nexus-inventory | revisión técnica adversarial; 12 fases de calidad; code_quality_score; fix_packages para fix/correct (ADR-017) |
 | `nexus-rpe` | planner | K | interactive | nexus-code-review | Fix Dependency Graph; sort topológico; Critical Path; plan de remediación ordenado (ADR-018) |

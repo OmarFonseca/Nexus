@@ -1,0 +1,29 @@
+run_id: 059
+generated_at: 2026-06-08
+mode: local
+nexus_core_version: 1.20.0
+trigger: "principio Knowledge-First nombrado en §2.2 (edición de §sección, SIN bump de versión)"
+verdict: HEALTHY
+findings: {critical: 0, important: 0, informational: 0}
+skills: {found: 20, canonical: 20, missing: 0, extra: 0}
+cambio_aplicado:
+  que: "párrafo 'Knowledge-First' en §2.2 que unifica §10.5 + §18.1/INV-007 + §2.3 HVP/requires SIN redefinirlos; desglose por tipo de skill; el .nexus/ = punto de partida bajo HVP (NO 'fuente de verdad' incuestionable); §24.2 = cara de conversación del mismo principio"
+  skills_tocadas: 0   # aplica a TODA skill por construcción (§2.2) — evita duplicación-con-divergencia
+  bump_de_version: false   # edición de §sección, anti-acreción §19
+core_self_consistency:
+  no_bom: true
+  body_eq_header: "1.20.0 == 1.20.0"
+  canonical_sections_present: true   # §13/§24.3/§2.6/§11 — el check que el architect pidió no romper: INTACTO
+  encoding_utf8_clean: true          # mojibake fuera-de-backtick = 0
+  fences_balanced: 68
+  knowledge_first_present: true      # §2.2 L181
+cross_consistency_CORE_skills:
+  count: "§5 'las 20 SKILL.md' + §16 'sociedad de 20' == 20 instaladas"
+skills_status: "20/20 en 1.20.0, ninguno vacío; sin cambios vs el commit 356e421 (HEALTHY run 058) — consistencia por construcción"
+incidente_y_recuperacion:
+  que_paso: "intento de bump 1.20→1.21 con un one-liner Python truncó los 20 SKILL.md a 0 bytes (open('w') evaluado antes del read)"
+  recuperacion: "git checkout -- skills/ restauró los 20 desde el commit 356e421; verificado: 0 vacíos, 20/20 stamp 1.20.0"
+  decision: "revertir el bump (CORE→1.20.0); el principio entra como edición de §sección sin bump (más seguro + ceremonia evitada + anti-acreción §19)"
+notes:
+  - "verificación por chequeos atómicos (el shell falló de forma errática con comandos largos/escritura; lecturas y git checkout sí corrieron)"
+  - "no commiteado — espera aprobación del architect"

@@ -97,17 +97,41 @@ BRs disponibles, falló su propósito (defecto observado: una corrida real citó
    - el **conjunto scoped de BR / AC / TC / INV** del registry que gobiernan esos flows — por
      ID real (leídos del registry, no inventados).
    - los **findings de `audit.yaml`** (riesgos/deuda ya conocidos) en esa área.
+   - los **captures** de `.nexus/captures/` que toquen el área (conocimiento tácito que el
+     architect ya registró — decisiones, escenarios, restricciones), como hacen fix/debug.
    Este andamiaje es el SPINE del diseño. El código crudo entra después, como **evidencia
    `file:line` bajo** una claim anclada en un flow/BR — nunca en su lugar.
 3. **Regla anti-fabricación (dura).** Todo `BR-/AC/-TC/-INV-` citado DEBE existir en el registry
    (verificable por ID). Si no encontrás el ID, es un hallazgo de código, no una regla:
    etiquétalo como `[code-finding]`, no como un ID inventado. Fabricar un ID = halt y re-anclar.
 
-## P.2 — Comprensión de la petición
+## P.2 — Comprensión + diálogo de clarificación (el corazón interactivo)
 
-Reformular la función pedida en términos del UOM (§1.1): ¿qué componentes, comportamientos y
-flujos implicaría? Declarar qué se entendió y qué queda ambiguo. Si la petición es ambigua en
-algo que cambia el diseño, preguntar al architect ANTES de seguir (no asumir).
+design es Capa K **interactiva**: su valor es partir de una petición vaga y, apoyado en el
+andamiaje de P.1, conducir al architect a las decisiones que el diseño necesita. No asume:
+pregunta. Esta fase NO es opcional ni se resume en "preguntar si algo es ambiguo".
+
+**P.2.a — Presentar lo que NEXUS ya sabe (apertura).** Abrir mostrando al architect un resumen
+del andamiaje de P.1: *"esto es lo que NEXUS sabe de tu sistema en esta área"* — los flows, las
+BRs/AC/TC y los riesgos de audit que la petición tocaría. Así las preguntas se ven ancladas en
+su arquitectura real, no genéricas. Es el "tenemos esto" que da sentido a lo que sigue.
+
+**P.2.b — Derivar las decisiones abiertas (proactivo).** Reformular la petición en el UOM (§1.1)
+y, **de cada componente del andamiaje que la petición toca, derivar la decisión operativa o
+arquitectónica que implica** y planteársela al architect — aunque él no la haya mencionado. El
+deber es SACAR las dudas que surgen de la arquitectura y del uso operativo, no esperar a que
+aparezcan. Ej.: si toca un endpoint de entrada y uno de salida, preguntar entrada vs salida por
+separado; si toca un catálogo/almacén de datos, preguntar qué pasa con esos datos; si toca
+validadores de dominio, preguntar si el dominio cambia.
+
+**P.2.c — Gate conversacional (parar y esperar).** Si alguna decisión abierta **cambia el
+diseño**, PARAR aquí y esperar la respuesta del architect ANTES de FASE 2 — no diseñar sobre un
+supuesto que una pregunta resolvería. Las dudas que NO cambian el diseño se registran como
+supuestos [H] en P.8 (no bloquean). Declarar explícitamente qué se entendió y qué queda abierto.
+
+**P.2.d — Acotar el alcance.** Si la petición es grande (apunta a `system_wide` o a varios flows
+no relacionados), ofrecer **acotarla o dividirla en sub-diseños** antes de diseñar el todo: un
+DESIGN monolítico que mezcla decisiones independientes es más difícil de aprobar y de construir.
 
 ## FASE 1 — Verificación contra lo existente (read-only)
 
@@ -208,25 +232,25 @@ generated_at: <timestamp>
 <contraevidencia buscada, alternativa, ajuste; o "0 cambios" si no alteró nada>
 ```
 
+### Phase C — Anti-confirmation bias (condicional, B2/M1)
+
+Corre **tras P.8 y ANTES de P.9** (entregar) — NO por default. SOLO si se disparan los Cognitive
+Risk Indicators del gate §2.5 (el diseño toca algo `system_wide` · hay un conflicto de severidad
+alta · ó confianza baja en un supuesto clave). Si corre:
+- **C.1** Buscar activamente evidencia que debilite el plan — el reuso propuesto podría no
+  aplicar, el conflicto detectado podría ser una BR stale (no un choque real).
+- **C.2** Documentar al menos una alternativa de diseño (aunque sea para descartarla).
+- **C.3** Si aparece evidencia que cambia el plan, revisarlo ANTES de entregar (P.9).
+
+Si el gate NO dispara, Phase C no corre. Si corre y no cambia nada, declararlo ("Phase C
+corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
+
 ### P.9 — Registro y entrega
 
 Crear `.nexus/designs/` si no existe (igual que inventory crea `.nexus/` — no asumir el dir).
 Guardar el plan en `.nexus/designs/DESIGN-<YYYYMMDD>-NNN.md` con la plantilla de P.8, atomic
 write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El plan es el input de
 `nexus-build` si el architect cambia la línea `status:` a `approved`.
-
-## Phase C — Anti-confirmation bias (condicional, B2/M1)
-
-NO por default. Corre SOLO si se disparan los Cognitive Risk Indicators del gate §2.5 (el
-diseño toca algo `system_wide` · hay un conflicto de severidad alta · ó confianza baja en un
-supuesto clave). Si corre:
-- **C.1** Buscar activamente evidencia que debilite el plan — el reuso propuesto podría no
-  aplicar, el conflicto detectado podría ser una BR stale (no un choque real).
-- **C.2** Documentar al menos una alternativa de diseño (aunque sea para descartarla).
-- **C.3** Si aparece evidencia que cambia el plan, revisarlo antes de entregar.
-
-Si el gate NO dispara, Phase C no corre. Si corre y no cambia nada, declararlo ("Phase C
-corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 
 ---
 
@@ -244,13 +268,14 @@ corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 
 ```
 ┌─ NEXUS-DESIGN  ·  outcome: <status> ──────────────────────────────┐
-│ 1. ¿QUÉ HICE?   Verifiqué "<request>" contra el sistema y produje  │
-│    un plan de construcción.                                        │
+│ 1. ¿QUÉ HICE?   Mostré lo que NEXUS sabe, aclaré decisiones        │
+│    abiertas con vos, y produje un plan anclado.                    │
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                         │
 │    ✓ anclado en flows + BRs reales del registry (no code-only)     │
 │    ✓ IDs verificados — 0 fabricados; file:line = evidencia         │
 │    ✓ conflictos [E]/[I]/[H] — BR=hipótesis, código manda (M2)      │
 │    ✓ self-check de anclaje pasado (§2.6) · blast-radius declarado  │
+│    ✓ decisiones abiertas planteadas al architect (P.2)             │
 │ 3. ¿QUÉ NO SÉ?   supuestos abiertos [H] a confirmar al construir   │
 │ 4. EVIDENCIA   .nexus/designs/DESIGN-<id>.md                       │
 │ 5. ¿QUÉ SIGUE?   architect decide → /nexus-build DESIGN-<id>       │

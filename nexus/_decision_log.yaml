@@ -757,3 +757,89 @@ decisions:
       encoding: "CORE sin BOM · fences pares · mojibake fuera-de-backtick=0"
     final_state: "CORE preparado para design/build. Pendiente único: MEDIR eficacia del design anclado re-corriéndolo sobre un proyecto preparado."
     final_approval: "APROBADO por architect 2026-06-08 ('haz tu trabajo')."
+
+  - id: EFFICACY-DESIGN-ANCHORING
+    title: "Medición de eficacia del design anclado (v1.20.0) vs el viejo — re-corrida sobre asistente-voz-poc"
+    target: "skills/nexus-design (medición, no edición)"
+    trigger: "Cierre del pendiente 'medir eficacia' de DESIGN-ANCHORING-AND-MD."
+    metodo: "Misma petición (versión EN demo Miami, output-only) sobre el mismo knowledge base (236 BRs / 20 flows / 65 AC / 14 TC). DESIGN-001 (viejo, .yaml) vs DESIGN-002 (nuevo, .md, anclado)."
+    resultado_medido:
+      brs_citadas_por_id_real: {viejo: 0, nuevo: 4}          # BR-032/033/034/231
+      ac_tc_inv_por_id_real:   {viejo: 0, nuevo: 5}          # AC-002, AC-008, TC-001/002/009
+      flows_por_slug:          {viejo: 0, nuevo: 4}
+      ids_fabricados:          {viejo: 2, nuevo: 0}          # viejo: AC-SAIMON-IDENTITY, TC-LEGACY-SCHEMA (no existen; reales AC-002/TC-009)
+      formato:                 {viejo: yaml, nuevo: md}
+      anti_fabricacion:        "los 9 IDs del nuevo verificados uno por uno: todos existen en el registry"
+    hallazgo_cualitativo: >
+      El anclaje produjo un conflicto [E] que el viejo (code-archaeology) no vio: BR-034
+      (_verify_fidelity de cierre_turno) protege folios/IDs verbatim comparando tokens; traducir
+      la salida ES→EN cambia tokens y puede disparar el guard → _safe_render devuelve ES pese al
+      filtro. Solo emerge anclando en las BRs del flow. Es EFICACIA, no solo coherencia.
+    caveat_honesto: >
+      No es comparación de completitud: el viejo era 39KB (evolucionó input+output+dominio+deploy
+      por muchos turnos S1..S12); el nuevo es output-only a propósito, para medir CÓMO ancla, no
+      CUÁNTO abarca. Coherencia de anclaje medida, no eficacia runtime (es un DESIGN, no construido).
+    verdict: "El fix DESIGN-ANCHORING-AND-MD queda PROBADO por medición: 0→4 BRs, 0→5 AC/TC, 2→0 IDs fabricados, + un conflicto real (BR-034) que el viejo perdió."
+    final_approval: "registrado 2026-06-08 a pedido del architect ('registra la medición')."
+
+  - id: BUILD-DOGFOOD-MIAMI
+    title: "nexus-build dogfood sobre asistente-voz-poc — already_built, NO duplicó (Knowledge-First en acción)"
+    target: "asistente-voz-poc/.nexus/builds/BUILD-20260608-001.yaml (artefacto, no código)"
+    trigger: "Architect: 'construye con /nexus-build' desde DESIGN-20260608-002."
+    resultado: >
+      P.1/A.1 detectó que el feature de traducción YA estaba construido sin commitear
+      (language_boundary.py 224L, config ADV_LANG, main.py _apply_outbound_lang, batería V).
+      build NO sobreescribió — verificó lo existente contra los anchors del DESIGN. Caso real que
+      ilustra Knowledge-First: no re-hacer (§10.5) ni pisar (§18.1) lo ya hecho.
+    verificacion:
+      - "TC-009 (enforce_legacy_schema): PASS — filtro corre DESPUÉS (main.py:1046→1169), sobre valores no llaves"
+      - "AC-008 (error reply traducido): PASS — _apply_outbound_lang en :1190/:1284"
+      - "AC-002 (fixed SAIMON sin LLM): FAIL_RISK — fixed replies no exceptuados → pasarían por LLM translator para target=en"
+      - "BR-034 (_verify_fidelity verbatim): RESIDUAL_RISK — traducción ocurre DESPUÉS del fidelity guard, sin red post-traducción. El conflicto que el DESIGN anclado predijo y el viejo no vio."
+      - "NIT: language_boundary.py:43 cita 'AC-SAIMON-IDENTITY' (ID fabricado del DESIGN-001); el real es AC-002"
+    runtime_verified: false
+    handoff: "2 hallazgos accionables (AC-002 excepción · BR-034 fidelity post-traducción) → fix/correct; luego testing sobre batería V"
+
+  - id: KNOWLEDGE-FIRST
+    title: "Principio Knowledge-First nombrado en §2.2 — unificar 3 mecanismos sin duplicar, refinado por método, SIN bump"
+    target: nexus/CORE.md
+    backup: nexus/CORE.md.bak-20260608-knowledgefirst
+    trigger: "Architect: agregar principio Knowledge-First (unificar §10.5/§18.1/§2.3, no duplicar). 'Empieza por el análisis con el método.'"
+    metodo_M1_M2_M4:
+      M2_refutaciones:
+        - "'el .nexus/ es la fuente de verdad' CONTRADICE §15.2/M2 (BRs=hipótesis, el código manda). Reformulado: 'punto de partida obligatorio bajo HVP'. [E]"
+        - "'una línea en cada skill' es la duplicación-con-divergencia que el principio prohíbe. §2.2 dice 'aplica a TODA skill por construcción' → 0 skills tocadas. [E]"
+        - "¿duplica §24.2? No — distinta audiencia (Claude-en-sesión vs skill). Dos caras del mismo principio; el texto lo nombra. [E]"
+      M2_ubicacion: "no sección nueva (no renumerar) ni fila en tabla de guardrails (mezcla default §10.5 con límites duros) → párrafo nombrado al final de §2.2. [I]"
+    veredicto_metodo: "NO refuta unificar; refina: reformula 'fuente de verdad'→'punto de partida bajo HVP', elimina 'línea por skill' (0 skills tocadas). Architect aprobó la versión refinada."
+    incidente:
+      que_paso: "intenté el bump 1.20→1.21 (lo había propuesto); un one-liner Python truncó los 20 SKILL.md a 0 bytes (open('w') evaluado antes del read)"
+      recuperacion: "git checkout -- skills/ — 20/20 restaurados desde commit 356e421, 0 vacíos verificados"
+      decision_final: "REVERTIR el bump. El principio entra como edición de §2.2 SIN bump (anti-acreción §19) — más seguro tras el incidente + el bump era ceremonia (0 contenido en skills, mi propio argumento M2). Changelog: Knowledge-First fusionado en minor_1_20_0, sin key 1_21_0."
+    verificacion_health:
+      run: "health-059.yaml — HEALTHY"
+      core_canonical_sections_present: "INTACTO (§13/§24.3/§2.6/§11) — el check que el architect pidió no romper"
+      core_internal_version: "body==header==1.20.0 · sin BOM · fences 68 par · mojibake fuera-backtick=0"
+      skills: "20/20 en 1.20.0, ninguno vacío, sin cambios vs último HEALTHY (058)"
+    final_state: "Principio Knowledge-First nombrado en §2.2 de CORE. 0 skills tocadas. HEALTHY. NO commiteado."
+    final_approval: "PENDING — aplicado y verificado por HEALTH; espera aprobación del architect para commit ('no commitees hasta que yo apruebe')."
+
+  - id: DESIGN-CONVERSATIONAL-REFINEMENT
+    title: "Reforzar nexus-design — la dimensión conversacional (P.2) era el eslabón débil de la skill"
+    target: skills/nexus-design/SKILL.md
+    trigger: "Architect pidió analizar/calificar la skill y corregirla. Análisis dio ~7/10: motor de análisis (anclaje) excelente, pero interacción conversacional 4/10."
+    diagnostico: >
+      P.1/P.3/P.4 ocupaban ~40 líneas de rigor de anclaje; P.2 (comprensión) eran 3 líneas
+      reactivas ('preguntar si es ambiguo'). Desbalance: la fase de entender+dialogar con el
+      humano —el propósito de una Capa K interactiva— era la más pobre. 3 faltas: no presentaba
+      el andamiaje como apertura ('tenemos esto'); preguntas reactivas no proactivas; no modelaba
+      el ida-y-vuelta (flujo de una pasada). + bug: Phase C ubicada DESPUÉS de P.9 (entregar).
+    cambios:
+      P_1: "andamiaje suma captures de .nexus/captures/ (conocimiento tácito, como fix/debug)"
+      P_2: "reescrita: P.2.a presentar andamiaje como apertura · P.2.b derivar decisiones operativas/arquitectónicas de cada componente del andamiaje (proactivo) · P.2.c gate conversacional (parar y esperar respuestas si la decisión cambia el diseño) · P.2.d acotar/dividir peticiones grandes (evita el DESIGN-001 de 39KB)"
+      phase_c: "movida a su lugar: tras P.8, ANTES de P.9 (corría post-entrega — bug de orden); alineada como subsección de FASE 2"
+    no_aplicado_aun: "BAJA: mecanismo de aprobación (cómo se pasa a status: approved) sin definir; P.5 (¿choca con otra skill?) sigue vago — deuda registrada"
+    no_bump: "edición de §sección de la skill, sin bump (1.20.0); consistente con la decisión Knowledge-First y para no arriesgar otra corrupción"
+    verificacion: "fences 10 par · sin mojibake · 1.20.0 · sin 1.21.0 residual · P.2.a-d presentes · Phase C antes de P.9 · captures en P.1; draft nexus/ sincronizado"
+    final_state: "nexus-design reforzada en su dimensión conversacional. NO commiteada — junto al pendiente Knowledge-First."
+    final_approval: "PENDING — aplicado y verificado; espera aprobación del architect para commit."
