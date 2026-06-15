@@ -58,8 +58,20 @@ Para el `target`:
 - archivo → los flows/BRs cuya evidencia lo cita (inverso).
 
 ### Fase 2 — Tests (§21.2)
-Del/los flow(s) involucrados: `test_coverage_status` (covered | partial | untested | not_analyzed) +
-los test files vinculados. Si `not_analyzed` → se reporta como **gap honesto**, no se inventa cobertura.
+Cobertura del/los flow(s) o BR involucrados. **Fuentes, en orden de autoridad:**
+1. `coverage_ledger.yaml` campo `test_coverage_status` (§21.2: covered | partial | untested | not_analyzed)
+   + sus test files vinculados, **si el ledger lo trae**.
+2. **Fallback** si el ledger NO tiene §21.2 (proyecto que registra el vínculo test↔regla en otro lado):
+   `registry/acceptance_criteria.yaml` campo `tests:` de los AC `derived_from_br`/`derived_from_flow` del
+   target. `tests: []` ⇒ **untested** (no `covered`); `tests:[{...}]` poblado ⇒ **covered/partial** según
+   cubra todo el comportamiento o solo parte (la nota del AC suele decir qué lado queda sin test).
+3. Sin ninguna de las dos fuentes → `not_analyzed`.
+
+**Guard anti-fabricación (§2.6 — OBLIGATORIO):** todo test que se reporte (nombre + file:line) debe
+**existir verificablemente** en ese file:line (leelo/grepéalo antes de afirmarlo). Si no podés confirmar que
+existe → **NO lo reportes**; degradá a `not_analyzed`/gap. Prohibido inferir un nombre de test "plausible"
+desde la narrativa del BR. `branch_coverage`/`understanding` del ledger es cobertura de **modelado**, NO de
+tests: no la presentes como cobertura de tests. Ante duda, `not_analyzed` honesto gana a `covered` inventado.
 
 ### Fase 3 — Contexto semántico (§15.4)
 Para BRs: `depends_on` / `precondition_of` — qué otras reglas asume o condiciona (profundidad 1).
@@ -106,4 +118,6 @@ trace:
 - [x] Reusa §8 (evidencia) + §21.2 (test_coverage) + §15.4 (deps); NO crea datos.
 - [x] Read-only: NO escribe `.nexus/`, NO toca código (§3, §18.1).
 - [x] Gaps **declarados** (§2.6 — evidencia incompleta / not_analyzed no se inventan).
+- [x] Cobertura de tests: fuente autoritativa (ledger §21.2 → fallback `acceptance_criteria.yaml.tests`);
+      todo test reportado verificado en su file:line (guard anti-fabricación §2.6); `tests:[]` ⇒ untested.
 - [x] `deletion: propose_only` · `git_actions: {commit: gated, push: forbidden}` (§18.1).
