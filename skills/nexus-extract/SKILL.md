@@ -1,11 +1,11 @@
 ---
 name: nexus-extract
-description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton = 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
+description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
-# NEXUS-EXTRACT v1.20.0 (Capa 2 — cognitiva)
+# NEXUS-EXTRACT v1.22.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 EXTRACT responde **una sola pregunta**: *"¿cómo funciona este flujo end-to-end?"*
 
@@ -18,7 +18,7 @@ trazable que REGISTRY congelará.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-extract
 layer: 2
 runtime_mode: cognitive
@@ -55,7 +55,7 @@ objective_check:
     check: "every business_logic[].evidence file exists, line_start <= line_end <= file_lines"
     severity_if_fail: critical
   - rule: evidence_excerpt_matches
-    check: "if excerpt provided ? file content at line range matches (post-scrubbing)"
+    check: "if excerpt provided -> file content at line range matches (post-scrubbing)"
     severity_if_fail: critical
   - rule: branch_coverage_reproducible
     check: "branch_coverage.covered == count of branches documented in flow"
@@ -78,14 +78,14 @@ failure_gates:
   - flow_not_in_map
   - flow_ambiguous
   - flow_too_complex                           # call graph > 30 archivos
-  - flow_more_complex_than_map_indicates       # MAP perdió nodes ? re-MAP
+  - flow_more_complex_than_map_indicates       # MAP perdió nodes -> re-MAP
   - chassis_referenced_not_exists
   - no_rules_extractable
   - evidence_traceability_violation
   - unrelated_rule_detected
   - circular_flow_unsafe
   - branch_coverage_incomplete
-  - extraction_below_completeness_threshold    # partial/incomplete ? halt + escalate
+  - extraction_below_completeness_threshold    # partial/incomplete -> halt + escalate
   - pydantic_introspection_failed
   - atomic_write_failed
 exhaustiveness_threshold: complete             # _extraction_classification debe ser 'complete'
@@ -113,7 +113,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-EXTRACT  v1.20.0  |  Capa 2 - cognitiva
+  NEXUS-EXTRACT  v1.22.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -124,16 +124,16 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 `operational_map.yaml`.
 
 **P.4 — Precondition NEXUS-INV-002.** `operational_skeleton_coverage >= 0.85`. Si < 0.85
-? halt `operational_skeleton_below_threshold`. **No bypass — invariante duro.**
+-> halt `operational_skeleton_below_threshold`. **No bypass — invariante duro.**
 
 **P.5 — Resolver flow target.**
 - `inputs.next == true` (M1): cargar `criticality_ranking` del map + `flows.yaml`;
   construir cola de path_ids no cubiertos; ordenar por criticality; tomar el primero.
 - `inputs.flow_name`: resolver contra `commands[]`/`paths[]` del map. Ambiguo + sin
-  `anchor` ? halt `flow_ambiguous`. Sin match ? halt `flow_not_in_map` (re-correr MAP,
+  `anchor` -> halt `flow_ambiguous`. Sin match -> halt `flow_not_in_map` (re-correr MAP,
   no extender EXTRACT).
 
-**P.6 — State-aware.** Flow ya `complete` @ HEAD actual ? skip a Report.
+**P.6 — State-aware.** Flow ya `complete` @ HEAD actual -> skip a Report.
 
 **P.7 — Status de inicio (obligatorio — renderizar antes de cualquier trabajo pesado).**
 
@@ -141,9 +141,9 @@ Calcular scope y complejidad desde el path del map (`sequence[]`, `call_depth`,
 `source_files[]`) y el flows.yaml (cuántos flows pendientes en total).
 
 Complejidad:
-- `LOW`    : = 2 archivos fuente · = 4 nodos MAP · = 3 branches conocidos  ? ~1-3 min
-- `MEDIUM` : 3-6 archivos · 5-12 nodos · 4-10 branches                     ? ~3-8 min
-- `HIGH`   : 7+ archivos · 13+ nodos · 10+ branches                        ? ~8-20 min
+- `LOW`    : <= 2 archivos fuente · <= 4 nodos MAP · <= 3 branches conocidos  -> ~1-3 min
+- `MEDIUM` : 3-6 archivos · 5-12 nodos · 4-10 branches                     -> ~3-8 min
+- `HIGH`   : 7+ archivos · 13+ nodos · 10+ branches                        -> ~8-20 min
 - `UNKNOWN`: datos de MAP insuficientes para estimar (se actualiza al leer fuentes)
 
 Nota al estimado: el tiempo depende de la complejidad real del código, no solo del
@@ -158,7 +158,7 @@ Renderizar obligatoriamente:
   Por qué    : <si M1: "seleccionado por criticidad · score X · posición N/M pendientes"
                si flow_name: "solicitado explícitamente por el architect">
   Scope      : ~<N> archivos fuente · <K> nodos MAP · <B> branches conocidos
-  Complejidad: <LOW|MEDIUM|HIGH|UNKNOWN>  ?  estimado <rango>
+  Complejidad: <LOW|MEDIUM|HIGH|UNKNOWN>  ->  estimado <rango>
 
   Progreso   : [ ] F1 resolución   [ ] F2 behavioral trace
                [ ] F3 reglas       [ ] F4 states/flags
@@ -171,7 +171,7 @@ Si hay flows pendientes después de este: indicar también cuántos quedan en la
 
 ### Fase 1 — Resolución del flujo
 
-> ? **F1/7 — Resolución del flujo** · cargando skeleton del map...
+> -> **F1/7 — Resolución del flujo** · cargando skeleton del map...
 
 **1.1 — Cargar el path del map** como skeleton (la `sequence[]`). Propagar al
 `map_linkage` del flow la `confidence` del/los path(s) del map como `dispatch_confidence`
@@ -179,9 +179,9 @@ Si hay flows pendientes después de este: indicar también cuántos quedan en la
 y contar los nodos con `dispatch: dynamic` de la `sequence[]` como `dynamic_nodes_in_path`.
 Así REGISTRY ve — sin re-leer el map — si las BRs del flow se apoyan en un dispatcher
 resuelto como [E], [I] o [H]. **1.2 — flow_kind:** inferir chassis/variation/independent;
-variation ? verificar chassis existe o halt `chassis_referenced_not_exists`.
+variation -> verificar chassis existe o halt `chassis_referenced_not_exists`.
 
-### Fase 2 — Behavioral trace (input ? output)
+### Fase 2 — Behavioral trace (input -> output)
 
 > → **F2/7 — Behavioral trace** · leyendo <N> archivos fuente · trazando input→output...
 > (actualizar scope si se descubren archivos adicionales al leer el código)
@@ -189,32 +189,32 @@ variation ? verificar chassis existe o halt `chassis_referenced_not_exists`.
 **2.1 — Skeleton del map.** EXTRACT NO re-construye el call graph: toma el path del map.
 **2.2 — Profundizar por node.** Por cada step: leer la función completa; identificar
 inputs, validations, branches, transformations, business logic, side effects. Si una
-rama llama función no enumerada en el map ? halt `flow_more_complex_than_map_indicates`
+rama llama función no enumerada en el map -> halt `flow_more_complex_than_map_indicates`
 (MAP perdió algo). **2.3 — Side effects** categorizados con `side_effect_kind` (CORE
-§21.2, 10 valores). **2.4 — Schemas (M3):** si `pydantic_introspection` ? proyecto usa
-Pydantic ? introspection (`schema_source: pydantic_introspection`); falla ? halt
+§21.2, 10 valores). **2.4 — Schemas (M3):** si `pydantic_introspection` -> proyecto usa
+Pydantic -> introspection (`schema_source: pydantic_introspection`); falla -> halt
 `pydantic_introspection_failed`.
 
 ### Fase 3 — Reglas + confianza + ownership + cross-flow
 
-> ? **F3/7 — Extrayendo reglas de negocio** · consolidando evidencia file+line...
+> -> **F3/7 — Extrayendo reglas de negocio** · consolidando evidencia file+line...
 
 **3.1** — Convertir observaciones en reglas con `confidence` (CORE §4) + evidencia
-`file+line_start+line_end`. Sin trazabilidad ? HIPOTESIS u omitir. **3.2 — Rule
-Ownership Validation:** clasificar `rule_origin` (CORE §21.2); `unrelated` ? halt
+`file+line_start+line_end`. Sin trazabilidad -> HIPOTESIS u omitir. **3.2 — Rule
+Ownership Validation:** clasificar `rule_origin` (CORE §21.2); `unrelated` -> halt
 `unrelated_rule_detected`. **3.3 — Cross-flow dedup:** comparar reglas con flows previos;
-idénticas ? `cross_flow_presence.shared_status: candidate_for_promotion`.
+idénticas -> `cross_flow_presence.shared_status: candidate_for_promotion`.
 
 ### Fase 4 — States · flags · configs · schemas · lineage
 
-> ? **F4/7 — States, flags, configs, schemas**...
+> -> **F4/7 — States, flags, configs, schemas**...
 
-States (si hay máquina explícita), feature flags (reglas dependientes ? CONDICIONAL),
+States (si hay máquina explícita), feature flags (reglas dependientes -> CONDICIONAL),
 configs consumidos, schemas input/output, data lineage.
 
 ### Fase 5 — Branch coverage explícito
 
-> ? **F5/7 — Branch coverage** · verificando cobertura <branches_extraídos>/<branches_map>...
+> -> **F5/7 — Branch coverage** · verificando cobertura <branches_extraídos>/<branches_map>...
 
 Comparar branches del path (map) vs branches extraídas **vs branches visibles en el
 codigo leido en F2** (D1/G4.3, CORE 2.6): el denominador NO es solo el conteo de MAP --
@@ -225,28 +225,28 @@ MAP incompleto es falso `complete` -- garantia cognitiva, no mecanica.
 
 ### Fase 6 — Self-audit + Anti-omission + Tests
 
-> ? **F6/7 — Self-audit · test linkage** · casi listo...
+> -> **F6/7 — Self-audit · test linkage** · casi listo...
 
 **6.1 — Self-audit hostil** por regla. **6.2 — Test linkage real (M5):** por cada test,
 verificar que invoca el entry_point del flow (`client.get(<endpoint>)`,
-`runner.invoke(<cmd>)`, etc.) ? `validated: true/false`. **6.3 — Anti-omission:**
+`runner.invoke(<cmd>)`, etc.) -> `validated: true/false`. **6.3 — Anti-omission:**
 declarar `coverage`.
 
 ### Fase 7 — Classification + Scrubbing + Write + Report
 
-> ? **F7/7 — Clasificando · scrubbing · escribiendo artefacto**...
+> -> **F7/7 — Clasificando · scrubbing · escribiendo artefacto**...
 
-**7.1 — Clasificar extracción:** `complete` (sources =0.90, ratio =0.80, branches 1.00,
-=1 business_logic) · `partial` · `incomplete` · `failure`.
+**7.1 — Clasificar extracción:** `complete` (sources >=0.90, ratio >=0.80, branches 1.00,
+>=1 business_logic) · `partial` · `incomplete` · `failure`.
 
 > Umbrales tunables (default; override en `_state.yaml#extract_config`). Fundamento:
 > `branches 1.00` es duro a propósito (un branch sin trazar = comportamiento no modelado,
-> CORE 2.6); `sources =0.90`/`ratio =0.80` toleran ~1 de cada 10/5 referencias periféricas
+> CORE 2.6); `sources >=0.90` / `ratio >=0.80` toleran ~1 de cada 10/5 referencias periféricas
 > sin que el flujo deje de ser "complete". No son medidas mecánicas: son cobertura cognitiva declarada.
 
 **7.2 — Gate NEXUS-PRINCIPLE-001:** si != `complete`:
-- `failure` ? halt `extraction_below_completeness_threshold` (no se escribe).
-- `partial`/`incomplete` ? halt + escalate. Architect: `accept_partial` (override +
+- `failure` -> halt `extraction_below_completeness_threshold` (no se escribe).
+- `partial`/`incomplete` -> halt + escalate. Architect: `accept_partial` (override +
   `_pending_completion`) · `provide_missing_evidence` (re-corre) · `reject_extraction`.
 
 **7.3 — Secret scrubbing (NEXUS-INV-005).** Todo `excerpt` se escanea y redacta antes
@@ -258,10 +258,10 @@ Revision System — no sobrescribe, marca `_superseded_by`).
 **7.5 — UPDATE del ledger.** Crear unit `FLOW:<slug>`. Units estructurales del flow ?
 `behavior_modeled: true`, `understanding: modeled_confident`.
 
-**7.6 — Chassis candidacy (M2).** Si el flow comparte entry pipeline con =2 flows
-extraídos ? sugerir promote a chassis.
+**7.6 — Chassis candidacy (M2).** Si el flow comparte entry pipeline con >=2 flows
+extraídos -> sugerir promote a chassis.
 
-**7.7 — _state.yaml** ? `pipeline.extract.status = review_pending`; backup antes. Log +
+**7.7 — _state.yaml** -> `pipeline.extract.status = review_pending`; backup antes. Log +
 engram. Liberar lock.
 
 **7.8 — STOP.** Architect confirma `flow_kind` (Regla 6) + aprueba para promoción.
@@ -310,15 +310,15 @@ Al terminar — en cualquier outcome — EXTRACT rinde:
 +- NEXUS-EXTRACT  ·  outcome: <status> --------------------------+
 ¦ 1. ¿QUÉ HICE?   Tracé el flujo <slug> end-to-end.              ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
-¦    ? evidence_file_line_resolvable    todas las reglas         ¦
-¦    ? evidence_excerpt_matches         excerpts verificados     ¦
-¦    ? branch_coverage_reproducible     <cov>                    ¦
-¦    ? extraction_classification        complete|partial|incompl.¦
-¦    ? map_linkage_valid                path_ids en el map       ¦
-¦    ? rule_origin_not_unrelated        sin reglas unrelated     ¦
+¦    OK evidence_file_line_resolvable    todas las reglas         ¦
+¦    OK evidence_excerpt_matches         excerpts verificados     ¦
+¦    OK branch_coverage_reproducible     <cov>                    ¦
+¦    OK extraction_classification        complete|partial|incompl.¦
+¦    OK map_linkage_valid                path_ids en el map       ¦
+¦    OK rule_origin_not_unrelated        sin reglas unrelated     ¦
 ¦ 3. ¿QUÉ NO SÉ?   reglas HIPOTESIS · _pending_verification      ¦
 ¦ 4. EVIDENCIA   flows.yaml#<slug>                               ¦
-¦ 5. ¿QUÉ SIGUE?   confirmación flow_kind ? audit (Reviewer)     ¦
+¦ 5. ¿QUÉ SIGUE?   confirmación flow_kind -> audit (Reviewer)     ¦
 +-----------------------------------------------------------------+
 ```
 
@@ -328,20 +328,20 @@ Inmediatamente después de la Tarjeta, si el flow fue **promovido** (`outcome: d
 renderizar este bloque calculando el estado real desde `_state.yaml`:
 
 ```
-? Promovido. <N> flows en .nexus/flows.yaml · operational_modeling: <valor>
+OK Promovido. <N> flows en .nexus/flows.yaml · operational_modeling: <valor>
 
 --- Siguiente acción ----------------------------------------------
 [CASO A — hay flows pendientes en queue]
   Cola: <N> paths restantes · Próximo: <next_flow_slug>
-  ? /nexus-extract
+  -> /nexus-extract
 
 [CASO B — queue vacía, registry_frozen < 1.00]
   Cola vacía. Flows extraídos pendientes de congelar.
-  ? /nexus-registry --activate
+  -> /nexus-registry --activate
 
 [CASO C — queue vacía, registry_frozen == 1.00]
   Pipeline de comprensión completo. operational_modeling: 1.00
-  ? /nexus-sentinel  (monitoreo de drift, opcional)
+  -> /nexus-sentinel  (monitoreo de drift, opcional)
 -------------------------------------------------------------------
 ```
 
@@ -352,8 +352,8 @@ ya indica las opciones: `approve · reject_with_feedback · request_changes`.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md. Lock (CORE §13).
-- [x] `requires: [nexus-map]` + precondition skeleton = 0.85 (NEXUS-INV-002).
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `requires: [nexus-map]` + precondition skeleton >= 0.85 (NEXUS-INV-002).
 - [x] 4 niveles de confianza (CORE §4). Evidence Traceability (CORE §8).
 - [x] `rule_origin`, `flow_kind`, `side_effect_kind` exactamente como CORE §21.2.
 - [x] Secret scrubbing antes de escribir excerpts (NEXUS-INV-005).

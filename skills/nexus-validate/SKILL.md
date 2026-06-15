@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -51,7 +51,7 @@ preconditions: [registry_status_done, br_source_is_nexus_registry, sentinel_fres
 registry_load_strategy:
   always: [blast_radius:system_wide, invariants]
   scoped_by_flow: true          # carga BRs del flow activo en validación
-  full_load_threshold: 100      # si total BRs < 100 ? carga completa
+  full_load_threshold: 100      # si total BRs < 100 -> carga completa
 scope_limits:
   no_code_modification: true
   no_registry_modification: true                # registry BRs permanecen frozen
@@ -82,7 +82,7 @@ mostrar `proyecto: [no-git-repo]`. Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-VALIDATE  v1.20.0  |  Capa K — normativa
+  NEXUS-VALIDATE  v1.22.0  |  Capa K — normativa
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
@@ -94,13 +94,13 @@ El header es idéntico en cualquier outcome (done/halted/...); las sub-invocacio
 PREPARE no orquesta a VALIDATE — sus precondiciones se verifican aquí, antes de
 cualquier trabajo:
 
-1. Leer `_state.yaml#pipeline.registry.status`. Si `!= done` ? halt `registry_not_done`
+1. Leer `_state.yaml#pipeline.registry.status`. Si `!= done` -> halt `registry_not_done`
    con la lista de lo que falta. (Un `registry` no-`done` significa que las BRs aun no
    son contrato firme: VALIDATE no valida intencion sobre reglas sin congelar.)
 2. Resolver el artefacto de BRs: `<repo>/.nexus/registry/business_rules.yaml`. Verificar
    su header (CORE §5): `artifact_type` de registry, `nexus_core_version` presente,
    `created_by: nexus-registry`. Si no lo es — o el archivo está fuera de
-   `.nexus/registry/` — ? halt `br_source_not_nexus_registry`. VALIDATE valida el
+   `.nexus/registry/` — -> halt `br_source_not_nexus_registry`. VALIDATE valida el
    registry de NEXUS, nunca BRs de otra procedencia (p.ej. un archivo `.aegis/`).
 3. Registrar la procedencia en `_state.yaml#knowledge_layer.validate.brs_source:
    {artifact_path, produced_by, nexus_core_version, registry_run_hash}` — con backup de
@@ -118,14 +118,14 @@ VALIDATE valida las **frozen del registry** (prescriptivas), agrupadas por su
 
 **P.1.2 — Índices de audit.**
 Si existe `.nexus/audit.yaml`, construir dos índices (mismo mecanismo que
-nexus-registry P.6) — filtrar findings con `severity ? {blocker, critical}`:
+nexus-registry P.6) — filtrar findings con `severity en {blocker, critical}`:
 
 - `audit_critical_by_flow: {flow_slug: [{finding_id, severity, dimension, title}]}`
   — extraer flow slugs de `affected_units[]` con prefijo `FLOW:` (strip prefijo).
 - `audit_critical_by_file: {filepath: [{finding_id, severity, dimension, title}]}`
   — extraer `finding.evidence[].file` de cada finding crítico.
 
-Si `audit.yaml` no existe ? continuar sin índice, P.3.3b no mostrará contexto.
+Si `audit.yaml` no existe -> continuar sin índice, P.3.3b no mostrará contexto.
 Este índice se usa SOLO post-respuesta — nunca antes de que el architect conteste.
 
 **P.1.3 — Delta computation (modo incremental).**
@@ -137,23 +137,23 @@ cruzadas entre archivos no están declaradas en las evidencias individuales.
 
 Por cada flow (agrupando las BRs del registry por su `ownership.owner_flow`):
 1. Recolectar todos los archivos únicos en `evidence[].file` de CUALQUIER BR del flow
-   ? `flow_files[]`.
+   -> `flow_files[]`.
 2. Obtener `validated_at_min`: la fecha de validación más antigua entre todas las BRs
    del flow que tienen verdict `correct` o `correct_with_note` en validation.yaml.
 3. Leer `.nexus/coverage_ledger.yaml`. Para cada archivo en `flow_files[]`, verificar
    si `last_modified > validated_at_min`.
 4. Si **cualquier** archivo del flow tiene `last_modified > validated_at_min`
-   ? marcar TODAS las BRs del flow como `delta_status: changed`.
-   Si ningún archivo cambió ? marcar las BRs con verdict previo correcto como
+   -> marcar TODAS las BRs del flow como `delta_status: changed`.
+   Si ningún archivo cambió -> marcar las BRs con verdict previo correcto como
    `delta_status: clean`.
 5. Si coverage_ledger no existe o Sentinel no corrió en más de 48h ?
-   advertir: `? Sentinel stale — tratando todos los flows como delta_changed` y
+   advertir: `AVISO: Sentinel stale — tratando todos los flows como delta_changed` y
    proceder conservadoramente (re-validar todo).
 
 Clasificación resultante por BR:
-- `delta_clean`: flow sin cambios + verdict previo correcto ? diferible a Tier 2
-- `delta_changed`: cualquier archivo del flow cambió ? re-validar siempre
-- `never_validated`: sin registro previo ? validar siempre
+- `delta_clean`: flow sin cambios + verdict previo correcto -> diferible a Tier 2
+- `delta_changed`: cualquier archivo del flow cambió -> re-validar siempre
+- `never_validated`: sin registro previo -> validar siempre
 
 Con `--incremental`: el scope se limita a `delta_changed` + `never_validated`.
 Las BRs `delta_clean` se omiten completamente y se reportan como "vigentes sin cambios".
@@ -173,11 +173,11 @@ Opciones:
   [c] continuar   — retomar desde BR-<siguiente> (modo anterior)
   [i] incremental — solo delta_changed + pendientes (<N> BRs, ~<X>h)
   [r] reiniciar   — borrar todo el progreso y empezar desde cero
-                    ? Esto eliminará N anotaciones de sesión. ¿Confirmar? [s/n]
+                    -> Esto eliminará N anotaciones de sesión. ¿Confirmar? [s/n]
 ```
 
-Si `--resume` ? continuar directamente sin preguntar.
-Si `--resume` y no hay sesión previa ? informar y ofrecer iniciar desde cero.
+Si `--resume` -> continuar directamente sin preguntar.
+Si `--resume` y no hay sesión previa -> informar y ofrecer iniciar desde cero.
 
 ## P.1b — Pre-clasificación Tier 1 / Tier 2
 
@@ -208,12 +208,12 @@ Mostrar resumen de pre-clasificación antes de cualquier pregunta:
 ----------------------------------------------------
   Pre-clasificación — <proyecto_id>
 ----------------------------------------------------
-  delta_clean   : <N> BRs  ?  vigentes, código sin cambios (omitidas)
+  delta_clean   : <N> BRs  ->  vigentes, código sin cambios (omitidas)
   -------------------------------------------------
-  TIER 1        : <N> BRs  ?  señales detectadas    (~<X>h)
-  TIER 2        : <N> BRs  ?  sin señales detectadas (~<Y>h)
+  TIER 1        : <N> BRs  ->  señales detectadas    (~<X>h)
+  TIER 2        : <N> BRs  ->  sin señales detectadas (~<Y>h)
   -------------------------------------------------
-  TOTAL activo  : <N> BRs  ?  estimado completo     (~<Z>h)
+  TOTAL activo  : <N> BRs  ->  estimado completo     (~<Z>h)
 
   Estimación: ~1.5–5 min/BR según complejidad del flow.
 
@@ -238,21 +238,21 @@ falsa sensación de cobertura completa.
 ## P.2 — Selección de scope y orden de flows
 
 **`--brs <list>` (G7 — batch mode).** Si se provee `--brs BR-001 BR-002 ...`:
-- Resolver cada BR-ID contra `registry/business_rules.yaml`. BR no encontrado ? warning y skip.
+- Resolver cada BR-ID contra `registry/business_rules.yaml`. BR no encontrado -> warning y skip.
 - Mostrar encabezado breve: `? Batch mode: <N> BRs específicos — generado por work order`
 - Saltar P.1b (no pre-clasificación completa) y P.2 (no tabla de flows); ir directamente a P.3 por cada BR en el orden provisto.
 - Al terminar: resumen compacto (P.4 abreviado) + Tarjeta. No reportar tier2_pending — el scope fue explícito.
 - El progreso se persiste normalmente en validation.yaml para `--resume`.
 
-Si `--flow <slug>` ? validar solo ese flow, saltar al P.3.
+Si `--flow <slug>` -> validar solo ese flow, saltar al P.3.
 
-Si no ? después de P.1b, mostrar tabla de flows ordenada dentro del scope elegido.
+Si no -> después de P.1b, mostrar tabla de flows ordenada dentro del scope elegido.
 El architect puede no conocer los flows — nunca asumir que los conoce.
 
 Construir la tabla agrupando las BRs del registry por `ownership.owner_flow`; la
 columna «¿Qué hace?» se deriva del `flows.yaml` (contexto en lenguaje de negocio).
 Ordenada por:
-1. Criticidad: chassis ? variations ? independent
+1. Criticidad: chassis -> variations -> independent
 2. Dentro de cada grupo: Tier 1 BRs descendente (más señales de riesgo primero)
 3. Dentro del mismo tier: número de BRs descendente
 
@@ -274,7 +274,7 @@ Sesión anterior : <fecha | "ninguna">
 BRs validadas   : <N>/<total> (<N> delta_clean vigentes)
 Scope actual    : <Tier 1 only | Tier 1+2 | flow específico>
 
-Orden sugerido: 1 ? 2 ? 3 ? ... (flows con más T1 primero)
+Orden sugerido: 1 -> 2 -> 3 -> ... (flows con más T1 primero)
 ¿Empezamos por el orden sugerido, o prefieres otro flow?
 (escribe el número o el slug)
 ```
@@ -301,14 +301,14 @@ pregunta a pregunta:
 ```
 ??? Validando: <flow_slug> (<endpoint>) ???
 <N> BRs · flow_kind: <kind>
-[Si hay Tier 1]: ? <N> BRs con señales de riesgo en este flow
+[Si hay Tier 1]: -> <N> BRs con señales de riesgo en este flow
 
 Comportamiento general:
 <2-3 líneas describiendo qué hace este flow en lenguaje de negocio,
 no técnico. Qué recibe, qué decide, qué produce.>
 ```
 
-El contador `?` se omite si todas las BRs del flow son Tier 2 — no hay señal
+El contador de aviso se omite si todas las BRs del flow son Tier 2 — no hay señal
 que comunicar. Nunca revelar cuáles BRs específicas son Tier 1 antes de presentarlas.
 
 ### P.3.2 — Pregunta por BR
@@ -389,10 +389,10 @@ Después de guardar cualquier respuesta, mostrar en este orden:
 Si la BR era Tier 1, revelar aquí la razón — después de que el architect respondió,
 no antes. Esto cierra el loop de transparencia sin haber contaminado la respuesta:
 ```
-?  Esta BR fue clasificada Tier 1: <razón>
+AVISO: esta BR fue clasificada Tier 1: <razón>
    (ej: "origen CONDICIONAL", "audit flag AF-001 critical", "código cambiado")
 ```
-Si era Tier 2 ? omitir este bloque completamente.
+Si era Tier 2 -> omitir este bloque completamente.
 
 **Segundo — contexto de audit (si aplica):**
 Verificar los índices `audit_critical_by_flow` y `audit_critical_by_file` para
@@ -401,7 +401,7 @@ Si hay findings blocker/critical que la afectan, mostrar contexto adaptado al ve
 
 **Para `s` o `p` (intencional):**
 ```
-?  Contexto adicional — Audit encontró:
+AVISO: contexto adicional — Audit encontró:
    [<severity>] <título del finding>  ·  dimensión: <dimension>
    Evidencia: <file>:<line>
 
@@ -412,14 +412,14 @@ Si elige `s`: solicitar nota y appendar a `architect_note`.
 
 **Para `n` o `?` (bug / desconocido):**
 ```
-?  Audit también detectó esto:
+AVISO: Audit también detectó esto:
    [<severity>] <título del finding>  ·  dimensión: <dimension>
    Evidencia: <file>:<line>
-   ? Quedará en validation_gaps.yaml para nexus-fix.
+   -> Quedará en validation_gaps.yaml para nexus-fix.
 ```
 No se pregunta nada — es información confirmatoria. Continuar automáticamente.
 
-Si no hay índice (audit.yaml no existe) ? omitir P.3.3b completamente.
+Si no hay índice (audit.yaml no existe) -> omitir P.3.3b completamente.
 
 ### P.3.4 — Resumibilidad y persistencia de estado
 
@@ -452,11 +452,11 @@ Al terminar cada flow:
 
 ```
 --- <flow_slug> completado ----------------------------
-  ? correctas:   <N> BRs
+  OK correctas:   <N> BRs
   ~ con nota:    <N> BRs (sí, pero)
-  ? bugs:        <N> BRs
+  XX bugs:        <N> BRs
   ? desconocidas: <N> BRs
-  ? saltadas:    <N> BRs
+  -> saltadas:    <N> BRs
 
 [Si hay bugs o desconocidas]
 Hallazgos de este flow:
@@ -478,17 +478,17 @@ Al terminar todos los flows o cuando el architect decide pausar:
   Total cubierto: <N>/<total> BRs con validación vigente
 
   Resultado de esta sesión:
-  ? <N> BRs confirmadas como intencionales
+  OK <N> BRs confirmadas como intencionales
   ~ <N> BRs con notas del architect
-  ? <N> bugs encontrados
+  XX <N> bugs encontrados
   ? <N> comportamientos desconocidos
-  ? <N> BRs pendientes (saltadas o sin revisar)
+  -> <N> BRs pendientes (saltadas o sin revisar)
 
   Tier 1 revisadas: <N>/<N_tier1> — <N> pendientes de Tier 1
   Tier 2 revisadas: <N>/<N_tier2> — <N> pendientes de Tier 2
 
 [Si quedan BRs Tier 1 sin revisar]
-? Hay <N> BRs de Tier 1 sin revisar — tienen señales de riesgo pendientes.
+AVISO: hay <N> BRs de Tier 1 sin revisar — tienen señales de riesgo pendientes.
 
 [Si hay bugs o desconocidos]
 Gap report generado: .nexus/validation_gaps.yaml
@@ -534,7 +534,7 @@ validation_session:
     brs_tier2_reviewed: <N>
     tier1_pending: <N>          # Tier 1 sin revisar — si > 0, cobertura incompleta
     tier2_pending: <N>
-    phase_c: {triggered: <N>, substantive: <N>, ceremonial: <N>}   # B1 — rollup honesto de Phase C; triggered=0 ⇒ not_triggered (0 hallazgos severity ≥ HIGH en la corrida)
+    phase_c: {triggered: <N>, substantive: <N>, ceremonial: <N>}   # B1 — rollup honesto de Phase C; triggered=0 ⇒ not_triggered (0 hallazgos severity >= HIGH en la corrida)
 
 annotations:
   - br_id: BR-001
@@ -549,12 +549,12 @@ annotations:
     architect_verified: <bool>                  # true solo si verdict=verified (§4.2)
     architect_verified_at: <timestamp>          # timestamp del [v]
     architect_verified_note: "<contra qué>"     # evidencia externa usada
-    phase_c_effect: not_applicable | ceremonial | substantive   # B1 (§2.6 anti-simulación): not_applicable = verdict no alcanzó severity ≥ HIGH (Phase C no corrió sobre este BR); ceremonial = corrió y alteró 0 conclusiones; substantive = corrió y bajó confidence_level / revisó verdict / documentó contradicción
+    phase_c_effect: not_applicable | ceremonial | substantive   # B1 (§2.6 anti-simulación): not_applicable = verdict no alcanzó severity >= HIGH (Phase C no corrió sobre este BR); ceremonial = corrió y alteró 0 conclusiones; substantive = corrió y bajó confidence_level / revisó verdict / documentó contradicción
 ```
 
 ## Phase C — Anti-Confirmation Bias (PS §2.5)
 
-Ejecutar antes de reportar cualquier hallazgo con severity â‰¥ HIGH:
+Ejecutar antes de reportar cualquier hallazgo con severity >= HIGH:
 
 **C.1** Buscar activamente evidencia que contradiga o debilite el hallazgo.
 
@@ -578,9 +578,9 @@ si no alteró nada. Clasificar el efecto y persistirlo en `phase_c_effect` (por 
 
 | Estado | Condición | Declaración honesta |
 |---|---|---|
-| `not_applicable` | el BR no alcanzó el gate (verdict ≠ bug/unknown con severity ≥ HIGH) — Phase C no corrió sobre él | "Phase C no aplicó" — NO contar como rigor |
+| `not_applicable` | el BR no alcanzó el gate (verdict != bug/unknown con severity >= HIGH) — Phase C no corrió sobre él | "Phase C no aplicó" — NO contar como rigor |
 | `ceremonial` | corrió y NO cambió ninguna conclusión (ninguna contradicción, ningún confidence bajado, ningún verdict revisado) | "Phase C ejecutada, 0 conclusiones alteradas (ceremonial en esta corrida)" |
-| `substantive` | corrió y cambió ≥1 conclusión (C.3 disparó: contradicción documentada, `confidence_level` bajado, o verdict revisado) | "Phase C alteró: <BRs/cambios>" |
+| `substantive` | corrió y cambió >=1 conclusión (C.3 disparó: contradicción documentada, `confidence_level` bajado, o verdict revisado) | "Phase C alteró: <BRs/cambios>" |
 
 Regla de honestidad (§2.5, formulación prohibida): si todos los `phase_c_effect` de la
 corrida son `not_applicable`/`ceremonial`, la Tarjeta y el bloque "Siguiente acción" deben
@@ -598,11 +598,11 @@ Al terminar — en cualquier outcome — VALIDATE rinde:
 ¦ 1. ¿QUÉ HICE?   Revisé <N> BRs · <N> delta_clean omitidas.     ¦
 ¦    Scope: <tier1_only|full|incremental> · Tier1: <N>/<N>        ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                      ¦
-¦    ? todas las respuestas registradas en validation.yaml       ¦
-¦    ? delta_clean verificadas contra coverage_ledger            ¦
-¦    ? gaps escritos en validation_gaps.yaml                     ¦
-¦    ? tier1_pending = <N> (explícito si > 0)                    ¦
-¦    ? phase_c: substantive <N> · ceremonial <N> · n/a <N>       ¦
+¦    OK todas las respuestas registradas en validation.yaml       ¦
+¦    OK delta_clean verificadas contra coverage_ledger            ¦
+¦    OK gaps escritos en validation_gaps.yaml                     ¦
+¦    OK tier1_pending = <N> (explícito si > 0)                    ¦
+¦    OK phase_c: substantive <N> · ceremonial <N> · n/a <N>       ¦
 ¦ 3. ¿QUÉ NO SÉ?   Tier 2 pendiente · BRs saltadas              ¦
 ¦ 4. EVIDENCIA   .nexus/validation.yaml                          ¦
 ¦ 5. ¿QUÉ SIGUE?   revisar gaps · decidir fixes · /nexus-audit   ¦
@@ -617,13 +617,13 @@ Validación: <N>/<total> BRs · <N> bugs · <N> desconocidos
 Phase C: substantive <N> · ceremonial <N> · n/a <N>  — si substantive=0, declarar "sin efecto en esta corrida" (no presentar como rigor, §2.6)
 
 [Si hay gaps]
-  ? Revisar .nexus/validation_gaps.yaml
-  ? Decidir por cada gap: fix · defer · accept_risk
-  ? Cuando estés listo para corregir: salir de modo comprensión
+  -> Revisar .nexus/validation_gaps.yaml
+  -> Decidir por cada gap: fix · defer · accept_risk
+  -> Cuando estés listo para corregir: salir de modo comprensión
 
 [Si validación completa sin gaps]
-  ? Sistema validado. El registry refleja intención confirmada.
-  ? /nexus-sentinel  (monitoreo de drift, opcional)
+  OK Sistema validado. El registry refleja intención confirmada.
+  -> /nexus-sentinel  (monitoreo de drift, opcional)
 -------------------------------------------------------------------
 ```
 

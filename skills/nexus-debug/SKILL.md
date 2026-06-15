@@ -4,7 +4,7 @@ description: >
   NEXUS Capa K — confirmación de runtime. Recibe una hipótesis de nexus-fix
   (status: proposed) y la somete a evidencia real: reproduce el bug, recolecta
   evidencia de runtime, descubre archivos adicionales comprometidos. Dos modos:
-  automático (tests) y en vivo (colaborativo con el architect, protocolo las-4).
+  automático (tests) y en vivo (colaborativo con el architect, protocolo E-I-A-C derivado de las-4).
   Produce debug evidence que nexus-fix --confirm absorbe. Trigger con
   "/nexus-debug FIX-XXX", "/nexus-debug FIX-XXX --mode automated|live|both",
   o cuando nexus-fix recomienda pasar a debug. Requiere fix_log.yaml con
@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -49,10 +49,10 @@ scope_limits:
 ```
 Status actual: <status>
 
-proposed_sin_debug    ? este es el camino correcto, continuar
-debug_done            ? ya fue debuggeado el <fecha>. ¿Re-correr? [s/n]
-confirmed             ? ya confirmado. Solo corre /nexus-correct FIX-<ID>
-applied / verified    ? fix ya aplicado. Sin acción de debug necesaria.
+proposed_sin_debug    -> este es el camino correcto, continuar
+debug_done            -> ya fue debuggeado el <fecha>. ¿Re-correr? [s/n]
+confirmed             -> ya confirmado. Solo corre /nexus-correct FIX-<ID>
+applied / verified    -> fix ya aplicado. Sin acción de debug necesaria.
 ```
 
 ## Invocación
@@ -73,14 +73,14 @@ applied / verified    ? fix ya aplicado. Sin acción de debug necesaria.
 
 ```
 ====================================================
-  NEXUS-DEBUG  v1.20.0  |  Capa K - confirmacion de runtime
+  NEXUS-DEBUG  v1.22.0  |  Capa K - confirmacion de runtime
   proyecto : <basename(repo_root)>  |  fix: <fix_id>  |  modo: <modo>
 ====================================================
 ```
 
 1. Leer `fix_log.yaml#<fix_id>`. **Schema validation:**
    - Verificar que existe `hypothesis.root_cause`, `hypothesis.evidence`, `hypothesis.proposed_change`
-   - Si alguno falta ? halt: "fix_log.yaml#<fix_id> incompleto — ¿nexus-fix Modo 1 completó su ejecución?"
+   - Si alguno falta -> halt: "fix_log.yaml#<fix_id> incompleto — ¿nexus-fix Modo 1 completó su ejecución?"
 2. Mostrar resumen de la hipótesis a confirmar:
 
 ```
@@ -118,12 +118,12 @@ No se encontraron tests para <componente>.
 Generando test mínimo de reproducción basado en la hipótesis...
 ```
 Generar un test que reproduzca exactamente el comportamiento descrito en
-`hypothesis.root_cause`. Correrlo. Si falla al reproducir ? escalar a modo live.
+`hypothesis.root_cause`. Correrlo. Si falla al reproducir -> escalar a modo live.
 
 ### A.2 — Investigación automática adicional
 
 Con el output de los tests, investigar si hay archivos adicionales comprometidos:
-- Stack traces ? leer archivos referenciados
+- Stack traces -> leer archivos referenciados
 - Archivos con lógica relacionada al componente fallido
 - Dependencias upstream que podrían ser la causa raíz real
 
@@ -139,7 +139,7 @@ Para cada archivo adicional encontrado: documentar qué muestra y por qué es re
   hipotizada — podría ser otra causa.
 - **Insuficiente** (`[H]`): el test no pudo reproducir el bug, o el resultado es ambiguo.
 
-Si `[I]` o `[H]` ? ofrecer:
+Si `[I]` o `[H]` -> ofrecer:
 ```
 La evidencia automática no alcanza [E].
   [l] escalar a modo live para completar la investigación
@@ -151,7 +151,7 @@ La evidencia automática no alcanza [E].
 ## MODO EN VIVO (colaborativo)
 
 El architect es los ojos en runtime. NEXUS-DEBUG es el investigador.
-Protocolo basado en las-4: Entender ? Investigar ? Analizar ? Comprender.
+Protocolo E-I-A-C (derivado de las-4): Entender -> Investigar -> Analizar -> Comprender.
 
 ### L.1 — Entender (anclar el síntoma)
 
@@ -178,7 +178,7 @@ Para investigar necesito:
   ¿Lo tienes disponible?
 ```
 
-Sin handle de correlación en modo live ? el debug no puede proceder.
+Sin handle de correlación en modo live -> el debug no puede proceder.
 Ofrecer: usar modo automático o agendar el debug para cuando el bug sea reproducible.
 
 ### L.2 — Investigar (evidencia antes que teoría)
@@ -208,12 +208,12 @@ no "¿qué piensas?".
 
 Para declarar confianza `[E]` en modo live, se requieren los 4 gates:
 
-1. **Cadena causal narrada paso a paso**: input ? branch ? state mutation ? symptom
+1. **Cadena causal narrada paso a paso**: input -> branch -> state mutation -> symptom
 2. **Evidencia de al menos 2 fuentes**: log + código, código + state, etc.
 3. **Segunda pasada**: buscar evidencia adicional confirmatoria, no solo la primera que encajó
 4. **Hipótesis alternativas descartadas con evidencia**, no por preferencia
 
-Si falla siquiera uno ? confianza máxima `[I]`, no `[E]`.
+Si falla siquiera uno -> confianza máxima `[I]`, no `[E]`.
 
 ---
 
@@ -221,8 +221,8 @@ Si falla siquiera uno ? confianza máxima `[I]`, no `[E]`.
 
 1. Correr **modo automático** completo primero
 2. Evaluar confianza alcanzada
-3. Si `[E]` con cobertura completa ? terminar, no es necesario modo live
-4. Si `[I]` o `[H]` ? informar al architect:
+3. Si `[E]` con cobertura completa -> terminar, no es necesario modo live
+4. Si `[I]` o `[H]` -> informar al architect:
    ```
    Modo automático completado — confianza alcanzada: [I]
    Gap: <qué no pudo confirmar el modo automático>
@@ -290,7 +290,7 @@ con backup de `_state.yaml` antes de modificar (CORE §17).
 
 ## Phase C — Anti-Confirmation Bias (PS §2.5)
 
-Ejecutar antes de P.2 cuando `outcome: confirmed` y severity del fix original â‰¥ HIGH:
+Ejecutar antes de P.2 cuando `outcome: confirmed` y severity del fix original >= HIGH:
 
 **C.1** Buscar activamente evidencia que contradiga la hipótesis confirmada por el debug.
 
@@ -344,10 +344,10 @@ Si `confidence_reached: H` → `confidence_level` máx: MEDIUM.
 +- NEXUS-DEBUG  ·  outcome: <status> ---------------------------+
 ¦ 1. ¿QUÉ HICE?   Debuggeé FIX-<ID> en modo <modo>.             ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                     ¦
-¦    ? hipótesis sometida a evidencia de runtime                ¦
-¦    ? confianza declarada con gates objetivos                  ¦
-¦    ? schema validation antes de escribir fix_log.yaml         ¦
-¦    ? un bug a la vez — sin mezclar investigaciones            ¦
+¦    OK hipótesis sometida a evidencia de runtime                ¦
+¦    OK confianza declarada con gates objetivos                  ¦
+¦    OK schema validation antes de escribir fix_log.yaml         ¦
+¦    OK un bug a la vez — sin mezclar investigaciones            ¦
 ¦ 3. ¿QUÉ NO SÉ?   <gaps de confianza · bugs adicionales>       ¦
 ¦ 4. EVIDENCIA   .nexus/fix_log.yaml#debug                      ¦
 ¦ 5. ¿QUÉ SIGUE?   /nexus-fix --confirm FIX-<ID>                ¦

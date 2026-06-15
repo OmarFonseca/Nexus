@@ -1,16 +1,22 @@
 ---
 name: nexus-rpe
-description: NEXUS Capa K — motor de planificación de remediación. Dado un conjunto de hallazgos (code review, reconciliaciones, testing), construye un Fix Dependency Graph (FDG), lo ordena topológicamente y produce un plan con niveles de ejecución y Critical Path. Responde "¿en qué orden ejecutar los fixes para que ninguno invalide el trabajo del otro?", no "¿cuál es el más urgente?". Trigger: "¿en qué orden aplico los fixes?", "tengo muchos hallazgos", "planificá la remediación", planning pre-sprint.
+description: >
+  NEXUS Capa K — planificacion de remediacion. Dado un conjunto de hallazgos (code review,
+  reconciliaciones, testing), construye el Fix Dependency Graph, lo ordena topologicamente
+  y produce un plan con niveles de ejecucion y Critical Path — responde "en que orden
+  ejecutar los fixes para que ninguno invalide el trabajo de otro", no "cual es el mas
+  urgente". Trigger: "en que orden aplico los fixes?", "tengo muchos hallazgos",
+  "planifica la remediacion", planning pre-sprint.
 ---
 
-# NEXUS-RPE v1.20.0 (Capa K — planificación de remediación)
+# NEXUS-RPE v1.22.0 (Capa K — planificación de remediación)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 RPE responde **una sola pregunta**: *"¿en qué orden óptimo ejecutar los fixes para que
 ninguno invalide o duplique el trabajo del otro?"*
 
-Cuando hay ≥8 hallazgos, la ordenación naïve por severidad genera retrabajo: un fix
+Cuando hay >=8 hallazgos, la ordenación naïve por severidad genera retrabajo: un fix
 CRITICAL puede invalidar 3 fixes HIGH aplicados en paralelo. RPE modela las dependencias
 entre fixes como un DAG (Fix Dependency Graph) y resuelve el orden por sort topológico.
 
@@ -25,7 +31,7 @@ esa salvedad: para secuenciar decisiones (no fixes), RPE no es la herramienta.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-rpe
 layer: K
 runtime_mode: interactive
@@ -68,7 +74,7 @@ materializados — `code_review_reports/`, `_state.yaml#reconciliation`,
 
 ```
 ====================================================
-  NEXUS-RPE  v1.20.0  |  Capa K - planificacion remediacion
+  NEXUS-RPE  v1.22.0  |  Capa K - planificacion remediacion
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -93,7 +99,7 @@ Si ① y ② están ausentes → halt ERROR_NO_SOURCES:
 
 **P.1b — Selección de reporte más reciente:**
 Para cada tipo de fuente: ordenar por `generated_at` o timestamp en filename → tomar el
-más reciente. Si dos reportes del mismo tipo tienen ≤24h de diferencia → emitir
+más reciente. Si dos reportes del mismo tipo tienen <=24h de diferencia → emitir
 `WARNING_STALE_CONFLICT` y presentar al architect para que elija cuál usar antes de
 continuar.
 
@@ -102,8 +108,8 @@ continuar.
 | Condición | Acción |
 |---|---|
 | `total_findings < 3` | halt — `WARN_TRIVIAL`: "Sólo N hallazgos. Usar /nexus-fix directamente es más eficiente." |
-| `3 ≤ total_findings < 8` | Continuar + emitir `WARN_LOW_VALUE_OVERHEAD`: "RPE agrega valor cuando hay dependencias cross-fix; con N hallazgos la ordenación por severidad puede ser suficiente." |
-| `total_findings ≥ 8` | Ejecución completa, sin advertencias de overhead |
+| `3 <= total_findings < 8` | Continuar + emitir `WARN_LOW_VALUE_OVERHEAD`: "RPE agrega valor cuando hay dependencias cross-fix; con N hallazgos la ordenación por severidad puede ser suficiente." |
+| `total_findings >= 8` | Ejecución completa, sin advertencias de overhead |
 
 > Los cortes 3/8 (y la ventana de 24h de `WARNING_STALE_CONFLICT` en P.1b) son umbrales
 > tunables (override en `rpe_config`), no precisión: marcan dónde el overhead de planificar
@@ -160,7 +166,7 @@ Fix A modifica líneas L₁..L₂ en archivo F; fix B modifica una función o cl
 contiene estructuralmente L₁..L₂ en el mismo archivo (B cubre un rango que incluye
 L₁..L₂). A debe preceder a B. Agnóstico de lenguaje — opera sobre rangos de líneas.
 
-**Condición exacta:** `B.line_start ≤ A.line_start` AND `B.line_end ≥ A.line_end`.
+**Condición exacta:** `B.line_start <= A.line_start` AND `B.line_end >= A.line_end`.
 
 #### [I] H3 — Raíz → síntoma en el mismo módulo
 Fix A es CRITICAL o HIGH, categoría `correctness` o `security`. Fix B es MEDIUM o LOW,
@@ -256,8 +262,8 @@ nivel pueden ejecutarse en paralelo.
 **Critical Path:** Subgrafo mínimo de nodos tal que su eliminación desconecte el mayor
 número de nodos del resto. Algoritmo:
 1. Calcular `descendants(v)` para cada nodo v
-2. `threshold = N_total × 0.4` (en grafos profundos un nodo del CP desbloquea ≥40%)
-3. `critical_path = nodos con |descendants| ≥ threshold`. **Si menos de 1 nodo califica**
+2. `threshold = N_total × 0.4` (en grafos profundos un nodo del CP desbloquea >=40%)
+3. `critical_path = nodos con |descendants| >= threshold`. **Si menos de 1 nodo califica**
    — típico en grafos anchos-y-chatos: muchas raíces independientes, ningún nodo con 40%
    de descendientes — bajar el threshold al `|descendants|` del 3er nodo más conectado, de
    modo que el CP toma el top-3 por descendientes y **el camino primario siempre dispara**.
@@ -377,7 +383,7 @@ pending_proposals:
 │    ✓ Aristas [H] presentadas al architect — no materializadas solas     │
 │    ✓ Ciclos verificados — ninguno en el FDG final                       │
 │    ✓ Sort topológico correcto — niveles asignados                       │
-│    ✓ Critical Path identificado (subgrafo mínimo ≥40% descendants)     │
+│    ✓ Critical Path identificado (subgrafo mínimo >=40% descendants)     │
 │    ✓ Reconciliación con fix_log.yaml ejecutada                          │
 │    ✓ Plan artifact escrito en .nexus/remediation_plans/                 │
 │ 3. ¿QUÉ NO SÉ?   Heurísticas H5-H6 son [H] — pueden ser incorrectas   │
@@ -393,7 +399,7 @@ pending_proposals:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md.
 - [x] `runtime_mode: interactive`, `layer: K`.
 - [x] Scope formal documentado — no planifica emergencias operacionales.
 - [x] [E/I/H] explícito por arista del FDG — heurísticas H1-H4 generan [I]; H5-H6 generan [H] con confirmación obligatoria del architect.

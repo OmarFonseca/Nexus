@@ -1,11 +1,11 @@
 ---
 name: nexus-code-review
-description: NEXUS Capa K — revisor técnico adversarial de código. Analiza calidad real del código fuente en 12 dimensiones (correctitud, código muerto, duplicación, OOP risks, SOLID, arquitectura, rendimiento, concurrencia, seguridad, complejidad, mantenibilidad, comprensión inversa). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix y /nexus-correct. Trigger: "revisá este código", "hacé un code review", "¿está bien escrito?", "¿tiene deuda técnica?", pre-PR. Actúa como enemigo del código: código que funciona no implica código correcto.
+description: NEXUS Capa K — revisor técnico adversarial de código. Analiza calidad real del código fuente en 12 dimensiones (correctitud, código muerto, duplicación, OOP risks, SOLID, arquitectura, rendimiento, concurrencia, seguridad, complejidad, mantenibilidad, comprensión inversa). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix (CORRECT solo recibe fixes confirmados). Trigger: "revisá este código", "hacé un code review", "¿está bien escrito?", "¿tiene deuda técnica?", pre-PR. Actúa como enemigo del código: código que funciona no implica código correcto.
 ---
 
-# NEXUS-CODE-REVIEW v1.20.0 (Capa K — revisión técnica adversarial)
+# NEXUS-CODE-REVIEW v1.22.0 (Capa K — revisión técnica adversarial)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CODE-REVIEW responde **una sola pregunta**: *"¿está bien escrito este código?"*
 
@@ -27,7 +27,7 @@ Secuencia natural: `/nexus-code-review` → `/nexus-fix` o `/nexus-correct` → 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-code-review
 layer: K
 runtime_mode: interactive
@@ -90,8 +90,8 @@ finding:
       <snippet actual>
     after: |
       <snippet sugerido>
-    target_skill: nexus-fix     # bugs / correctness / security
-                | nexus-correct # arquitectura / refactor / OOP / SOLID
+    target_skill: nexus-fix     # TODO fix_package entra por /nexus-fix (R.1b clasifica);
+                                # CORRECT solo recibe fixes `confirmed` de fix --confirm (1.21.0)
 ```
 
 ## Procedimiento
@@ -104,7 +104,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-CODE-REVIEW  v1.20.0  |  Capa K - revision tecnica
+  NEXUS-CODE-REVIEW  v1.22.0  |  Capa K - revision tecnica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -183,7 +183,7 @@ dead_code_finding:
 ```
 
 **2.2 — Código duplicado.** Buscar:
-- **Exacta**: bloques de código idénticos en ≥2 lugares
+- **Exacta**: bloques de código idénticos en >=2 lugares
 - **Parcial**: misma lógica con variables renombradas
 - **Conceptual**: misma responsabilidad implementada de formas distintas
   (ej: dos funciones de validación de email en módulos distintos)
@@ -247,7 +247,7 @@ Buscar específicamente:
 - **Modelo anémico**: clase con solo atributos públicos y sin métodos que protejan
   su estado → es un `dict` con nombre, no un objeto; la lógica vive dispersa en el cliente
 - **Switch en tipo**: `if isinstance(x, A)... elif isinstance(x, B)...` o
-  `if x.type == 'A'... elif x.type == 'B'...` repetido en ≥2 lugares →
+  `if x.type == 'A'... elif x.type == 'B'...` repetido en >=2 lugares →
   polimorfismo faltante; agregar un tipo requiere modificar todos los puntos
 - **God constructor**: constructor con >7 parámetros o con lógica de negocio compleja →
   imposible de testear, acoplamiento oculto
@@ -265,7 +265,7 @@ oop_risk:
   confidence: "[E|I|H]"
   severity: HIGH | MEDIUM | LOW
   fix_package:
-    target_skill: nexus-correct
+    target_skill: nexus-fix
     description: <refactor sugerido>
     before: <snippet>
     after: <snippet>
@@ -302,7 +302,7 @@ solid_violation:
   confidence: "[E|I|H]"
   severity: HIGH | MEDIUM | LOW
   fix_package:
-    target_skill: nexus-correct
+    target_skill: nexus-fix
     description: <refactor sugerido>
     before: <snippet>
     after: <snippet>
@@ -340,7 +340,7 @@ architecture_finding:
   severity: SAFE | WARNING | CRITICAL
   confidence: "[E|I|H]"
   fix_package:
-    target_skill: nexus-correct
+    target_skill: nexus-fix
     description: <refactor sugerido>
 ```
 
@@ -480,10 +480,10 @@ code_quality_score = max(0.0, 1.0 - (critical×0.25 + high×0.10 + medium×0.03 
 
 | Score | Classification | Decision |
 |---|---|---|
-| ≥ 0.90 | excellent | `APPROVED` |
-| ≥ 0.75 | good | `APPROVED_WITH_WARNINGS` |
-| ≥ 0.55 | fair | `REVIEW_REQUIRED` |
-| ≥ 0.35 | poor | `HIGH_RISK` |
+| >= 0.90 | excellent | `APPROVED` |
+| >= 0.75 | good | `APPROVED_WITH_WARNINGS` |
+| >= 0.55 | fair | `REVIEW_REQUIRED` |
+| >= 0.35 | poor | `HIGH_RISK` |
 | < 0.35 | critical | `CRITICAL_REMEDIATION_REQUIRED` |
 
 **11.3 — Priorizar output:**
@@ -565,7 +565,7 @@ dead_code_summary     : <N unidades muertas>
 oop_risks_summary     : <N risks detectados>
 solid_violations      : S:<N> O:<N> L:<N> I:<N> D:<N>
 ─────────────────────────────────────────────────────────────────────
-fix_packages          : [lista de fix_packages para /nexus-fix y /nexus-correct]
+fix_packages          : [lista de fix_packages para /nexus-fix]
 next_actions          : [acciones específicas ordenadas por prioridad]
 ─────────────────────────────────────────────────────────────────────
 reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
@@ -606,7 +606,7 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.22.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

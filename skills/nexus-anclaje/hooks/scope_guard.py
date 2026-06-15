@@ -40,7 +40,8 @@ def load_contract(cwd):
                 with open(p, encoding="utf-8") as f:
                     return json.load(f), d
             except Exception:
-                return None, None
+                # contrato presente pero ilegible: NO fail-open silencioso (F5 #22)
+                return "CORRUPT", d
         nd = os.path.dirname(d)
         if nd == d:
             break
@@ -65,7 +66,7 @@ def matches(rel, globs):
 
 # señales de ESCRITURA de archivos en un comando Bash (deny dentro de tarea scoped)
 WRITE_SIG = re.compile(
-    r"(>>?\s*\S|\btee\b|\bsed\b\s+-i|\bperl\b\s+-i|\bcp\b|\bmv\b|\brm\b|\bmkdir\b|"
+    r"((?:^|[\s\d])>>?\s*\S|\btee\b|\bsed\b\s+-i|\bperl\b\s+-i|\bcp\b|\bmv\b|\brm\b|\bmkdir\b|"
     r"\btouch\b|\bdd\b|\bchmod\b|\bchown\b|\btruncate\b|"
     r"\bgit\s+(checkout|restore|reset|clean|add|commit|rm|mv|apply|stash)\b|"
     r"open\([^)]*['\"][wax]|\.write\(|\.writelines\(|Set-Content|Out-File|Add-Content)"
@@ -77,6 +78,14 @@ def main():
     except Exception:
         out_allow()
     contract, root = load_contract(data.get("cwd"))
+    if contract == "CORRUPT":
+        ti0 = data.get("tool_input", {}) or {}
+        fp0 = (ti0.get("file_path") or ti0.get("notebook_path") or "").replace("\\", "/")
+        if data.get("tool_name") in ("Edit", "Write", "MultiEdit") and fp0.endswith("_task_contract.json"):
+            out_allow()  # permitir reparar el contrato
+        out_deny("scope-guard: .nexus/_task_contract.json esta CORRUPTO (JSON invalido) - "
+                 "no puedo evaluar el scope. Arregla el contrato (o desactivalo con "
+                 "\"active\": false) y reintenta.")
     if not contract or not contract.get("active"):
         out_allow()  # sin tarea scoped activa -> el guard no opina
 

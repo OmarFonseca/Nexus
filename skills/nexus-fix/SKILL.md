@@ -33,7 +33,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -76,7 +76,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.20.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.22.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
@@ -275,7 +275,7 @@ Para el bug seleccionado:
   no verdad.** Registrar de cada una su `verification_status`, su confianza §4
   (`EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS`) y su `evidence_freshness`. Una BR `pending`
   (cualquier `pending_reason`, CORE §21.2) NO es contrato firme; al listarla en «BRs en
-  riesgo» se marca «? regla no validada» (I-05). **Confrontar el claim de cada BR `active`
+  riesgo» se marca «AVISO: regla no validada» (I-05). **Confrontar el claim de cada BR `active`
   contra el código actual en su evidencia antes de usarla:** si el código la contradice,
   gana el código y la BR se marca candidata a drift (→ SENTINEL) — no anclar la hipótesis en
   una BR no confrontada. Peso graduado: `active+EXPLICITA+fresh` = guía fuerte; lo demás = pista.
@@ -309,8 +309,8 @@ elevado de CORE §2.5, no en cada corrida. Lo que NO es condicional es el anti-a
   MATAR la hipótesis aquí, antes de formularla (no solo enumerar riesgos).
 - Azul: ¿qué nivel de confianza es honesto declarar?
 
-**Seis sombreros completos — solo si dispara el gate §2.5** (severity ≥ HIGH del bug o de un
-BR-en-riesgo · `confidence_level` ≤ MEDIUM tras el kill-check · ó ≥2 Cognitive Risk Indicators
+**Seis sombreros completos — solo si dispara el gate §2.5** (severity >= HIGH del bug o de un
+BR-en-riesgo · `confidence_level` <= MEDIUM tras el kill-check · ó >=2 Cognitive Risk Indicators
 activos):
 - Blanco: ¿qué dice el código exactamente?
 - Rojo: ¿qué intuición genera este bug?
@@ -371,10 +371,10 @@ CONFIANZA — dos métricas (A-07):
   <una afirmación periférica [H] baja la global pero no necesariamente la causa raíz;
    CORRECT usa root_cause_confidence para decidir si proceder>
 
-BRs EN RIESGO:  (? = verification_status: pending — regla no validada)
-  [alto]  BR-XXX — <riesgo>  [? si pending]
-  [medio] BR-XXX — <riesgo>  [? si pending]
-  [bajo]  BR-XXX — <riesgo>  [? si pending]
+BRs EN RIESGO:  (AVISO = verification_status: pending — regla no validada)
+  [alto]  BR-XXX — <riesgo>  [AVISO si pending]
+  [medio] BR-XXX — <riesgo>  [AVISO si pending]
+  [bajo]  BR-XXX — <riesgo>  [AVISO si pending]
 
 NATURALEZA DE LA CAUSA (M3 — reproducir antes de concluir):
   EXPLICITA (código-visible, runtime-independiente) | runtime-dependiente

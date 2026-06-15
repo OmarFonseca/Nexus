@@ -1,19 +1,17 @@
 ---
 name: nexus-design
 description: >
-  NEXUS Capa K — diseñador de funciones nuevas. Responde "¿qué se necesita para construir
-  esto, ya existe algo parecido, choca con lo que tengo, y qué patrón debe seguir?". Verifica
-  la idea contra el conocimiento del sistema (operational_map, flows, BRs) como hipótesis a
-  confirmar contra el código ANTES de proponer un plan. NO escribe código — produce un plan
-  verificado que el architect aprueba y nexus-build construye. Es prospectiva (planea lo que
-  NO existe), a diferencia del resto de NEXUS que es retrospectivo. Trigger con "/nexus-design",
-  "quiero agregar X", "planea esta función nueva", "¿cómo encajaría Y en el sistema?",
-  "diseña el feature Z". Requiere registry + operational_map.
+  NEXUS Capa K — disenador de funciones nuevas (prospectiva: planea lo que NO existe).
+  Verifica la idea contra el conocimiento del sistema (operational_map, flows, BRs — como
+  hipotesis a confirmar contra el codigo, B2/M2) ANTES de proponer un plan. NO escribe
+  codigo: produce un DESIGN verificado que el architect aprueba y nexus-build construye.
+  Trigger: "/nexus-design", "quiero agregar X", "planea esta funcion nueva", "como
+  encajaria Y en el sistema?", "disena el feature Z". Requiere registry + operational_map.
 ---
 
-# NEXUS-DESIGN v1.20.0 · Capa K — Diseño de Función Nueva
+# NEXUS-DESIGN v1.22.0 · Capa K — Diseño de Función Nueva
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## Propósito
 
@@ -34,7 +32,7 @@ desactualizada y anclar el diseño en un supuesto falso (§15.2, tratamiento M2)
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-design
 layer: K
 runtime_mode: interactive
@@ -73,7 +71,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-DESIGN  v1.20.0  |  Capa K - diseno de funcion nueva
+  NEXUS-DESIGN  v1.22.0  |  Capa K - diseno de funcion nueva
   proyecto : <basename(repo_root)>  |  request: "<request>"
 ====================================================
 ```
@@ -218,6 +216,9 @@ generated_at: <timestamp>
 ## Arquitectura y ubicación (P.6)
 <patrón a seguir + dónde vive la función; pasos de implementación si aplica>
 
+## Alcance de archivos
+<lista estimada de archivos a crear/modificar — el denominador del check post-apply de nexus-build>
+
 ## Conflictos (P.4/P.5)
 <por ID real: regla, confianza [E/I/H], verification_status, cómo el diseño lo resuelve.
  Hallazgos sin ID de registry → marcados [code-finding], nunca un ID inventado>
@@ -284,7 +285,7 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 
 ## Compliance
 
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md.
 - [x] `layer: K`, `runtime_mode: interactive` — contrato §7.1 (requires/produces/inputs/preconditions).
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
 - [x] NO escribe código — invariante de frontera con nexus-build / nexus-fix.

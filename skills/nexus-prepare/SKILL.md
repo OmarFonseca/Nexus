@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.20.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.22.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -100,8 +100,8 @@ scope_limits:
 ¿existe <repo>/.nexus/ —
   NO  → MODO CADENA   inventory — discover — map — extract — audit — registry
   SÍ  → SENTINEL detect_only:
-          sin drift — MODO READY    (comprehension check + reportar, fin — ver abajo)
-          con drift — MODO CICLO    (re-sync desde reconciliation)
+          sin drift -> MODO READY    (comprehension check + reportar, fin — ver abajo)
+          con drift -> MODO CICLO    (re-sync desde reconciliation)
 ```
 
 ## Procedimiento
@@ -114,7 +114,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-PREPARE  v1.20.0  |  Capa 3 - planner
+  NEXUS-PREPARE  v1.22.0  |  Capa 3 - planner
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -122,8 +122,8 @@ Renderizar inmediatamente:
 **P.1 — CORE check. P.2 — Git root.** **P.3 — Lock** (CORE §13): PREPARE adquiere el
 **pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
 
-**P.4 — Estado del `.nexus/`.** Ausente — CADENA. Presente pre-v1 — halt
-`pre_v1_nexus_dir`. Version MAJOR menor — halt `migration_required`.
+**P.4 — Estado del `.nexus/`.** Ausente -> CADENA. Presente pre-v1 -> halt
+`pre_v1_nexus_dir`. Version MAJOR menor -> halt `migration_required`.
 
 **P.4b — Artifact version check (MINOR migration).** Leer `_state.yaml#nexus_core_version`.
 Si difiere de la versión activa de CORE en MINOR solamente (mismo MAJOR): aviso no-bloqueante
@@ -133,7 +133,7 @@ exitoso: re-estampar `nexus_core_version` a la versión activa en `_state.yaml`,
 `DEC-type: minor_migration` en `_decision_log.yaml`.
 
 **P.5 — Drift check.** Invocar `nexus-sentinel --mode=detect_only`. Sin drift +
-0 reconciliation — READY. Con drift — CICLO.
+0 reconciliation -> READY. Con drift -> CICLO.
 
 **P.6 — Cargar `_state.yaml`** → reconstituir pipeline, review_queue,
 pending_completion, reconciliation, halt_recovery_context. PREPARE es resumible.
@@ -143,8 +143,8 @@ pending_completion, reconciliation, halt_recovery_context. PREPARE es resumible.
 Secuencia rígida no negociable: `inventory — discover — map — extract — audit —
 [registry si --activate]`. Por cada skill:
 
-**1.1 — Resume check.** `done` @ HEAD → skip. `review_pending` — pausa. `halted` — halt
-recovery. `incomplete` — manejo de incomplete.
+**1.1 — Resume check.** `done` @ HEAD → skip. `review_pending` -> pausa. `halted` -> halt
+recovery. `incomplete` -> manejo de incomplete.
 
 **1.2 — Blocked check** (CORE §6.3) → `requires` satisfechos.
 
@@ -158,7 +158,7 @@ válidas. **Ejecutar el `objective_check` de la skill (mecanismo 2).** Cualquier
 **1.5 — Gates epistémicos:**
 - post-INVENTORY: `inventory_coverage == 1.0` o halt.
 - post-DISCOVER: **Profile Review Session** (pausa).
-- post-MAP: **gate NEXUS-INV-002** → `operational_skeleton_coverage = 0.85` o halt
+- post-MAP: **gate NEXUS-INV-002** → `operational_skeleton_coverage >= 0.85` o halt
   `operational_skeleton_below_threshold`. Luego **Map Review Session** (pausa).
 - durante EXTRACT (por flujo, priorizado por `criticality_ranking`): confirmación de
   `flow_kind` (pausa).
@@ -246,12 +246,11 @@ Solo con `operational_modeling` alto y sin overrides `accept_partial` se rinde u
 ### Fase 3 — Chain integrity (CORE §11)
 
 **Halt recovery (mecanismo 4).** Skill hija `halted` — poblar
-`halt_recovery_context[]` con opciones: `resolve` — `skip_with_justification` (→
-`skipped`) → `declare_irrecoverable` (→ `permanently_blocked`) → `manual_override`.
+`halt_recovery_context[]` con opciones: `resolve` · `skip_with_justification` (-> `skipped`) · `declare_irrecoverable` (-> `permanently_blocked`) · `manual_override`.
 Reportar, persistir, terminar. Re-invocación resume desde el halt point.
 
 **Incomplete (mecanismo 3).** Skill `incomplete` — reportar `pending_completion`;
-architect: `resume_with_input` — `accept_partial` (override + audit trail) → `abort`.
+architect: `resume_with_input` · `accept_partial` (override + audit trail) · `abort`.
 
 **Retry (mecanismo 5).** Halt con causa en `retry_eligible` de la skill — retry
 automático (max 1, backoff). Causas estructurales no son elegibles.
@@ -263,7 +262,7 @@ con justificación registrada en `_decision_log.yaml`. INVENTORY/DISCOVER/MAP nu
 
 Markdown con visualización del pipeline (M2: barras de progreso), coverage
 multidimensional, estimación de trabajo restante (M3), review_queue, pending_completion,
-reconciliations. Approval batching (M5): =3 review_pending del mismo tipo — presentar
+reconciliations. Approval batching (M5): >=3 review_pending del mismo tipo — presentar
 en batch. Backup de `_state.yaml` antes de cada modificación. Log + engram. Liberar el
 pipeline lock.
 
@@ -274,7 +273,7 @@ Verificar `<repo_root>/CLAUDE.md`:
 
 - **Sección `## NEXUS` ausente**: proponer inserción al architect ([y]/[n]). Si aprueba —
   insertar con `Edit` nativo (NUNCA PowerShell) tras la primera sección `## ` del archivo.
-  Usar el **template canónico de CORE §24.3** — sustituir:
+  Usar el **template canónico de abajo (fuente única desde CORE 1.21.0 — §24.3 lo referencia)** — sustituir:
   - `{N_BRS}` — conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` — conteo de entries en `flows.yaml`
   - `{PIPELINE_STATUS}` — resumen del pipeline (ej. "audit completo · operational map activo")
@@ -284,6 +283,71 @@ Verificar `<repo_root>/CLAUDE.md`:
   / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
 - **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
+
+**Template canónico** (único origen; CORE §24.3 es la referencia):
+
+```markdown
+## NEXUS — Framework activo
+
+> **Leé esto antes de responder cualquier tarea de código en este proyecto.**
+
+**Estado**: ~{N_BRS} BRs congeladas · ~{N_FLOWS} flujos modelados · {PIPELINE_STATUS}
+
+---
+
+### Regla 1 — NEXUS antes que el código
+
+Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
+**Antes de cualquier tarea de desarrollo, usá NEXUS — no el código directamente.**
+
+Para ver el estado completo del proyecto: `/nexus-entrypoint`
+
+### Regla 2 — Routing por intención
+
+| Si el architect dice o pide... | Invocá |
+|---|---|
+| Error, bug, falla, "esto no funciona", "algo rompió" | `/nexus-fix` |
+| "qué cambió", diff reciente, PR mergeado, cambios en código | `/nexus-sentinel` |
+| "¿está bien esto?", "¿es correcto?", validar comportamiento | `/nexus-validate` |
+| "recordá que", "guardá esto", capturar una decisión | `/nexus-capture` |
+| "estado del proyecto", "¿cómo vamos?", "¿qué sabe NEXUS?" | `/nexus-entrypoint` |
+| "extrae", "modelá el flujo de X" | `/nexus-extract` |
+| "implementá el fix", "corregí", "aplicá el cambio" | `/nexus-correct` |
+| "debug", "trazá la ejecución de X" | `/nexus-debug` |
+| "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
+| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
+| "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
+| "¿en qué orden aplico los fixes?", planning pre-sprint, >=8 hallazgos | `/nexus-rpe` |
+| "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
+| Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
+
+### Regla 3 — Prohibido en este proyecto
+
+- **No analices** archivos del proyecto con grep/read si NEXUS puede responder
+- **No respondas** "el bug está en X" sin invocar `/nexus-fix` primero
+- **No implementes** un fix sin `/nexus-correct`
+- **No ignores** reconciliation entries activas en `_state.yaml`
+- **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
+- **No escribas** conocimiento directo a `.nexus/` — Shadow Mode (`.nexus_preview/`) y promoción (CORE §2 R8)
+- **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
+- **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
+- **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invocá `/nexus-rpe`
+- **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
+
+### Artefactos clave
+
+| Artefacto | Qué responde |
+|---|---|
+| `operational_map.yaml` | ¿cómo se conecta el sistema? |
+| `flows.yaml` | ¿qué hace cada flujo end-to-end? |
+| `registry/*.yaml` | ¿cuáles son las reglas del negocio? |
+| `audit.yaml` | ¿qué coherencia se verificó? |
+| `drift.yaml` | ¿qué cambió desde el último snapshot? |
+| `coverage_ledger.yaml` | ¿qué está modelado y qué no? |
+
+---
+*Gestionado por nexus-prepare (CORE §24) — no editar manualmente*
+```
 
 ## Gates donde PREPARE SIEMPRE pausa
 
@@ -298,9 +362,10 @@ pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
 - NUNCA saltea un gate de review. NUNCA bypass de NEXUS-INV-002 sin override registrado.
 - No re-corre skills `done` @ HEAD actual. No invoca skills bloqueadas.
 - No produce reports parciales sin declarar el estado del pipeline completo.
-- No orquesta la Capa K (validate/fix/debug/correct) → son interactivas y
+- No orquesta la Capa K (las 13 de §16.2) → son interactivas y
+- Excepción de promoción: promueve el SEED de `nexus-bootstrap` (`.nexus_preview/bootstrap/seed/` → raíz `.nexus/`, §9) bajo gate
   architect-invocadas; la cadena de PREPARE termina en `registry` (CORE §7.1, §11, §16.2).
-- No declara READY sin el comprehension check — "pipeline corrido" ≠ "sistema comprendido".
+- No declara READY sin el comprehension check — "pipeline corrido" != "sistema comprendido".
 
 ## Tarjeta de Skill (CORE §22)
 
@@ -324,7 +389,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

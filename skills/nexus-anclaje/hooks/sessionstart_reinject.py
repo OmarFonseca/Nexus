@@ -49,6 +49,16 @@ def main():
         sys.exit(0)
 
     touched = c.get("archivos_tocados") or []
+    # F5 #20 (anti-drift): si una skill NEXUS estaba corriendo, sus gates/fases no
+    # sobreviven al resumen - avisar que hay que releer su SKILL.md.
+    running_note = ""
+    sp = os.path.join(os.path.dirname(cpath), "_state.yaml")
+    try:
+        if os.path.isfile(sp) and "status: running" in open(sp, encoding="utf-8").read():
+            running_note = ("\n- AVISO: _state.yaml#pipeline tiene una skill con status: running - "
+                            "relee su SKILL.md antes de continuar (los gates no sobreviven al resumen).")
+    except Exception:
+        pass
     ctx = (
         "[nexus-anclaje · re-anclaje tras compactar/reanudar] Seguís en esta tarea — no derives:\n"
         f"- TAREA: {c.get('task','?')}\n"
@@ -58,6 +68,7 @@ def main():
         f"- ARCHIVOS YA TOCADOS: {touched}\n"
         "- Estado/decisiones completos en .nexus/_handoff.md (releélo si te falta contexto).\n"
         "- Recordá: el código manda (M2), grados [E]/[I]/[H], garantía honesta §2.6."
+        + running_note
     )
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

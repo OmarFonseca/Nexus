@@ -1,18 +1,17 @@
 ---
 name: nexus-build
 description: >
-  NEXUS Capa K — constructor de funciones nuevas. Toma un plan verificado de nexus-design y
-  construye la función (un `cambio`: comportamiento que NO existía). Es la contraparte de
-  nexus-fix, que solo repara `defecto` (comportamiento que existe y está mal) y hace halt
-  out_of_scope_cambio ante una función nueva. Verifica contra el código real al construir, no
-  solo contra el modelo (B2). Escribe en working-tree; el commit/push lo decide el architect.
-  Trigger con "/nexus-build DESIGN-<id>", "construye este plan", "implementa el diseño",
-  "build DESIGN-X". Requiere un DESIGN aprobado en .nexus/designs/.
+  NEXUS Capa K — constructor de funciones nuevas. Toma un DESIGN aprobado de nexus-design
+  y construye el `cambio` (comportamiento que NO existia; reparar `defecto` es nexus-fix).
+  Re-verifica el plan contra el codigo real antes de construir (B2); escribe SOLO en
+  working-tree — commit/push son del architect. Trigger: "/nexus-build DESIGN-<id>",
+  "construye este plan", "implementa el diseno". Requiere un DESIGN aprobado en
+  .nexus/designs/.
 ---
 
-# NEXUS-BUILD v1.20.0 · Capa K — Construcción de Función Nueva
+# NEXUS-BUILD v1.22.0 · Capa K — Construcción de Función Nueva
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## Propósito
 
@@ -32,7 +31,7 @@ hasta que el código las confirma (§15.2 M2). El plan informa; el código manda
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-build
 layer: K
 runtime_mode: interactive
@@ -70,7 +69,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-BUILD  v1.20.0  |  Capa K - construccion de funcion nueva
+  NEXUS-BUILD  v1.22.0  |  Capa K - construccion de funcion nueva
   proyecto : <basename(repo_root)>  |  design: <design_id>
 ====================================================
 ```
@@ -83,7 +82,7 @@ Luego leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
   ("nexus-build solo construye desde un plan de nexus-design aprobado; corré /nexus-design primero").
 - **Lectura del documento.** El DESIGN es un `.md` con encabezados H2 fijos (§ Plantilla del
   DESIGN de nexus-design): `## Requerimientos`, `## Andamiaje`, `## Reuso`, `## Arquitectura y
-  ubicación`, `## Conflictos`, `## Supuestos abiertos`, `## Preguntas para el architect`, más una
+  ubicación`, `## Alcance de archivos` (1.21.0), `## Conflictos`, `## Supuestos abiertos`, `## Preguntas para el architect`, más una
   línea `status:` y `blast_radius:` en la cabecera. Localizar esas secciones; si faltan las
   estructurales (status, Arquitectura, Conflictos) → halt `design_malformed` con diagnóstico.
 - Leer la línea `status:`. `status != approved` → halt `design_not_approved` (build solo
@@ -113,8 +112,7 @@ lo respalda. El plan informa; el código manda.
 
 ## P.2.5 — Pre-check del working-tree (Knowledge-First — no sobreescribir)
 
-ANTES de escribir nada, `git status` de los archivos del scope del DESIGN (los citados en
-`## Reuso` / `## Arquitectura y ubicación` + el blast-radius). Knowledge-First (CORE §2.2):
+ANTES de escribir nada, `git status` de los archivos del scope del DESIGN (el `## Alcance de archivos` + los citados en `## Reuso` / `## Arquitectura y ubicación`). Knowledge-First (CORE §2.2):
 build no re-hace ni pisa lo ya hecho.
 - Si esos archivos **ya tienen el comportamiento del DESIGN** (el feature parece construido) →
   **halt `already_built`**: NO sobreescribir; ofrecer al architect **verificar lo existente**
@@ -161,7 +159,7 @@ trae `confirm`/`--confirm`, el gate se resuelve sin preguntar (el architect ya a
 
 - ¿La función hace lo que el DESIGN pedía? Comprobar contra el código que se escribió.
 - **Check post-apply (CORE §11 — duro, no soft).** Re-derivar el diff aplicado (`git diff` de
-  los archivos tocados) y verificar que el **conjunto de archivos ⊆ blast-radius del DESIGN**.
+  los archivos tocados) y verificar que el **conjunto de archivos este contenido en `## Alcance de archivos` del DESIGN** (más los citados en `## Reuso`/`## Arquitectura`; DESIGN previo a 1.21.0 sin esa sección → derivar el set de esas dos secciones y avisar).
   Diff fuera de scope → **halt `built_diff_outside_scope` + revertir** (`git checkout` de los
   archivos tocados; limpio y total porque nada se commiteó) y volver al architect / a design. Es
   el único chequeo externo automático sobre el extremo más riesgoso (build modifica código fuera
@@ -222,7 +220,7 @@ congelar, y drift que sentinel detectará. Entregar al architect con la Tarjeta 
 
 ## Compliance
 
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md.
 - [x] `layer: K`, `runtime_mode: interactive` — contrato §7.1 (requires/produces/inputs/preconditions).
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
 - [x] Construye SOLO desde un DESIGN aprobado — sin plan → halt `no_design`.

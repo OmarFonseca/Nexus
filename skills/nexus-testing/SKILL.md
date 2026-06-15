@@ -3,9 +3,9 @@ name: nexus-testing
 description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "probá esto", "¿se rompió algo?", "validá el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
 ---
 
-# NEXUS-TESTING v1.20.0 (Capa K — validación adversarial)
+# NEXUS-TESTING v1.22.0 (Capa K — validación adversarial)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 TESTING responde **una sola pregunta**: *"¿este cambio de código es seguro o rompió algo?"*
 
@@ -16,7 +16,7 @@ correctitud.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-testing
 layer: K
 runtime_mode: interactive
@@ -93,7 +93,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-TESTING  v1.20.0  |  Capa K - validacion adversarial
+  NEXUS-TESTING  v1.22.0  |  Capa K - validacion adversarial
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -303,19 +303,19 @@ Rango 0.0 (completamente inseguro) — 1.0 (máxima confianza posible).
 > se funda en los hallazgos `[E/I/H]` individuales, no en el score. Override en `testing_config`.
 
 **7.3 — Determinar `operational_safety`:**
-- `SAFE`: 0 critical + 0 high, score ≥ 0.85
-- `SAFE_WITH_RISKS`: 0 critical, ≤2 high, score ≥ 0.65
-- `UNSAFE`: ≥1 critical O score < 0.5
+- `SAFE`: 0 critical + 0 high, score >= 0.85
+- `SAFE_WITH_RISKS`: 0 critical, <=2 high, score >= 0.65
+- `UNSAFE`: >=1 critical O score < 0.5
 - `UNKNOWN`: evidencia insuficiente
 
 **7.4 — Emitir `decision`:**
 
 | Condición | Decision |
 |---|---|
-| 0 findings críticos/altos + score ≥ 0.85 | `APPROVED` |
-| 0 críticos + warnings + score ≥ 0.65 | `APPROVED_WITH_WARNINGS` |
-| ≥1 alto + sin críticos | `NEEDS_REVIEW` |
-| ≥1 crítico | `UNSAFE` |
+| 0 findings críticos/altos + score >= 0.85 | `APPROVED` |
+| 0 críticos + warnings + score >= 0.65 | `APPROVED_WITH_WARNINGS` |
+| >=1 alto + sin críticos | `NEEDS_REVIEW` |
+| >=1 crítico | `UNSAFE` |
 | regresión crítica en flows principales | `ROLLBACK_RECOMMENDED` |
 | scope incompleto o context insuficiente | `INSUFFICIENT_EVIDENCE` |
 
@@ -389,7 +389,7 @@ next_actions            : [acciones específicas — /nexus-fix con evidencia, e
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.22.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

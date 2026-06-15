@@ -527,3 +527,78 @@ de adopción: D2 → D3 → D5-b1 → D1 → D4.
 Toda decisión arquitectónica nueva o revertida se documenta como ADR. Un ADR no se
 borra: si una decisión se revierte, se agrega un ADR nuevo que lo supersede, citando el
 anterior (Regla 7 aplicada al propio framework).
+
+
+---
+
+## ADR-020 — Anexo R5: "Desanclaje propio no es valor" (texto completo, movido de CORE §2.6.5 en v1.21.0)
+
+Revisar una conclusion que NEXUS mismo genero (desanclar una hipotesis propia) es
+*correccion interna*, no evidencia de valor ni de rigor. El valor del adversarialismo
+(Phase C §2.5, reviewer_pa§ §9) solo se acredita contra un baseline **independiente**
+(sin metodo), nunca contra la primera hipotesis de NEXUS. Prohibido presentar la revision
+de una conclusion auto-generada como "valor unico". Corolario: si el pipeline puede
+inducir el anclaje que luego desancla, el metodo estaria resolviendo un problema que el
+mismo introduce. Medir contra el baseline, no contra la opcion-A propia.
+
+(CORE §2.6 regla 5 conserva el enunciado de una linea y referencia este anexo.)
+
+---
+
+## ADR-021 — Eje B: modo bootstrap greenfield (refine-hu + rule-validator + bootstrap) (v1.22.0)
+
+**Contexto.** NEXUS deriva conocimiento *del código* (mantenimiento: código→conocimiento,
+evidencia `file:line`, confianza `EXPLICITA`). En un proyecto greenfield **no hay código del
+cual derivar** — y NEXUS no tenía puerta de entrada para la dirección inversa
+(reglas de negocio→arquitectura→código). `nexus-design`/`nexus-build` (ADR-014) construyen una
+función nueva sobre un sistema **ya modelado**, no sirven para genesis sin sistema.
+
+**Decisión.** Agregar el **eje B (modo bootstrap)** como 3 skills de Capa K interactivas,
+encadenadas, fuera del pipeline orquestado (§11):
+
+```
+HU → nexus-refine-hu → reglas candidatas (HIPOTESIS, BR-cand-NNN)
+        → nexus-rule-validator → verdicto six-hats (pass/reject/needs_architect)
+        → (architect aprueba) → nexus-bootstrap → SEED en .nexus_preview/ → PREPARE promueve → .nexus/
+```
+
+Incluye: `_state.yaml#project_mode: bootstrap | maintenance` (§6.4/§21.1); una segunda excepción
+a §8 para **intent-BRs** (`source: validated_rule` + `origin: bootstrap_intent`, `CONDICIONAL` +
+`verification_status: pending`); y la promoción del SEED a la raíz `.nexus/` por PREPARE (§9).
+
+**Razón — test de irreducibilidad (criterio de ADR-004).** Cada skill responde una pregunta que
+ninguna otra responde:
+- **refine-hu** — "¿qué reglas candidatas salen de esta HU y qué le falta?" EXTRACT saca reglas
+  *del código*; CAPTURE persiste conocimiento tácito *tal cual*. Ninguna extrae+desambigua una HU.
+- **rule-validator** — "¿estas reglas candidatas merecen ser contrato?" VALIDATE juzga BRs *ya
+  congeladas* (post-canónico); AUDIT revisa la *comprensión de un sistema existente*. Ninguna juzga
+  candidatos pre-canónico. Es el hogar concreto del aparato adversarial siempre-activo del bootstrap
+  (§2.5: sin código-verdad, el escepticismo no se gatea — está siempre activo).
+- **bootstrap** — "¿cómo siembro el `.nexus/` inicial desde reglas, sin código?" REGISTRY congela BRs
+  *derivadas de código*. Ninguna hace genesis greenfield.
+
+**Distinción con ADR-004 (el `bootstrap` retirado).** ADR-004 absorbió en `inventory` un `bootstrap`
+que era *un `mkdir`* (crear el directorio `.nexus/`) y lo declaró no-irreducible. **`nexus-bootstrap`
+es otra cosa:** genesis *semántico* (sembrar registry-intención, glosario, ADRs, arquitectura
+propuesta), no la creación del directorio. La creación del **directorio** sigue siendo de `inventory`
+(CORE §16.1 reformulado: "crea el *directorio* `.nexus/`"). Dos responsabilidades distintas; sin
+colisión funcional, solo de nombre — resuelta por esta distinción explícita.
+
+**Honestidad (§2.6) — la inversión no disfraza intención de verdad.** Las reglas sembradas por
+bootstrap son **intención de diseño, no verdad**: `CONDICIONAL` + `pending` + `origin:
+bootstrap_intent`, deuda visible. El loop de mantenimiento (inventory→extract→SENTINEL §10) las
+reconcilia contra el código cuando exista (→ `EXPLICITA`, o → drift). El HVP cierra el círculo:
+intención = hipótesis hasta que el código la confirme. `inventory` dispara la transición
+`project_mode: bootstrap → maintenance` al detectar código real.
+
+**Consecuencias.** +3 skills Capa K (10→13). NEXUS gana el modo greenfield sin tocar el núcleo de
+mantenimiento. El aparato adversarial de §2.5 ("Fase C mal archivada") encuentra su hogar mecánico:
+modo bootstrap → validación adversarial siempre-activa.
+
+**Preguntas abiertas (a resolver en el primer proyecto greenfield real).**
+- **R5 — ciclo de vida del ID de intent-BR.** bootstrap asigna `BR-NNN` canónicos a reglas-intención;
+  cuando EXTRACT corra sobre el código, debe **reconciliar con esos IDs** (no crear duplicados). El
+  protocolo de reconciliación de IDs intent↔code-derived queda por definir (SENTINEL/EXTRACT).
+- **R6 — schema-compatibilidad del SEED.** `flows.yaml`/`architecture.yaml` sembrados como "intención"
+  deben ser schema-compatibles con lo que extract/discover producen, para que el pipeline los
+  reconcilie y no los rechace. La compatibilidad de schema del seed queda por especificar.

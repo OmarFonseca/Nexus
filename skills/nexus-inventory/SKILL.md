@@ -3,9 +3,9 @@ name: nexus-inventory
 description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.20.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.22.0 (Capa 1 — mecánica)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
 INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
@@ -18,7 +18,7 @@ Es el árbitro del determinismo: dos corridas idénticas producen inventarios id
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
@@ -102,25 +102,29 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.20.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.22.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
 
 **P.1 — CORE check.** Leer `~/.claude/nexus/CORE.md`. Verificar `nexus_core_version`
-1.20.0 (o MAJOR match — 1.x.x). Si no leíble → halt `core_unreadable`.
+1.21.0 (o MAJOR match — 1.x.x). Si no leíble → halt `core_unreadable`.
 
 **P.2 — Git root.** `git rev-parse --show-toplevel` → `repo_root`. Falla → halt `not_a_git_repo`.
 
 **P.3 — Lock (CORE §13).** Leer `.nexus/.lock` si existe. Ausente → adquirir. Presente
-con pid vivo ajeno → halt `concurrent_invocation_detected`. Presente con pid muerto →
-log stale + adquirir.
+ajeno y fresco (`acquired_at` < 2h) → halt `concurrent_invocation_detected`. Presente
+stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness temporal).
 
 **P.4 — `.nexus/` scaffold (bootstrap absorbido).**
 - Ausente → crear `.nexus/` + `_state.yaml` scaffold + `.gitkeep`.
 - Presente: leer `_state.yaml`. Si `nexus_core_version` ausente/menor a 1.5.0 → halt
   `pre_v1_nexus_dir` o `migration_required`. Si `pipeline.inventory.status == done` y
   `last_run_hash == git HEAD` → state-aware: saltar a fase Report.
+- Transición de modo (eje B — CORE §6.4/§21.1, ADR-021): si `_state.yaml#project_mode == bootstrap`
+  y este inventario detecta código real del proyecto → setear `project_mode: maintenance` y agendar
+  la reconciliación de los intent-BRs (`origin: bootstrap_intent`) contra el código (SENTINEL/EXTRACT).
+  El seed deja de ser solo-intención.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
 - `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`.
@@ -136,14 +140,14 @@ log stale + adquirir.
 proyectos** — el `.nexus/.lock` del proyecto (P.3) NO lo protege, así que dos sesiones en
 proyectos distintos pueden pisarse (G1.3). Write seguro:
 1. Adquirir lock global breve `~/.claude/nexus/.registry.lock` (mismo protocolo que CORE §13:
-   ausente → adquirir; pid vivo ajeno → reintentar hasta 3× con backoff corto; pid muerto →
-   stale + adquirir).
+   ausente → adquirir; ajeno fresco (<2h) → reintentar hasta 3× con backoff corto; stale
+   (>=2h) → adquirir).
 2. **Re-leer** `registry_of_projects.yaml` fresco bajo el lock (otra sesión pudo escribirlo
    desde P.1).
 3. **Upsert** de la entry de este proyecto por `project_id` (merge sobre el contenido releído,
    nunca overwrite del archivo entero con una copia en memoria stale).
 4. **Atomic write** (tmp + rename) y liberar el lock.
-5. Si tras 3 reintentos el lock sigue tomado por un pid vivo → **NO halt**: el registro es un
+5. Si tras 3 reintentos el lock sigue tomado y fresco → **NO halt**: el registro es un
    índice de conveniencia, no el critical path. Emitir warning `registry_global_lock_contended`
    y continuar sin registrar — la próxima corrida reconcilia la entry.
 
@@ -293,7 +297,7 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
@@ -333,7 +337,7 @@ language_distribution: {<language>: <fraction>…}        # distribución multi-
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.20.0` + cumple RULES.md primera instrucción.
+- [x] Declara `nexus_core_version: 1.22.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
 - [x] Lock adquirido en pre-fase (CORE §13).
 - [x] NEXUS-INV-004 — gitignore/dockerignore enforced.

@@ -72,12 +72,13 @@ def main():
 
     names = tool_names(data)
     n = len(names) or 1
-    touched = any(t in EDIT_TOOLS for t in names)
-
+    # F5 #23: el trigger por "toco un archivo" hacia la reinyeccion efectivamente
+    # incondicional en sesiones de edicion (cada lote edita) - contra el proposito
+    # declarado de este hook. Queda SOLO el contador.
     cpath = os.path.join(root, ".nexus", "_anchor_counter.json")
     count = int(load(cpath, {}).get("count", 0)) + n
 
-    if touched or count >= THRESHOLD:
+    if count >= THRESHOLD:
         ctx = (
             "[nexus-anclaje · re-anclaje intra-turno] No derives — seguís en esta tarea:\n"
             f"- TAREA: {c.get('task','?')}\n"

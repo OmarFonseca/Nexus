@@ -1,40 +1,22 @@
-# NEXUS-CORE v1.20.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.22.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.20.0
+version: 1.22.0
 status: active
 activated_at: 2026-05-19
-minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
-minor_1_2_0: "Capa K formalizada — §1 (capa K), §7.1 (contrato de skill interactiva), §11 (Capa K fuera de orquestación), §16.2 (las 4 skills), §6.4 (knowledge_layer, sentinel_pending); enums §21: verification_status, pending_reason, runtime_mode:interactive; bloque endpoint_reconciliation en operational_map (§S-03); artefactos de la Capa K en §5"
-minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN ejecutado por FIX, modo apply de CORRECT; §6.4 resolution, §7.1 executes + code_modification, §11 revisado, §21.2 request_kind + delivery_mode"
-minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
-minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
-minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
-minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
-minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
-minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
-minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
-minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
-minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
-minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por intención; PREPARE §4.1 template CLAUDE.md explícito y directivo; ENTRYPOINT ROUTE intent-based; tabla §24.1 canonical skill triggers"
-minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica); decision: APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE; §24.1/§24.2/§24.3 actualizados para forzar /nexus-testing después de cambios de código; testing_reports/ en §5"
-minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica adversarial; 12 fases (correctitud, código muerto/duplicado, lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia, seguridad, complejidad/mantenibilidad, comprensión inversa); code_quality_score 0.0–1.0; output prioritization max_findings; fix_packages para /nexus-fix y /nexus-correct; decision: APPROVED/APPROVED_WITH_WARNINGS/REVIEW_REQUIRED/HIGH_RISK/CRITICAL_REMEDIATION_REQUIRED; code_review_reports/ + quality_history/ en §5; _state.yaml#code_quality en §6.4; §24.1/§24.2/§24.3 actualizados"
-minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort topológico; 6 heurísticas H1-H6 con grado epistémico [E/I/H] explícito; Critical Path = subgrafo mínimo que desbloquea ≥40% de fixes; gates de valor WARN_TRIVIAL (<3) + WARN_LOW_VALUE_OVERHEAD (<8); reconciliación con fix_log.yaml; remediation_plans/ en §5; §16.2 actualizado (18 skills, 8 Capa K); §24.1 fila RPE; nexus-fix + nexus-correct: campo finding_id opcional en fix_log schema (D9)"
-minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
-minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
-minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival≥0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
+changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
+minor_1_19_0: "Remediación post-ADR-020 (auditoría 4-métodos) — decisiones existenciales: testing KEEP+afilado a núcleo false_fix (F3.5) + §16 overlap honesto (ADR-020), rpe KEEP vía dogfood retrospectivo (reprodujo el orden de buckets + identificó ADR-020 como Critical Path); Bucket 2 números mágicos — AUDIT survival>=0.80→informacional, DISCOVER architecture_mismatch→config+WARNING (no halt), rpe Critical Path escala por topología, EXTRACT/MAP/REGISTRY/SENTINEL/TESTING/CODE-REVIEW fundamentados o declarados tunables; H-047 refinamientos HEALTH (informational nunca degrada, execution_header estructural, 3 headers Capa K canónicos §13-HE); X1 mojibake recuperado ~3000→0 U+FFFD vía git-recovery con verificación de contenido intacto"
 minor_1_20_0: "NEXUS-DESIGN + NEXUS-BUILD (ADR-014) — ciclo de `cambio` (MODO CONSTRUCCIÓN): design planea/verifica una función nueva contra el modelo (anclada en flows+BRs reales, regla anti-fabricación de IDs, salida .md documento) → architect aprueba → build construye desde el DESIGN, working-tree only (segundo escritor de código productivo junto a CORRECT apply). §1 tabla de capas (Capa K = 10 skills); §3 + §11 autorización de escritura BUILD + MODO CONSTRUCCIÓN; §5 designs/ + builds/ (20 SKILL.md = 10 pipeline + 10 Capa K); §16.1/§16.2 filas design/build; §24.1/§24.3 routing función nueva; §2.5 Phase C condicional en design/build; FIX R.1b rutea `cambio` → design→build (cierra out_of_scope_cambio); HEALTH check core_skills_inventory_consistent (CORE §5/§16.2 ↔ skills instaladas); + principio Knowledge-First nombrado en §2.2 (post-design/build, misma ola de dogfooding): unifica §10.5 + §18.1/INV-007 + §2.3 HVP/requires SIN redefinirlos, con desglose por tipo de skill; el .nexus/ = punto de partida bajo HVP §2.3 (hipótesis a confrontar con el código), NO 'fuente de verdad' incuestionable; §24.2 = la cara de conversación. Aplica a TODA skill por construcción → 0 contenido nuevo en las 20 SKILL.md. Edición de §sección sin bump de versión (anti-acreción §19); refinado por método (la propuesta original 'fuente de verdad' + 'línea por skill' fue refutada en M2)."
+minor_1_21_0: "Consolidacion post-auditoria F5 - Q6/Q7 delegados al gate S1-S6 de §2.5 (§2.3); §7 runtime-modes reconciliado con ADR-013/014; sesion-cache de CORE (§13 P.1); contrato de umbrales ASCII (§19) + restauracion mojibake X2; lock por staleness temporal (§13.2); economia: changelog 1.1-1.18 -> migrations/MINOR_CHANGES.md, template §24.3 -> nexus-prepare SS4.1, schema §10.7 -> reconciliation.contract.md; catalogo: §16.2 rpe requires, §16.3 alias nexus, conteo §5; anti-fabricacion de IDs en §8; §10.3 cambio-importante definido por senales. Detalle: migrations/MINOR_CHANGES.md."
+minor_1_22_0: "Eje B / modo bootstrap greenfield (ADR-021) — 3 skills Capa K nuevas: nexus-refine-hu (HU->reglas candidatas HIPOTESIS), nexus-rule-validator (gate adversarial six-hats, hogar de la Fase C del bootstrap), nexus-bootstrap (genesis del .nexus/ desde reglas validadas). Capa K 10->13, canonical 20->23 (familia 22->25 SKILL.md). Invierte la direccion (reglas->codigo): intent-BRs CONDICIONAL+pending+origin:bootstrap_intent con 2da excepcion a §8 (source: validated_rule); enum framework-wide project_mode (§6.4/§21.1: bootstrap|maintenance); inventory transiciona bootstrap->maintenance al hallar codigo; PREPARE promueve el SEED (§9: .nexus_preview/bootstrap/seed/ -> raiz .nexus/); §16.1 desambiguado (inventory crea el *directorio*, no el bootstrap semantico de ADR-004). + infra de sesion: diagrama de flujo estatico auto-generado desde el inventario (tools/gen_skill_diagram.py) que HEALTH audita (skill_diagram_current, detect-and-propose) y el pre-commit auto-regenera (check-consistency C6); tools/token_audit.py (medicion read-only de tokens sobre transcripts). Detalle: migrations/MINOR_CHANGES.md."
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
 > **Qué es este documento.** El contrato base que toda skill NEXUS cumple. Define el
 > vocabulario, la doctrina, el modelo de capas, los invariantes y los mecanismos de
 > integridad. Toda SKILL.md cita sus §secciones; ninguna las redefine.
->
-> **Política anti-acreción.** Los cambios entran como ediciones de §sección, nunca
-> como "Fix N" apilados. Si el conteo de parches crece sin consolidar, toca un nuevo
-> MAJOR — no un Fix.
+> Política anti-acreción: §19.
 
 ---
 
@@ -56,11 +38,11 @@ NEXUS opera en 3 capas con naturalezas distintas:
 | **1 — Inventario** | ¿Qué existe? | mecánica, determinista, exhaustiva | INVENTORY |
 | **2 — Comprensión** | ¿Cómo funciona? | cognitiva/híbrida, incremental, con confianza explícita | DISCOVER · MAP · EXTRACT · REGISTRY |
 | **2-rev — Revisión** | ¿Es coherente lo comprendido? | reviewer, read-only | AUDIT |
-| **K — Conocimiento aplicado** | ¿Esto es correcto? ¿Cómo se corrige? ¿Cómo se construye lo nuevo? | interactiva, architect-in-the-loop | VALIDATE · FIX · DEBUG · CORRECT · CAPTURE · TESTING · CODE-REVIEW · RPE · DESIGN · BUILD |
+| **K — Conocimiento aplicado** | ¿Esto es correcto? ¿Cómo se corrige? ¿Cómo se construye lo nuevo? | interactiva, architect-in-the-loop | VALIDATE · FIX · DEBUG · CORRECT · CAPTURE · TESTING · CODE-REVIEW · RPE · DESIGN · BUILD · REFINE-HU · RULE-VALIDATOR · BOOTSTRAP |
 | **3 — Gobernanza** | ¿Cómo se mantiene vivo? | orquestación + read-only | SENTINEL · PREPARE · ENTRYPOINT |
 | **meta** | ¿Está sano el framework? | read-only, sobre NEXUS mismo | HEALTH |
 
-**Inventariar ≠ Comprender.** El inventario responde "sé que existe"; la comprensión
+**Inventariar != Comprender.** El inventario responde "sé que existe"; la comprensión
 responde "sé cómo funciona". El primero puede ser 100% y exhaustivo; la segunda es
 incremental y declara su cobertura honestamente. Confundirlos produce la falsa
 sensación de comprensión — el modo de fallo que originó NEXUS.
@@ -230,10 +212,11 @@ directamente verificables — el archivo existe, la línea N dice Y, el endpoint
 X), solo se responde Q1. Toda skill declara en su nexus_contract cuáles de sus outputs
 son inferencias.
 
-**Q6 + Q7 — extensión adversarial (§2.5):** Para outputs de tipo Inferencia, además de
-Q1-Q5: **(6) ¿Qué explicación alternativa existe?** — buscar hipótesis competidoras, no
-solo refutantes de la propia. **(7) ¿Qué no analicé? ¿Cuáles son las zonas ciegas?** —
-búsqueda activa de gaps, no solo declaración pasiva de cobertura.
+**Q6 + Q7 — extensión adversarial (§2.5):** **(6) ¿Qué explicación alternativa
+existe?** y **(7) ¿Qué no analicé? ¿Cuáles son las zonas ciegas?** se activan bajo las
+condiciones de §2.5 (CRI activos, severity >= HIGH, o confidence_level <= MEDIUM tras el
+kill-check barato) — NO para toda Inferencia. Es la regla que nexus-fix ya opera post-B2
+(M1): escepticismo gateado, no ceremonia. Gate inactivo => registrar `not_triggered`.
 
 ### 2.4 NEXUS-PRINCIPLE-001 — Comprensión Exhaustiva
 
@@ -254,9 +237,6 @@ y por qué.
 
 ### 2.5 Permanent Skepticism — protocolo operacional del HVP (ADR-019)
 
-> La misión de NEXUS no es tener razón. La misión de NEXUS es reducir
-> sistemáticamente la probabilidad de estar equivocado.
-
 PS es el **cómo** del HVP: el mecanismo concreto para operacionalizar el principio de
 "toda afirmación es hipótesis". No reemplaza §2.3 — lo extiende.
 
@@ -265,12 +245,12 @@ PS es el **cómo** del HVP: el mecanismo concreto para operacionalizar el princi
 | Modo | Definición | Gate aplicable |
 |---|---|---|
 | **Observación (O)** | Hecho directamente verificable — file existe, línea N dice Y, endpoint tiene URL X | Solo Q1 del HVP |
-| **Inferencia (I)** | Conclusión derivada — "este código implementa patrón X", "este flow tiene vulnerabilidad Y" | Gate HVP completo (Q1-Q7) + Phase C si severity ≥ HIGH |
+| **Inferencia (I)** | Conclusión derivada — "este código implementa patrón X", "este flow tiene vulnerabilidad Y" | Gate HVP completo (Q1-Q7) + Phase C si severity >= HIGH |
 
 **Segunda pasada adversarial — cuándo es obligatoria:**
-- Finding con severity ≥ HIGH (CRITICAL/HIGH en code-review; `critical`/`blocker` en framework), o
-- `confidence_level` ≤ MEDIUM después de la primera pasada, o
-- ≥2 Cognitive Risk Indicators activos
+- Finding con severity >= HIGH (CRITICAL/HIGH en code-review; `critical`/`blocker` en framework), o
+- `confidence_level` <= MEDIUM después de la primera pasada, o
+- >=2 Cognitive Risk Indicators activos
 
 Mecanismo: **frame shift adversarial** — asumir que la conclusión es incorrecta y buscar
 evidencia que la derribe. En contexto LLM se implementa como sombrero negro explícito (ya
@@ -279,7 +259,7 @@ real no es garantizable; el adversarialismo sí.
 
 **Phase C — Anti-Confirmation Bias (para Capa K: fix, validate, debug, code-review; condicional también en design/build):**
 
-Antes de reportar cualquier finding con severity ≥ HIGH:
+Antes de reportar cualquier finding con severity >= HIGH:
 
 ```
 C.1  Buscar activamente evidencia que contradiga o debilite este finding
@@ -305,7 +285,7 @@ C.4  Si no se encuentra evidencia contradictoria:
 | Comportamiento dinámico / runtime-dependent | Inferencias sobre ejecución | confidence_level máx: MEDIUM hasta evidencia runtime |
 | Dependencias externas no verificadas | Claims sobre sistemas externos | confidence_level máx: LOW |
 
-Al activarse ≥1 indicador: registrar cuáles. Al activarse ≥2: segunda pasada adversarial obligatoria.
+Al activarse >=1 indicador: registrar cuáles. Al activarse >=2: segunda pasada adversarial obligatoria.
 
 **Formulación lingüística — veredictos de análisis:**
 
@@ -314,7 +294,7 @@ Al activarse ≥1 indicador: registrar cuáles. Al activarse ≥2: segunda pasad
 | "esto es correcto" | "no se encontró evidencia de incorrección en [scope]" |
 | "este fix es seguro" | "no se identificaron riesgos dentro del scope analizado" |
 | "comprendo completamente este sistema" | "la comprensión actual cubre X%, Y incertidumbres conocidas" |
-| "está bien escrito" | "no se encontraron hallazgos de severity ≥ HIGH en el scope configurado" |
+| "está bien escrito" | "no se encontraron hallazgos de severity >= HIGH en el scope configurado" |
 
 La formulación prohibida aplica a veredictos de análisis — no a labels de estado del
 pipeline (`done`, `promoted`, `active`).
@@ -342,7 +322,7 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 2. **Fail-safe.** Ante incertidumbre de clasificación o cobertura, sesgar a sobre-invalidar / degradar confianza, nunca a optimismo. El conocimiento stale que *parece* sincronizado es el peor estado.
 3. **Deuda visible.** La garantía externa es opt-in, pero su ausencia se reporta como deuda — nunca se esconde tras un veredicto cognitivo.
 4. **El reviewer_pass (§9) es adversarialismo estructurado, no independencia** — la única tierra externa es `architect_verified`.
-5. **Desanclaje propio no es valor.** Revisar una conclusión que NEXUS mismo generó —desanclar una hipótesis propia— es *corrección interna*, no evidencia de valor ni de rigor. El valor del adversarialismo (Phase C §2.5, reviewer_pass §9) solo se acredita contra un baseline **independiente** (sin método), nunca contra la primera hipótesis de NEXUS. Prohibido presentar la revisión de una conclusión auto-generada como "valor único". Corolario: si el pipeline puede inducir el anclaje que luego desancla, el método estaría resolviendo un problema que él mismo introduce — medir contra el baseline, no contra la opción-A propia.
+5. **Desanclaje propio no es valor.** El valor del adversarialismo (Phase C §2.5, reviewer_pass §9) se acredita solo contra un baseline **independiente**, nunca contra la primera hipótesis de NEXUS. Detalle y corolarios: ADR-020 R5 en `architecture_decisions.md` (movido de aquí en 1.21.0).
 
 `nexus-health` verifica este principio: ningún gate cognitivo declara completitud mecánica; ninguna skill presenta el reviewer_pass como verificación externa.
 
@@ -396,7 +376,7 @@ Vocabulario único de confianza, 4 niveles. Aplica a toda afirmación de conocim
 | Nivel | Significado | Promovible a registry |
 |---|---|---|
 | `EXPLICITA` | el código mismo es la regla (assert, schema, branch con efecto) | sí |
-| `INFERIDA` | deducible determinísticamente con ≥2 puntos de evidencia independientes | sí |
+| `INFERIDA` | deducible determinísticamente con >=2 puntos de evidencia independientes | sí |
 | `CONDICIONAL` | depende de un feature flag — se documenta con el flag | sí, con `verification_status: pending` |
 | `HIPOTESIS` | 1 punto, comentario, intención no enforced | no — vive en `_pending_verification` |
 
@@ -450,10 +430,8 @@ y como índice en `_state.yaml#knowledge_layer.validate.architect_verified_brs: 
 - No es un gate del pipeline — es un signal de calidad y auditoría. Un proyecto puede
   estar `READY` con 0 BRs `architect_verified`.
 
-**Por qué importa**: toda la cadena EXTRACT→AUDIT→REGISTRY es LLM produciendo y LLM
-revisando. `architect_verified` es el único punto de tierra externa. Con el tiempo,
-el conteo de BRs verificadas por el architect es la métrica más honesta de confianza
-real en el knowledge base.
+**Por qué importa**: es el único punto de tierra externa en una cadena LLM-produce /
+LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianza real (§2.6).
 
 ---
 
@@ -489,13 +467,17 @@ real en el knowledge base.
   builds/                   # registro de construcción de función nueva (nexus-build) — BUILD-<fecha>-NNN.yaml
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
+  bootstrap/refined/        # nexus-refine-hu — reglas candidatas de una HU (greenfield, §0 modo bootstrap)
+  bootstrap/validated/      # nexus-rule-validator — verdictos del gate adversarial (six-hats)
+  bootstrap/seed/           # nexus-bootstrap — SEED del .nexus/ greenfield (registry intent, glosario, ADRs, arquitectura propuesta)
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.20.0)
+  CORE.md                   # esta especificación (v1.22.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
   stack_profile.contract.md # contrato de los perfiles de stack (§20)
+  reconciliation.contract.md# schema canónico de reconciliation entries (§10.7)
   framework_invariants.yaml # los 7 invariantes formales
   evaluation_protocol.md    # six-hats adaptado
   error_templates.yaml      # plantillas de mensajes de halt/escalación
@@ -506,8 +488,10 @@ real en el knowledge base.
   health_reports/           # historial de nexus-health modo local
   probe_history/            # historial de nexus-health modo cross_project
   registry_of_projects.yaml # registro de proyectos donde NEXUS está instalado
+  NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
+  tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 21 SKILL.md: 20 canonical (10 pipeline + 10 Capa K) + 1 companion (§16.3)
+~/.claude/skills/nexus-*/   # 25 SKILL.md: 23 canonical (10 pipeline + 13 Capa K) + alias `nexus` + 1 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -519,7 +503,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.20.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.22.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -570,7 +554,7 @@ con `blocked == true`.
 
 ```
 effective_status(skill):
-    if ∃ r ∈ skill.requires : status(r) ≠ done  → "blocked"
+    if ∃ r ∈ skill.requires : status(r) != done  → "blocked"
     else                                         → skill.status
 ```
 
@@ -593,9 +577,10 @@ decision_log_ref:      # referencia a .nexus/_decision_log.yaml — el trail his
 external_artifacts:    # artefactos fuera del pipeline formal con sus source_files declarados (§10.6)
 framework_debt:        # deuda de framework registrada
 project_conventions:   # convenciones del proyecto cliente que AUDIT respeta
-knowledge_layer:       # estado de las skills de la Capa K (validate/fix/debug/correct)
+knowledge_layer:       # estado de las skills de la Capa K (las 13 de §16.2)
 sentinel_pending:      # drift conocido tras un fix — agendado para la próxima corrida de SENTINEL
 resolution:            # estado del flujo MODO RESOLUCIÓN — el lazo de corrección (ADR-013)
+project_mode:          # bootstrap (greenfield, sin código — intent-BRs) | maintenance (con código). nexus-bootstrap lo siembra; inventory transiciona al hallar código (§21.1)
 deletion_proposals:    # propuestas de borrado pendientes de autorización, de cualquier skill (§18.1 · ADR-015)
 code_quality:          # estado de la última revisión técnica (nexus-code-review); incluye last_reviewed_at, last_run_hash, reviewed_scope, code_quality_score, decision, report_ref
 ```
@@ -630,7 +615,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -646,7 +631,7 @@ retry_policy: {<…>}             # §11
 
 # — campos opcionales —
 preconditions: [<…>]            # opcional — condiciones previas no derivables de `requires`
-                                #   (ej. extract: operational_skeleton_coverage ≥ 0.85)
+                                #   (ej. extract: operational_skeleton_coverage >= 0.85)
 default_pipeline_status: <…>    # opcional — estado inicial distinto de not_started
                                 #   (ej. registry: dormant — no corre sin activación)
 ```
@@ -667,19 +652,23 @@ estado que no son skills. Una skill sin estos campos opera con los defaults
 | `read_only` | tracking metadata, `audit.yaml` | conocimiento, código |
 | `governance` | `_state.yaml`, INVALIDATE ledger | conocimiento, código |
 | `promote` | mueve `.nexus_preview/` → `.nexus/` | genera conocimiento, código |
-| `interactive` | `.nexus/validation.yaml`, `fix_log.yaml`, `_state.yaml#knowledge_layer`, `_state.yaml#sentinel_pending` | conocimiento canónico, código |
+| `interactive` | `validation.yaml`, `fix_log.yaml`, `_state.yaml#knowledge_layer`/`#sentinel_pending`, artefactos Capa K de §5 (`testing_reports/`, `code_review_reports/`, `remediation_plans/`, `designs/`, `builds/`, `captures/`) | conocimiento canónico; código (salvo las 2 excepciones de §11) |
 
-Ningún modo modifica código del repo cliente ni ejecuta git. El modo `promote` no
+Ningún modo ejecuta git (más allá de `rev-parse`). Modificar código productivo está
+prohibido en todos los modos, con las DOS excepciones gated de §11 (ADR-013/014):
+CORRECT en modo `apply` y BUILD escriben código productivo en el working-tree bajo gate
+del architect; DEBUG/CORRECT pueden además crear tests efímeros (carve-out §3).
+El modo `promote` no
 pertenece a una skill propia: es una capacidad exclusiva de PREPARE, que lo ejecuta
 tras la aprobación del architect para mover `.nexus_preview/` → `.nexus/` (§9 paso 5).
 
 ### 7.1 Contrato de skill interactiva (Capa K)
 
-Las skills de la Capa K (VALIDATE, FIX, DEBUG, CORRECT) son **interactivas y
+Las skills de la Capa K (las 13 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -715,10 +704,13 @@ evidence:
     excerpt: <opcional — 1-3 líneas literales, scrubbed (§14)>
 ```
 
-Excepción única: comportamiento observable solo en runtime puede citar
-`source: runtime` + `observation` + `captured_by`. Sin `file + line_start + line_end`
-completos → la regla no se escribe (se omite o baja a HIPOTESIS). Esta disciplina **es
-el grafo de impacto** (§10).
+Excepciones a `file + line_start + line_end` (solo dos): (1) comportamiento observable solo
+en runtime puede citar `source: runtime` + `observation` + `captured_by`; (2) **intent-BRs de
+bootstrap greenfield** (sin código aún, ADR-021) citan `source: validated_rule` + `ref:
+<VSET-id>/BR-cand-NNN` + `origin: bootstrap_intent`, y son `CONDICIONAL` + `verification_status:
+pending` hasta que el código exista y SENTINEL/EXTRACT las reconcilien (§2.6 — intención, no
+verdad). Fuera de estas dos, sin `file + line_start + line_end` completos → la regla no se escribe
+(se omite o baja a HIPOTESIS). Esta disciplina **es el grafo de impacto** (§10).
 
 **Schema enforced — M3.** `evidence` es siempre una **lista YAML** (sequence), nunca un
 mapping. Un BR con evidencia única: `evidence: [{file: ..., line_start: ..., line_end: ...}]`.
@@ -726,6 +718,11 @@ La forma `evidence: {file: ...}` (mapping directo) es **no-compliant** — `nexu
 la detecta como `evidence_schema_non_compliant` y `nexus-registry` la rechaza en el
 gate `br_evidence_chain_valid`. Artefactos existentes con mapping directo migran en el
 próximo `re_registry` (el migration path es trivial: wrappear el objeto en una lista).
+
+**Anti-fabricación de IDs.** Todo ID de registry o flow citado en cualquier output
+(`BR-`/`AC-`/`TC-`/`INV-`/flow-slug) debe existir y ser verificable por ID. Un hallazgo
+sin ID real se etiqueta `[code-finding]` — citar un ID inexistente es output
+no-compliant. (Regla nacida en nexus-design P.1.3 tras un defecto real; aplica a TODA skill.)
 
 ---
 
@@ -740,6 +737,12 @@ próximo `re_registry` (el migration path es trivial: wrappear el objeto en una 
 5. acción `promote`        → PREPARE mueve .nexus_preview/ → .nexus/ (atomic) → status: promoted
 6. ledger + coverage       → status: done → downstream se desbloquea solo (§6.3)
 ```
+
+**Seed de bootstrap greenfield (eje B).** El SEED que `nexus-bootstrap` ensambla en
+`.nexus_preview/bootstrap/seed/` se promueve por esta misma vía: PREPARE lo mueve a la **raíz**
+`.nexus/` (no al shadow de una skill) bajo gate del architect. Como el seed ya pasó el gate
+adversarial de `nexus-rule-validator`, su reviewer_pass es opcional; el `project_mode` queda
+`bootstrap` hasta que aparezca código.
 
 El Reviewer pass existe porque el self-audit (§2.1) es reflexión-por-uno-mismo y
 demostró ser insuficiente. Rechazo → la skill vuelve a `running` en el próximo re-run.
@@ -762,7 +765,7 @@ re-analizar todo.
 impact_set_physical(changed_files) =
     { flow F    : ∃ e ∈ F.evidence , e.file ∈ changed_files }
   ∪ { BR B      : ∃ e ∈ B.evidence , e.file ∈ changed_files }
-  ∪ { unit U    : U.source_files ∩ changed_files ≠ ∅ }
+  ∪ { unit U    : U.source_files ∩ changed_files != ∅ }
   ∪ { path P    : P.sequence tiene node con source_file ∈ changed_files }
   ∪ { command C : C.entry_point.file ∈ changed_files }
 
@@ -824,6 +827,13 @@ Antes de un cambio importante (refactor, fix complejo, decisión arquitectónica
 consulta NEXUS. El gate convierte *actuar → descubrir consecuencias* en
 *comprender → modelar → validar → actuar*. Cambios triviales (texto, comentarios) →
 gate no aplica.
+
+**"Importante" se define por señal, no por juicio** — las mismas señales que activan el
+aparato adversarial completo (§2.5): S1 severity >= HIGH · S2 blast_radius en
+{cross_module, system_wide} o unit con operational_criticality >= high · S3
+confidence_level <= MEDIUM · S4 >=2 Cognitive Risk Indicators · S5 drift_severity >=
+medium · S6 pedido explícito del architect. **Trivial = ninguna señal activa** — y la
+exención se declara explícita, no se asume.
 
 ### 10.4 Conflict Resolution
 
@@ -1013,8 +1023,8 @@ retry automático (transitorias — IO, atomic write). `max_retries` default 1. 
 estructurales (rule_origin unrelated, skeleton below threshold, inheritance violation)
 NUNCA son elegibles para retry.
 
-**Capa K — fuera de la cadena PREPARE.** Las 10 skills de la Capa K (VALIDATE, FIX, DEBUG,
-CORRECT, CAPTURE, TESTING, CODE-REVIEW, RPE, DESIGN, BUILD) no son orquestadas por PREPARE y
+**Capa K — fuera de la cadena PREPARE.** Las 13 skills de la Capa K (VALIDATE, FIX, DEBUG,
+CORRECT, CAPTURE, TESTING, CODE-REVIEW, RPE, DESIGN, BUILD, REFINE-HU, RULE-VALIDATOR, BOOTSTRAP) no son orquestadas por PREPARE y
 quedan fuera de los 5 mecanismos anteriores. No participan en la cadena del pipeline de
 comprensión. Su integridad es responsabilidad compartida entre precondiciones auto-enforced
 (§7.1) y la verificación del architect en vivo.
@@ -1064,7 +1074,10 @@ Antes de su trabajo, toda skill ejecuta una **pre-fase** en secuencia fija:
    con `not_a_git_repo`, §12.1).
 2. Renderizar el **header de ejecución** (§13.1 / §13-HE).
 3. Adquirir o heredar el **lock** de concurrencia (§13.2 / §13-CM).
-4. `P.1` — CORE check.
+4. `P.1` — CORE check. **Sesión-cache (1.21.0):** si CORE (misma versión) ya fue leído
+   en esta sesión y sus reglas siguen disponibles en contexto, NO se relee — se cita.
+   Releer solo en la primera invocación de la sesión o tras una compactación que lo
+   haya expulsado del contexto.
 
 Las dos sub-secciones siguientes son partes de esta pre-fase. **Resolución de citas:**
 `§13-HE` → §13.1 (header) · `§13-CM` → §13.2 (concurrency) · `§13` a secas → esta pre-fase
@@ -1072,8 +1085,8 @@ completa (el padre).
 
 ### 13.1 Header de Ejecución — CORE §13-HE
 
-**La primera instrucción de toda skill — antes de cualquier tool call — es renderizar
-el header de ejecución.** No hay excepción: ni en el happy path, ni en halt inmediato.
+**La primera instrucción de toda skill — antes de cualquier tool call salvo el
+`git rev-parse` que lo alimenta — es renderizar el header de ejecución.** No hay otra excepción: ni en el happy path, ni en halt inmediato.
 El arquitecto siempre sabe qué skill está corriendo.
 
 Formato obligatorio:
@@ -1110,8 +1123,11 @@ Toda skill en pre-fase:
 1. Lock ausente → adquirir.
 2. Lock presente con `holder_run_id == parent_run_id` propio → operar bajo el lock del
    padre (no re-adquirir, no liberar — el padre libera).
-3. Lock presente, pid vivo, no es el padre → halt `concurrent_invocation_detected`.
-4. Lock presente, pid muerto → log stale lock + adquirir.
+3. Lock presente, no es el padre, y fresco (`acquired_at` < 2h — umbral configurable
+   en `_state.yaml#lock_stale_hours`) → halt `concurrent_invocation_detected`.
+4. Lock presente y stale (`acquired_at` >= 2h) → log stale lock + adquirir. El campo
+   `pid` es informativo: una skill LLM no puede verificar liveness de procesos de forma
+   fiable — la frescura temporal es el criterio ejecutable (auditoria F5/F10).
 
 Liberación garantizada incluso en halt. PREPARE pasa su `run_id` como `parent_run_id`
 a las skills hijas — la cadena entera opera bajo un lock sin deadlock interno.
@@ -1163,15 +1179,15 @@ coverage_view:
   test_coverage:          <flows con test files vinculados — informacional, sin gate>  # M4
 ```
 
-**Orden enforced** — cada dimensión requiere ≥ θ de la anterior antes de poder crecer:
+**Orden enforced** — cada dimensión requiere >= θ de la anterior antes de poder crecer:
 
 | Dimensión | Requiere |
 |---|---|
 | inventory | siempre 1.00 |
 | operational_skeleton | inventory == 1.00 |
-| operational_modeling | operational_skeleton ≥ 0.85 — **NEXUS-INV-002** |
-| registry_frozen | operational_modeling ≥ 0.50 + audit del área |
-| audit_validated | operational_modeling ≥ 0.50 |
+| operational_modeling | operational_skeleton >= 0.85 — **NEXUS-INV-002** |
+| registry_frozen | operational_modeling >= 0.50 + audit del área |
+| audit_validated | operational_modeling >= 0.50 |
 
 **Denominadores canónicos (G1).** Para que el coverage sea reproducible, cada dimensión
 usa un denominador derivado de `inventory.yaml#totals` — nunca del conteo total del ledger
@@ -1200,7 +1216,7 @@ El campo `understanding` de cada unit en `coverage_ledger.yaml` tiene un ciclo d
 |---|---|---|
 | `unknown` | INVENTORY (INIT ledger) | al crear la entry — estado inicial de toda unit |
 | `modeled_partial` | EXTRACT | cuando un flow que referencia esta unit está en extracción con `extraction_classification: partial` |
-| `modeled_confident` | EXTRACT | cuando un flow que referencia esta unit completa con `extraction_classification: complete` y `branch_coverage ≥ 0.85` |
+| `modeled_confident` | EXTRACT | cuando un flow que referencia esta unit completa con `extraction_classification: complete` y `branch_coverage >= 0.85` |
 | `stale` | SENTINEL | cuando `source_file` de la unit aparece en `changed_files` de un drift event |
 
 **Regla operacional:** un unit cuyo `understanding == unknown` después de que todos sus flows están `done` indica que EXTRACT no registró la cobertura. Esto es un gap de implementación, no un estado legítimo. ENTRYPOINT muestra un warning si `coverage_view.operational_modeling > 0.80` pero `units_with_understanding_modeled_confident / units_total < 0.30` — señal de ledger stale.
@@ -1222,7 +1238,7 @@ knowledge_debt_score =
 Donde:
 - `criticality_weight`: critical=4 · high=3 · standard=2 · low=1 · minimal=0.5
 - `stale_units_pct` = stale_units / `inventory.yaml#totals.structural_units` (0.0–1.0) — denominador canónico (G1 §15)
-- `age_penalty`: ≤7d=1 · ≤14d=2 · ≤30d=3 · >30d=5
+- `age_penalty`: <=7d=1 · <=14d=2 · <=30d=3 · >30d=5
 
 **Clasificación**: 0–10 = `healthy` · 11–30 = `elevated` · 31–60 = `degrading` · >60 =
 `critical_debt`. SENTINEL almacena el score en `drift_history/<YYYY-MM-DD>_debt.yaml`
@@ -1292,7 +1308,7 @@ carga es ortogonal a **cómo se trata** lo cargado. Una BR/TC del registry, al s
 una skill de Capa K, es **input bajo §2.3 HVP — hipótesis informada, no verdad de base.** El
 `verification_status` y la confianza §4 (`EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS`) **viajan con
 la regla** y modulan su peso: `active + EXPLICITA + evidence_freshness:fresh` = guía fuerte;
-`pending`, confianza ≤ `INFERIDA`, o `evidence_freshness:stale` = pista, no contrato. **Si el
+`pending`, confianza <= `INFERIDA`, o `evidence_freshness:stale` = pista, no contrato. **Si el
 código actual en la evidencia de la BR la contradice, gana el código** — la BR se marca candidata
 a drift (→ SENTINEL); nunca se fuerza el análisis a conformar con ella. El `verification_status:
 active` (congelado por REGISTRY) es **estatus de gobernanza, no garantía epistémica** (§2.6): el
@@ -1302,13 +1318,13 @@ tensión entre §2.3 ("toda afirmación es hipótesis") y el freeze prescriptivo
 el conocimiento propio re-cargado es "experiencia previa" (§2.3) — no se convierte en hecho por
 estar persistido.
 
-**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Solo aplica a las skills consumidoras de Capa K (VALIDATE, FIX, DEBUG, CORRECT, TESTING).
+**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Aplica a todas las skills consumidoras de la Capa K (las 13 de §16.2).
 
 ---
 
-## 16. Skill Set v1.20.0
+## 16. Skill Set v1.22.0
 
-NEXUS es una **sociedad de 20 skills canonical**: 10 del pipeline orquestado + 10 de la
+NEXUS es una **sociedad de 23 skills canonical**: 10 del pipeline orquestado + 13 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
@@ -1317,7 +1333,7 @@ standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
 | `nexus-prepare` | planner | 3 | governance | — | orquesta el pipeline |
-| `nexus-inventory` | executor | 1 | mechanical | — | inventario exhaustivo + INIT ledger (absorbe bootstrap) |
+| `nexus-inventory` | executor | 1 | mechanical | — | inventario exhaustivo + INIT ledger (crea el *directorio* `.nexus/`) |
 | `nexus-discover` | executor | 2 | cognitive | inventory | identidad + arquitectura |
 | `nexus-map` | executor | 2 | hybrid | discover | topología operacional global |
 | `nexus-extract` | executor | 2 | cognitive | map | comportamiento por flujo |
@@ -1330,7 +1346,7 @@ standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (10 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (13 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1341,9 +1357,12 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug/design antes del análisis |
 | `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
 | `nexus-code-review` | reviewer | K | interactive | nexus-inventory | revisión técnica adversarial; 12 fases de calidad; code_quality_score; fix_packages para fix/correct (ADR-017) |
-| `nexus-rpe` | planner | K | interactive | nexus-code-review | Fix Dependency Graph; sort topológico; Critical Path; plan de remediación ordenado (ADR-018) |
+| `nexus-rpe` | planner | K | interactive | — (precondición: >=1 fuente — code-review o reconciliation) | Fix Dependency Graph; sort topológico; Critical Path; plan de remediación ordenado (ADR-018) |
 | `nexus-design` | planner | K | interactive | nexus-registry | planea/verifica una función nueva contra el modelo (flows+BRs); produce un DESIGN aprobable; NO escribe código (ADR-014) |
 | `nexus-build` | executor | K | interactive | nexus-design | construye la función nueva (`cambio`) desde un DESIGN aprobado, working-tree only; contraparte de fix (`defecto`) (ADR-014) |
+| `nexus-refine-hu` | planner | K | interactive | — (bootstrap: HU provista) | greenfield: extrae reglas candidatas de una HU (HIPOTESIS); NO juzga ni congela (eje bootstrap) |
+| `nexus-rule-validator` | reviewer | K | interactive | nexus-refine-hu | gate adversarial (six-hats) sobre reglas candidatas; verdicto pass/reject/needs_architect; NO congela |
+| `nexus-bootstrap` | executor | K | interactive | nexus-rule-validator | genesis greenfield: siembra el SEED de `.nexus/` (intent-BRs `CONDICIONAL`/`pending`) en preview; PREPARE promueve; NO escribe código ni `.nexus/` directo |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
@@ -1375,6 +1394,8 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 | Companion | función | acopla con NEXUS por |
 |---|---|---|
 | `nexus-anclaje` | disciplina de contexto anti-drift en sesiones largas: escribe un contrato de tarea que hooks ENFORCEAN (scope-guard, handoff en `PreCompact`, re-anclaje en `SessionStart`) | lee invariantes durables por referencia desde `CLAUDE.md`/`_state.yaml` (Knowledge-First §2.2); declara grados `[E]/[I]/[H]`, *el código manda* (M2) y garantía honesta (§2.6) |
+
+| `nexus` (alias) | redirección de invocación: lee y ejecuta nexus-entrypoint (11 líneas, sin lógica propia) | superficie de trigger ("/nexus", "estado del proyecto") — exenta de todo contrato |
 
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
@@ -1415,7 +1436,7 @@ modificar `_state.yaml`, se copia el estado válido a `_state.yaml.backup`.
 - Operar sin lock exclusivo (§13).
 - Auto-promover, auto-decidir arquitectura, o continuar ante falta de evidencia.
 - Emitir veredictos absolutos de análisis — "correcto", "seguro", "libre de deuda" sin scope explícito (§2.5 formulación prohibida).
-- Omitir Phase C (anti-bias check) en findings con severity ≥ HIGH (§2.5).
+- Omitir Phase C (anti-bias check) en findings con severity >= HIGH (§2.5).
 
 ### 18.1 Contrato de acciones destructivas — ADR-015
 
@@ -1504,6 +1525,13 @@ como esta misma línea — y no cuentan); el `?`-lossy **NO** es detectable de f
 defensa es este contrato + la disciplina de herramienta UTF-8. Causa raíz del drift histórico
 (A1/A1-bis): el contrato no estaba declarado.
 
+**Umbrales en ASCII (1.21.0).** Todo umbral numérico o comparación en CORE y en las
+SKILL.md se escribe con operadores ASCII (`>=`, `<=`, `>`, `<`, `!=`) — nunca los
+símbolos Unicode de mayor-igual/menor-igual/distinto. El `=`-lossy (un mayor-igual
+degradado a `=` por una herramienta cp1252) cambia la semántica de un gate en silencio y
+es indetectable a posteriori; el ASCII lo hace imposible (auditoría F5/T1: tres gates
+reales estaban corrompidos así).
+
 ---
 
 ## 20. Stack Profiles & Polyglot Policy — NEXUS-INV-006
@@ -1588,6 +1616,7 @@ de este registro sin un bump de CORE.
 | `kind` (unit) | `file` · `module` · `endpoint` · `handler` · `validator` · `plugin` · `feature_flag` · `unclassified` · `support` · `flow` · `command` · `command_path` | tipo de unit del ledger. `file` es el kind genérico de fallback (caso común). `unclassified` es raro/edge — solo un archivo que INVENTORY no pudo leer para clasificar (≈0); NO es el bucket de "sin match específico". `support` lo asigna DISCOVER a scripts/migraciones/tooling |
 | `blast_radius` | `flow_only` · `module` · `cross_module` · `system_wide` | alcance del impacto de un cambio o regla |
 | `lifecycle_status` | `active` · `deprecated` · `superseded` · `archived` | ciclo de vida de un artefacto (Regla 7) |
+| `project_mode` | `bootstrap` · `maintenance` | modo del proyecto: greenfield sin código (intent-BRs, eje B) vs con código. Lo siembra nexus-bootstrap; inventory transiciona a maintenance al hallar código (§6.4) |
 | `operational_criticality` | `minimal` · `low` · `standard` · `high` · `critical` | criticidad operacional de una unit — la asigna MAP |
 | `external_artifact_kind` | `command_contracts` · `flow_analysis` · `taxonomy` · `reference_map` · `other` | tipo de artefacto extra-pipeline registrado en §10.6 |
 | `confidence_level` | `UNKNOWN` · `LOW` · `MEDIUM` · `HIGH` | nivel de certeza en la conclusión — dimensión ortogonal a `confidence` §4; obligatorio en outputs de tipo Inferencia (PS §2.5) |
@@ -1649,8 +1678,7 @@ NEXUS evita por construcción.
 
 ## 22. Contrato de Observabilidad — la Tarjeta de Skill
 
-La confianza del architect en NEXUS debe ser **estructural, no un acto de fe**. El
-architect no debe *confiar* en que una skill hizo bien su trabajo: debe **ver la skill
+El architect no *confía* en que una skill hizo bien su trabajo: **ve la skill
 verificarse a sí misma**. Este contrato define qué muestra cada skill.
 
 ### 22.1 La Tarjeta de Skill
@@ -1717,6 +1745,8 @@ de ser interna y se vuelve **legible para el architect en cada paso**.
 
 ---
 
+<!-- §23 retirado en consolidación — numeración preservada para no romper citas (auditoría F5/F13) -->
+
 ## 24. NEXUS en conversación activa — protocolo de sesión
 
 Cuando el proyecto tiene `.nexus/` configurado, NEXUS define un protocolo de sesión
@@ -1742,8 +1772,9 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
 | Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
 | Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` | "revisá este código", "hacé code review", "¿tiene deuda técnica?", "¿está bien escrito?" |
-| Planificación de remediación · "¿en qué orden?" · ≥8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planificá la remediación", "tengo muchos hallazgos" |
+| Planificación de remediación · "¿en qué orden?" · >=8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planificá la remediación", "tengo muchos hallazgos" |
 | Función nueva · feature · "quiero agregar X" (`cambio`, no `defecto`) | `/nexus-design` → (aprobar) → `/nexus-build` | "quiero agregar X", "diseñá el feature Y", "¿cómo encajaría Z?", "construí lo nuevo" |
+| Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "validá estas reglas", "sembrá el .nexus/" |
 
 ### 24.2 Regla universal
 
@@ -1754,76 +1785,19 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 3. Implementar un fix sin `/nexus-correct`
 4. Ignorar reconciliation entries con `status: open` en `_state.yaml`
 5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
-6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing`
+6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing` — cambios triviales según §10.3 (ninguna señal S1-S6) exentos; la exención se declara explícita
 7. Declarar código como "revisado", "listo para PR" o "libre de deuda técnica" sin haber corrido `/nexus-code-review`
 8. Emitir un veredicto de análisis con formulación absoluta ("correcto", "seguro", "libre de X") sin scope explícito (§2.5)
 
 ### 24.3 Template CLAUDE.md canónico
 
-PREPARE §4.1 escribe la sección `## NEXUS` en el `CLAUDE.md` del proyecto usando este
-template exacto (substituyendo `{N_BRS}`, `{N_FLOWS}`, `{PIPELINE_STATUS}` con valores
-reales de `_state.yaml`):
-
-```markdown
-## NEXUS — Framework activo
-
-> **Leé esto antes de responder cualquier tarea de código en este proyecto.**
-
-**Estado**: ~{N_BRS} BRs congeladas · ~{N_FLOWS} flujos modelados · {PIPELINE_STATUS}
-
----
-
-### Regla 1 — NEXUS antes que el código
-
-Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
-**Antes de cualquier tarea de desarrollo, usá NEXUS — no el código directamente.**
-
-Para ver el estado completo del proyecto: `/nexus-entrypoint`
-
-### Regla 2 — Routing por intención
-
-| Si el architect dice o pide... | Invocá |
-|---|---|
-| Error, bug, falla, "esto no funciona", "algo rompió" | `/nexus-fix` |
-| "qué cambió", diff reciente, PR mergeado, cambios en código | `/nexus-sentinel` |
-| "¿está bien esto?", "¿es correcto?", validar comportamiento | `/nexus-validate` |
-| "recordá que", "guardá esto", capturar una decisión | `/nexus-capture` |
-| "estado del proyecto", "¿cómo vamos?", "¿qué sabe NEXUS?" | `/nexus-entrypoint` |
-| "extrae", "modelá el flujo de X" | `/nexus-extract` |
-| "implementá el fix", "corregí", "aplicá el cambio" | `/nexus-correct` |
-| "debug", "trazá la ejecución de X" | `/nexus-debug` |
-| "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
-| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
-| "¿en qué orden aplico los fixes?", planning pre-sprint, ≥8 hallazgos | `/nexus-rpe` |
-| "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
-
-### Regla 3 — Prohibido en este proyecto
-
-- **No analices** archivos del proyecto con grep/read si NEXUS puede responder
-- **No respondas** "el bug está en X" sin invocar `/nexus-fix` primero
-- **No implementes** un fix sin `/nexus-correct`
-- **No ignores** reconciliation entries activas en `_state.yaml`
-- **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
-- **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
-- **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
-- **No ordenes** manualmente los fixes por severidad cuando hay ≥8 hallazgos — invocá `/nexus-rpe`
-- **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
-
-### Artefactos clave
-
-| Artefacto | Qué responde |
-|---|---|
-| `operational_map.yaml` | ¿cómo se conecta el sistema? |
-| `flows.yaml` | ¿qué hace cada flujo end-to-end? |
-| `registry/*.yaml` | ¿cuáles son las reglas del negocio? |
-| `audit.yaml` | ¿qué coherencia se verificó? |
-| `drift.yaml` | ¿qué cambió desde el último snapshot? |
-| `coverage_ledger.yaml` | ¿qué está modelado y qué no? |
-
----
-*Gestionado por nexus-prepare (CORE §24) — no editar manualmente*
-```
+PREPARE §4.1 es el **único productor** de la sección `## NEXUS` del `CLAUDE.md` del
+proyecto. El template canónico vive en `nexus-prepare/SKILL.md` §4.1 (movido desde aquí
+en 1.21.0 — economía de contexto: solo PREPARE lo necesita). Invariantes del template
+que PREPARE garantiza y HEALTH audita: Regla 1 (NEXUS antes que el código) · Regla 2
+(tabla de routing == §24.1) · Regla 3 (prohibiciones de §24.2, incl. Shadow Mode) ·
+tabla de artefactos clave · footer `*Gestionado por nexus-prepare (CORE §24) — no
+editar manualmente*`.
 
 ---
 

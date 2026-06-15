@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.20.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.22.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -55,7 +55,7 @@ objective_check:
     check: "si knowledge_layer.validate tiene progreso (brs_total > 0) → pipeline.registry.status == done — un knowledge_layer poblado con registry no-done es estado inconsistente (H-01)"
     severity_if_fail: critical
   - rule: graph_subset_legible
-    check: "si view=graph — nodos renderizados = 50 (filtro criticality aplicado) OR all_flows=true declarado; si operational_map.yaml ausente — informar al architect"
+    check: "si view=graph — nodos renderizados <= 50 (filtro criticality aplicado) OR all_flows=true declarado; si operational_map.yaml ausente — informar al architect"
     severity_if_fail: important
 failure_gates:
   - core_unreadable
@@ -96,7 +96,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-ENTRYPOINT  v1.20.0  |  Capa 3 - gateway
+  NEXUS-ENTRYPOINT  v1.22.0  |  Capa 3 - gateway
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -126,7 +126,7 @@ CORE instalado en MINOR: mostrar aviso `→ artefactos en v<X.Y> → MINOR migra
 
 **(a) Núcleo map-centric:**
 - **Pipeline state** — entries de `_state.yaml#pipeline` (count dinámico). Entry con `override: accept_partial` → estado **cualificado** `done (parcial · accept_partial · operational_modeling <X>%)`, nunca `done` pelado (S-04).
-- **Restricción vinculante** — `operational_modeling <X>%` como binding constraint + línea de honestidad `comportamiento documentado ≤ operational_modeling ≤ branch_coverage_promedio` (I-09).
+- **Restricción vinculante** — `operational_modeling <X>%` como binding constraint + línea de honestidad `comportamiento documentado <= operational_modeling <= branch_coverage_promedio` (I-09).
 - **Top críticos del operational_map** + snapshot ASCII (M5). Topología completa → `view=map` / `view=graph`.
 
 **(b) Bloque de ALERTAS** — renderizar SOLO las que disparan (si ninguna → `✓ sin alertas`). Cada alerta agrega su acción a ROUTE (Fase 4); el cómputo de estas condiciones alimenta ROUTE aunque el render sea una línea:
@@ -136,7 +136,7 @@ CORE instalado en MINOR: mostrar aviso `→ artefactos en v<X.Y> → MINOR migra
 - `⚠ Work order Capa K (<N>)` — `_state.yaml#capa_k_work_order` con items no ejecutados → listar los comandos exactos (PREPARE post-CICLO). Bloque prominente.
 - `⚠ <N> BRs Tier 1 sin revisar` — `knowledge_layer.validate.tier1_pending > 0`.
 - `⚠ debt <clasificación>` — `knowledge_debt_score` ∈ {`degrading`, `critical_debt`} (cuenta SOLO reconciliations `status: open`; cerradas últimos 7d → señal positiva, CORE §10.7).
-- `⚠ code_quality <clasificación>` ∈ {`poor`, `critical`} · `⚠ code_quality stale` (`last_run_hash ≠ HEAD`) · `⚠ sin code review` (`last_reviewed_at` null).
+- `⚠ code_quality <clasificación>` ∈ {`poor`, `critical`} · `⚠ code_quality stale` (`last_run_hash != HEAD`) · `⚠ sin code review` (`last_reviewed_at` null).
 - `⚠ external_artifacts stale` — listar los `status: stale`.
 
 **(c) Contadores de una línea** (detalle vía view/drill, NO inline):
@@ -202,7 +202,7 @@ correspondiente — halt `baseline_integrity_failed`. **3.2 — Drift critical.*
 
 **3.4 — Knowledge_layer consistency (H-01).** Si `knowledge_layer.validate` tiene
 progreso (`brs_total > 0` o artefactos listados) pero `pipeline.registry.status != done`
-? estado inconsistente: VALIDATE no pudo correr legítimamente sin un registry `done`.
+-> estado inconsistente: VALIDATE no pudo correr legítimamente sin un registry `done`.
 Mostrarlo como gate en el dashboard — no halt: ENTRYPOINT es read-only y la resolución
 es del architect: `→ knowledge_layer poblado sin registry done — revisar el origen`.
 
@@ -211,23 +211,10 @@ es del architect: `→ knowledge_layer poblado sin registry done — revisar el 
 
 Acciones derivadas del estado Y de la intención detectada. NO menú estático.
 
-**Routing por intención (CORE §24.1) — prioridad alta.** Si la conversación contiene
-señales de intención del architect, incluir la skill correspondiente como primera acción:
-
-| Intención detectada en la conversación | Skill sugerida |
-|---|---|
-| Error · bug · falla · `no funciona` | `/nexus-fix` |
-| `qué cambió` · diff · cambios recientes · PR mergeado | `/nexus-sentinel` |
-| `¿está bien?` · `¿es correcto?` · validar | `/nexus-validate` |
-| `recordá que` · capturar decisión · `guardá esto` | `/nexus-capture` |
-| `implementá` · `corregí` · aplicar fix | `/nexus-correct` |
-| `debug` · `trazá` · `¿por qué pasa X?` | `/nexus-debug` |
-| Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` |
-| en que orden aplico los fixes / pre-sprint / >=8 hallazgos | `/nexus-rpe` |
-
-> Esta tabla DEBE espejar CORE 24.1 (fuente unica). La fila de `/nexus-rpe` faltaba
-> (drift detectado, G9.4) -- no agregar/editar filas aqui sin actualizar 24.1.
+**Routing por intención — usar la tabla canónica de CORE §24.1 directamente** (CORE ya
+está en contexto desde P.1; desde 1.21.0 esta skill NO duplica la tabla — la copia local
+ya derivó una vez, G9.4: faltaba la fila de rpe). Si la conversación contiene señales de
+intención del architect, mapear contra §24.1 e incluir la skill como primera acción.
 
 **Routing por estado del pipeline:**
 
@@ -267,9 +254,9 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ¦ 1. ¿QUÉ HICE?   ATTACH + REPLAY (dashboard) + VERIFY + ROUTE.  ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
 ¦    ✓ read_only_invariant       solo tracking metadata escrito  ¦
-¦    ✓ state_completeness_shown  las 10 skills en el report      ¦
+¦    ✓ state_completeness_shown  pipeline completo (count dinamico)      ¦
 ¦    ✓ drill_views_valid                                         ¦
-¦    ✓ graph_subset_legible      =50 nodos si view=graph         ¦
+¦    ✓ graph_subset_legible      <=50 nodos si view=graph         ¦
 ¦ 3. ¿QUÉ NO SÉ?   drift no-critical — pending_completion        ¦
 ¦ 4. EVIDENCIA   dashboard renderizado · _state.yaml             ¦
 ¦ 5. ¿QUÉ SIGUE?   acción contextual elegida por el architect    ¦
@@ -279,7 +266,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.

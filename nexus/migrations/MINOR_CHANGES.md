@@ -424,3 +424,77 @@ Cada entrada de reconciliación ahora tiene el schema completo (CORE §10.7):
 
 ### Re-stamp universal
 - Actualizar `nexus_core_version: 1.1.0`
+
+
+## Changelog historico del frontmatter de CORE (movido en v1.21.0 - anti-acrecion)
+
+- minor_1_1_0: "Stack Profiles + NEXUS-INV-006 (agnosticismo de stack) + §10.5 re-ejecución mínima"
+- minor_1_2_0: "Capa K formalizada — §1 (capa K), §7.1 (contrato de skill interactiva), §11 (Capa K fuera de orquestación), §16.2 (las 4 skills), §6.4 (knowledge_layer, sentinel_pending); enums §21: verification_status, pending_reason, runtime_mode:interactive; bloque endpoint_reconciliation en operational_map (§S-03); artefactos de la Capa K en §5"
+- minor_1_3_0: "Ciclo cerrado de corrección (ADR-013) — flujo MODO RESOLUCIÓN ejecutado por FIX, modo apply de CORRECT; §6.4 resolution, §7.1 executes + code_modification, §11 revisado, §21.2 request_kind + delivery_mode"
+- minor_1_4_0: "Política de acciones destructivas (ADR-015) — §18.1 contrato de acciones destructivas, NEXUS-INV-007 (no_autonomous_destruction), scope_limits[deletion+git_actions] en §7/§7.1, §6.4 deletion_proposals, §21.2 enums commit_actor+deletion_proposal_status; RULES.md normativo de reglas"
+- minor_1_5_0: "Vista de grafo + impacto (ADR-016) — nexus-entrypoint: §2.5 view=graph (Mermaid inline, inputs threshold/all_flows), §2.6 --impact algorithm (6 pasos: normalizar/flows/dependientes/riesgo/archivos/emitir); nexus-prepare: §4.1 CLAUDE.md Knowledge-First gate (propose_confirm, idempotente); CORE §5 docs category cubre CLAUDE.md"
+- minor_1_6_0: "5 correcciones estructurales — §5 _decision_log.yaml (P-005); §6.4 decision_log_ref + external_artifacts (P-004, P-005); §15 ciclo de vida de understanding por EXTRACT (P-003); §15.1 Sparse Registry Loading Protocol (P-002); §19 re-stamp de artefactos en migración MINOR (P-001); §21.1 external_artifact_kind"
+- minor_1_7_0: "6 mejoras arquitectónicas — §8 evidence schema enforced como lista (M3); §10.1 impact_set lógico vía depends_on/precondition_of (M1); §15 dimensión test_coverage informacional (M4); §15.3 knowledge_debt_score fórmula (M5); §15.4 BR dependency graph + history protocol (M1+M2); §21.2 br_dependency_status + test_coverage_status"
+- minor_1_8_0: "2 mejoras de integridad — §4.2 architect_verified: capa de confianza humana fuera del LLM (G2); §6.4 pipeline.audit.last_run + S-05 freshness warning en ENTRYPOINT (G5)"
+- minor_1_9_0: "Reconciliation closed-loop (G6) — §10.7 lifecycle formal de entradas (open/completed/abandoned + step schema); PREPARE cierra entries con status/closed_at/resolution_summary; CORRECT linkea fixes a reconciliation vía reconciliation_refs; §15.3 knowledge_debt_score filtra solo status: open; §21.2 reconciliation_status enum"
+- minor_1_10_0: "Scope boundaries (G3) — §10.8 scope_exclusions formales en project_profile (declared_by: discover_proposal | architect_confirmed); DISCOVER Fase 5b propone exclusiones; MAP cuenta excluidos como scope_excluded (no disconnected); SENTINEL clasifica out_of_scope sin impact derivation; ENTRYPOINT denominator honesto; §21.2 scope_exclusion_reason enum"
+- minor_1_11_0: "Batch Capa K (G7) — VALIDATE --brs <list> para validar BRs específicas post-CICLO; PREPARE genera Capa K work order al cerrar reconciliation; work order persiste en _state.yaml#capa_k_work_order; ENTRYPOINT muestra work orders pendientes en dashboard"
+- minor_1_12_0: "Coverage denominator explícito (G1) — §15 denominator canónico por dimensión; §15.3 stale_units_pct usa inventory.yaml#totals.structural_units; coverage_ledger.contract §7 tabla de denominadores; inventory.yaml#totals.structural_units campo derivado"
+- minor_1_13_0: "NEXUS en conversación activa (§24) — routing normativo por intención; PREPARE §4.1 template CLAUDE.md explícito y directivo; ENTRYPOINT ROUTE intent-based; tabla §24.1 canonical skill triggers"
+- minor_1_14_0: "NEXUS-TESTING (Capa K) — validación adversarial post-cambio; 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica); decision: APPROVED/APPROVED_WITH_WARNINGS/NEEDS_REVIEW/UNSAFE/ROLLBACK_RECOMMENDED/INSUFFICIENT_EVIDENCE; §24.1/§24.2/§24.3 actualizados para forzar /nexus-testing después de cambios de código; testing_reports/ en §5"
+- minor_1_15_0: "NEXUS-CODE-REVIEW (Capa K, ADR-017) — revisión técnica adversarial; 12 fases (correctitud, código muerto/duplicado, lógica solapada, OOP risks, SOLID, arquitectura, rendimiento/concurrencia, seguridad, complejidad/mantenibilidad, comprensión inversa); code_quality_score 0.0–1.0; output prioritization max_findings; fix_packages para /nexus-fix y /nexus-correct; decision: APPROVED/APPROVED_WITH_WARNINGS/REVIEW_REQUIRED/HIGH_RISK/CRITICAL_REMEDIATION_REQUIRED; code_review_reports/ + quality_history/ en §5; _state.yaml#code_quality en §6.4; §24.1/§24.2/§24.3 actualizados"
+- minor_1_16_0: "NEXUS-RPE (Capa K, ADR-018) — Fix Dependency Graph (FDG) + sort topológico; 6 heurísticas H1-H6 con grado epistémico [E/I/H] explícito; Critical Path = subgrafo mínimo que desbloquea ≥40% de fixes; gates de valor WARN_TRIVIAL (<3) + WARN_LOW_VALUE_OVERHEAD (<8); reconciliación con fix_log.yaml; remediation_plans/ en §5; §16.2 actualizado (18 skills, 8 Capa K); §24.1 fila RPE; nexus-fix + nexus-correct: campo finding_id opcional en fix_log schema (D9)"
+- minor_1_17_0: "Permanent Skepticism (ADR-019) — extensión operacional del HVP: §2.3 gate extendido con Q6+Q7; §2.5 nuevo (modo Observación/Inferencia, segunda pasada adversarial, Phase C anti-bias, Cognitive Risk Indicators, formulación lingüística prohibida); §21.1 confidence_level (UNKNOWN·LOW·MEDIUM·HIGH) como dimensión ortogonal a §4; §18 prohibición de veredictos absolutos; Phase C en nexus-fix + nexus-validate + nexus-debug + nexus-code-review"
+- minor_1_18_0: "Garantía Honesta (ADR-020) — §2.6 tres grados de garantía (mecánica·cognitiva·externa) + §3 carve-out de test efímero; D1 MAP/EXTRACT honestos · D2 AUDIT reviewer=adversarial-no-independencia · D3 SENTINEL fail-safe · D4 check post-apply Capa K + autoridad test efímero · D5 HEALTH efficacy probe; encoding_utf8_clean=informational (mojibake lossy)"
+
+## v1.21.0 - Consolidacion post-auditoria F5 (2026-06-10)
+
+Ver entrada minor_1_21_0 en CORE.md. Items: F1 SS7/SS11, F2 enumeraciones Capa K,
+F4 Q6/Q7 gateados, F5 changelog, F6 template §24.3->prepare, F8 §24.2.6, F9 SS2.6.5->ADR-020,
+F10 lock staleness, F11/F16/F17/F18 menores, T1 restauracion mojibake X2 + regla ASCII §19,
+T5 sesion-cache, ruta fix_packages->nexus-fix, firma mojibake HEALTH ampliada,
+anti-fabricacion IDs §8, senales S1-S6 en §10.3. Los items con experimento pendiente
+(six-hats condicional en AUDIT, reviewer_pass condicional SS9, nucleo TESTING, consulta
+read-only §24.2.5) NO entraron - esperan E1/E2/E3/E4.
+
+## v1.22.0 - Eje B: modo bootstrap greenfield (2026-06-15)
+
+ADR-021. NEXUS gana la direccion inversa (reglas->arquitectura->codigo) para proyectos
+greenfield, donde no hay codigo del cual derivar. 3 skills Capa K nuevas, encadenadas
+(fuera del pipeline orquestado, §11):
+
+- nexus-refine-hu  - intake greenfield: toma una HU (Jira o texto) y extrae reglas
+  candidatas (HIPOTESIS, BR-cand-NNN), ACs, glosario, gaps. Raiz (requires: []). Su valor
+  unico es detectar ambiguedad/huecos, no extraer. Shadow -> .nexus_preview/bootstrap/refined/.
+- nexus-rule-validator - el gate adversarial: juzga los candidatos con six-hats
+  (evaluation_protocol.md) - ambiguedad, no-testeabilidad, contradiccion, huecos, conflicto
+  canonico. Verdicto pass|reject|needs_architect. Hogar concreto del aparato adversarial
+  siempre-activo del bootstrap (resuelve el "Fase C mal archivada": sin codigo-verdad, §2.5
+  no se gatea, esta siempre activo). requires: [nexus-refine-hu].
+- nexus-bootstrap  - genesis del .nexus/: siembra el SEED (registry de intent-BRs, glosario,
+  ADRs, arquitectura propuesta, flows de dominio) desde el set validado. requires:
+  [nexus-rule-validator]. Escribe SOLO a .nexus_preview/bootstrap/seed/ (Capa K interactiva,
+  §7 no escribe canonico); PREPARE promueve el seed a la raiz .nexus/ (§9).
+
+Cambios de CORE (contrato):
+- §8 - segunda excepcion a file:line: intent-BRs de bootstrap citan source: validated_rule +
+  origin: bootstrap_intent, son CONDICIONAL + verification_status: pending (intencion, no verdad,
+  §2.6). El loop de mantenimiento (inventory->extract->SENTINEL) las reconcilia contra el codigo.
+- §6.4 + §21.1 - enum framework-wide project_mode: bootstrap | maintenance. nexus-bootstrap lo
+  siembra; nexus-inventory transiciona a maintenance al detectar codigo real.
+- §16.1 desambiguado: inventory "crea el *directorio* .nexus/" (no el bootstrap semantico que
+  ADR-004 absorbio - ese era un mkdir; nexus-bootstrap es genesis semantico, distinto).
+- §1/§5/§11/§15.2/§16.2/§24.1 + routing en nexus-prepare: conteos 10->13 Capa K, 20->23
+  canonical, familia 22->25 SKILL.md; fila bootstrap; cadena de routing greenfield.
+
+Infra de sesion (no-skill):
+- tools/gen_skill_diagram.py - genera un diagrama de flujo HTML estatico (sin Mermaid/JS/CDN)
+  desde el inventario de skills, determinista, con firma embebida. HEALTH lo audita
+  (skill_diagram_current, detect-and-propose, read-only); el pre-commit lo auto-regenera y
+  stagea cuando el inventario cambia (check-consistency C6).
+- tools/token_audit.py - medicion read-only de tokens sobre los transcripts JSONL
+  (input/output/cache, atribucion por skill/MCP/hook). Hallazgo: el costo es contexto-por-turno,
+  no generacion; NEXUS no es el driver de tokens -> nexus-context-budget descartado con evidencia.
+
+Preguntas abiertas (ADR-021, a resolver en el primer greenfield real): R5 ciclo de vida del
+ID intent-BR vs extract; R6 schema-compat del seed con flows.yaml/architecture.yaml del pipeline.

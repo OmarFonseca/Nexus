@@ -16,3 +16,7 @@ skills/*
 *.orig
 *.tmp
 *~
+
+# python bytecode — nunca commitear
+__pycache__/
+*.pyc

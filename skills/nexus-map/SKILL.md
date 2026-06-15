@@ -3,9 +3,9 @@ name: nexus-map
 description: NEXUS Capa 2 — construye el MAPA OPERACIONAL GLOBAL del sistema. Responde "¿cómo se conecta operacionalmente?" enumerando exhaustivamente comandos, caminos, plugins activos, handlers alcanzables, validators ejecutados, loops y componentes desconectados. Produce operational_map.yaml + el ranking de criticidad. Es la skill que impide la falsa sensación de comprensión: el mapa del bosque antes que los árboles. Trigger con "/nexus-map", "mapea el sistema", "qué comandos y caminos existen". NO traza comportamiento profundo (EXTRACT), NO ejecuta código. Agnóstico de stack (CORE §20).
 ---
 
-# NEXUS-MAP v1.20.0 (Capa 2 — híbrida)
+# NEXUS-MAP v1.22.0 (Capa 2 — híbrida)
 
-> **Comply with NEXUS-CORE v1.20.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 MAP responde **una sola pregunta**: *"¿cómo se conecta operacionalmente este sistema?"*
 
@@ -18,7 +18,7 @@ existencia obliga a confrontar la cobertura panorámica antes de poder extraer u
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.20.0
+nexus_core_version: 1.22.0
 skill_name: nexus-map
 layer: 2
 runtime_mode: hybrid
@@ -106,7 +106,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-MAP  v1.20.0  |  Capa 2 - hibrida
+  NEXUS-MAP  v1.22.0  |  Capa 2 - hibrida
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -128,11 +128,11 @@ al inicio de Fase 1: `? Scope: <N> módulos excluidos del mapeo: <lista>`. Si va
 completo, continuar normalmente.
 
 **P.4 — `dynamic_dispatch_suspicion`.** Si `project_profile.dynamic_dispatch_suspicion.present
-== true` ? MAP arranca sabiendo que hay dispatchers dinámicos a resolver.
+== true` -> MAP arranca sabiendo que hay dispatchers dinámicos a resolver.
 
 **P.5 — Config.** Cargar `_state.yaml#map_config` (pesos de criticidad,
 `static_analysis_depth`, `approve_partial_skeleton`). Si existe map parcial de una
-corrida halted previa ? resume preservando lo resuelto.
+corrida halted previa -> resume preservando lo resuelto.
 
 ### Fase 1 — Enumeración exhaustiva de comandos
 
@@ -144,10 +144,10 @@ unidades excluidas se registran en `operational_map.yaml#scope_excluded[]` como
 **1.1 — HTTP.** Del inventario, todos los `endpoint` + sub_units `EP:*` que NO estén excluidos.
 
 **1.2 — CLI.** Leer `map_hints.cli_patterns` del/los perfil(es) activo(s)
-(`project.yaml#stack_profiles[]` ? `~/.claude/nexus/stack_profiles/<id>.yaml`).
-Por cada patrón: grep acotado en el repo; hits con `confidence: high` ? comando CLI
-confirmado; `medium` ? candidato (DISCOVER confirma); `low` ? HIPOTESIS bajo HVP.
-Perfil sin `map_hints.cli_patterns` o `unknown_stack` ? cognición bajo HVP: identificar
+(`project.yaml#stack_profiles[]` -> `~/.claude/nexus/stack_profiles/<id>.yaml`).
+Por cada patrón: grep acotado en el repo; hits con `confidence: high` -> comando CLI
+confirmado; `medium` -> candidato (DISCOVER confirma); `low` -> HIPOTESIS bajo HVP.
+Perfil sin `map_hints.cli_patterns` o `unknown_stack` -> cognición bajo HVP: identificar
 puntos de entrada CLI por evidencia estructural (imports de librerías CLI, parsing de
 argv, scripts declarados en manifests); resultados quedan `INFERIDA`.
 
@@ -155,45 +155,45 @@ argv, scripts declarados en manifests); resultados quedan `INFERIDA`.
 `map_hints.scheduled_patterns` del/los perfil(es) activo(s).
 Por cada patrón: grep acotado; clasificar `command_kind: worker` o `scheduled` según
 la sección de donde proviene el patrón; aplicar reglas de confidence iguales a 1.2.
-Perfil sin esas secciones o `unknown_stack` ? cognición bajo HVP: buscar patrones de
+Perfil sin esas secciones o `unknown_stack` -> cognición bajo HVP: buscar patrones de
 concurrencia/scheduling por evidencia estructural; resultados quedan `INFERIDA`.
 
 **1.4 — Conversational turns** (si `project_type` lo indica). Registries de turn
 handlers, clases `*TurnHandler`/`*IntentHandler`, decoradores `@intent`/`@turn`.
 **1.5 — Comandos dinámicos.** Si `dynamic_dispatch_suspicion`: inspeccionar el registry;
-registros estáticos ? enumerar; `[project.entry-points.*]` ? enumerar. No resoluble ?
+registros estáticos -> enumerar; `[project.entry-points.*]` -> enumerar. No resoluble ?
 estrategia `dynamic_dispatch_strategy`: `cognitive_with_architect_fallback` (escalar
 pidiendo manifest) · `manifest_required` (halt) · `static_only` (marcar HIPOTESIS).
-**1.6 — Validación.** `command_enumeration_incomplete` ? halt.
+**1.6 — Validación.** `command_enumeration_incomplete` -> halt.
 
 ### Fase 2 — Resolución de paths estáticos
 
 Por cada comando: **2.1** identificar entry function. **2.2** trazar el call graph
 **cognitivamente** (lectura de codigo bajo HVP -- no hay parser AST real; es garantia
-cognitiva, CORE 2.6) — límite `max_call_depth: 8`; >8 sin terminal ? `truncated_at_depth`.
-Acumulado >10000 nodes ? halt `call_graph_explosion` (escalar: ampliar `bounded:<N>`
+cognitiva, CORE 2.6) — límite `max_call_depth: 8`; >8 sin terminal -> `truncated_at_depth`.
+Acumulado >10000 nodes -> halt `call_graph_explosion` (escalar: ampliar `bounded:<N>`
 con decisión registrada, o exclusiones). **2.3** identificar terminales (`return`,
-`raise`, side effect, dispatch a otro turn). **2.4** branches ? un path por rama,
+`raise`, side effect, dispatch a otro turn). **2.4** branches -> un path por rama,
 `branched_from`. **2.5** documentar plugins/validators del path. **2.6** confidence del
-path. **Recursión (M4):** base case detectado ? `path_kind: recursive, safe: true`; sin
-base case ? halt `recursive_path_unsafe`.
+path. **Recursión (M4):** base case detectado -> `path_kind: recursive, safe: true`; sin
+base case -> halt `recursive_path_unsafe`.
 
 ### Fase 3 — Resolución de dispatch dinámico
 
 Por cada punto de dispatch dinámico: **3.1** analizar el dispatcher. **3.2** resolver por
-evidencia (registros estáticos ? tabla de resolución). **3.3** si falla ? escalar al
+evidencia (registros estáticos -> tabla de resolución). **3.3** si falla -> escalar al
 architect (manifest) o registrar `_pending_completion`; los paths afectados quedan
 `HIPOTESIS`.
 
 ### Fase 4 — Cobertura: orphan, dead, disconnected, loops
 
-**4.1 — Reachability sweep.** Handler sin path ? `orphan`. Validator sin path ? `dead`.
-**4.1b — Reconciliación de endpoints (INVENTORY ? MAP).** INVENTORY es la autoridad
+**4.1 — Reachability sweep.** Handler sin path -> `orphan`. Validator sin path -> `dead`.
+**4.1b — Reconciliación de endpoints (INVENTORY -> MAP).** INVENTORY es la autoridad
 canónica sobre qué existe (Capa 1, exhaustiva). Enumerar TODAS las unidades
 `kind: endpoint` de `inventory.yaml` — incluidas las sub_units `EP:`. Cada una debe
 quedar contabilizada en exactamente uno de: comando enumerado (Fase 1), path
 health/frontend, `disconnected` (4.2), **o `scope_excluded` (P.3b)**. Una unidad
-`endpoint` del inventario sin contabilizar ? halt `endpoint_reconciliation_incomplete`:
+`endpoint` del inventario sin contabilizar -> halt `endpoint_reconciliation_incomplete`:
 MAP no se declara `done` con endpoints del inventario sin explicar. INVENTORY cuenta
 unidades, MAP las clasifica — pero el conjunto debe cuadrar, no solo la cifra agregada.
 El cruce se persiste en `operational_map.yaml#endpoint_reconciliation` (contrato §12) —
@@ -207,7 +207,7 @@ estas unidades.
 **causa** de cada uno en `cause: {dead_code | unresolved_dispatch | deliberate_isolation
 | unknown}`, con la evidencia que la sustenta — la causa decide qué hacer con el
 componente y la consume el architect en la Map Review.
-**4.3 — Loops.** DFS sobre el call graph fusionado. Detectar base case ? `risk`.
+**4.3 — Loops.** DFS sobre el call graph fusionado. Detectar base case -> `risk`.
 
 ### Fase 5 — Criticality ranking
 
@@ -221,18 +221,18 @@ el ranking resultante no refleja la criticidad real del proyecto. Buckets:
 ### Fase 6 — Cobertura final
 
 **6.1** Calcular `operational_skeleton_coverage` (fórmula en `operational_map.contract.md`
-§11). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` ? OK. `< 0.85` ? si hay
-`pending_completion` sin resolver ? halt `operational_skeleton_below_threshold`; si el
-architect aceptó `approve_partial_skeleton` ? continuar con override registrado.
+§11). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` -> OK. `< 0.85` -> si hay
+`pending_completion` sin resolver -> halt `operational_skeleton_below_threshold`; si el
+architect aceptó `approve_partial_skeleton` -> continuar con override registrado.
 
 ### Fase 7 — Self-audit + Write + Report
 
-**7.1** Self-audit: cada path `HIPOTESIS` justificado o ? `_pending_completion`.
+**7.1** Self-audit: cada path `HIPOTESIS` justificado o -> `_pending_completion`.
 **7.2** Atomic write `operational_map.yaml`. **7.2a** Generar `operational_map_summary.md`
 (M3 — top-20 críticos, loops, orphans, top-10 paths, coverage). **7.3** UPDATE ledger:
 crear units `command`/`command_path`; subir units estructurales tocadas a
 `modeled_partial` + `topology_resolved: true` + `operational_criticality`. **7.4**
-`_state.yaml` ? `pipeline.map.status = review_pending`; backup antes. **7.5** Log +
+`_state.yaml` -> `pipeline.map.status = review_pending`; backup antes. **7.5** Log +
 engram. Liberar lock.
 
 **7.6 — STOP — Map Review Session.** Reportar el map + summary.md. Architect valida
@@ -256,25 +256,25 @@ Al terminar — en cualquier outcome — MAP rinde:
 ¦ 1. ¿QUÉ HICE?   Topología operacional: comandos, paths,        ¦
 ¦    plugins, handlers, loops, desconectados, criticidad.        ¦
 ¦ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?  (objective_check)                  ¦
-¦    ? skeleton_coverage_reproducible   <valor>                  ¦
-¦    ? commands_entry_points_valid      N/N en inventory         ¦
-¦    ? path_nodes_resolvable            todos resuelven          ¦
-¦    ? handler_reachability_consistent  refs válidas             ¦
-¦    ? loops_have_classification        base_case/risk c/u       ¦
-¦    ? criticality_ranking_complete                              ¦
+¦    OK skeleton_coverage_reproducible   <valor>                  ¦
+¦    OK commands_entry_points_valid      N/N en inventory         ¦
+¦    OK path_nodes_resolvable            todos resuelven          ¦
+¦    OK handler_reachability_consistent  refs válidas             ¦
+¦    OK loops_have_classification        base_case/risk c/u       ¦
+¦    OK criticality_ranking_complete                              ¦
 ¦ 3. ¿QUÉ NO SÉ?   dispatch dinámico HIPOTESIS · pending_compl.  ¦
 ¦ 4. EVIDENCIA   operational_map.yaml + summary.md               ¦
-¦ 5. ¿QUÉ SIGUE?   gate NEXUS-INV-002 ? Map Review ? extract     ¦
+¦ 5. ¿QUÉ SIGUE?   gate NEXUS-INV-002 -> Map Review -> extract     ¦
 +-----------------------------------------------------------------+
 ```
 
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.20.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.22.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: hybrid` — Shadow Mode.
 - [x] Enumeración EXHAUSTIVA de comandos (NEXUS-PRINCIPLE-001).
-- [x] Gate NEXUS-INV-002 — skeleton = 0.85 antes de permitir EXTRACT.
+- [x] Gate NEXUS-INV-002 — skeleton >= 0.85 antes de permitir EXTRACT.
 - [x] Enums `command_kind`, `path_kind`, `outcome_kind`, `plugin_kind`, `loop_kind`,
       `turn_subkind`, `side_effect_kind` exactamente como CORE §21.2.
 - [x] Crea units `command`/`command_path` en el ledger (UPDATE).

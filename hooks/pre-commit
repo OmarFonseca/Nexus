@@ -1,5 +1,12 @@
 #!/bin/sh
-# NEXUS pre-commit hook — guard de encoding (contrato CORE 19). Versionado en hooks/.
+# NEXUS pre-commit hooks — guards mecanicos del contrato del framework. Versionados en hooks/.
+#   0) gen_skill_diagram.py  — AUTOREGENERA el diagrama de flujo (nexus/NEXUS_diagrama_flujo.html)
+#                              y lo stagea cuando el inventario de skills cambio. "En vivo": el
+#                              diagrama commiteado siempre refleja las skills commiteadas.
+#   1) check-encoding.py     — BOM / mojibake / U+FFFD (contrato CORE 19)
+#   2) check-consistency.py  — sincronizacion cross-archivo (version, catalogo, routing,
+#                              ASCII, contract files, diagrama C6): "editar CORE/una skill sin
+#                              sincronizar lo acoplado no debe pasar".
 # Activar (una vez, en el clon de desarrollo):
 #   git config core.hooksPath hooks      (o: hooks/install-hooks.sh | hooks/install-hooks.ps1)
 if command -v python3 >/dev/null 2>&1; then
@@ -7,7 +14,24 @@ if command -v python3 >/dev/null 2>&1; then
 elif command -v python >/dev/null 2>&1; then
     PY=python
 else
-    echo "[NEXUS pre-commit] python no encontrado - guard de encoding OMITIDO." >&2
+    echo "[NEXUS pre-commit] python no encontrado - guards OMITIDOS." >&2
     exit 0
 fi
-exec "$PY" "$(git rev-parse --show-toplevel)/hooks/check-encoding.py"
+TOP="$(git rev-parse --show-toplevel)"
+
+# 0) Diagrama de flujo en vivo: regenerar + stagear solo si el inventario de skills cambio.
+GEN="$TOP/nexus/tools/gen_skill_diagram.py"
+if [ -f "$GEN" ]; then
+    "$PY" "$GEN" --check >/dev/null 2>&1
+    rc=$?
+    if [ "$rc" = "3" ] || [ "$rc" = "2" ]; then
+        if "$PY" "$GEN" --write; then
+            git add "$TOP/nexus/NEXUS_diagrama_flujo.html"
+            echo "[NEXUS pre-commit] diagrama de flujo regenerado y stageado (el inventario cambio)." >&2
+        fi
+    fi
+fi
+
+"$PY" "$TOP/hooks/check-encoding.py"    || exit 1
+"$PY" "$TOP/hooks/check-consistency.py" || exit 1
+exit 0

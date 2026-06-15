@@ -72,9 +72,9 @@ o lote de herramientas:
 
 - una edición/`Bash` que apunta a un path fuera de `scope_in` (el hook ya la frena, pero
   registrala como señal de que te estás yendo);
-- ≥8–10 tool calls desde el último anclaje sin avanzar hacia el criterio de éxito;
+- >=8–10 tool calls desde el último anclaje sin avanzar hacia el criterio de éxito;
 - repetís una pregunta que ya te respondieron en la sesión;
-- el usuario te corrige ≥2 veces seguidas (anti-patrón: corregir en vez de re-anclar);
+- el usuario te corrige >=2 veces seguidas (anti-patrón: corregir en vez de re-anclar);
 - no podés citar el contrato de tarea sin releerlo.
 
 Si dispara un proxy → **re-anclá (P.C)** antes de seguir. No acumules correcciones.
