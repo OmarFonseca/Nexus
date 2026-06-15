@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.22.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.23.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.22.0
+nexus_core_version: 1.23.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -114,7 +114,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-PREPARE  v1.22.0  |  Capa 3 - planner
+  NEXUS-PREPARE  v1.23.0  |  Capa 3 - planner
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -320,6 +320,8 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 | "¿en qué orden aplico los fixes?", planning pre-sprint, >=8 hallazgos | `/nexus-rpe` |
 | "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
+| "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
+| "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
 
 ### Regla 3 — Prohibido en este proyecto
 
@@ -362,7 +364,7 @@ pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
 - NUNCA saltea un gate de review. NUNCA bypass de NEXUS-INV-002 sin override registrado.
 - No re-corre skills `done` @ HEAD actual. No invoca skills bloqueadas.
 - No produce reports parciales sin declarar el estado del pipeline completo.
-- No orquesta la Capa K (las 13 de §16.2) → son interactivas y
+- No orquesta la Capa K (las 15 de §16.2) → son interactivas y
 - Excepción de promoción: promueve el SEED de `nexus-bootstrap` (`.nexus_preview/bootstrap/seed/` → raíz `.nexus/`, §9) bajo gate
   architect-invocadas; la cadena de PREPARE termina en `registry` (CORE §7.1, §11, §16.2).
 - No declara READY sin el comprehension check — "pipeline corrido" != "sistema comprendido".
@@ -389,7 +391,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.22.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.23.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

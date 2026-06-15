@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.22.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.23.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.22.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.22.0
+nexus_core_version: 1.23.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -118,7 +118,7 @@ objective_check:
 failure_gates:
   - core_unreadable
   - missing_framework_files
-  - missing_skills                              # falta alguna de las 23 canonical en ~/.claude/skills/nexus-*/ (companion NO cuentan)
+  - missing_skills                              # falta alguna de las 25 canonical en ~/.claude/skills/nexus-*/ (companion NO cuentan)
   - version_mismatch
   - vocabulary_inconsistency_critical
   - project_isolation_leak_detected
@@ -164,7 +164,7 @@ excepción — renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-HEALTH  v1.22.0  |  meta - reviewer del framework
+  NEXUS-HEALTH  v1.23.0  |  meta - reviewer del framework
   proyecto : <basename(repo_root)> o [framework]  |  run: iniciando
 ====================================================
 ```
@@ -229,7 +229,7 @@ DISCOVER cubre, CORE §20.5, pero un registry vacío es señal).
 Lista canónica del framework: **derivarla de CORE §16.1 + §16.2** (las filas de las dos
 tablas — CORE ya está leído en P.1). CORE es la fuente única del catálogo (Knowledge-First
 §2.2, mismo patrón que companions/§16.3); HEALTH la audita contra el filesystem, no la
-define. A la fecha: 23 canonical (10 pipeline + 13 Capa K). El alias `nexus` figura en
+define. A la fecha: 25 canonical (10 pipeline + 15 Capa K). El alias `nexus` figura en
 §16.3 y queda exento como las companion.
 
 **Companion skills (NEXUS-aware, fuera del pipeline).** Skills de Claude Code standalone
@@ -443,7 +443,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.22.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.23.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
   + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.

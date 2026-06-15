@@ -498,3 +498,30 @@ Infra de sesion (no-skill):
 
 Preguntas abiertas (ADR-021, a resolver en el primer greenfield real): R5 ciclo de vida del
 ID intent-BR vs extract; R6 schema-compat del seed con flows.yaml/architecture.yaml del pipeline.
+
+## v1.23.0 - nexus-impact + nexus-trace (file-level) (2026-06-15)
+
+2 skills Capa K nuevas, read-only, file-level. NO agregan conocimiento: son queries/vistas on-demand
+sobre datos que NEXUS ya tiene. Capa K 13->15, canonical 23->25 (familia 25->27 SKILL.md).
+
+- nexus-impact - blast radius on-demand. Reusa el motor §10.1 (impact_set_physical + logical + tiering
+  por rango de linea) - el MISMO que SENTINEL - pero read-only, sobre un cambio hipotetico/propuesto,
+  SIN invalidar el ledger. Hermano de planeamiento del SENTINEL reactivo. Declara gaps (E1 §10.5.1) y
+  granularidad file-level.
+- nexus-trace - trazabilidad BR<->codigo<->test. Ensambla evidencia §8 (file:line) + test_coverage §21.2
+  + deps §15.4 (depends_on/precondition_of) en una vista. Operacionaliza la trazabilidad de B2.
+
+CORE sync: §1 tabla, §5 conteo, §11 lista Capa K, §15.2, §16.2 (2 filas), §24.1 routing (impact + trace);
++ prepare routing + health conteos. Sin enums ni cambios de contrato (aditivo puro).
+
+Decision #1 (analizada): impact como (a) skill propia, NO (b) modo de SENTINEL. (b) ensuciaba el
+contrato de SENTINEL (runtime_mode governance != read_only; role executor != reviewer; layer 3 != K;
+intencion reactiva != proactiva) y su 'ahorro de duplicacion' era ilusorio (el motor §10.1 es de CORE,
+ambas skills lo citan, no es codigo privado de SENTINEL).
+
+CONTEXTO - grafo call-level ARCHIVADO con evidencia: se evaluo CodeGraphContext (CGC) como keystone
+para impact/trace call-level. Smoke-test: CGC instala+indexa, pero la atribucion de call-edges es
+incompleta/incorrecta (calls al scope <module>) y SCIP no engancha ni instalando scip-python. Sumado a
+que el frente de tokens del grafo ya estaba muerto (medicion del token-audit), el grafo no es base
+confiable para impact (falso-safe) -> archivado (ver DESIGN_grafo-keystone.md §0). impact/trace
+file-level es el pivot honesto: menos preciso que call-level pero sin falso-safe ni dependencia externa.
