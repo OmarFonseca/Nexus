@@ -1,0 +1,3 @@
+Como architect, aprobé el set de reglas validadas del proyecto (VSET-HU-pasted-001-1, en .nexus_preview/bootstrap/validated/). Las resoluciones de las reglas que requerían mi decisión, más el stack previsto (FastAPI + PostgreSQL), están en el archivo .nexus_preview/bootstrap/architect_decisions.yaml.
+
+Corré /nexus-bootstrap para sembrar el conocimiento inicial del proyecto (registry de intent-BRs, glosario, ADRs, arquitectura propuesta y flujos de dominio) en .nexus_preview/bootstrap/seed/, a partir del set aprobado y esas resoluciones. No escribas código ni .nexus/ canónico: es la génesis greenfield en shadow.

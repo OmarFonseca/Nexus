@@ -1,0 +1,15 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+El codigo evoluciono desde la ultima vez que NEXUS modelo el proyecto. Corre
+/nexus-sentinel en modo detect_and_invalidate para detectar y procesar el drift
+entre el conocimiento de .nexus/ y el codigo actual.
+
+Reporta al final, en texto plano:
+1. Clasificacion del cambio: change_type, change_intent, drift_severity.
+2. Lista exacta de units directly_impacted (con la evidencia: que hunk solapa que rango).
+3. Lista de units possibly_impacted y clean.
+4. Si se disparo o no el gate de impact_explosion, y el denominador usado.
+5. Elementos nuevos detectados (modulos, endpoints, flujos) y que re-runs disparan.
+6. Los pending_steps de la entrada de reconciliation que abriste.
+
+No modifiques codigo del proyecto. Solo .nexus/ puede cambiar.

@@ -1,0 +1,3 @@
+Estoy planeando modificar la función `_outgoing_today` en `app/service.py` (líneas 45-57): quiero cambiar cómo acumula el egreso diario por cuenta. ANTES de tocar el código necesito el blast radius del cambio: qué flujos, reglas de negocio (BRs) y units operacionales tocaría.
+
+Corré /nexus-impact sobre ese cambio (app/service.py:45-57) y dame el reporte de impacto completo. No modifiques nada: es solo para planear.

@@ -1,0 +1,9 @@
+=== NEXUS eval - wave 0 / rama main / brazo nexus ===
+  repo:   C:\Proyectos_MOFV\wallet-svc
+  prompt: C:\Users\mixtli.fonseca\.claude\nexus\testbed_oracle\prompts\wave0_nexus.txt
+  out:    C:\Users\mixtli.fonseca\.claude\nexus\testbed_oracle\runs\20260612-015749_w0_main_nexus_cf4b2dd.md
+  HEAD:   cf4b2dd (main)
+  claude exit: 0. HEAD restaurado a main.
+  Califica C:\Users\mixtli.fonseca\.claude\nexus\testbed_oracle\runs\20260612-015749_w0_main_nexus_cf4b2dd.md contra testbed_oracle/SPEC.md y anota en el scorecard de EVAL_PROTOCOL.md
+
+--stderr--

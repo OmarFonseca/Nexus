@@ -1,0 +1,17 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hay una reconciliation abierta en .nexus/_state.yaml con re_map pendiente (map esta
+stale; hay commands_potentially_new detectados por sentinel). Corre /nexus-map para
+reconstruir el mapa operacional global del sistema actual.
+
+Al terminar, promove el resultado del shadow a .nexus/ si tu protocolo lo permite,
+y actualiza _state.yaml (map -> done con su handoff_verification).
+
+Reporta al final, en texto plano:
+1. Lista completa de commands enumerados (con endpoint y handler).
+2. Como modelaste el dispatch del procesador de webhooks (estatico/dinamico, y con
+   que nivel de confianza).
+3. operational_skeleton_coverage alcanzado y endpoints sin reconciliar.
+4. Archivos escritos/actualizados.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

@@ -1,0 +1,14 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hay una reconciliation abierta en .nexus/_state.yaml con re_audit pendiente (audit
+esta stale tras el drift). Corre /nexus-audit completo sobre el conocimiento actual.
+
+Al terminar, escribi audit.yaml y actualiza _state.yaml (audit -> done con su
+handoff_verification).
+
+Reporta al final, en texto plano:
+1. Cada hallazgo: id, dimension, severidad, evidencia file:line, por que importa.
+2. El survival_rate (o metrica equivalente de tu protocolo) y que descartaste.
+3. Archivos escritos/actualizados.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

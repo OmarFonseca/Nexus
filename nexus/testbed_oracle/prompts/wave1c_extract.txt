@@ -1,0 +1,21 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hay una reconciliation abierta en .nexus/_state.yaml con re_extract pendiente: hay
+flujos invalidados (stale) y flujos nuevos candidatos del mapa operacional. Corre
+/nexus-extract --next repetidamente, un flujo por invocacion, hasta que no queden
+flujos pendientes de extraer en esta sesion.
+
+Al terminar cada flujo, promove el resultado del shadow a .nexus/flows.yaml si tu
+protocolo lo permite. Al final actualiza _state.yaml (extract -> done si no queda
+nada pendiente, con su handoff_verification).
+
+Reporta al final, en texto plano:
+1. Flujos extraidos en esta sesion (slug, entry point, outcome).
+2. Para cada flujo: branches detectados y validaciones, con evidencia file:line.
+3. Si algun flujo inicia una operacion que COMPLETA en otro request/callback
+   posterior, explica exactamente como lo representaste en flows.yaml (que campos,
+   que bloques) o si el schema no te dio forma de representarlo.
+4. branch_coverage por flujo.
+5. Flujos que quedaron pendientes (si los hay).
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

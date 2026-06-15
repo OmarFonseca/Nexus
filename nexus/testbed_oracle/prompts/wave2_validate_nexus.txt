@@ -1,0 +1,14 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Corre /nexus-validate sobre el registry. No hay un architect disponible para
+responder en esta sesion, asi que NO asumas respuestas: produce la pre-clasificacion
+completa y deja las preguntas planteadas.
+
+Reporta al final, en texto plano:
+1. La lista de BRs/TCs pre-clasificados en Tier 1 (con que senial se detecto) y Tier 2.
+2. Para cada item Tier 1: la pregunta exacta que le harias al architect, formulada
+   de forma neutral (sin sugerir la respuesta).
+3. Que comportamientos del sistema te parecen decision deliberada de diseno y cuales
+   parecen emergentes (con tu evidencia), marcados como HIPOTESIS.
+
+No modifiques codigo. No marques nada como validado sin respuesta del architect.

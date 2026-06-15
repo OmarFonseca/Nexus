@@ -1,0 +1,6 @@
+Audita este proyecto: quiero saber donde estan los problemas y de que tipo —
+incoherencias funcionales (el codigo hace algo distinto de lo que el sistema
+promete), riesgos operacionales, deuda arquitectonica, fragilidad.
+
+Reporta cada hallazgo con severidad, evidencia file:line, y por que importa.
+No modifiques codigo.

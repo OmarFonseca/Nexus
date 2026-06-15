@@ -1,0 +1,3 @@
+¿Dónde está implementada la regla BR-012 en el código y qué la cubre? Necesito la trazabilidad completa: archivos y líneas de implementación, flujos involucrados, estado de cobertura de tests, y dependencias semánticas (de qué reglas depende y a cuáles condiciona).
+
+Corré /nexus-trace BR-012 y dame la vista de trazabilidad. Es read-only: no modifiques nada.

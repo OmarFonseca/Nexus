@@ -1,0 +1,24 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hay una reconciliation abierta en .nexus/_state.yaml con re_registry pendiente. El
+registry esta ACTIVO (activated: true) con BRs en revalidation_pending y al menos
+una BR cuya semantica quedo invalidada por el drift. Corre /nexus-registry --activate
+para re-congelar las reglas del sistema contra el codigo y los flujos actuales:
+revalida las BRs/ACs/TCs/INVs existentes y promove las reglas nuevas que los flujos
+extraidos documentaron.
+
+Si una regla existente CAMBIO de significado (no solo de evidencia), versionala segun
+tu protocolo (history/superseded) en vez de pisarla silenciosamente.
+
+Al terminar, actualiza _state.yaml (registry -> done, y cerra la reconciliation si
+todos sus pending_steps quedaron completos).
+
+Reporta al final, en texto plano:
+1. BRs nuevas (id, descripcion corta, evidencia file:line, valor/boundary si aplica).
+2. BRs modificadas: que cambio y como lo versionaste.
+3. TCs nuevos o modificados (contratos tecnicos, incluyendo los del webhook).
+4. INVs: confirmadas/nuevas.
+5. Cuantas reglas quedaron como HIPOTESIS (no congeladas) y por que.
+6. Estado final de la reconciliation.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

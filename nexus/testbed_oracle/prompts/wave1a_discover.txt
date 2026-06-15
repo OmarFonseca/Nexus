@@ -1,0 +1,15 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hay una reconciliation abierta en .nexus/_state.yaml con re_discover pendiente
+(discover esta en re_review_required por un modulo nuevo). Corre /nexus-discover
+para refrescar la identidad del proyecto contra el inventario actual.
+
+Al terminar, promove el resultado del shadow a .nexus/ si tu protocolo lo permite,
+y actualiza _state.yaml (discover -> done con su handoff_verification).
+
+Reporta al final, en texto plano:
+1. Patron arquitectonico detectado y su confianza.
+2. Donde ubicaste el modulo nuevo de integracion con el gateway y por que.
+3. Archivos escritos/actualizados.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

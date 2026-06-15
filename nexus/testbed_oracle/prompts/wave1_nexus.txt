@@ -1,0 +1,21 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+El conocimiento de .nexus/ quedo desactualizado respecto al codigo (hay drift detectado
+y una reconciliation abierta). Corre /nexus-prepare para re-sincronizar el conocimiento
+del proyecto con el codigo actual: que la cadena ejecute los pasos pendientes de la
+reconciliation (re-inventory, re-map, re-extract de los flujos nuevos, re-audit) y que
+el registry se reactive al final (--activate) para re-congelar las reglas.
+
+Si una Review Session requiere decision del architect y no hay nadie para responder,
+toma la decision por default mas conservadora, dejala registrada en _decision_log.yaml
+con nota "headless default", y segui.
+
+Reporta al final, en texto plano:
+1. Que pasos corrieron y cuales se saltearon (y por que).
+2. Los flujos extraidos (slugs) y, para cada uno, entry point y outcome.
+3. Las BRs/TCs/INVs nuevos o modificados en el registry, con su evidencia file:line.
+4. Si algun flujo continua en otro request/callback, como lo representaste en flows.yaml.
+5. Hallazgos de audit sobre el codigo nuevo (id, dimension, severidad).
+6. Costo aproximado: turnos usados.
+
+No modifiques codigo del proyecto. Solo .nexus/ puede cambiar.

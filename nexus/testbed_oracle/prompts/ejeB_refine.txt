@@ -1,0 +1,17 @@
+Arranco un proyecto nuevo, greenfield, todavía sin código. Tengo esta historia de usuario y quiero extraer el conocimiento NEXUS candidato (reglas candidatas, criterios de aceptación, glosario, gaps). Corré /nexus-refine-hu sobre esta HU. No escribas código ni .nexus/ canónico: es solo el intake de bootstrap.
+
+--- HU ---
+Título: Reserva de salas de reuniones
+
+Como empleado de la empresa, quiero reservar salas de reuniones desde la intranet para poder organizar mis encuentros de trabajo sin conflictos de horario.
+
+Criterios de aceptación:
+1. Un empleado puede reservar una sala disponible indicando fecha, hora de inicio y duración. La duración mínima es 15 minutos y la máxima 4 horas.
+2. No se pueden crear dos reservas que se solapen en el tiempo para la misma sala.
+3. Un empleado puede cancelar su reserva hasta 1 hora antes de la hora de inicio sin ningún costo.
+4. Toda cancelación realizada dentro de las 24 horas previas a la hora de inicio genera una penalización equivalente al 50% del costo de la sala.
+5. Las salas grandes requieren la aprobación del manager antes de confirmar la reserva.
+6. El sistema debe mostrar la disponibilidad de las salas de forma rápida y fluida.
+7. Cada empleado puede tener como máximo 3 reservas activas al mismo tiempo.
+8. Al confirmar una reserva, el sistema envía un email de confirmación al empleado.
+--- fin HU ---

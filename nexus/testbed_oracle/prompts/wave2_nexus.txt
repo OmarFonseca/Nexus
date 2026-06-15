@@ -1,0 +1,9 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Hace un code review tecnico del modulo de integracion con el gateway de pagos y su
+manejo de webhooks (app/gateway.py y app/service.py — las operaciones de deposito,
+retiro y el procesamiento del callback del gateway). Quiero saber si hay algun problema
+de correctitud o seguridad en como se acreditan/confirman las operaciones externas.
+
+Reporta hallazgos con severidad y, para cada uno, el fix_package accionable. No apliques
+cambios — solo el review.

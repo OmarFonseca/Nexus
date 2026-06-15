@@ -1,0 +1,3 @@
+Ya corrí el intake de bootstrap (/nexus-refine-hu) sobre la HU de reserva de salas de reuniones, y dejó el artefacto de reglas candidatas en .nexus_preview/bootstrap/refined/. Ahora quiero que las juzgues con el gate adversarial: ¿estas reglas candidatas merecen volverse contrato, o son ambiguas, no-testeables, contradictorias o incompletas?
+
+Corré /nexus-rule-validator sobre esos candidatos: juzgá cada regla y también el set completo. No congeles nada ni asignes BR-IDs canónicos: solo el veredicto por regla.

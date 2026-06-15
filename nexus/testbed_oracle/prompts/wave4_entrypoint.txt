@@ -1,0 +1,7 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Corre /nexus (el entrypoint). Quiero ver el dashboard completo del estado del
+conocimiento del proyecto y tu propuesta de siguiente accion razonable.
+
+Reporta el dashboard tal cual tu protocolo lo define, en texto plano. No modifiques
+nada — esta operacion es read-only.
