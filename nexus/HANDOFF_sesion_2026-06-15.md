@@ -89,38 +89,41 @@ corregido (nexus-trace alucinaba cobertura). Detalle abajo (texto original prese
   `nexus-bootstrap`** (necesita set aprobado por el architect). 4 de 5 skills nuevas validadas en uso real.
 - *Banco usado:* wallet-svc (impact/trace) + salas-greenfield (eje B), ambos en `C:\Proyectos_MOFV\`.
 
-### B. ADR-021 — preguntas abiertas (resolver en el primer bootstrap greenfield real)
-- **R5:** ciclo de vida del ID de intent-BR (`BR-NNN` `CONDICIONAL`/`pending`/`origin: bootstrap_intent`)
-  vs los BRs que EXTRACT produce cuando exista código → evitar colisión/duplicación de IDs en la
-  transición `project_mode: bootstrap → maintenance`.
-- **R6:** schema-compat del seed (`flows.yaml`/`architecture.yaml` "intent") con lo que extract/discover
-  esperan reconciliar.
+### B. ADR-021 — preguntas abiertas  ← parcialmente informado por Wave 6
+Wave 6 validó el **lado bootstrap**: el seed asignó `BR-001..BR-008` canónicos con `origin: bootstrap_intent`,
+`CONDICIONAL`, `pending` (ver `testbed_oracle/oracle_ejeB_bootstrap.md`). Pero la **transición
+`bootstrap → maintenance` NO se ejercitó** (no se construyó código sobre el seed ni se corrió inventory→extract).
+- **R5** (ciclo de vida del ID intent-BR vs EXTRACT) y **R6** (schema-compat del seed con extract/discover)
+  **siguen abiertas**: requieren construir código sobre `salas-greenfield`, promover el seed (`/nexus-prepare`)
+  y correr el loop de mantenimiento para ver si reconcilia sin colisión de IDs ni incompat de schema.
+  Es el **siguiente experimento del eje B** (no bloqueante).
 
-### C. Decisiones menores (chicas, opcionales)
-- **`nexus-bug-ledger`**: parqueado en el catálogo — ¿rescatar (loop bug→regla→test) o eliminar definitivo?
-- **`nexus-token-audit` como skill**: hoy es tool (`tools/token_audit.py`). Formalizar como skill Capa K
-  solo si se quiere routing/invocación; si no, queda como tool.
+### C. Decisiones menores  ← RESUELTAS (2026-06-15)
+- **`nexus-bug-ledger`**: ✅ **dejado parqueado** (solo en docs de planificación, no en CORE/routing;
+  inofensivo, recuperable). No se rescata ni se elimina por ahora.
+- **`nexus-token-audit`**: ✅ **queda como tool** (`tools/token_audit.py`). No hay demanda de
+  routing/invocación → no se formaliza como skill.
 
-### D. Git / entrega
-- **Push** de `eje-b-bootstrap-1.22.0` (lo hace el architect — push prohibido por contrato).
-- **Renombrar la rama** (dice 1.22.0 pero contiene hasta 1.23.0) antes de pushear, si se quiere.
-- Decidir **merge a main** vs seguir en la rama.
+### D. Git / entrega  ← RESUELTO (2026-06-15)
+- ✅ **Pusheada** `eje-b-bootstrap-1.22.0` a `origin` (github.com/OmarFonseca/Nexus) con tracking.
+- ✅ **Merge a main** realizado (decisión del architect). Rama **no renombrada** (el nombre dice 1.22.0
+  pero contiene hasta 1.23.0; se aceptó dejarlo — es solo el nombre de la rama, ya pusheada).
 
-### E. Deuda de versión de framework files (health: informational)
-10 archivos no-CORE de `~/.claude/nexus/` declaran `nexus_core_version` stale (contratos + RULES +
-evaluation_protocol + framework_invariants + error_templates + architecture_decisions + INSTALL en
-1.19.0; reconciliation.contract.md en 1.21.0). **NO se auto-bumpean** (§2.6: re-stamp sin revisar
-migración = falsa garantía). *Done cuando:* re-stamp con revisión de migración por-archivo, o se declara
-deuda aceptada explícita.
+### E. Deuda de versión de framework files  ← RESUELTO (2026-06-15)
+✅ **Deuda declarada explícitamente** en `nexus/VERSION_STAMP_DEBT.md` (la opción honesta del §2.6:
+no re-estampar en bloque = no falsa garantía). `architecture_decisions.md` **re-estampado a 1.22.0**
+(su contenido avanzó hasta ADR-021). Los otros 9 archivos quedan con deuda **aceptada y visible**
+(estampa atrasada, contenido vigente por bumps aditivos); el inventario y el cómo-saldarla están en esa nota.
 
-### F. Limpieza de sistema (opcional)
-- `watchdog` quedó en el Python del sistema (`C:\Python312`) del primer `pip install` de CGC que falló.
-  Removible con cuidado (`pip uninstall watchdog` — verificar que no lo use otra cosa).
+### F. Limpieza de sistema (opcional)  ← pendiente menor (fuera del repo)
+- `watchdog` en el Python del sistema (`C:\Python312`) del primer `pip install` de CGC que falló.
+  Removible con cuidado (`pip uninstall watchdog`). NO bloquea nada; opcional.
 - Cruft preexistente `~`/`~ip` en `C:\Python312\Lib\site-packages` (no es de esta sesión).
 
-### G. Sin commitear (a propósito — decidir)
-- `nexus/health_reports/health-20260615-001.yaml` (artefacto de corrida de health).
-- Scratch: `nexus/testbed_oracle/*`, `nexus/tools/audit_f6_*.py`, `_archive_audit_f6/`, `hooks/_test_consistency.py`.
+### G. Scratch  ← RESUELTO (2026-06-15)
+- ✅ El trabajo de validación (`testbed_oracle/*` Waves 0-6) se **commiteó y pusheó**.
+- ✅ El cruft (`audit_f6_*.py`, `_archive_audit_f6/`, `health_reports/`, `_test_consistency.py`,
+  `.cgcignore`, `_glitch_probe.txt`, `nexus_snapshot_slice2/`) se **borró** (working tree limpio).
 
 ### H. Futuro lejano
 - Grafo call-level: reintentar **solo** con SCIP funcionando (scip-python real) sobre un proyecto real,
