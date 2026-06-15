@@ -127,11 +127,13 @@ def esc(s):
 def chip(s):
     sub = s["runtime_mode"] or s["kind"]
     role = (" · " + esc(s["role"])) if s["role"] else ""
-    title = esc(s["desc"])[:400]
-    return ('<div class="chip" title="%s">'
+    desc = esc(s["desc"]) or "(sin descripcion)"
+    # tooltip estilado (CSS puro): al pasar el cursor muestra QUE HACE la skill
+    return ('<div class="chip">'
             '<span class="cname">%s</span>'
-            '<span class="cmeta">%s%s</span></div>'
-            % (title, esc(s["name"]), esc(sub), role))
+            '<span class="cmeta">%s%s</span>'
+            '<span class="tip">%s</span></div>'
+            % (esc(s["name"]), esc(sub), role, desc))
 
 def overview_html(skills):
     by_layer = {}
@@ -240,10 +242,19 @@ border-radius:10px;padding:12px 14px;margin:0}
 .bandcount{color:var(--txt);background:var(--panel2);border:1px solid var(--border);
 border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
-padding:7px 11px;min-width:140px;cursor:default;transition:.12s}
-.chip:hover{border-color:var(--accent);transform:translateY(-1px)}
+.chip{position:relative;background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+padding:7px 11px;min-width:140px;cursor:help;transition:.12s}
+.chip:hover{border-color:var(--accent);transform:translateY(-1px);z-index:60}
 .chip.empty{color:var(--muted);font-style:italic;cursor:default}
+.chip .tip{display:none;position:absolute;left:0;top:calc(100% + 7px);z-index:70;
+width:340px;max-width:78vw;background:#0b1220;color:#cdd6e0;border:1px solid var(--accent);
+border-radius:8px;padding:10px 12px;font-size:12px;font-weight:400;line-height:1.5;
+white-space:normal;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.chip .tip::before{content:"";position:absolute;left:16px;top:-6px;width:11px;height:11px;
+background:#0b1220;border-left:1px solid var(--accent);border-top:1px solid var(--accent);
+transform:rotate(45deg)}
+.chip:hover .tip{display:block}
+.chip.empty .tip{display:none!important}
 .cname{display:block;font-weight:600;font-size:13px;color:var(--txt)}
 .cmeta{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .flowdown{text-align:center;color:var(--muted);font-size:13px;margin:7px 0;letter-spacing:1px}
