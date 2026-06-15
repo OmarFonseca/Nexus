@@ -19,11 +19,11 @@
 | `nexus-refine-hu` (Rama B) | **HECHO + commiteado** | skill Capa K, ADR-021. |
 | `nexus-rule-validator` (Rama B) | **HECHO + commiteado** | gate adversarial six-hats, ADR-021. |
 | `nexus-bootstrap` (Rama B) | **HECHO + commiteado** | genesis greenfield, project_mode, intent-BRs, ADR-021. |
-| Grafo MCP (CodeGraphContext) | **ABIERTO** | keystone — re-encuadrado abajo. |
-| `nexus-impact` | ABIERTO | depende del grafo. |
-| `nexus-trace` | ABIERTO | depende del grafo. |
-| `explain-area` | ABIERTO | depende del grafo / conocimiento. |
-| `nexus-map-sync` | ABIERTO | reconciliar con SENTINEL (solapa). |
+| Grafo MCP (CodeGraphContext) | **ARCHIVADO** | smoke-test: call-edges incompletos, SCIP no engancha (Bloque 1 §0 de `DESIGN_grafo-keystone.md`). |
+| `nexus-impact` | **HECHO (file-level)** | reusa §10.1, read-only, v1.23.0 (sin grafo). |
+| `nexus-trace` | **HECHO (file-level)** | ensambla §8+§21.2+§15.4, v1.23.0 (sin grafo). |
+| `explain-area` | **DESCARTADO (no formalizar)** | cubierto por §24.2 + entrypoint/map/trace. |
+| `nexus-map-sync` | **DESCARTADO** | redundante: `nexus-sentinel --mode=detect_only` ya lo hace. |
 | `nexus-token-audit` como **skill** | ABIERTO (opcional) | hoy es tool; envolver solo si se quiere routing/invocación. |
 | `nexus-bug-ledger` | PARQUEADO | decisión pendiente (parquear/rescatar/eliminar). |
 
@@ -62,9 +62,15 @@ incompleta/incorrecta** (calls al scope `<module>`) y que **SCIP no engancha** n
 sobre `impact_set` §10.1 + evidencia §8 (lo que NEXUS ya tiene; honesto, sin dependencia externa frágil).
 El grafo call-level se reintenta solo si se valida SCIP sobre un proyecto real (PréstaFácil), aparte.
 
-### Bloque 2 — Consumidores del grafo
-`explain-area` (responde desde el grafo/conocimiento, sin re-derivar) y `nexus-map-sync` (drift
-mapa↔repo, **reconciliando con SENTINEL** para no duplicar el motor de drift).
+### Bloque 2 — DESCARTADO (analizado 2026-06-15)
+Test de irreducibilidad (ADR-004): ambos son **redundantes** con mecanismos existentes.
+- **`nexus-map-sync` → descartado:** `nexus-sentinel --mode=detect_only` ya es el chequeo read-only
+  de drift mapa↔repo; el ciclo completo (SENTINEL + MODO CICLO) ya re-mapea ante código nuevo/borrado.
+  No agrega nada que SENTINEL no haga. "Drift mapa↔repo" tiene dueño: SENTINEL.
+- **`explain-area` → no formalizado:** "explicar una zona desde conocimiento, sin re-derivar" ya **es**
+  la regla §24.2 (con `.nexus/` presente, NEXUS responde desde el knowledge base) + entrypoint/map/trace.
+  Su delta (síntesis por-módulo) es lo que la conversación NEXUS-activa ya da; no vale el impuesto de
+  skill. Si en el futuro se quiere routing explícito, se formaliza como impact (wrapper delgado).
 
 ### Bloque 3 — Opcionales / decisiones
 - `nexus-token-audit` como skill formal (si se quiere invocar/rutear; hoy el tool alcanza).
