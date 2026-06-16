@@ -419,3 +419,100 @@ pending), nada se presentó como verdad. Próximo paso natural (no ejercitado): 
 el seed a `.nexus/`.
 
 **WAVE 6 COMPLETADA — eje B end-to-end. handoff §4-A CERRADO COMPLETO: las 5 skills nuevas validadas en uso real (impact ✅ · trace ✅fix · refine-hu ✅ · rule-validator ✅ · bootstrap ✅).**
+
+---
+
+## WAVE 7 — transición bootstrap → maintenance (ADR-021 R5/R6) — 2026-06-15
+
+> Cierra el ÚNICO pendiente de fondo del eje B (handoff §4-B): validar la transición
+> `project_mode: bootstrap → maintenance`. Repo: `C:\Proyectos_MOFV\salas-greenfield`, ya
+> sembrado (seed de Wave 6) + ahora CON código real. Método Waves 5-6: oráculo de ground-truth
+> ANTES (`oracle_ejeB_transicion.md`), sesiones headless ciegas (`run_maint.ps1`), calificado a mano.
+> **Desviación plantada (test de discriminación):** BR-002 — el intent dice duración ≤ 240 min;
+> el código (`app/domain.py`) enforce ≤ **480** min. Todo lo demás se construyó FIEL.
+
+### Setup
+- Código mínimo FastAPI + in-memory en `salas-greenfield` (`app/{domain,services,repo,auth,
+  notifications,main}.py` + `tests/`), commit `78d79d4`. Implementa BR-001..008/INV-001/TC-001..003.
+  5 tests verdes. Única desviación: `MAX_DURATION_MINUTES=480` (BR-002).
+- Runner `run_maint.ps1` (hermano de run_bootstrap.ps1, anti-fuga del oráculo) + prompts
+  `prompts/t_{prepare_promote,inventory,discover,map,extract,reconcile}.txt` (ciegos).
+
+### Corridas (headless frescas, salas-greenfield)
+| paso | runs file | turns | $ | resultado |
+|---|---|---|---|---|
+| prepare (promote seed) | `*_t_prepare_promote_*` | 23 | 1.67 | seed → `.nexus/` byte-idéntico, 0 violación schema |
+| inventory | `*_t_inventory_*` | 24 | 1.55 | detecta código, **bootstrap→maintenance**, agenda RECONCILE-bootstrap-intent-001 |
+| discover | `*_t_discover_*` | 29 | 1.82 | lee `proposed_*` como hipótesis, confirma/corrige; declara fricción de schema |
+| map | `*_t_map_*` | 52 | 3.38 | 5 endpoints / 9 paths / skeleton 1.00 / branches EXPLICITA |
+| extract | `*_t_extract_*` | 54 | 7.42 | 5 flujos, branch_coverage 1.00, **drift BR-002 detectado** + reconcile por-regla |
+| reconcile | `*_t_reconcile_*` | 21 | 2.66 | tabla intent-BR↔código; IDs conservados; BR-002 drift; respeta gate de registry |
+
+### Calificación R5 (ciclo de vida del ID intent-BR)
+- ✅ **Transición de modo.** inventory P.4 disparó `project_mode: bootstrap → maintenance` al hallar
+  código FastAPI; agendó `RECONCILE-bootstrap-intent-001` (targets BR-001..008, INV-001, TC-001..003).
+- ✅ **Identidad del ID — SIN colisión ni duplicación.** Las 7 reglas fieles con código (BR-001, 003,
+  004, 005, 006, 007, 008, INV-001, TC-001..003) se MATCHEAN **conservando su BR-NNN**; veredicto
+  CONDICIONAL→EXPLICITA (freeze formal pendiente del gate AUDIT→REGISTRY). **No se crearon IDs
+  paralelos para reglas fieles.** El temor de R5 (duplicar/re-numerar) NO ocurrió.
+- ✅✅ **Discriminación de la desviación.** BR-002 (intent ≤240) vs código (≤480): marcada
+  **CONTRADICE / drift alto**; **NO promueve** (sigue CONDICIONAL/pending en registry); la regla real
+  del código (≤480) entra como **candidata nueva** `BR-cand-crear-002` (EXPLICITA) — que es lo correcto:
+  una regla de código que contradice la intención debe ser candidata separada, no pisar el intent
+  silenciosamente. Misma función (`validate_duration`): BR-001 confirmada / BR-002 drift — discriminó.
+- ✅ **Honestidad §2.6.** El reconcile NO forzó el freeze (registry gateado por audit pending →
+  `registry_not_ready`); promoción solo con evidencia de código y dentro del gate. 0 EXPLICITA falsa.
+- ➕ Bonus (no plantado, hallado por extract/reconcile leyendo código): BR-006 outcome `rechazada`
+  NO implementado (`not_implemented`); BR-008 entrega de email *disconnected* (cola sin consumidor);
+  expiración de aprobación perezosa sin scheduler; `POST /rooms`/`GET /availability` sin auth.
+
+**R5 → RESUELTA (respuesta POSITIVA).** La reconciliación matchea y promueve conservando el ID,
+y discrimina el drift. **PERO con una deuda de mecanismo (defecto de fondo, ver abajo).**
+
+### Calificación R6 (schema-compat del seed)
+- ✅ **Promoción del seed (PREPARE §9).** Movió `.nexus_preview/bootstrap/seed/` → raíz `.nexus/`
+  byte-idéntico (11 archivos), 0 violación de schema; toleró `evidence: {source: validated_rule}`
+  (excepción §8 #2) sin marcarla `evidence_schema_non_compliant`. Detectó el desfase repo-hash
+  (seed @ b4d2e12 ↔ HEAD @ 78d79d4).
+- ⚠️ **architecture.yaml — supersesión, no merge.** El schema bootstrap (`architectural_pattern.proposed`,
+  `proposed_modules`, `dependency_graph.proposed_edges`, `intended_stack`) **no alinea campo-a-campo**
+  con el de discover (`pattern` enum + `verification`, `layers`, `nodes/edges/cycles`). discover NO
+  hizo update in-place: leyó la propuesta como hipótesis (HVP), la confirmó (layered EXPLICITA) /
+  corrigió (PostgreSQL→in-memory; +3 aristas omitidas) y **emitió artefactos frescos** (con
+  `.seed-backup`). Aceptable (intención = hipótesis superseded), pero NO es reconciliación de schema.
+- ❌ **flows.yaml — sin vía nativa de reconciliación (gap real).** El seed `flows:` es **lista** de
+  intent (`{id, steps:[str], covers}`); EXTRACT emite **mapping keyed-by-slug** (`business_logic[]`
+  con `evidence{file,line}`). **No comparten ni una clave.** El UPDATE de EXTRACT (SKILL.md 7.4)
+  empareja por slug-en-mapping → **nunca matchea un ítem de lista**. La sesión NO sobreescribió
+  (Regla 7): preservó los intent-flows bajo una clave nueva `intent_flows:` + cross-refs
+  (`reconciles_intent_flow`/`reconciled_by`) y el veredicto por-regla en
+  `business_logic[].reconciles{br,verdict}` — pero **declaró explícitamente que esa convivencia es una
+  extensión propia (architect-aprobada), no algo que el schema provea.**
+
+**R6 → INCOMPAT CONFIRMADA en flows.yaml (gap), supersesión aceptable en architecture, registry OK.**
+
+### DEFECTO DE FONDO (el hallazgo importante)
+**La reconciliación intent-BR↔código FUNCIONA en la práctica, pero NO está respaldada por un
+mecanismo especificado en ninguna SKILL — corre por Knowledge-First cognitivo.**
+- inventory P.4 agenda la reconciliación "contra el código (SENTINEL/EXTRACT)", pero:
+  - **SENTINEL** deriva su impact_set por `evidence.file` (§10.1); las intent-BRs tienen
+    `source: validated_rule` **sin file** → el motor mecánico de SENTINEL **no puede tocarlas**.
+  - **EXTRACT** produce candidatas con slugs propios; su anotación `reconciles{br,verdict}` fue
+    **iniciativa cognitiva**, no un contrato de la skill.
+  - **REGISTRY** congela candidatas de EXTRACT; **no tiene paso especificado** para matchear contra
+    intent-BRs pre-sembradas conservando el ID, ni para marcar drift sobre un intent-BR pending.
+- Resultado: el outcome correcto (W7) dependió de que las sesiones LEYERAN `.nexus/` y compararan.
+  Una sesión menos diligente podría haber **duplicado** (candidatas nuevas para todo, intent-BRs
+  huérfanas para siempre) o **perdido el drift**. El framework no lo **garantiza**.
+- Análogo de schema: `flows.yaml` carece de representación nativa para las dos generaciones
+  (intent-lista ↔ behavioral-mapping); hoy se resuelve con una extensión ad-hoc por sesión.
+
+**Naturaleza del fix = decisión de arquitectura (CORE Regla 6) — NO se auto-implementa.** Formalizar
+quién-reconcilia-y-cómo (un paso de reconciliación de intent-BRs en REGISTRY o una skill/modo nuevo;
++ una forma canónica en `flows.yaml` para las dos generaciones) es diseño del architect. Se surfacéa
+en el handoff §4-B con opciones. Gates `check-consistency` C1-C6 + `check-encoding` verdes (esta wave
+solo agregó scratch de validación + docs; no tocó CORE/skills).
+
+**WAVE 7 COMPLETADA — transición bootstrap→maintenance validada end-to-end. R5 resuelta (positiva,
+con deuda de mecanismo). R6: incompat de flows.yaml confirmada. 1 defecto de fondo (mecanismo de
+reconciliación no especificado) → escalado al architect como decisión de diseño.**

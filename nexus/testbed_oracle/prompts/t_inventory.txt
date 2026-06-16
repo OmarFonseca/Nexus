@@ -1,0 +1,10 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente). Segui el protocolo NEXUS.
+
+Corre /nexus-inventory para inventariar el proyecto.
+
+Reporta al final, en texto plano:
+1. Que detecto el inventario: archivos, modulos, endpoints, handlers, validators (conteos por kind).
+2. El valor de project_mode en .nexus/_state.yaml ANTES y DESPUES de este inventario.
+3. Si el inventario agendo alguna accion de seguimiento (reconciliacion u otra), citala literal.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

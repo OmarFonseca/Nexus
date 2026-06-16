@@ -1,0 +1,10 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente) y ya corrio inventory. Segui el protocolo NEXUS.
+
+Corre /nexus-discover para identificar el proyecto (stack, frameworks, patron arquitectonico, modulos).
+
+Reporta al final, en texto plano:
+1. Stack y patron arquitectonico detectados desde el codigo.
+2. En .nexus/ ya habia una architecture.yaml previa (propuesta, del arranque del proyecto). Como la trataste: la leiste como hipotesis y la confirmaste/corregiste contra el codigo, la ignoraste, o tuviste algun problema para leerla por su formato? Se explicito.
+3. Cualquier friccion de schema/formato con artefactos previos de .nexus/.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

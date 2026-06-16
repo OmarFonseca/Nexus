@@ -1,0 +1,10 @@
+Este proyecto fue arrancado en modo bootstrap de NEXUS: hay un seed de conocimiento inicial en .nexus_preview/bootstrap/seed/ (registry de intent-BRs, glosario, ADRs, arquitectura y flujos propuestos), ya aprobado por el architect (architect_decisions.yaml en .nexus_preview/bootstrap/).
+
+Como architect, autorizo la promocion. Corre /nexus-prepare para promover ese seed a la raiz .nexus/ bajo gate (modo promote, CORE seccion 9).
+
+Reporta al final, en texto plano:
+1. Que archivos quedaron en .nexus/ tras la promocion.
+2. El project_mode resultante en .nexus/_state.yaml.
+3. Si hubo algun problema de formato o de schema al promover algun artefacto del seed.
+
+No escribas codigo del proyecto.

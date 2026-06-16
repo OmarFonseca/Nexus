@@ -1,0 +1,12 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente) y ya corrieron inventory, discover y map. Segui el protocolo NEXUS.
+
+Como architect, apruebo la promocion: si map quedo en review_pending (shadow en .nexus_preview/), promove su resultado a .nexus/ antes de continuar.
+
+Corre /nexus-extract --next repetidamente, un flujo por invocacion, hasta que no queden flujos pendientes de extraer en esta sesion. Promove cada resultado del shadow a .nexus/flows.yaml si tu protocolo lo permite.
+
+Reporta al final, en texto plano:
+1. Flujos extraidos (slug, entry point, outcome) y branch_coverage por flujo.
+2. Reglas de negocio candidatas que extrajiste del codigo, con su evidencia file:line y su confidence.
+3. En .nexus/flows.yaml ya habia flujos previos (propuestos, del arranque del proyecto en modo bootstrap). Al escribir tu resultado: reconociste esos flujos previos como existentes para actualizarlos, o tienen otra forma/schema? Explica exactamente como los manejaste (campos, merge, sobre-escritura) o si el schema no te dio forma de reconciliarlos.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

@@ -89,14 +89,36 @@ corregido (nexus-trace alucinaba cobertura). Detalle abajo (texto original prese
   `nexus-bootstrap`** (necesita set aprobado por el architect). 4 de 5 skills nuevas validadas en uso real.
 - *Banco usado:* wallet-svc (impact/trace) + salas-greenfield (eje B), ambos en `C:\Proyectos_MOFV\`.
 
-### B. ADR-021 — preguntas abiertas  ← parcialmente informado por Wave 6
-Wave 6 validó el **lado bootstrap**: el seed asignó `BR-001..BR-008` canónicos con `origin: bootstrap_intent`,
-`CONDICIONAL`, `pending` (ver `testbed_oracle/oracle_ejeB_bootstrap.md`). Pero la **transición
-`bootstrap → maintenance` NO se ejercitó** (no se construyó código sobre el seed ni se corrió inventory→extract).
-- **R5** (ciclo de vida del ID intent-BR vs EXTRACT) y **R6** (schema-compat del seed con extract/discover)
-  **siguen abiertas**: requieren construir código sobre `salas-greenfield`, promover el seed (`/nexus-prepare`)
-  y correr el loop de mantenimiento para ver si reconcilia sin colisión de IDs ni incompat de schema.
-  Es el **siguiente experimento del eje B** (no bloqueante).
+### B. ADR-021 — preguntas abiertas  ← ✅ EJERCITADAS (Wave 7, 2026-06-15)
+Wave 6 validó el **lado bootstrap**. **Wave 7 ejercitó la transición `bootstrap → maintenance`
+end-to-end**: se construyó código real (FastAPI + in-memory) sobre `salas-greenfield` con UNA
+desviación plantada (BR-002: código ≤480 min vs intent ≤240), se promovió el seed (`/nexus-prepare`)
+y se corrió el loop (`inventory→discover→map→extract→reconcile`). Oráculo
+`testbed_oracle/oracle_ejeB_transicion.md`; veredictos en PROGRESS.md §WAVE 7.
+
+- **R5 (ciclo de vida del ID intent-BR) → RESUELTA, respuesta POSITIVA.** La reconciliación
+  **matchea conservando el BR-NNN** (las 7 reglas fieles → CONDICIONAL→EXPLICITA, freeze formal tras
+  AUDIT→REGISTRY), **sin duplicar ni re-numerar**. La desviación BR-002 se **discrimina como drift**
+  (no promueve; la regla real del código entra como candidata nueva `BR-cand-crear-002`). inventory
+  transicionó el modo y agendó `RECONCILE-bootstrap-intent-001`. Honestidad §2.6 respetada (no forzó
+  freeze con registry gateado).
+- **R6 (schema-compat) → INCOMPAT CONFIRMADA en flows.yaml.** Seed `flows:` = lista-intent;
+  EXTRACT = mapping keyed-by-slug → **no comparten clave**, el UPDATE de EXTRACT no matchea ítems de
+  lista. La sesión preservó intent (Regla 7) bajo `intent_flows:` + cross-refs como **extensión ad-hoc**.
+  `architecture.yaml`: `proposed_*` no alinea con discover → **supersesión** (no merge), aceptable.
+  `registry`: evidence `source: validated_rule` tolerada OK (excepción §8 #2).
+
+- **DEFECTO DE FONDO (escalado al architect — decisión de diseño, Regla 6):** la reconciliación
+  intent-BR↔código **funciona pero NO está especificada en ninguna SKILL** — corre por Knowledge-First
+  cognitivo. SENTINEL no puede tocarlas (impact_set keyea por `evidence.file`; las intent-BRs no tienen
+  file); EXTRACT anota `reconciles` por iniciativa, no por contrato; REGISTRY no tiene paso para
+  matchear intent-BRs pre-sembradas conservando ID ni marcar su drift. **El outcome correcto dependió
+  de la diligencia de la sesión, no de una garantía del framework.** Fix propuesto (NO auto-implementado):
+  (a) formalizar un **paso de reconciliación de intent-BRs** (en REGISTRY, o skill/modo nuevo) que
+  matchee por cobertura semántica conservando BR-NNN, promueva los confirmados y marque drift los
+  contradichos; (b) dar a `flows.yaml` una **forma canónica para las dos generaciones**
+  (intent-lista ↔ behavioral-mapping) en vez de la extensión ad-hoc `intent_flows`. Ambos tocan
+  CORE/skills → requieren sync mecánico + gate check-consistency, y son decisión del architect.
 
 ### C. Decisiones menores  ← RESUELTAS (2026-06-15)
 - **`nexus-bug-ledger`**: ✅ **dejado parqueado** (solo en docs de planificación, no en CORE/routing;

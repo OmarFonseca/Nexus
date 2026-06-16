@@ -1,0 +1,12 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente) y ya corrieron inventory y discover. Segui el protocolo NEXUS.
+
+Como architect, apruebo la promocion: si discover quedo en review_pending (shadow en .nexus_preview/), promove su resultado a .nexus/ antes de continuar.
+
+Luego corre /nexus-map para construir el mapa operacional global desde el codigo.
+
+Reporta al final, en texto plano:
+1. Comandos / endpoints enumerados y caminos (paths) trazados.
+2. operational_skeleton_coverage alcanzado.
+3. Cualquier componente desconectado o gap.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

@@ -1,0 +1,11 @@
+Este proyecto arranco en modo bootstrap de NEXUS: su registry tiene intent-BRs (origin: bootstrap_intent, confidence CONDICIONAL, verification_status pending) que se sembraron como INTENCION de diseno ANTES de existir codigo. Ahora hay codigo real implementado y ya corrieron inventory, discover, map y extract.
+
+Reconcilia el conocimiento sembrado (las intent-BRs del registry) contra el codigo real. Usa las skills de NEXUS que correspondan segun tu protocolo (por ejemplo sentinel, registry o validate). El objetivo es responder, por cada intent-BR sembrada:
+
+1. Existe codigo que la implementa? Con que evidencia file:line?
+2. El codigo la CONFIRMA (la regla sembrada coincide con lo implementado) o la CONTRADICE (lo implementado difiere de la intencion)?
+3. Tras la reconciliacion, cual es el estado de esa regla: conservo su mismo ID (BR-NNN) y subio de CONDICIONAL a EXPLICITA, quedo pending, o se creo una BR nueva con otro ID para la misma regla?
+
+Reporta una tabla intent-BR -> (implementada si/no, confirma/contradice, ID final + confidence final) y, al final, si encontraste alguna regla donde el codigo difiere de la intencion sembrada.
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.
