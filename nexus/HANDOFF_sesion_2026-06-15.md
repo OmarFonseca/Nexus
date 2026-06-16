@@ -5,16 +5,19 @@
 
 ---
 
-## 1. Estado actual (dónde quedó todo)
+## 1. Estado actual (dónde quedó todo)  ← actualizado 2026-06-16 (cierre eje B + v1.24.0)
 
-- **Rama:** `eje-b-bootstrap-1.22.0` (4 commits sobre `main`=`adf2539`). **NO pusheada, NO mergeada.**
-  - `70426ad` — eje B + consolidación 1.21.0 + v1.22.0
-  - `c617d0f` — tooltip del diagrama + docs propuesta/grafo
-  - `df81155` — nexus-impact + nexus-trace (file-level) + v1.23.0
-  - `a0e454d` — cierre Bloque 2
-- **NEXUS: v1.23.0 · 27 SKILL.md (25 canonical + alias `nexus` + companion `nexus-anclaje`).**
-- **Salud:** `/nexus-health` dio **HEALTHY** (con deuda informational, ver §4-E). Gates `check-consistency`
-  C1-C6 + `check-encoding` en verde.
+- **Rama:** `eje-b-bootstrap-1.22.0` — **pusheada y MERGEADA a `main`** (`origin/main` @ `952d899`).
+  Últimos commits (sesión 2026-06-16, sobre el cierre previo `43f059d`):
+  - `1a1d726` — Wave 7: valida transición bootstrap→maintenance (ADR-021 R5/R6)
+  - `5e2123c` — **v1.24.0**: reconciliación intent-BR↔código (Intent Reconciliation Pass)
+  - `bff7193` — Wave 7 fix verificado (audit→registry --activate por contrato)
+  - `952d899` — handoff §4-F cerrado (watchdog + cruft pip limpiados)
+- **NEXUS: v1.24.0 · 27 SKILL.md (25 canonical + alias `nexus` + companion `nexus-anclaje`).**
+- **eje B CERRADO end-to-end y por contrato** (R5/R6 resueltas — ver §4-B).
+- **Salud:** `/nexus-health` dio **HEALTHY** (0 critical / 0 important; 25/25 a 1.24.0, sin version-skew,
+  enums nuevos registrados, INV-007 25/25, 0 leaks de isolation, diagrama CURRENT). Gates
+  `check-consistency` C1-C6 + `check-encoding` en verde.
 
 **Verificación rápida al retomar:**
 ```
@@ -31,6 +34,17 @@ python nexus/tools/gen_skill_diagram.py --check   # diagrama vs inventario (CURR
 - **Infra:** `nexus/tools/gen_skill_diagram.py` (diagrama HTML auto-generado, tooltips, firma; health lo
   audita vía `skill_diagram_current`, pre-commit lo auto-regenera vía C6) · `nexus/tools/token_audit.py`.
 - **2 bumps** (1.22.0, 1.23.0) con re-stamp + changelogs (`CORE.md` + `migrations/MINOR_CHANGES.md`).
+
+**Sesión 2026-06-16 — Wave 7 + v1.24.0 (cierre del eje B):**
+- **Wave 7** (testbed): validada la transición `bootstrap → maintenance` end-to-end sobre
+  `salas-greenfield` (código FastAPI real + 1 desviación plantada en BR-002), método Waves 5-6
+  (oráculo `oracle_ejeB_transicion.md`, runner `run_maint.ps1`, 6+2 sesiones headless ciegas).
+- **Defecto de fondo hallado → fix v1.24.0** (diseñado, aprobado por el architect, implementado,
+  verificado): **REGISTRY** gana la **Intent Reconciliation Pass (Fase 2.5, CORE §10.9)** — dueño de la
+  reconciliación intent-BR↔código, conserva `BR-NNN`, enum `intent_reconciliation_verdict`, drift →
+  `intent_code_drift` + candidata con `conflicts_with`. `flows.yaml` gana `intent_flows` (R6). DESIGN:
+  `nexus/DESIGN_eje-b-reconciliacion-intent.md`. Bump CORE + 25 SKILL.md.
+- **1 bump** (1.24.0). Detalle en §4-B y `PROGRESS.md` §WAVE 7.
 
 ## 3. Descartado CON EVIDENCIA (NO re-proponer sin dato nuevo)
 
@@ -171,19 +185,28 @@ no re-estampar en bloque = no falsa garantía). `architecture_decisions.md` **re
   motor §10.1 (que es de CORE, ambas lo citan). Por eso impact es skill propia, NO modo de SENTINEL.
 - **impact/trace son file-level declarado** (no call-level — el grafo se archivó). Honestos sobre su
   granularidad y sus gaps.
+- **Reconciliación intent-BR↔código = REGISTRY** (v1.24.0, no skill nueva): la Intent Reconciliation Pass
+  vive en REGISTRY (dueño del ciclo de vida del BR, conserva el ID). **NO SENTINEL** — su impact_set
+  keyea por `evidence.file`, que un intent-BR no tiene. Se descartó skill nueva `nexus-reconcile`
+  (ensuciaba catálogo sin ganar separación) y modo de SENTINEL (rompía su garantía mecánica §2.6).
 
 ## 6. Mapa de archivos (dónde está cada cosa)
 
 - **Skills nuevas:** `skills/nexus-{refine-hu,rule-validator,bootstrap,impact,trace}/SKILL.md`
 - **Designs:** `nexus/DESIGN_nexus-refine-hu.md`, `DESIGN_nexus-rule-validator.md`, `DESIGN_nexus-bootstrap.md`,
-  `DESIGN_grafo-keystone.md` (§0 = por qué se archivó), `DESIGN_nexus-impact-trace.md`
+  `DESIGN_grafo-keystone.md` (§0 = por qué se archivó), `DESIGN_nexus-impact-trace.md`,
+  **`DESIGN_eje-b-reconciliacion-intent.md`** (fix v1.24.0 — Intent Reconciliation Pass)
+- **Wave 7 (testbed):** `nexus/testbed_oracle/{oracle_ejeB_transicion.md, run_maint.ps1, prompts/t_*.txt,
+  runs/*_w7_*, PROGRESS.md §WAVE 7}`. Testbed con código: `C:\Proyectos_MOFV\salas-greenfield`.
+- **Mecanismo v1.24.0:** CORE **§10.9** (Intent Reconciliation) + `skills/nexus-registry/SKILL.md` Fase 2.5.
 - **Planes:** `nexus/NEXUS_catalogo_funciones_nuevas.md` (análisis + RPE), `NEXUS_propuesta_implementacion.md`
   (estado triado de todo)
 - **ADR:** `nexus/architecture_decisions.md` → ADR-021 (eje B)
-- **Changelog:** `CORE.md` cabecera (`minor_1_22_0`, `minor_1_23_0`) + `nexus/migrations/MINOR_CHANGES.md`
+- **Changelog:** `CORE.md` cabecera (`minor_1_22_0`, `minor_1_23_0`, `minor_1_24_0`) + `nexus/migrations/MINOR_CHANGES.md`
 - **Tools:** `nexus/tools/gen_skill_diagram.py`, `nexus/tools/token_audit.py`
 - **Diagrama:** `nexus/NEXUS_diagrama_flujo.html` (abrir en navegador; hover = qué hace cada skill)
 
 ---
 
-*Handoff · sesión 2026-06-15 · rama eje-b-bootstrap-1.22.0 @ a0e454d · NEXUS v1.23.0.*
+*Handoff · iniciado 2026-06-15 · actualizado 2026-06-16 (cierre eje B) · rama eje-b-bootstrap-1.22.0
+mergeada a main @ 952d899 · NEXUS v1.24.0 · HEALTHY.*
