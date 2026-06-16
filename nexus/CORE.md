@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.23.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.24.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.23.0
+version: 1.24.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -11,6 +11,7 @@ minor_1_20_0: "NEXUS-DESIGN + NEXUS-BUILD (ADR-014) — ciclo de `cambio` (MODO 
 minor_1_21_0: "Consolidacion post-auditoria F5 - Q6/Q7 delegados al gate S1-S6 de §2.5 (§2.3); §7 runtime-modes reconciliado con ADR-013/014; sesion-cache de CORE (§13 P.1); contrato de umbrales ASCII (§19) + restauracion mojibake X2; lock por staleness temporal (§13.2); economia: changelog 1.1-1.18 -> migrations/MINOR_CHANGES.md, template §24.3 -> nexus-prepare SS4.1, schema §10.7 -> reconciliation.contract.md; catalogo: §16.2 rpe requires, §16.3 alias nexus, conteo §5; anti-fabricacion de IDs en §8; §10.3 cambio-importante definido por senales. Detalle: migrations/MINOR_CHANGES.md."
 minor_1_22_0: "Eje B / modo bootstrap greenfield (ADR-021) — 3 skills Capa K nuevas: nexus-refine-hu (HU->reglas candidatas HIPOTESIS), nexus-rule-validator (gate adversarial six-hats, hogar de la Fase C del bootstrap), nexus-bootstrap (genesis del .nexus/ desde reglas validadas). Capa K 10->13, canonical 20->23 (familia 22->25 SKILL.md). Invierte la direccion (reglas->codigo): intent-BRs CONDICIONAL+pending+origin:bootstrap_intent con 2da excepcion a §8 (source: validated_rule); enum framework-wide project_mode (§6.4/§21.1: bootstrap|maintenance); inventory transiciona bootstrap->maintenance al hallar codigo; PREPARE promueve el SEED (§9: .nexus_preview/bootstrap/seed/ -> raiz .nexus/); §16.1 desambiguado (inventory crea el *directorio*, no el bootstrap semantico de ADR-004). + infra de sesion: diagrama de flujo estatico auto-generado desde el inventario (tools/gen_skill_diagram.py) que HEALTH audita (skill_diagram_current, detect-and-propose) y el pre-commit auto-regenera (check-consistency C6); tools/token_audit.py (medicion read-only de tokens sobre transcripts). Detalle: migrations/MINOR_CHANGES.md."
 minor_1_23_0: "nexus-impact + nexus-trace (Capa K, file-level) — queries read-only on-demand sobre conocimiento existente, NO agregan datos. impact: blast radius reusando el motor §10.1 (mismo que SENTINEL) sobre un cambio dado, SIN invalidar el ledger (planear vs reaccionar). trace: ensambla BR<->codigo<->test desde evidencia §8 + cobertura §21.2 + deps §15.4. Granularidad file-level DECLARADA (no call-level). Capa K 13->15, canonical 23->25 (familia 25->27 SKILL.md); §1/§5/§11/§15.2/§16.2 (2 filas) + §24.1 routing. Decision (a) skill propia vs (b) modo de SENTINEL: se eligio (a) tras analisis (b ensuciaba runtime_mode/role/layer de SENTINEL; su 'ahorro de duplicacion' era ilusorio — §10.1 es de CORE, ambas skills lo citan). CONTEXTO: el grafo call-level (CodeGraphContext) se EVALUO y ARCHIVO con evidencia (smoke-test: atribucion de call-edges incompleta, SCIP no engancha) -> impact/trace file-level es el pivot honesto. Sin enums ni cambios de contrato (aditivo puro). Detalle: migrations/MINOR_CHANGES.md."
+minor_1_24_0: "Reconciliación intent-BR <-> código (eje B, cierre de ADR-021 R5/R6) — formaliza el mecanismo que Wave 7 halló no-especificado. Dueño = REGISTRY: nueva fase 'Intent Reconciliation Pass' que, al transicionar un proyecto bootstrap->maintenance (inventory agenda RECONCILE-bootstrap-intent-001), matchea cada intent-BR (origin: bootstrap_intent, CONDICIONAL/pending, evidence source: validated_rule SIN file:line) contra las candidatas que EXTRACT deriva del código, por cobertura semántica, conservando el BR-NNN. Enum nuevo intent_reconciliation_verdict (confirmed|confirmed_partial|drift|not_implemented|no_intent): confirmed promueve in-place CONDICIONAL->EXPLICITA añadiendo evidencia file:line (exigida — fail-safe §2.6: nunca por la sola existencia del intent-BR); drift NO promueve (pending_reasons += intent_code_drift) y la regla real del código entra como candidata separada con conflicts_with; not_implemented mantiene CONDICIONAL/pending (pending_reasons += intent_unimplemented, deuda visible, no se borra Regla 7). Anti-duplicación garantizada por contrato: confirmed actualiza el ID existente, solo drift/no_intent crean IDs nuevos. SENTINEL se aclara fuera de scope de la reconciliación inicial (su impact_set keyea por evidence.file; los intent-BRs no lo tienen) — retoma tracking recién post-promoción. flows.yaml gana sección canónica intent_flows (lista, verbatim del seed) + flows.<slug>.reconciles_intent_flow + reconciliation_status: EXTRACT mueve los flujos-lista del seed ahí en la primera corrida maintenance, en vez de chocar con su mapping keyed-by-slug (formaliza la extensión ad-hoc de Wave 7). reconciliation_step += reconcile_intent_brs; pending_reason += intent_code_drift, intent_unimplemented. Sin skill nueva (REGISTRY es el dueño natural del ciclo de vida del BR) -> catálogo 25/27 intacto. §8/§2.6/§10.7/§21.2/§5 + registry/inventory/extract/sentinel/bootstrap SKILL.md. Detalle: migrations/MINOR_CHANGES.md."
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -320,7 +321,7 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 
 **Reglas:**
 1. **No disfrazar.** Ninguna garantía cognitiva se presenta con vocabulario mecánico (extiende la formulación prohibida de §2.5).
-2. **Fail-safe.** Ante incertidumbre de clasificación o cobertura, sesgar a sobre-invalidar / degradar confianza, nunca a optimismo. El conocimiento stale que *parece* sincronizado es el peor estado.
+2. **Fail-safe.** Ante incertidumbre de clasificación o cobertura, sesgar a sobre-invalidar / degradar confianza, nunca a optimismo. El conocimiento stale que *parece* sincronizado es el peor estado. **Corolario (eje B / §10.9):** una intent-BR (`origin: bootstrap_intent`) solo se promueve a `EXPLICITA` con evidencia `file:line` del código que la confirma; un match ambiguo intención↔código sesga a `not_implemented`/escala, nunca a `confirmed`.
 3. **Deuda visible.** La garantía externa es opt-in, pero su ausencia se reporta como deuda — nunca se esconde tras un veredicto cognitivo.
 4. **El reviewer_pass (§9) es adversarialismo estructurado, no independencia** — la única tierra externa es `architect_verified`.
 5. **Desanclaje propio no es valor.** El valor del adversarialismo (Phase C §2.5, reviewer_pass §9) se acredita solo contra un baseline **independiente**, nunca contra la primera hipótesis de NEXUS. Detalle y corolarios: ADR-020 R5 en `architecture_decisions.md` (movido de aquí en 1.21.0).
@@ -453,7 +454,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   project.yaml              # identidad: stack, frameworks, módulos
   architecture.yaml         # patrón arquitectónico + dependency graph
   project_profile.yaml      # perfil universal + profile_integrity (hash)
-  flows.yaml                # comportamiento por flujo
+  flows.yaml                # comportamiento por flujo (+ sección intent_flows en proyectos eje B, §10.9)
   registry/                 # reglas congeladas (business_rules, acceptance_criteria, invariants, technical_contracts)
   drift.yaml                # eventos de drift de SENTINEL
   drift_history/            # histórico de drift
@@ -504,7 +505,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.23.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.24.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -616,7 +617,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -669,7 +670,7 @@ Las skills de la Capa K (las 15 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -709,8 +710,11 @@ Excepciones a `file + line_start + line_end` (solo dos): (1) comportamiento obse
 en runtime puede citar `source: runtime` + `observation` + `captured_by`; (2) **intent-BRs de
 bootstrap greenfield** (sin código aún, ADR-021) citan `source: validated_rule` + `ref:
 <VSET-id>/BR-cand-NNN` + `origin: bootstrap_intent`, y son `CONDICIONAL` + `verification_status:
-pending` hasta que el código exista y SENTINEL/EXTRACT las reconcilien (§2.6 — intención, no
-verdad). Fuera de estas dos, sin `file + line_start + line_end` completos → la regla no se escribe
+pending` hasta que el código exista y **REGISTRY** las reconcilie contra él (Intent Reconciliation
+Pass — §10.9; alimentada por las candidatas de EXTRACT, NO por SENTINEL: el `impact_set` de SENTINEL
+keyea por `evidence.file`, ausente en una intent-BR). Promover una intent-BR a `EXPLICITA` **exige
+añadirle evidencia `file:line` del código** (§2.6 fail-safe — nunca por su sola existencia) (§2.6 —
+intención, no verdad). Fuera de estas dos, sin `file + line_start + line_end` completos → la regla no se escribe
 (se omite o baja a HIPOTESIS). Esta disciplina **es el grafo de impacto** (§10).
 
 **Schema enforced — M3.** `evidence` es siempre una **lista YAML** (sequence), nunca un
@@ -922,7 +926,7 @@ reconciliation:
     resolution_summary: <texto>    # null si open
     fix_refs: []                   # IDs de FIX-xxx que contribuyeron al cierre
     pending_steps:
-      - step: re_inventory | re_discover | re_map | re_extract_for | re_registry_for | re_audit
+      - step: re_inventory | re_discover | re_map | re_extract_for | re_registry_for | re_audit | reconcile_intent_brs
         scope: []                  # flows / BRs / paths afectados
         status: pending | resolved
         resolved_at: <ISO-8601>    # null si pending
@@ -991,6 +995,53 @@ scope_exclusions:
 
 **El denominador de `operational_modeling` (§15) excluye units de módulos con
 `scope_exclusions[applies_to: map | all]`** — coverage honesta sobre el scope prometido.
+
+### 10.9 Intent Reconciliation — intent-BR contra código (eje B)
+
+Cuando un proyecto greenfield transiciona `bootstrap → maintenance` (INVENTORY detecta código y
+agenda `RECONCILE-bootstrap-intent-001`, §6.4/§21.1), las **intent-BRs** sembradas (`origin:
+bootstrap_intent`, `CONDICIONAL`, `pending`, evidencia `source: validated_rule` SIN `file:line`) se
+reconcilian contra la realidad del código. El conocimiento de intención (§2.6) deja de ser hipótesis
+y se confronta: el código gana (Regla 4 / HVP §2.3).
+
+**Dueño: REGISTRY** (no una skill nueva — REGISTRY ya es dueño del ciclo de vida del BR). Corre como
+la **Intent Reconciliation Pass** dentro de REGISTRY al activarse en un proyecto `maintenance` con
+intent-BRs presentes. **No SENTINEL:** su `impact_set` (§10.1) keyea por `evidence.file`, que una
+intent-BR no tiene; SENTINEL retoma el tracking normal recién **después** de que la intent-BR se
+promueve a `EXPLICITA` (ya con `file:line`). EXTRACT **alimenta** la pass (sus candidatas con
+evidencia de código y su anotación `reconciles{br,verdict}` son hint, no contrato).
+
+**Algoritmo (por cada intent-BR `pending`):** matchear por **cobertura semántica** contra las
+candidatas de EXTRACT (guiado por el `covers:` del flow, la anotación `reconciles.br`, y la
+comparación del enunciado vs el comportamiento extraído). El match es **Inferencia** (HVP §2.3 →
+gate completo, `confidence_level`, Phase C si severity >= HIGH). Verdicto (`intent_reconciliation_verdict`
+§21.2):
+
+| verdicto | condición | efecto sobre el intent-BR |
+|---|---|---|
+| `confirmed` | la candidata confirma el enunciado | **conserva BR-NNN**; añade `evidence` `file:line`; `CONDICIONAL -> EXPLICITA`; `verification_status: pending -> active` (sujeto a los demás gates §9); registra `reconciled_from: bootstrap_intent` |
+| `confirmed_partial` | confirma parte; resto sin código | conserva BR-NNN, `EXPLICITA` en lo cubierto; `pending_reasons += intent_unimplemented` por el resto |
+| `drift` | la candidata **contradice** el enunciado | **NO promueve**; queda `pending`, `pending_reasons += intent_code_drift`; abre drift/finding; la regla **real del código entra como candidata separada** (ID nuevo) con `conflicts_with: BR-NNN`. Architect decide (corregir código o reescribir la intent-BR) |
+| `not_implemented` | sin código que la realice | conserva BR-NNN, sigue `CONDICIONAL/pending`, `pending_reasons += intent_unimplemented` (deuda visible). NO se borra (Regla 7) |
+| `no_intent` | candidata sin intent-BR correspondiente | flujo normal: BR nueva |
+
+**Anti-duplicación (cierra ADR-021 R5) — garantía de contrato:** una candidata `confirmed` actualiza el
+intent-BR **in-place conservando su ID**; nunca crea un BR paralelo para la misma regla. Solo `drift`
+(regla realmente distinta) y `no_intent` crean IDs nuevos. **Honestidad (§2.6 fail-safe):**
+`confirmed`/`confirmed_partial` exigen evidencia `file:line`; match ambiguo → `not_implemented`/escala,
+nunca `confirmed`. Cierre: cuando todos los targets de la entrada `RECONCILE-bootstrap-intent-001`
+quedan resueltos, la reconciliation se cierra (§10.7).
+
+**flows.yaml — dos generaciones (cierra ADR-021 R6).** El seed siembra `flows.yaml` en forma **lista**
+(`intent`, `{id, steps, covers, origin: bootstrap_intent}`); EXTRACT emite forma **mapping keyed-by-slug**
+(`business_logic[]` con `evidence{file,line}`). No comparten clave → el UPDATE de EXTRACT (por slug)
+no matchea un ítem de lista. Forma canónica: EXTRACT, en la primera corrida `maintenance`, **mueve** los
+flujos-lista del seed a una sección top-level **`intent_flows:`** (verbatim, schema-lista) y enlaza cada
+flow behavioral con `flows.<slug>.reconciles_intent_flow: <intent-flow-id>`; cada intent-flow lleva
+`reconciled_by: [<slug>]` + `reconciliation_status: pending|confirmed|drift|not_implemented`. Un
+intent-flow totalmente reconciliado se marca `superseded_by` (se conserva — Regla 7). DISCOVER reconcilia
+`architecture.yaml` por **supersesión semántica** (lee `proposed_*` como hipótesis, emite el confirmado),
+no por merge campo-a-campo.
 
 ---
 
@@ -1650,7 +1701,8 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `tc_kind` | registry | `external_api` · `internal_schema` · `outcome_schema` |
 | `verdict` | health | `HEALTHY` · `DEGRADED` · `UNHEALTHY` |
 | `verification_status` | registry | `active` · `pending` |
-| `pending_reason` | registry | `condicional_flag` · `audit_finding` · `coverage_insufficient` · `dispatch_unconfirmed` |
+| `pending_reason` | registry | `condicional_flag` · `audit_finding` · `coverage_insufficient` · `dispatch_unconfirmed` · `intent_code_drift` · `intent_unimplemented` |
+| `intent_reconciliation_verdict` | registry | `confirmed` · `confirmed_partial` · `drift` · `not_implemented` · `no_intent` (§10.9) |
 | `request_kind`   | fix      | `defecto` · `cambio`                                                                     |
 | `delivery_mode`  | correct  | `prompt` · `applied`                                                                     |
 | `commit_actor`   | fix · correct | `nexus` · `architect`                                                               |
@@ -1659,7 +1711,7 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `test_coverage_status`     | audit | `covered` · `partial` · `untested` · `not_analyzed`  |
 | `revalidation_reason`      | sentinel | `physical_change` · `logical_dependency_invalidated` · `same_file_no_line_overlap` |
 | `reconciliation_status`    | sentinel · prepare · correct | `open` · `completed` · `abandoned` |
-| `reconciliation_step`      | sentinel · prepare · correct | `re_inventory` · `re_discover` · `re_map` · `re_extract_for` · `re_registry_for` · `re_audit` |
+| `reconciliation_step`      | sentinel · prepare · correct · registry | `re_inventory` · `re_discover` · `re_map` · `re_extract_for` · `re_registry_for` · `re_audit` · `reconcile_intent_brs` |
 | `scope_exclusion_reason`   | discover | `generated` · `vendored` · `deprecated` · `test_only` · `infrastructure` · `out_of_modeling_scope` |
 | `rpe_plan_status`          | rpe | `active` · `completed` · `stale` |
 | `rpe_node_status`          | rpe | `pending` · `in_progress` · `applied` · `blocked` · `skipped` |

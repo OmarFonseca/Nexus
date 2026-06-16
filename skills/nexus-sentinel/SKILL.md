@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.23.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.24.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -94,7 +94,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-SENTINEL  v1.23.0  |  Capa 3 - governance
+  NEXUS-SENTINEL  v1.24.0  |  Capa 3 - governance
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -220,6 +220,13 @@ es knowledge táctico fuera del pipeline; el architect decide la actualización.
 previo). Flows afectados -> `stale` + `revalidation_pending`. Paths del map afectados ?
 `stale`. BRs afectadas -> `revalidation_pending` (no se invalidan — REGISTRY decide).
 
+**Intent-BRs fuera de scope (eje B — CORE §10.9).** Los intent-BRs (`origin: bootstrap_intent`,
+evidencia `source: validated_rule` SIN `file:line`) **NO entran al impact_set** — éste keyea por
+`evidence.file` (§10.1), que ellos no tienen. Su reconciliación inicial intención↔código **NO es de
+SENTINEL**: la ejecuta REGISTRY (Intent Reconciliation Pass) al transicionar bootstrap->maintenance.
+SENTINEL retoma el tracking normal de un intent-BR recién **después** de que REGISTRY lo promueve a
+`EXPLICITA` (ya con `file:line`).
+
 **architect_verified tracking (CORE §4.2).** Antes de stalar BRs: leer
 `_state.yaml#knowledge_layer.validate.architect_verified_brs`. Para cada BR en el
 impact_set que está en esa lista: agregar el BR-ID a `drift_event.impact.previously_architect_verified_staled: [BR-IDs]`.
@@ -325,7 +332,7 @@ Al terminar — en cualquier outcome — SENTINEL rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.23.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
 - [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.
 - [x] Impact derivation 100% de citas `evidence` (CORE §10.1) — sin índice inverso.

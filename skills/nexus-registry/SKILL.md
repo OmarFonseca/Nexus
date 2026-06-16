@@ -3,9 +3,9 @@ name: nexus-registry
 description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.23.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.24.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
 sistema?"*
@@ -20,7 +20,7 @@ estructuralmente impedimos congelar antes de tener comprensión suficiente.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive
@@ -131,7 +131,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-REGISTRY  v1.23.0  |  Capa 2 - cognitiva
+  NEXUS-REGISTRY  v1.24.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -213,6 +213,41 @@ cualquiera de estas 4 fuentes (acumulativas — `pending_reasons` es una lista):
 Si `pending_reasons` es no vacía -> `verification_status: pending`. El architect revisa
 y promueve a `active` (o descarta) en la Registry Promotion Review (§9.6).
 
+### Fase 2.5 — Intent Reconciliation Pass (eje B — CORE §10.9)
+
+**Condicional.** Corre SOLO si `_state.yaml#project_mode == maintenance` **y** el `registry/` tiene
+intent-BRs (`origin: bootstrap_intent`, típicamente `CONDICIONAL`/`pending`, evidencia `source:
+validated_rule` sin `file:line`). Es el **ejecutor** de la entrada `RECONCILE-bootstrap-intent-001`
+que agendó INVENTORY al transicionar bootstrap->maintenance (P.4 de inventory). Si no hay intent-BRs
+o el modo es otro -> skip (no aplica).
+
+REGISTRY es el dueño (CORE §10.9): es la única skill que escribe `registry/` (conserva el ID) y posee
+la promoción `CONDICIONAL->EXPLICITA`. **No es SENTINEL** (su impact_set keyea por `evidence.file`,
+ausente en una intent-BR). EXTRACT **alimenta** esta pass: sus candidatas (Fase 1) traen evidencia de
+código y, si las anotó, `business_logic[].reconciles{br,verdict}` (hint, no contrato).
+
+**Por cada intent-BR `origin: bootstrap_intent` con `verification_status: pending`:**
+1. **Match por cobertura semántica** contra las candidatas cargadas (Fase 1): guiarse por el `covers:`
+   del flow (flow->BR), la anotación `reconciles.br` de EXTRACT, y la comparación del enunciado de la
+   intent-BR vs el comportamiento extraído. Es **Inferencia** (HVP §2.3) -> gate completo,
+   `confidence_level`, Phase C (§2.5) si severity >= HIGH.
+2. **Verdicto** (`intent_reconciliation_verdict`, CORE §21.2):
+
+| verdicto | condición | efecto sobre el intent-BR |
+|---|---|---|
+| `confirmed` | la candidata confirma el enunciado | **conserva su `BR-NNN`**; añade `evidence` `file:line` de la candidata; `confidence: CONDICIONAL->EXPLICITA`; `verification_status: pending->active` (sujeto a los demás `pending_reasons`); `reconciled_from: bootstrap_intent`; entry en `history[]` (motivo: drift reconciliation / intent confirmation) |
+| `confirmed_partial` | confirma parte; resto sin código | conserva `BR-NNN`, `EXPLICITA` en lo cubierto; `pending_reasons += intent_unimplemented` por el resto |
+| `drift` | la candidata **contradice** el enunciado | **NO promueve**: queda `pending`, `pending_reasons += intent_code_drift`; la regla **real del código entra como BR candidata SEPARADA** (ID nuevo) con `conflicts_with: BR-NNN`; se reporta en §9.6 para decisión del architect (corregir código o reescribir la intent-BR) |
+| `not_implemented` | sin código que la realice | conserva `BR-NNN`, sigue `CONDICIONAL/pending`, `pending_reasons += intent_unimplemented` (deuda visible). NO se borra (Regla 7) |
+| `no_intent` | candidata sin intent-BR correspondiente | flujo normal de Fase 2/3: BR nueva |
+
+**Anti-duplicación (cierra ADR-021 R5 — garantía de contrato):** una candidata `confirmed`/`confirmed_partial`
+**actualiza el intent-BR in-place conservando su ID** — NUNCA crea un BR paralelo para la misma regla.
+Solo `drift` (regla realmente distinta) y `no_intent` crean IDs nuevos. **Honestidad (§2.6 fail-safe):**
+`confirmed`/`confirmed_partial` **exigen evidencia `file:line`**; un match ambiguo sesga a
+`not_implemented`/escala, **nunca** a `confirmed`. Al cerrar todos los targets de la entrada ->
+marcar `RECONCILE-bootstrap-intent-001` resuelta (CORE §10.7, step `reconcile_intent_brs`).
+
 ### Fase 3 — BRs (Business Rules)
 
 `br_id` estable (`BR-NNN`). Versionado: `rule_version` (int) + `semantic_version`
@@ -223,7 +258,8 @@ y promueve a `active` (o descarta) en la Registry Promotion Review (§9.6).
 Campos de estado por BR: `confidence` (EXPLICITA|INFERIDA|CONDICIONAL — heredado de
 EXTRACT, no modificar) · `verification_status` (active|pending) · `pending_reasons`
 (lista — vacía si active; valores: condicional_flag · audit_finding · dispatch_unconfirmed
-· coverage_insufficient) · `audit_finding_refs` (AF-NNN lista — presentes si
+· coverage_insufficient · intent_code_drift · intent_unimplemented [§2.5 intent-BR, CORE §10.9])
+· `audit_finding_refs` (AF-NNN lista — presentes si
 audit_finding -> `pending_reasons`) · `audit_advisory_refs` (AF-NNN lista, C1-bis —
 findings en el mismo archivo SIN overlap de línea; NO bloquea promoción, se revisa en §9.6).
 
@@ -380,7 +416,7 @@ este bloque — el Architect Review Session ya indica las opciones.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.23.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `default_pipeline_status: dormant` — opt-in con `--activate`.
 - [x] `requires: [nexus-extract, nexus-audit]` — congelación post-revisión.
 - [x] `severity`, `blast_radius`, `lifecycle_status` exactamente como CORE §21.1.

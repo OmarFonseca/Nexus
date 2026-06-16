@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -82,7 +82,7 @@ mostrar `proyecto: [no-git-repo]`. Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-VALIDATE  v1.23.0  |  Capa K — normativa
+  NEXUS-VALIDATE  v1.24.0  |  Capa K — normativa
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```

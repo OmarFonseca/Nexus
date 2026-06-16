@@ -525,3 +525,41 @@ incompleta/incorrecta (calls al scope <module>) y SCIP no engancha ni instalando
 que el frente de tokens del grafo ya estaba muerto (medicion del token-audit), el grafo no es base
 confiable para impact (falso-safe) -> archivado (ver DESIGN_grafo-keystone.md §0). impact/trace
 file-level es el pivot honesto: menos preciso que call-level pero sin falso-safe ni dependencia externa.
+
+---
+
+## v1.24.0 - Reconciliacion intent-BR <-> codigo (eje B, cierre ADR-021 R5/R6) (2026-06-16)
+
+Formaliza el mecanismo que Wave 7 (testbed_oracle, transicion bootstrap->maintenance) hallo
+NO-especificado: la reconciliacion de intent-BRs sembradas contra el codigo real corria por
+Knowledge-First cognitivo, sin dueno ni contrato. Aditivo puro - sin skill nueva (REGISTRY es el
+dueno natural del ciclo de vida del BR), catalogo 25/27 intacto.
+
+- Dueno = REGISTRY: nueva fase 'Intent Reconciliation Pass' (§10.9). Corre al activarse REGISTRY en un
+  proyecto project_mode: maintenance con intent-BRs (origin: bootstrap_intent) presentes. Es el ejecutor
+  real de RECONCILE-bootstrap-intent-001 que agenda INVENTORY. Matchea cada intent-BR por cobertura
+  semantica contra las candidatas de EXTRACT (Inferencia -> gate HVP, confidence_level, Phase C).
+- Verdicto intent_reconciliation_verdict (enum nuevo §21.2): confirmed (conserva BR-NNN, +evidence
+  file:line, CONDICIONAL->EXPLICITA in-place) · confirmed_partial · drift (NO promueve, pending_reasons
+  += intent_code_drift, regla real -> candidata separada con conflicts_with) · not_implemented
+  (pending_reasons += intent_unimplemented, deuda visible, no se borra Regla 7) · no_intent.
+- Anti-duplicacion garantizada por contrato (cierra R5): confirmed actualiza el ID existente; solo
+  drift/no_intent crean IDs nuevos. Honestidad fail-safe (§2.6): confirmed exige file:line; match
+  ambiguo -> not_implemented/escala, nunca confirmed.
+- SENTINEL: aclarado fuera de scope de la reconciliacion inicial (su impact_set keyea por evidence.file;
+  los intent-BRs no lo tienen). Retoma tracking recien post-promocion a EXPLICITA.
+- flows.yaml dos generaciones (cierra R6): seccion canonica intent_flows (lista, verbatim del seed) +
+  flows.<slug>.reconciles_intent_flow + intent_flows[].reconciliation_status. EXTRACT mueve los
+  flujos-lista del seed ahi en la 1ra corrida maintenance (formaliza la extension ad-hoc de Wave 7).
+  DISCOVER reconcilia architecture.yaml por supersesion semantica (proposed_* como hipotesis), no merge.
+- Enums: intent_reconciliation_verdict (nuevo); pending_reason += intent_code_drift, intent_unimplemented;
+  reconciliation_step += reconcile_intent_brs (owner += registry).
+
+CORE sync: §8 (owner REGISTRY + exige file:line), §2.6 (corolario fail-safe), §10.7 (step), §10.9 (nuevo),
+§21.2 (3 enums), §5 (nota intent_flows). Skills: registry (Intent Reconciliation Pass), inventory (P.4
+referencia corregida), extract (intent_flows contractual), sentinel (aclaracion), bootstrap (nota
+downstream). Verificado re-corriendo el loop de Wave 7 sobre salas-greenfield.
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.24.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/.

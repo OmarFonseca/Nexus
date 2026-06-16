@@ -3,9 +3,9 @@ name: nexus-extract
 description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
-# NEXUS-EXTRACT v1.23.0 (Capa 2 — cognitiva)
+# NEXUS-EXTRACT v1.24.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 EXTRACT responde **una sola pregunta**: *"¿cómo funciona este flujo end-to-end?"*
 
@@ -18,7 +18,7 @@ trazable que REGISTRY congelará.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-extract
 layer: 2
 runtime_mode: cognitive
@@ -113,7 +113,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-EXTRACT  v1.23.0  |  Capa 2 - cognitiva
+  NEXUS-EXTRACT  v1.24.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -255,6 +255,14 @@ del atomic write.
 **7.4 — Atomic write** `.nexus_preview/flows.yaml` (UPDATE si el flow ya existía; Flow
 Revision System — no sobrescribe, marca `_superseded_by`).
 
+**7.4b — Intent flows del seed (eje B — CORE §10.9).** Si el `flows.yaml` existente trae flujos en
+**forma lista** con `origin: bootstrap_intent` (seed greenfield promovido) — schema incompatible con el
+mapping keyed-by-slug de EXTRACT — **NO sobrescribir ni descartar** (Regla 7): moverlos verbatim a la
+sección top-level `intent_flows:` y enlazar cada flow behavioral nuevo con `reconciles_intent_flow:
+<intent-flow-id>` (y el intent-flow con `reconciled_by`). El veredicto fino intención↔código por **regla**
+es de REGISTRY (Intent Reconciliation Pass §2.5); EXTRACT solo deja la estructura navegable y puede
+anotar `business_logic[].reconciles{br,verdict}` como hint.
+
 **7.5 — UPDATE del ledger.** Crear unit `FLOW:<slug>`. Units estructurales del flow ?
 `behavior_modeled: true`, `understanding: modeled_confident`.
 
@@ -269,10 +277,20 @@ engram. Liberar lock.
 ## Schema de `flows.yaml` (condensado)
 
 ```yaml
+# Sección intent_flows (eje B — CORE §10.9): SOLO en proyectos que vienen de bootstrap.
+# EXTRACT mueve acá, verbatim, los flujos-lista del seed (schema-lista, origin: bootstrap_intent)
+# en la 1ra corrida maintenance, en vez de chocar con el mapping keyed-by-slug de `flows`.
+intent_flows:
+  - id: <intent-flow-id>           # p.ej. flow-crear-reserva (schema-lista del seed, intacto)
+    # ...campos del seed verbatim (name, trigger, steps, outcomes, covers, origin, confidence)...
+    reconciled_by: [<flow-slug>]   # flows behavioral que lo realizan (cross-ref)
+    reconciliation_status: pending | confirmed | drift | not_implemented
+    superseded_by: <flow-slug|null>  # si totalmente reconciliado (se conserva — Regla 7)
 flows:
   <flow-slug>:
     flow_kind: chassis|variation|independent
     inherits_from: <chassis-slug|null>
+    reconciles_intent_flow: <intent-flow-id|null>   # eje B: intent-flow que este flow realiza (§10.9)
     map_linkage: {path_ids: [...], command_id: <>, criticality_from_map: <>,
                   dispatch_confidence: <EXPLICITA|INFERIDA|HIPOTESIS>,   # confianza del/los path(s) del map — su resolución de dispatch
                   dynamic_nodes_in_path: <int>}                          # nº de nodos dispatch:dynamic en el/los path(s)
@@ -352,7 +370,7 @@ ya indica las opciones: `approve · reject_with_feedback · request_changes`.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.23.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `requires: [nexus-map]` + precondition skeleton >= 0.85 (NEXUS-INV-002).
 - [x] 4 niveles de confianza (CORE §4). Evidence Traceability (CORE §8).
 - [x] `rule_origin`, `flow_kind`, `side_effect_kind` exactamente como CORE §21.2.

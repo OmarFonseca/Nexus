@@ -3,18 +3,20 @@ name: nexus-bootstrap
 description: NEXUS Capa K (eje bootstrap) — genesis del .nexus/ greenfield. Toma un set de reglas validadas (de nexus-rule-validator, aprobadas por el architect) y siembra el conocimiento inicial del proyecto SIN código: registry de intent-BRs (CONDICIONAL, pending, origin bootstrap_intent), glosario, ADRs, arquitectura propuesta y flujos de dominio. INVIERTE la dirección de NEXUS (reglas→arquitectura→código). Escribe a .nexus_preview/ (Shadow); PREPARE promueve a .nexus/. Trigger con "/nexus-bootstrap", "armá el .nexus/ del proyecto nuevo", "sembrá el conocimiento inicial", tras aprobar el set de nexus-rule-validator. Requiere set validado. NO escribe código ni .nexus/ directo. Shadow Mode.
 ---
 
-# NEXUS-BOOTSTRAP v1.23.0 · Capa K — Genesis del `.nexus/` Greenfield
+# NEXUS-BOOTSTRAP v1.24.0 · Capa K — Genesis del `.nexus/` Greenfield
 
-> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 BOOTSTRAP responde: *"¿cómo siembro el `.nexus/` inicial de un proyecto que todavía no tiene código?"*
 
 Cierra la cadena bootstrap (refine-hu → rule-validator → **bootstrap**). **Invierte la dirección de
 NEXUS** (§2.6): en mantenimiento el conocimiento se deriva del código (`EXPLICITA`); en greenfield no
 hay código, así que las reglas sembradas son **intención de diseño** — `CONDICIONAL` + `pending` +
-`origin: bootstrap_intent`. Cuando el código se construya, el loop de mantenimiento (inventory → extract
-→ SENTINEL §10) **reconcilia la intención contra la realidad** (→ `EXPLICITA`, o → drift). El HVP cierra
-el círculo: intención = hipótesis hasta que el código la confirme.
+`origin: bootstrap_intent`. Cuando el código se construya, el loop de mantenimiento
+(inventory transiciona a `maintenance` y agenda → **REGISTRY** ejecuta la Intent Reconciliation Pass,
+CORE §10.9, alimentada por EXTRACT) **reconcilia la intención contra la realidad** (→ `EXPLICITA`
+conservando el `BR-NNN`, o → drift). El HVP cierra el círculo: intención = hipótesis hasta que el
+código la confirme.
 
 **No escribe `.nexus/` directo** (Capa K interactiva, §7): ensambla el SEED en `.nexus_preview/`; la
 promoción a `.nexus/` es de **PREPARE** (§9, modo `promote`) bajo gate del architect.
@@ -22,7 +24,7 @@ promoción a `.nexus/` es de **PREPARE** (§9, modo `promote`) bajo gate del arc
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-bootstrap
 layer: K
 runtime_mode: interactive
@@ -51,7 +53,7 @@ Capa K §7.1: sin `objective_check`/`exit_gates`. Integridad = precondiciones + 
 
 ```
 ====================================================
-  NEXUS-BOOTSTRAP  v1.23.0  |  Capa K - genesis greenfield
+  NEXUS-BOOTSTRAP  v1.24.0  |  Capa K - genesis greenfield
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -94,7 +96,8 @@ Presentarlo como conocimiento confirmado sería falsa garantía.
 ## Lo que BOOTSTRAP NO hace
 - NO escribe `.nexus/` directo (eso lo promueve PREPARE, §9). NO escribe código. NO asigna `architect_verified`.
 - NO juzga reglas (eso es `nexus-rule-validator`). NO re-siembra sobre un `.nexus/` existente (halt).
-- NO confirma las reglas — eso lo hace el loop de mantenimiento al reconciliar contra código.
+- NO confirma las reglas — eso lo hace REGISTRY (Intent Reconciliation Pass §10.9) al reconciliar
+  los intent-BRs contra el código en el loop de mantenimiento, conservando el `BR-NNN`.
 
 ## Tarjeta de Skill (CORE §22)
 
@@ -104,7 +107,7 @@ Presentarlo como conocimiento confirmado sería falsa garantía.
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                     │
 │    intent-BRs <N> (CONDICIONAL+pending) · ADRs <N> · flujos <N>│
 │ 3. ¿QUÉ NO SÉ?   TODO es intención, no verdad — pending hasta  │
-│    que el código exista y SENTINEL reconcilie (§10)            │
+│    que el código exista y REGISTRY reconcilie (§10.9)          │
 │ 4. EVIDENCIA   .nexus_preview/bootstrap/seed/                  │
 │ 5. ¿QUÉ SIGUE?   /nexus-prepare promueve el seed → .nexus/     │
 └─────────────────────────────────────────────────────────────────┘
@@ -112,7 +115,7 @@ Presentarlo como conocimiento confirmado sería falsa garantía.
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.23.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.24.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Escribe SOLO a `.nexus_preview/` (Shadow §2 R8); la promoción es de PREPARE (§9) bajo gate.
 - [x] Intent-BRs: `CONDICIONAL` + `pending` + `origin: bootstrap_intent`, evidencia `source: validated_rule` (excepción §8).
 - [x] Garantía honesta (§2.6): intención, no verdad · `project_mode: bootstrap` deuda visible.

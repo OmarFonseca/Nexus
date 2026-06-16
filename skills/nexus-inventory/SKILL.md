@@ -3,9 +3,9 @@ name: nexus-inventory
 description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.23.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.24.0 (Capa 1 — mecánica)
 
-> **Comply with NEXUS-CORE v1.23.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
+> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
 INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
@@ -18,7 +18,7 @@ Es el árbitro del determinismo: dos corridas idénticas producen inventarios id
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
@@ -102,7 +102,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.23.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.24.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -123,8 +123,10 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
   `last_run_hash == git HEAD` → state-aware: saltar a fase Report.
 - Transición de modo (eje B — CORE §6.4/§21.1, ADR-021): si `_state.yaml#project_mode == bootstrap`
   y este inventario detecta código real del proyecto → setear `project_mode: maintenance` y agendar
-  la reconciliación de los intent-BRs (`origin: bootstrap_intent`) contra el código (SENTINEL/EXTRACT).
-  El seed deja de ser solo-intención.
+  `RECONCILE-bootstrap-intent-001`: la reconciliación de los intent-BRs (`origin: bootstrap_intent`)
+  contra el código. El **ejecutor es REGISTRY** (Intent Reconciliation Pass §2.5, CORE §10.9),
+  alimentado por las candidatas de EXTRACT — **NO SENTINEL** (su impact_set keyea por `evidence.file`,
+  que un intent-BR no tiene). El seed deja de ser solo-intención.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
 - `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`.
@@ -297,7 +299,7 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.23.0
+nexus_core_version: 1.24.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
@@ -337,7 +339,7 @@ language_distribution: {<language>: <fraction>…}        # distribución multi-
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.23.0` + cumple RULES.md primera instrucción.
+- [x] Declara `nexus_core_version: 1.24.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
 - [x] Lock adquirido en pre-fase (CORE §13).
 - [x] NEXUS-INV-004 — gitignore/dockerignore enforced.
