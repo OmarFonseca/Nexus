@@ -108,17 +108,24 @@ y se corrió el loop (`inventory→discover→map→extract→reconcile`). Orác
   `architecture.yaml`: `proposed_*` no alinea con discover → **supersesión** (no merge), aceptable.
   `registry`: evidence `source: validated_rule` tolerada OK (excepción §8 #2).
 
-- **DEFECTO DE FONDO (escalado al architect — decisión de diseño, Regla 6):** la reconciliación
-  intent-BR↔código **funciona pero NO está especificada en ninguna SKILL** — corre por Knowledge-First
-  cognitivo. SENTINEL no puede tocarlas (impact_set keyea por `evidence.file`; las intent-BRs no tienen
-  file); EXTRACT anota `reconciles` por iniciativa, no por contrato; REGISTRY no tiene paso para
-  matchear intent-BRs pre-sembradas conservando ID ni marcar su drift. **El outcome correcto dependió
-  de la diligencia de la sesión, no de una garantía del framework.** Fix propuesto (NO auto-implementado):
-  (a) formalizar un **paso de reconciliación de intent-BRs** (en REGISTRY, o skill/modo nuevo) que
-  matchee por cobertura semántica conservando BR-NNN, promueva los confirmados y marque drift los
-  contradichos; (b) dar a `flows.yaml` una **forma canónica para las dos generaciones**
-  (intent-lista ↔ behavioral-mapping) en vez de la extensión ad-hoc `intent_flows`. Ambos tocan
-  CORE/skills → requieren sync mecánico + gate check-consistency, y son decisión del architect.
+- **DEFECTO DE FONDO → ✅ RESUELTO en v1.24.0 (diseñado, aprobado, implementado y verificado).** El
+  hallazgo: la reconciliación intent-BR↔código funcionaba pero NO estaba especificada en ninguna SKILL
+  (corría por Knowledge-First cognitivo; SENTINEL no puede tocar intent-BRs sin file:line; REGISTRY no
+  tenía paso de matcheo). DESIGN: `nexus/DESIGN_eje-b-reconciliacion-intent.md` (aprobado por el architect).
+  Fix (v1.24.0, commit separado de la validación):
+  - **REGISTRY = dueño**: nueva **Intent Reconciliation Pass (Fase 2.5, CORE §10.9)** — matchea por
+    cobertura semántica **conservando BR-NNN** (anti-duplicación por contrato); enum
+    `intent_reconciliation_verdict`; `confirmed`→EXPLICITA exige file:line (fail-safe §2.6); `drift`→ no
+    promueve (`intent_code_drift`) + regla real como candidata con `conflicts_with`; `not_implemented`→
+    `intent_unimplemented` (deuda visible, Regla 7).
+  - **flows.yaml** sección canónica `intent_flows` (R6); **inventory** P.4 corregido; **sentinel** aclarado
+    fuera de scope; **bootstrap** nota downstream. Bump CORE + 25 SKILL.md; gates C1-C6 + encoding verdes.
+  - **Verificado** re-corriendo `audit → registry --activate` headless sobre salas-greenfield: 12 IDs
+    sembrados → 12 conservados; BR-002 (desviación) → `drift` formal en `registry/` (`intent_code_drift`,
+    `conflicts_with: BR-009`); fieles → EXPLICITA/active; `RECONCILE-bootstrap-intent-001` cerrada;
+    registry citó la Fase 2.5 explícitamente. Rúbrica §5 del oráculo: 6/6. Detalle en PROGRESS.md §WAVE 7 FIX.
+
+**eje B CERRADO end-to-end y por contrato.** R5/R6 resueltas con mecanismo especificado (no cognitivo).
 
 ### C. Decisiones menores  ← RESUELTAS (2026-06-15)
 - **`nexus-bug-ledger`**: ✅ **dejado parqueado** (solo en docs de planificación, no en CORE/routing;

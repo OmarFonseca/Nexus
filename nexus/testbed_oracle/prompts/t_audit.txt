@@ -1,0 +1,7 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente), project_mode maintenance, con inventory/discover/map/extract done. Segui el protocolo NEXUS.
+
+Corre /nexus-audit para revisar la coherencia de lo comprendido. Como architect, apruebo promover el resultado del audit (si tu protocolo lo requiere para habilitar registry).
+
+Reporta al final, en texto plano: hallazgos por dimension y el estado del pipeline (audit.status).
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.

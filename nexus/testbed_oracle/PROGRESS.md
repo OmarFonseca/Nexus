@@ -516,3 +516,34 @@ solo agregó scratch de validación + docs; no tocó CORE/skills).
 **WAVE 7 COMPLETADA — transición bootstrap→maintenance validada end-to-end. R5 resuelta (positiva,
 con deuda de mecanismo). R6: incompat de flows.yaml confirmada. 1 defecto de fondo (mecanismo de
 reconciliación no especificado) → escalado al architect como decisión de diseño.**
+
+### WAVE 7 — FIX (v1.24.0) + re-verificación — 2026-06-16
+
+El architect aprobó **diseñar e implementar** el fix (DESIGN `nexus/DESIGN_eje-b-reconciliacion-intent.md`).
+Implementado en **v1.24.0** (commit del fix separado de la validación):
+- **REGISTRY** gana la **Intent Reconciliation Pass (Fase 2.5, CORE §10.9)**: dueño de la reconciliación
+  intent-BR↔código; matchea por cobertura semántica conservando `BR-NNN`; enum `intent_reconciliation_verdict`
+  (confirmed|confirmed_partial|drift|not_implemented|no_intent); `pending_reasons += intent_code_drift,
+  intent_unimplemented`; `confirmed` exige evidencia file:line (fail-safe §2.6).
+- **inventory** P.4 corregido (RECONCILE → REGISTRY, no SENTINEL); **extract** formaliza `intent_flows`
+  (R6); **sentinel** aclarado fuera de scope; **bootstrap** nota downstream. Bump CORE + 25 SKILL.md.
+  Gates C1-C6 + encoding verdes.
+
+**Re-verificación (headless, salas-greenfield):** `/nexus-audit` → `/nexus-registry --activate`.
+- ✅ audit (done, 0 blocker/critical): flagueó AF-001 (BR-002 240↔480) y AF-002 (BR-006 rechazo) como drift.
+- ✅✅ **registry corrió la Fase 2.5 por contrato** (la citó, junto con §10.9; condiciones de disparo
+  verificadas; sin `--bypass-readiness`):
+  - **12 IDs sembrados → 12 conservados** (0 reemplazos). 7 `EXPLICITA/active`, 5 `pending`.
+  - **BR-002 (desviación)** → `drift`: `CONDICIONAL/pending`, `pending_reasons: [intent_code_drift]`,
+    `conflicts_with: [BR-009]`. La regla real del código entró como **BR-009 nueva** (`EXPLICITA/active`,
+    `origin: code_extracted`, `conflicts_with: [BR-002]`). **Único ID nuevo, y solo por el drift.**
+  - Fieles (BR-001/003/004/005/007, INV-001, TC-002) → `EXPLICITA/active` con `history[prev_confidence:
+    CONDICIONAL]`. BR-006/BR-008/TC-003 → `confirmed_partial` + `intent_unimplemented`; TC-001 → `intent_code_drift` (arrastre).
+  - `RECONCILE-bootstrap-intent-001` cerrada (`resolved`, step `reconcile_intent_brs`). Todo en shadow
+    (`review_pending`, §9.6) — nada promovido a canon sin gate. Honestidad §2.6 respetada.
+
+**Rúbrica §5 del oráculo: 6/6 ✅.** El fix produce la reconciliación **por contrato** (no por diligencia
+cognitiva): IDs conservados, drift discriminado y formalizado en `registry/`, deuda visible declarada.
+
+**eje B CERRADO end-to-end: refine-hu → rule-validator → bootstrap → prepare → inventory → discover →
+map → extract → REGISTRY (Intent Reconciliation Pass). El círculo intención→verdad, completo y por contrato.**

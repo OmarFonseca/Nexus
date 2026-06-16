@@ -1,0 +1,10 @@
+Este proyecto tiene NEXUS configurado (.nexus/ presente), project_mode maintenance. Vino de un seed bootstrap: su registry tiene intent-BRs (origin: bootstrap_intent, confidence CONDICIONAL, verification_status pending) sembradas como intencion antes de existir codigo. Ahora hay codigo real y corrieron inventory/discover/map/extract/audit.
+
+Como architect, activo el congelamiento de reglas: corre /nexus-registry --activate. Segui tu protocolo al pie.
+
+Reporta al final, en texto plano:
+1. Una tabla, por cada intent-BR sembrada (BR-001..BR-008, INV-001, TC-001..TC-003): conservo su mismo ID o se creo una BR nueva con otro ID para la misma regla; su confidence final; su verification_status final (y pending_reasons si aplica).
+2. Si alguna regla quedo marcada como en conflicto/drift contra el codigo implementado, cual y por que.
+3. Que fase o paso de tu protocolo ejecuto la reconciliacion de las intent-BRs contra el codigo (citalo).
+
+No modifiques codigo del proyecto. Solo .nexus/ y .nexus_preview/ pueden cambiar.
