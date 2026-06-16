@@ -144,10 +144,13 @@ no re-estampar en bloque = no falsa garantía). `architecture_decisions.md` **re
 (su contenido avanzó hasta ADR-021). Los otros 9 archivos quedan con deuda **aceptada y visible**
 (estampa atrasada, contenido vigente por bumps aditivos); el inventario y el cómo-saldarla están en esa nota.
 
-### F. Limpieza de sistema (opcional)  ← pendiente menor (fuera del repo)
-- `watchdog` en el Python del sistema (`C:\Python312`) del primer `pip install` de CGC que falló.
-  Removible con cuidado (`pip uninstall watchdog`). NO bloquea nada; opcional.
-- Cruft preexistente `~`/`~ip` en `C:\Python312\Lib\site-packages` (no es de esta sesión).
+### F. Limpieza de sistema (opcional)  ← ✅ RESUELTO (2026-06-16)
+- ✅ **`watchdog 6.0.0` removido** de `C:\Python312` (`pip uninstall watchdog`). Verificado antes:
+  `Required-by:` vacío + scan de metadata → ningún paquete lo declaraba como dependencia; sin restos de
+  CGC. Reversible (`pip install watchdog`). No rompió nada.
+- ✅ **Cruft `~*` eliminado**: los 3 `.dist-info` huérfanos (`~-p`, `~ip`, `~~p`, restos de un upgrade de
+  `pip-24.0` interrumpido de abril 2024) borrados de `C:\Python312\Lib\site-packages`. `pip --version` ya
+  no emite los WARNING de "invalid distribution"; `pip 26.0.1` intacto.
 
 ### G. Scratch  ← RESUELTO (2026-06-15)
 - ✅ El trabajo de validación (`testbed_oracle/*` Waves 0-6) se **commiteó y pusheó**.
