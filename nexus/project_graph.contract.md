@@ -34,23 +34,37 @@ Tres invariantes:
 
 ---
 
-## 2. `nodes` — taxonomía (qué entidad es nodo y de dónde sale)
+## 2. `nodes` — taxonomía y MAPEO DETERMINISTA (definido contra el schema real)
 
-Se reusa el **esquema de IDs tipados que `operational_map` ya emite** (prefijo `TIPO:`), y se
-extiende con flow/BR/file/test.
+> **Lección (verificado sobre proyecto real, no sobre el ejemplo del contrato del map).** El
+> `operational_map.yaml` real modela a **nivel resumen**: `commands`/`plugins`/`handlers` suelen
+> ser **dicts de categoría** con `{count, note}` (p.ej. `commands.http_endpoints = {count: 14}`),
+> NO listas de records con `entry_point.file`. Mapear contra el *ejemplo idealizado* del contrato
+> del map hace errar el tool. El mapeo se define contra las **fuentes confiables por-nodo** que el
+> map garantiza, tolerando lista-O-dict, y **normalizando el id por `kind`** (el mismo nodo aparece
+> `HND:X` en `criticality_ranking` y `X` bare en `paths.sequence`).
 
-| node_kind | id_prefix | fuente (artefacto · campo) |
+**Fuentes de nodo, en orden de confiabilidad (todas mergeadas por id normalizado):**
+
+| Prioridad | Fuente (artefacto · campo) | Da |
 |---|---|---|
-| `command`        | `CMD:` | operational_map `commands[].command_id` |
-| `endpoint`       | `EP:`  | operational_map `paths[].sequence[].node` (kind: endpoint) |
-| `validator`      | `VAL:` | operational_map `validators` / `paths[].validators_executed` |
-| `plugin`         | `PLG:` | operational_map `plugins[].plugin_id` |
-| `handler`        | `HND:` | operational_map `handlers[].handler_id` |
-| `outcome`        | `OUT:` | operational_map `paths[].sequence[].node` (kind: terminal_outcome) |
-| `path`           | `PATH:`| operational_map `paths[].path_id` (nodo-contenedor opcional, colapsable) |
-| `flow`           | `FLOW:`| flows.yaml `<slug>` |
-| `business_rule`  | `BR:` / `AC:` / `TC:` / `INV:` | registry/*.yaml por ID real |
-| `file`           | `FILE:`| inventory.yaml (kind: file) — nodo-ancla de evidencia |
+| 1 | `criticality_ranking[].unit_id` | nodos autoritativos + `criticality` |
+| 2 | `paths.*.sequence[].node` (+ `kind`) | nodos de flujo + edges `calls`; `file:line` si está |
+| 3 | `outcomes[].outcome_id` | nodos `OUT:` |
+| 4 | `handlers.*.members[]` | nodos `HND:` (forma resumen agrupada) |
+| 5 | formas ideales (lista de records con `command_id`/`plugin_id`/`handler_id`+`entry_point`) | nodos con `file:line` cuando existen |
+
+**Normalización de id** (`normalize_id(node, kind)`): si `node` ya tiene prefijo `TIPO:` se respeta;
+si no, se antepone por `kind` — `endpoint→EP` · `handler→HND` · `validator→VAL` · `plugin→PLG` ·
+`terminal_outcome|side_effect→OUT` · `command→CMD`. Sin esto, el mismo nodo se duplica.
+
+**Secciones-resumen (count-only)** — `commands` agregados, `paths` con solo `count` (p.ej.
+`catalog_command_paths: {count: 55}`), `disconnected.*` — NO dan identidad por-nodo: se proyectan
+como **un nodo agregado declarado** (`SUMMARY:<clave> (N)`), nunca se dropean en silencio (§2.6).
+
+**Tipos de nodo:** `command` `CMD:` · `endpoint` `EP:` · `validator` `VAL:` · `plugin` `PLG:` ·
+`handler` `HND:` · `outcome` `OUT:` · `summary` `SUMMARY:` · `business_rule` `BR:`/`AC:`/`TC:`/`INV:`
+(registry) · `flow` `FLOW:` (flows.yaml — incremento) · `file` `FILE:` (inventory — incremento).
 
 **Atributos de nodo** (comunes):
 ```yaml
@@ -82,6 +96,14 @@ extiende con flow/BR/file/test.
 **Los backlinks son el corazón de la propuesta** (modelo Obsidian): toda arista se indexa en
 ambas direcciones para que, parado en un nodo, se vean sus vecinos entrantes Y salientes.
 Granularidad **file-level** (consistente con §10.1 / trace / impact — no call-level).
+
+**Degradación honesta de `governs` (§2.6).** `governs` exige que la evidencia §8 del BR (`file` +
+`line_start..line_end`) **solape la línea de un nodo**. Si el `operational_map` modela a nivel
+resumen y sus nodos no tienen `file:line` (caso real frecuente), `governs` no puede conectar:
+entonces los BRs **se omiten del grafo** (no se vuelcan N islas) y se **declara una nota** visible
+("registry presente, N BRs, 0 governs por falta de `file:line` a nivel nodo"). Nunca se inventa el
+edge ni se rompe. El vínculo regla↔código a nivel resumen llega por `flow_source` del BR ↔ flows
+(incremento flow-level).
 
 ---
 

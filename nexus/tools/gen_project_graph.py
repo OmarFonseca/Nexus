@@ -61,34 +61,77 @@ def load_yaml(path):
         return yaml.safe_load(f)
 
 # ------------------------------------------------------------------ projection
+# MAPEO DETERMINISTA (project_graph.contract.md §2): los nodos se derivan SOLO de las
+# fuentes confiables por-nodo que el operational_map garantiza, normalizando el id por kind.
+# El map real modela a nivel RESUMEN (commands/plugins/handlers como {count,note}); las
+# secciones-resumen NO dan identidad por-nodo -> se representan como nodo agregado declarado,
+# nunca se dropean en silencio (§2.6). file:line puede faltar a este nivel -> governs file-level
+# degrada honesto (se declara), no se inventa ni rompe.
 CONF_STYLE = {"EXPLICITA": "solid", "INFERIDA": "dashed", "HIPOTESIS": "ghost",
               "CONDICIONAL": "ghost"}   # intent-BR pending = no es contrato todavia
 
-def _node(nodes, nid, kind, label=None, file=None, line=None, conf=None, orphan=False):
-    """Inserta/actualiza un nodo (merge: conserva file:line y la confianza mas debil)."""
+PREFIX_BY_KIND = {"endpoint": "EP", "handler": "HND", "validator": "VAL", "plugin": "PLG",
+                  "terminal_outcome": "OUT", "side_effect": "OUT", "command": "CMD"}
+PREFIX_KIND = {"EP": "endpoint", "HND": "handler", "VAL": "validator", "PLG": "plugin",
+               "OUT": "terminal_outcome", "CMD": "command", "BR": "business_rule",
+               "SUMMARY": "summary"}
+import re as _re
+_PREFIXED = _re.compile(r"^([A-Z]{2,7}):")
+
+def normalize_id(node, kind=None):
+    """Unifica ids: el mismo nodo aparece con prefijo en criticality_ranking y bare en paths."""
+    if not node:
+        return None
+    node = str(node)
+    if _PREFIXED.match(node):
+        return node
+    pre = PREFIX_BY_KIND.get(kind or "")
+    return (pre + ":" + node) if pre else node
+
+def kind_from_id(nid, fallback="node"):
+    m = _PREFIXED.match(nid or "")
+    return PREFIX_KIND.get(m.group(1), fallback) if m else fallback
+
+def iter_records(section):
+    """Yield (key, record) sea section una lista o un dict-de-records; saltea escalares/resumenes."""
+    if isinstance(section, list):
+        for r in section:
+            if isinstance(r, dict):
+                yield None, r
+    elif isinstance(section, dict):
+        for k, v in section.items():
+            if isinstance(v, dict):
+                yield k, v
+
+def _node(nodes, nid, kind=None, label=None, file=None, line=None, conf=None, orphan=False, crit=None):
+    """Inserta/actualiza un nodo (merge: conserva file:line, confianza mas debil, criticidad)."""
+    if not nid:
+        return None
+    kind = kind or kind_from_id(nid)
     n = nodes.get(nid)
     if n is None:
         n = {"id": nid, "kind": kind, "label": label or nid.split(":", 1)[-1],
-             "file": file, "line": line, "confidence": conf, "orphan": orphan}
+             "file": file, "line": line, "confidence": conf, "orphan": orphan, "criticality": crit}
         nodes[nid] = n
     else:
         if file and not n["file"]:
             n["file"] = file; n["line"] = line
         if conf and n["confidence"] in (None, "EXPLICITA") and conf != "EXPLICITA":
-            n["confidence"] = conf   # degrada hacia la menos confiable
+            n["confidence"] = conf
+        if crit and not n.get("criticality"):
+            n["criticality"] = crit
         if orphan:
             n["orphan"] = True
     return n
 
 def _br_list(registry):
-    """business_rules.yaml puede ser una lista o {business_rules: [...]}."""
     brs = registry
     if isinstance(brs, dict):
         brs = brs.get("business_rules") or brs.get("rules") or []
     return brs or []
 
 def add_registry(nodes, edges, edge, registry):
-    """Proyecta BRs como nodos + edges governs (BR->codigo, file-level) y deps §15.4."""
+    """BRs como nodos + governs (BR->codigo, file-level con overlap) y deps §15.4."""
     by_file = {}
     for n in nodes.values():
         if n.get("file"):
@@ -99,56 +142,104 @@ def add_registry(nodes, edges, edge, registry):
             continue
         nid = "BR:" + bid
         _node(nodes, nid, "business_rule", bid, conf=br.get("confidence"))
-        # governs: evidencia file:line que cae en el rango de un nodo (file-level + overlap)
         for ev in br.get("evidence") or []:
             f, ls, le = ev.get("file"), ev.get("line_start"), ev.get("line_end")
             for cn in by_file.get(f, []):
                 cl = cn.get("line")
                 if cl is None or ls is None or le is None or ls <= cl <= le:
                     edge(nid, cn["id"], "governs")
-        # deps §15.4 (BR->BR)
         for dep in br.get("depends_on") or []:
             edge(nid, "BR:" + dep, "depends_on")
         for pre in br.get("precondition_of") or []:
             edge(nid, "BR:" + pre, "precondition_of")
 
 def project(opmap, registry=None):
-    """Devuelve (nodes:dict, edges:list[{src,dst,kind}]) desde operational_map + registry."""
-    nodes, edges, seen = {}, [], set()
+    """Devuelve (nodes, edges, notes). notes = degradaciones honestas declaradas (§2.6)."""
+    nodes, edges, seen, notes = {}, [], set(), []
     def edge(src, dst, kind):
         k = (src, dst, kind)
         if src and dst and src != dst and k not in seen:
             seen.add(k); edges.append({"src": src, "dst": dst, "kind": kind})
-
     opmap = opmap or {}
-    # commands
-    for c in opmap.get("commands", []) or []:
-        ep = c.get("entry_point") or {}
-        _node(nodes, c.get("command_id"), "command", c.get("identifier"),
-              ep.get("file"), ep.get("line_start"), c.get("confidence"))
-    # paths -> sequence nodes + calls edges; command -> primer paso
-    for p in opmap.get("paths", []) or []:
-        seq = p.get("sequence") or []
-        prev = p.get("command_id")
+
+    # 1. criticality_ranking — fuente autoritativa de nodos (con criticidad)
+    for c in opmap.get("criticality_ranking") or []:
+        if isinstance(c, dict):
+            _node(nodes, normalize_id(c.get("unit_id")), crit=c.get("criticality"))
+
+    # 2. paths.*.sequence — nodos de flujo + calls; commands con entry_point detallado (forma ideal)
+    count_only = []
+    for key, p in iter_records(opmap.get("paths")):
+        seq = p.get("sequence")
+        if not seq:
+            if p.get("count"):
+                count_only.append((key or p.get("path_id") or "paths", p.get("count")))
+            continue
+        prev = normalize_id(p.get("command_id"), "command") if p.get("command_id") else None
+        if prev:
+            _node(nodes, prev, "command", conf=p.get("confidence"))
         for step in seq:
-            nid = step.get("node")
-            _node(nodes, nid, step.get("kind") or "node", None,
-                  step.get("file"), step.get("line"), p.get("confidence"))
+            nid = normalize_id(step.get("node"), step.get("kind"))
+            _node(nodes, nid, step.get("kind"), file=step.get("file"),
+                  line=step.get("line"), conf=p.get("confidence"))
             edge(prev, nid, "calls")
             prev = nid
-    # plugins
-    for pl in opmap.get("plugins", []) or []:
-        _node(nodes, pl.get("plugin_id"), "plugin", pl.get("name"), conf=pl.get("confidence"))
-    # handlers -> reachable_from edges
-    for h in opmap.get("handlers", []) or []:
-        hid = h.get("handler_id")
-        _node(nodes, hid, "handler", orphan=bool(h.get("orphan")))
-        for cmd in h.get("reachable_from_commands", []) or []:
-            edge(cmd, hid, "reachable_from")
+    for key, count in count_only:
+        _node(nodes, "SUMMARY:" + str(key), "summary", "%s (%s paths)" % (key, count))
+
+    # 2b. commands en forma ideal (lista de records con command_id+entry_point)
+    for _, c in iter_records(opmap.get("commands")):
+        if c.get("command_id"):
+            ep = c.get("entry_point") or {}
+            _node(nodes, normalize_id(c.get("command_id"), "command"), "command",
+                  c.get("identifier"), ep.get("file"), ep.get("line_start"), c.get("confidence"))
+
+    # 3. outcomes
+    for o in opmap.get("outcomes") or []:
+        if isinstance(o, dict):
+            _node(nodes, normalize_id(o.get("outcome_id"), o.get("kind") or "terminal_outcome"),
+                  "terminal_outcome")
+
+    # 4. handlers: members (forma resumen) + handler_id/reachable_from (forma ideal)
+    for key, h in iter_records(opmap.get("handlers")):
+        for m in h.get("members") or []:
+            _node(nodes, normalize_id(m, "handler"), "handler")
+        if h.get("handler_id"):
+            hid = normalize_id(h.get("handler_id"), "handler")
+            _node(nodes, hid, "handler", orphan=bool(h.get("orphan")))
+            for cmd in h.get("reachable_from_commands") or []:
+                edge(normalize_id(cmd, "command"), hid, "reachable_from")
+
+    # 5. plugins en forma ideal (record con plugin_id)
+    for _, pl in iter_records(opmap.get("plugins")):
+        if pl.get("plugin_id"):
+            _node(nodes, normalize_id(pl.get("plugin_id"), "plugin"), "plugin",
+                  pl.get("name"), conf=pl.get("confidence"))
+
+    # 6. disconnected -> nodo agregado declarado (no dropear)
+    for key, dd in iter_records(opmap.get("disconnected")):
+        if dd.get("count"):
+            _node(nodes, "SUMMARY:disconnected:" + str(key), "summary",
+                  "%s (%s, desconectado)" % (key, dd.get("count")), orphan=True)
+
+    # 7. registry governs (file-level) — degrada honesto si los nodos no tienen file:line
     if registry is not None:
+        nbr = len(_br_list(registry))
         add_registry(nodes, edges, edge, registry)
+        govs = sum(1 for e in edges if e["kind"] == "governs")
+        if nbr and govs == 0:
+            notes.append(
+                "Registry presente (%d BRs) pero 0 edges `governs`: el operational_map de este "
+                "proyecto modela a nivel RESUMEN — sus nodos no tienen `file:line`, y `governs` es "
+                "file-level (evidencia §8 que solape la linea de un nodo). Los BRs se omiten del "
+                "grafo para no inundar con islas; el vinculo regla<->codigo llegara con el "
+                "incremento flow-level (flows.yaml, campo `flow_source` del BR)." % nbr)
+            for k in [k for k in list(nodes) if k.startswith("BR:")]:
+                del nodes[k]
+
     nodes.pop(None, None)
-    return nodes, [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
+    fedges = [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
+    return nodes, fedges, notes
 
 def scope_filter(nodes, edges, scope, opmap):
     """Acota el grafo. 'all' = todo; 'command:<id>' = los PATHS de ese comando.
@@ -201,12 +292,13 @@ def esc(s):
     return html.escape("" if s is None else str(s), quote=True)
 
 KIND_CLS = {"command": "kc", "endpoint": "ke", "validator": "kv", "plugin": "kp",
-            "handler": "kh", "terminal_outcome": "kt", "business_rule": "kb", "node": "kn"}
+            "handler": "kh", "terminal_outcome": "kt", "business_rule": "kb",
+            "summary": "ks", "node": "kn"}
 
 CSS = """
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#30363d;--txt:#e6edf3;
 --muted:#9da7b3;--accent:#58a6ff;--kc:#f778ba;--ke:#58a6ff;--kv:#d29922;--kp:#bc8cff;
---kh:#3fb950;--kt:#56d4dd;--kb:#e3b341;--kn:#8b949e;}
+--kh:#3fb950;--kt:#56d4dd;--kb:#e3b341;--ks:#8b949e;--kn:#8b949e;}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,
 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
@@ -224,7 +316,7 @@ font-size:12.5px;white-space:nowrap;border-left:3px solid var(--kn)}
 .node.kc{border-left-color:var(--kc)} .node.ke{border-left-color:var(--ke)}
 .node.kv{border-left-color:var(--kv)} .node.kp{border-left-color:var(--kp)}
 .node.kh{border-left-color:var(--kh)} .node.kt{border-left-color:var(--kt)}
-.node.kb{border-left-color:var(--kb)}
+.node.kb{border-left-color:var(--kb)} .node.ks{border-left-color:var(--ks);border-style:dashed}
 .node.dashed{border-style:dashed;opacity:.92} .node.ghost{border-style:dotted;opacity:.7}
 .node .src{display:block;color:var(--muted);font-size:10.5px;font-family:Consolas,monospace;margin-top:1px}
 .arr{color:var(--accent);font-weight:700} .orphan{color:var(--kv);font-size:11px;margin-left:4px}
@@ -255,18 +347,22 @@ def node_span(n):
 
 def paths_html(opmap, keep_ids):
     out = []
-    for p in opmap.get("paths", []) or []:
-        seq = [s for s in (p.get("sequence") or []) if s.get("node") in keep_ids]
+    for _, p in iter_records((opmap or {}).get("paths")):
+        seq = []
+        for s in p.get("sequence") or []:
+            nid = normalize_id(s.get("node"), s.get("kind"))
+            if nid in keep_ids:
+                seq.append((nid, s.get("kind")))
         if not seq:
             continue
         cells = []
-        cmd = p.get("command_id")
+        cmd = normalize_id(p.get("command_id"), "command") if p.get("command_id") else None
         if cmd in keep_ids:
             cells.append('<span class="node kc">%s</span>' % esc(cmd.split(":", 1)[-1]))
             cells.append('<span class="arr">&rarr;</span>')
-        for i, s in enumerate(seq):
-            cls = KIND_CLS.get(s.get("kind"), "kn")
-            cells.append('<span class="node %s">%s</span>' % (cls, esc(str(s.get("node")).split(":", 1)[-1])))
+        for i, (nid, kind) in enumerate(seq):
+            cls = KIND_CLS.get(kind, KIND_CLS.get(kind_from_id(nid), "kn"))
+            cells.append('<span class="node %s">%s</span>' % (cls, esc(nid.split(":", 1)[-1])))
             if i < len(seq) - 1:
                 cells.append('<span class="arr">&rarr;</span>')
         out.append('<div class="chain">%s</div>' % "".join(cells))
@@ -296,16 +392,17 @@ def cards_html(nodes, out, inn):
             return "".join(html_chips)
         src = ('<div class="src" style="font-family:Consolas,monospace;color:var(--muted);font-size:11px">%s%s</div>'
                % (esc(n["file"]), ":%s" % esc(n["line"]) if n.get("line") else "")) if n.get("file") else ""
+        crit = (' · <span style="color:var(--kc)">crit:%s</span>' % esc(n["criticality"])) if n.get("criticality") else ""
         parts.append(
             '<div class="card">'
-            '<div><span class="cid">%s</span><span class="ck">%s · %s</span></div>%s'
+            '<div><span class="cid">%s</span><span class="ck">%s · %s%s</span></div>%s'
             '<div class="links"><div class="col"><h4>&rarr; salientes</h4>%s</div>'
             '<div class="col"><h4>&larr; entrantes (backlinks)</h4>%s</div></div></div>'
-            % (esc(n["label"]), esc(n["kind"]), esc(n.get("confidence") or "?"), src,
+            % (esc(n["label"]), esc(n["kind"]), esc(n.get("confidence") or "?"), crit, src,
                chips(out.get(nid, []), False), chips(inn.get(nid, []), True)))
     return "\n".join(parts)
 
-def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap):
+def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None):
     scope_kind, scope_val = scope_info
     kinds = {}
     for n in nodes.values():
@@ -326,6 +423,8 @@ def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap):
            'bidireccional (backlinks).</p>' % esc(scope_lbl),
            '<p class="muted">%d nodos · %d edges · %s</p>' % (len(nodes), len(edges), counts),
            "</div></header>", "<main class='wrap'>"]
+    for note in (notes or []):
+        doc.append('<div class="warn">⚠ degradacion honesta (§2.6): %s</div>' % esc(note))
     if scope_kind == "all" and len(nodes) > HAIRBALL_WARN:
         doc.append('<div class="warn">Scope <code>all</code> con %d nodos — por encima del umbral '
                    'anti-hairball (%d). Para comprension, acota con <code>--scope command:&lt;id&gt;</code>. '
@@ -374,7 +473,7 @@ def main():
     registry = load_yaml(os.path.join(nx, "registry", "business_rules.yaml"))
     if registry is None:
         registry = load_yaml(os.path.join(nx, "business_rules.yaml"))   # fallback layout plano
-    nodes, edges = project(opmap, registry)
+    nodes, edges, notes = project(opmap, registry)
     nodes, edges, scope_info = scope_filter(nodes, edges, a["scope"], opmap)
     out, inn = adjacency(nodes, edges)
     sig = signature(nodes, edges)
@@ -392,7 +491,7 @@ def main():
         print("STALE embedded=%s esperado=%s -- regenerar con --write" % (emb, sig)); return 3
 
     doc = build_html(os.path.basename(os.path.abspath(a["project"])) or "proyecto",
-                     scope_info, nodes, edges, out, inn, sig, opmap)
+                     scope_info, nodes, edges, out, inn, sig, opmap, notes)
     for path, data in ((outfile, doc),
                        (jsonfile, json.dumps({"signature": sig, "scope": a["scope"],
                                               "nodes": list(nodes.values()), "edges": edges},
