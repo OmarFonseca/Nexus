@@ -80,7 +80,8 @@ PREFIX_BY_KIND = {"endpoint": "EP", "handler": "HND", "validator": "VAL", "plugi
                   "terminal_outcome": "OUT", "side_effect": "OUT", "command": "CMD"}
 PREFIX_KIND = {"EP": "endpoint", "HND": "handler", "VAL": "validator", "PLG": "plugin",
                "OUT": "terminal_outcome", "CMD": "command", "BR": "business_rule",
-               "SUMMARY": "summary"}
+               "AC": "business_rule", "TC": "business_rule", "INV": "business_rule",
+               "FLOW": "flow", "SUMMARY": "summary"}
 import re as _re
 _PREFIXED = _re.compile(r"^([A-Z]{2,7}):")
 
@@ -164,7 +165,42 @@ def add_registry(nodes, edges, edge, registry):
         for pre in br.get("precondition_of") or []:
             edge(nid, "BR:" + pre, "precondition_of")
 
-def project(opmap, registry=None):
+def add_flows(nodes, edges, edge, flows_data, opmap):
+    """Puente flow-level: FLOW:<slug> -> command/path (topología) + -> BR candidatas
+    (business_logic). Conecta las islas que el operational_map resumido deja sueltas.
+    Schema: flows.<slug>.{map_linkage{command_id,path_ids,criticality_from_map}, business_logic[]}."""
+    flows = flows_data.get("flows") if isinstance(flows_data, dict) else None
+    if not isinstance(flows, dict):
+        return
+    paths_by_id = {}
+    for _, p in iter_records((opmap or {}).get("paths")):
+        if p.get("path_id"):
+            paths_by_id[p["path_id"]] = p
+    for slug, f in flows.items():
+        if not isinstance(f, dict):
+            continue
+        fid = "FLOW:" + str(slug)
+        ml = f.get("map_linkage") or {}
+        _node(nodes, fid, "flow", str(slug), crit=ml.get("criticality_from_map"))
+        if ml.get("command_id"):
+            edge(fid, normalize_id(ml["command_id"], "command"), "realizes")
+        for pid in ml.get("path_ids") or []:
+            p = paths_by_id.get(pid)
+            seq = p.get("sequence") if p else None
+            if seq:
+                edge(fid, normalize_id(seq[0].get("node"), seq[0].get("kind")), "traces")
+        for bl in f.get("business_logic") or []:
+            rc = bl.get("rule_candidate_id") if isinstance(bl, dict) else None
+            if rc and str(rc).upper().startswith(("BR", "AC", "TC", "INV")):
+                ev = (bl.get("evidence") or [{}])[0] if isinstance(bl.get("evidence"), list) else {}
+                _node(nodes, "BR:" + str(rc), "business_rule", str(rc),
+                      file=ev.get("file"), line=ev.get("line_start"), conf=bl.get("confidence"))
+                edge(fid, "BR:" + str(rc), "contains_rule")
+        for br in f.get("inherited_brs") or []:
+            if isinstance(br, str) and br.upper().startswith(("BR", "AC", "TC", "INV")):
+                edge(fid, "BR:" + br, "contains_rule")
+
+def project(opmap, registry=None, flows_data=None):
     """Devuelve (nodes, edges, notes). notes = degradaciones honestas declaradas (§2.6)."""
     nodes, edges, seen, notes, dispatchers = {}, [], set(), [], []
     def edge(src, dst, kind):
@@ -249,23 +285,32 @@ def project(opmap, registry=None):
             _node(nodes, "SUMMARY:disconnected:" + str(key), "summary",
                   "%s (%s, desconectado)" % (key, dd.get("count")), orphan=True)
 
-    # 7. registry governs (file-level) — degrada honesto si los nodos no tienen file:line
+    # 7. registry (governs file-level) + flows (puente flow<->command/BR).
     if registry is not None:
-        nbr = len(_br_list(registry))
         add_registry(nodes, edges, edge, registry)
-        govs = sum(1 for e in edges if e["kind"] == "governs")
-        if nbr and govs == 0:
-            notes.append(
-                "Registry presente (%d BRs) pero 0 edges `governs`: el operational_map de este "
-                "proyecto modela a nivel RESUMEN — sus nodos no tienen `file:line`, y `governs` es "
-                "file-level (evidencia §8 que solape la linea de un nodo). Los BRs se omiten del "
-                "grafo para no inundar con islas; el vinculo regla<->codigo llegara con el "
-                "incremento flow-level (flows.yaml, campo `flow_source` del BR)." % nbr)
-            for k in [k for k in list(nodes) if k.startswith("BR:")]:
-                del nodes[k]
+    if flows_data:
+        add_flows(nodes, edges, edge, flows_data, opmap)
 
     nodes.pop(None, None)
     fedges = [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
+    # Quitar BR aislados (sin ninguna arista) para no inundar con islas; los conectados (governs
+    # o contains_rule de un flow) se conservan.
+    deg = {k: 0 for k in nodes}
+    for e in fedges:
+        deg[e["src"]] += 1; deg[e["dst"]] += 1
+    for k in [k for k in list(nodes) if k.startswith("BR:") and deg.get(k, 0) == 0]:
+        del nodes[k]
+    fedges = [e for e in fedges if e["src"] in nodes and e["dst"] in nodes]
+
+    nbr = len(_br_list(registry)) if registry is not None else 0
+    govs = sum(1 for e in fedges if e["kind"] == "governs")
+    flow_br = sum(1 for e in fedges if e["kind"] == "contains_rule")
+    if nbr and govs == 0 and flow_br == 0:
+        notes.append(
+            "Registry presente (%d BRs) pero 0 conexiones regla<->codigo: el operational_map modela "
+            "a nivel RESUMEN (nodos sin file:line -> governs no aplica) y no hay flows validos que las "
+            "vinculen. Re-corre /nexus-extract (con el fix de extract §7.3b) para el vinculo flow-level. "
+            "BRs aislados omitidos del grafo." % nbr)
     return nodes, fedges, notes
 
 # ------------------------------------------------------------------ coverage manifest
@@ -489,13 +534,13 @@ def coverage_html(coverage):
 
 KIND_COLOR = {"command": "#f778ba", "endpoint": "#58a6ff", "validator": "#d29922",
               "plugin": "#bc8cff", "handler": "#3fb950", "terminal_outcome": "#56d4dd",
-              "business_rule": "#e3b341", "summary": "#8b949e", "node": "#8b949e"}
+              "business_rule": "#e3b341", "flow": "#79c0ff", "summary": "#8b949e", "node": "#8b949e"}
 
 def layout(nodes, edges, width=1040):
     """Layout determinista, consciente de componentes: la cadena CONECTADA (flujo) en bandas por
     profundidad; los nodos AISLADOS (sin aristas) en un grid aparte con espaciado a prueba de
     labels (no se enciman). Mismo dato -> mismas posiciones (reproducible)."""
-    flow = ("calls", "reachable_from", "dispatch", "contains")
+    flow = ("calls", "reachable_from", "dispatch", "contains", "realizes", "traces")
     adj = {k: 0 for k in nodes}
     for e in edges:
         if e["src"] in adj and e["dst"] in adj:
@@ -577,9 +622,9 @@ JS_ENGINE = r'''
   const byId={}; G.nodes.forEach(n=>byId[n.id]=n);
   const out={}, inn={};
   G.edges.forEach(e=>{(out[e.src]=out[e.src]||[]).push([e.dst,e.kind]);(inn[e.dst]=inn[e.dst]||[]).push([e.src,e.kind]);});
-  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion'],dispatch:['despacha a','despachado por'],contains:['contiene','parte de']};
+  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion'],dispatch:['despacha a','despachado por'],contains:['contiene','parte de'],realizes:['realiza','realizado por'],traces:['traza','trazado en'],contains_rule:['incluye regla','en el flujo']};
   const trunc=s=>{s=''+s; return s.length>20?s.slice(0,19)+'…':s;};
-  const GOV=new Set(['governs','depends_on','precondition_of']);
+  const GOV=new Set(['governs','depends_on','precondition_of','contains_rule']);
   let sel=null, filter=null;
   const E=s=>(s==null?'':(''+s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const css=id=>(window.CSS&&CSS.escape)?CSS.escape(id):(''+id);
@@ -706,7 +751,9 @@ def main():
     registry = load_yaml(os.path.join(nx, "registry", "business_rules.yaml"))
     if registry is None:
         registry = load_yaml(os.path.join(nx, "business_rules.yaml"))   # fallback layout plano
-    nodes, edges, notes = project(opmap, registry)
+    flows_path = os.path.join(nx, "flows.yaml")
+    flows_data = load_yaml(flows_path)
+    nodes, edges, notes = project(opmap, registry, flows_data)
     nodes, edges, scope_info = scope_filter(nodes, edges, a["scope"], opmap)
     out, inn = adjacency(nodes, edges)
     sig = signature(nodes, edges)
@@ -714,8 +761,7 @@ def main():
     govs = sum(1 for e in edges if e["kind"] == "governs")
     nbr = len(_br_list(registry)) if registry is not None else 0
     coverage = derive_coverage(state, nx, govs, nbr)
-    flows_path = os.path.join(nx, "flows.yaml")
-    if os.path.isfile(flows_path) and load_yaml(flows_path) is None:
+    if os.path.isfile(flows_path) and flows_data is None:
         notes.append("flows.yaml presente pero NO parseable (YAML malformado — bug sistemico de "
                      "nexus-extract: excerpts de codigo sin escapar como block-scalar). El vinculo "
                      "flow-level que conectaria las islas no esta disponible hasta corregir el "

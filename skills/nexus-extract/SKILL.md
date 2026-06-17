@@ -51,6 +51,9 @@ exit_gates:
   - extraction_classification: complete        # NEXUS-PRINCIPLE-001 — partial NO es done
   - atomic_write_succeeded: true
 objective_check:
+  - rule: flows_yaml_parses_clean
+    check: "flows.yaml carga con un loader YAML estándar (yaml.safe_load) sin error — excerpts/notes con código deben ir como block-scalar `|` (§7.3b). Si no parsea, la extracción NO está done"
+    severity_if_fail: critical
   - rule: evidence_file_line_resolvable
     check: "every business_logic[].evidence file exists, line_start <= line_end <= file_lines"
     severity_if_fail: critical
@@ -251,6 +254,16 @@ declarar `coverage`.
 
 **7.3 — Secret scrubbing (NEXUS-INV-005).** Todo `excerpt` se escanea y redacta antes
 del atomic write.
+
+**7.3b — Emisión YAML-segura de `excerpt` (OBLIGATORIO).** Un `excerpt` es código fuente:
+contiene `:`, comillas, llaves, `=` y a menudo varias líneas. Emitirlo como string inline o
+plano multi-línea **rompe el YAML** (defecto real: flows.yaml no parseable en todos los
+proyectos auditados). Regla dura: **todo `excerpt` se escribe como YAML block-scalar literal**
+(`excerpt: |`) con el cuerpo indentado bajo la clave — nunca inline ni plano multi-línea. Un
+excerpt de una sola línea sin caracteres especiales puede ir inline entre comillas dobles
+**solo si** no contiene `"` ni `:`; ante la duda, usar `|`. Igual disciplina para cualquier
+campo de texto que pueda contener código (`description`, `note`, `observation`). El artefacto
+DEBE parsear con un loader YAML estándar — si no parsea, la extracción no está `done`.
 
 **7.4 — Atomic write** `.nexus_preview/flows.yaml` (UPDATE si el flow ya existía; Flow
 Revision System — no sobrescribe, marca `_superseded_by`).
