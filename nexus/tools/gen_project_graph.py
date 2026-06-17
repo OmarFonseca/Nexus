@@ -155,7 +155,7 @@ def add_registry(nodes, edges, edge, registry):
 
 def project(opmap, registry=None):
     """Devuelve (nodes, edges, notes). notes = degradaciones honestas declaradas (§2.6)."""
-    nodes, edges, seen, notes = {}, [], set(), []
+    nodes, edges, seen, notes, dispatchers = {}, [], set(), [], []
     def edge(src, dst, kind):
         k = (src, dst, kind)
         if src and dst and src != dst and k not in seen:
@@ -183,6 +183,8 @@ def project(opmap, registry=None):
             _node(nodes, nid, step.get("kind"), file=step.get("file"),
                   line=step.get("line"), conf=p.get("confidence"))
             edge(prev, nid, "calls")
+            if step.get("dispatch") == "dynamic":
+                dispatchers.append(nid)
             prev = nid
     for key, count in count_only:
         _node(nodes, "SUMMARY:" + str(key), "summary", "%s (%s paths)" % (key, count))
@@ -200,15 +202,29 @@ def project(opmap, registry=None):
             _node(nodes, normalize_id(o.get("outcome_id"), o.get("kind") or "terminal_outcome"),
                   "terminal_outcome")
 
-    # 4. handlers: members (forma resumen) + handler_id/reachable_from (forma ideal)
+    # 4. handlers: grupos con members -> nodo-grupo + `contains`; dispatcher -> grupo (`dispatch`).
+    #    Convierte la relación que el map documenta en prosa (dispatched_by, members) en aristas,
+    #    para que los miembros no queden como islas sueltas.
+    dispatched_groups = []
     for key, h in iter_records(opmap.get("handlers")):
-        for m in h.get("members") or []:
-            _node(nodes, normalize_id(m, "handler"), "handler")
+        members = h.get("members") or []
+        if members:
+            gid = normalize_id("group:" + str(key), "handler")
+            _node(nodes, gid, "handler", str(key))
+            for m in members:
+                mid = normalize_id(m, "handler")
+                _node(nodes, mid, "handler")
+                edge(gid, mid, "contains")
+            if h.get("dispatched_by"):
+                dispatched_groups.append(gid)
         if h.get("handler_id"):
             hid = normalize_id(h.get("handler_id"), "handler")
             _node(nodes, hid, "handler", orphan=bool(h.get("orphan")))
             for cmd in h.get("reachable_from_commands") or []:
                 edge(normalize_id(cmd, "command"), hid, "reachable_from")
+    for disp in dispatchers:
+        for gid in dispatched_groups:
+            edge(disp, gid, "dispatch")
 
     # 5. plugins en forma ideal (record con plugin_id)
     for _, pl in iter_records(opmap.get("plugins")):
@@ -464,11 +480,20 @@ KIND_COLOR = {"command": "#f778ba", "endpoint": "#58a6ff", "validator": "#d29922
               "plugin": "#bc8cff", "handler": "#3fb950", "terminal_outcome": "#56d4dd",
               "business_rule": "#e3b341", "summary": "#8b949e", "node": "#8b949e"}
 
-def layout(nodes, edges, width=900):
-    """Layout determinista en bandas por profundidad de flujo (calls/reachable_from)."""
-    flow = ("calls", "reachable_from")
-    depth = {k: 0 for k in nodes}
-    for _ in range(len(nodes) + 1):
+def layout(nodes, edges, width=1040):
+    """Layout determinista, consciente de componentes: la cadena CONECTADA (flujo) en bandas por
+    profundidad; los nodos AISLADOS (sin aristas) en un grid aparte con espaciado a prueba de
+    labels (no se enciman). Mismo dato -> mismas posiciones (reproducible)."""
+    flow = ("calls", "reachable_from", "dispatch", "contains")
+    adj = {k: 0 for k in nodes}
+    for e in edges:
+        if e["src"] in adj and e["dst"] in adj:
+            adj[e["src"]] += 1; adj[e["dst"]] += 1
+    connected = [k for k in nodes if adj[k] > 0]
+    islands = [k for k in nodes if adj[k] == 0]
+
+    depth = {k: 0 for k in connected}
+    for _ in range(len(connected) + 1):
         changed = False
         for e in edges:
             if e["kind"] in flow and e["src"] in depth and e["dst"] in depth:
@@ -476,23 +501,29 @@ def layout(nodes, edges, width=900):
                     depth[e["dst"]] = depth[e["src"]] + 1; changed = True
         if not changed:
             break
-    maxd = max(depth.values()) if depth else 0
-    for k, n in nodes.items():
-        if n["kind"] == "summary":
-            depth[k] = maxd + 1
-        elif n["kind"] == "business_rule":
-            depth[k] = maxd + 2
     bands = {}
-    for k in nodes:
+    for k in connected:
         bands.setdefault(depth[k], []).append(k)
-    band_h, pos = 112, {}
-    ordered = sorted(bands)
-    for i, d in enumerate(ordered):
+
+    pos, y, BAND, PER, CELL = {}, 64, 116, 6, 176
+    for d in sorted(bands):
         row = sorted(bands[d], key=lambda k: nodes[k]["label"])
-        m = len(row)
-        for j, k in enumerate(row):
-            pos[k] = (round(width * (j + 1) / (m + 1)), 64 + i * band_h)
-    return pos, width, max(1, len(ordered)) * band_h + 40
+        rows = (len(row) + PER - 1) // PER
+        for i, k in enumerate(row):
+            per = min(len(row), PER)
+            col, r = i % per, i // per
+            pos[k] = (round(width * (col + 1) / (per + 1)), y + r * BAND)
+        y += BAND * max(1, rows)
+
+    if islands:
+        y += 24
+        isl = sorted(islands, key=lambda k: (nodes[k]["kind"], nodes[k]["label"]))
+        per = min(len(isl), max(4, width // CELL))
+        for i, k in enumerate(isl):
+            col, r = i % per, i // per
+            pos[k] = (round(width * (col + 1) / (per + 1)), y + r * 92)
+        y += ((len(isl) + per - 1) // per) * 92
+    return pos, width, y + 40
 
 def _radius(n):
     c = (n.get("criticality") or "").lower()
@@ -535,7 +566,8 @@ JS_ENGINE = r'''
   const byId={}; G.nodes.forEach(n=>byId[n.id]=n);
   const out={}, inn={};
   G.edges.forEach(e=>{(out[e.src]=out[e.src]||[]).push([e.dst,e.kind]);(inn[e.dst]=inn[e.dst]||[]).push([e.src,e.kind]);});
-  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion']};
+  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion'],dispatch:['despacha a','despachado por'],contains:['contiene','parte de']};
+  const trunc=s=>{s=''+s; return s.length>20?s.slice(0,19)+'…':s;};
   const GOV=new Set(['governs','depends_on','precondition_of']);
   let sel=null, filter=null;
   const E=s=>(s==null?'':(''+s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -547,7 +579,7 @@ JS_ENGINE = r'''
     G.edges.forEach(e=>{const a=byId[e.src],b=byId[e.dst]; if(!a||!b)return; const g=GOV.has(e.kind);
       s+='<line class="ge" data-f="'+E(e.src)+'" data-t="'+E(e.dst)+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(g?'#e3b341':'#5a6b7a')+'" stroke-width="1" stroke-dasharray="'+(g?'4 4':'')+'" opacity="'+(g?'.55':'.45')+'"/>';});
     G.nodes.forEach(n=>{const orph=n.orphan?'<circle cx="'+(n.x+n.r*0.7)+'" cy="'+(n.y-n.r*0.7)+'" r="4" fill="#d29922"/>':'';
-      s+='<g class="gn" data-id="'+E(n.id)+'"><circle class="gc" cx="'+n.x+'" cy="'+n.y+'" r="'+n.r+'" fill="'+n.color+'22" stroke="'+n.color+'" stroke-width="1.6" stroke-dasharray="'+dash(n)+'"/>'+orph+'<text class="gl" x="'+n.x+'" y="'+(n.y+n.r+13)+'">'+E(n.label)+'</text></g>';});
+      s+='<g class="gn" data-id="'+E(n.id)+'"><title>'+E(n.label)+'</title><circle class="gc" cx="'+n.x+'" cy="'+n.y+'" r="'+n.r+'" fill="'+n.color+'22" stroke="'+n.color+'" stroke-width="1.6" stroke-dasharray="'+dash(n)+'"/>'+orph+'<text class="gl" x="'+n.x+'" y="'+(n.y+n.r+13)+'">'+E(trunc(n.label))+'</text></g>';});
     svg.innerHTML=s; wire(); if(sel&&byId[sel]){const g=svg.querySelector('[data-id="'+css(sel)+'"]'); if(g)g.classList.add('sel');}
   }
   function dim(set){
