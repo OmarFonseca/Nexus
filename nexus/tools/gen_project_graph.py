@@ -460,49 +460,180 @@ def coverage_html(coverage):
             'qué skill produjo cada capa)</span></h2>'
             '<div class="cov">%s</div>' % "\n".join(rows))
 
+KIND_COLOR = {"command": "#f778ba", "endpoint": "#58a6ff", "validator": "#d29922",
+              "plugin": "#bc8cff", "handler": "#3fb950", "terminal_outcome": "#56d4dd",
+              "business_rule": "#e3b341", "summary": "#8b949e", "node": "#8b949e"}
+
+def layout(nodes, edges, width=900):
+    """Layout determinista en bandas por profundidad de flujo (calls/reachable_from)."""
+    flow = ("calls", "reachable_from")
+    depth = {k: 0 for k in nodes}
+    for _ in range(len(nodes) + 1):
+        changed = False
+        for e in edges:
+            if e["kind"] in flow and e["src"] in depth and e["dst"] in depth:
+                if depth[e["dst"]] < depth[e["src"]] + 1:
+                    depth[e["dst"]] = depth[e["src"]] + 1; changed = True
+        if not changed:
+            break
+    maxd = max(depth.values()) if depth else 0
+    for k, n in nodes.items():
+        if n["kind"] == "summary":
+            depth[k] = maxd + 1
+        elif n["kind"] == "business_rule":
+            depth[k] = maxd + 2
+    bands = {}
+    for k in nodes:
+        bands.setdefault(depth[k], []).append(k)
+    band_h, pos = 112, {}
+    ordered = sorted(bands)
+    for i, d in enumerate(ordered):
+        row = sorted(bands[d], key=lambda k: nodes[k]["label"])
+        m = len(row)
+        for j, k in enumerate(row):
+            pos[k] = (round(width * (j + 1) / (m + 1)), 64 + i * band_h)
+    return pos, width, max(1, len(ordered)) * band_h + 40
+
+def _radius(n):
+    c = (n.get("criticality") or "").lower()
+    if c == "critical": return 27
+    if c == "high": return 22
+    if n["kind"] == "summary": return 15
+    return 19
+
+INT_CSS = """
+.gwrap{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px;margin:10px 0}
+svg#map{display:block;width:100%;height:auto;background:transparent}
+.ge{transition:opacity .15s,stroke-width .15s}
+.gl{font-size:11px;text-anchor:middle;fill:var(--muted);pointer-events:none}
+.gn{cursor:pointer} .gc{transition:stroke-width .15s,opacity .15s}
+.gn.sel .gc{stroke-width:3.5} .gn.dim{opacity:.13} .gn.dim .gl{opacity:.35}
+.gn.pulse .gc{animation:gpulse 1.1s ease-out 2}
+@keyframes gpulse{0%{stroke-width:1.6}45%{stroke-width:6.5}100%{stroke-width:1.6}}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.legend{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.lchip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 9px;border:1px solid var(--border);
+border-radius:999px;cursor:pointer;color:var(--muted);user-select:none}
+.lchip.on{background:var(--panel2);color:var(--txt)} .lchip .d{width:9px;height:9px;border-radius:50%}
+.tbtn{font:inherit;font-size:12px;color:var(--txt);background:transparent;border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer}
+.tbtn:hover{background:var(--panel2)}
+.detail{min-height:54px;margin-top:8px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:13px}
+.detail .dname{font-weight:600;font-size:14px;font-family:Consolas,monospace}
+.detail .dsrc{color:var(--muted);font-size:11.5px;font-family:Consolas,monospace;margin:3px 0 6px}
+.detail .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin:0 5px 5px 0}
+.detail .dcol{display:inline-block;vertical-align:top;min-width:200px;margin-right:18px}
+.detail h5{margin:6px 0 3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.detail .lk{display:inline-block;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:2px 7px;margin:2px 3px 2px 0;font-size:12px}
+.detail .lk .rel{color:var(--accent);font-size:10px} .detail .none{color:var(--muted);font-style:italic;font-size:12px}
+body.light{--bg:#faf9f5;--panel:#ffffff;--panel2:#f1efe8;--border:#dcd8cc;--txt:#1f1e1b;--muted:#6f6e68;--accent:#185fa5;}
+body.light{background:var(--bg);color:var(--txt)}
+"""
+
+JS_ENGINE = r'''
+(function(){
+  const G=GRAPH, svg=document.getElementById('map'), det=document.getElementById('detail');
+  const byId={}; G.nodes.forEach(n=>byId[n.id]=n);
+  const out={}, inn={};
+  G.edges.forEach(e=>{(out[e.src]=out[e.src]||[]).push([e.dst,e.kind]);(inn[e.dst]=inn[e.dst]||[]).push([e.src,e.kind]);});
+  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion']};
+  const GOV=new Set(['governs','depends_on','precondition_of']);
+  let sel=null, filter=null;
+  const E=s=>(s==null?'':(''+s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const css=id=>(window.CSS&&CSS.escape)?CSS.escape(id):(''+id);
+  function neigh(id){const s=new Set([id]);(out[id]||[]).forEach(a=>s.add(a[0]));(inn[id]||[]).forEach(a=>s.add(a[0]));return s;}
+  function dash(n){return n.confidence==='INFERIDA'?'5 3':((n.confidence==='HIPOTESIS'||n.confidence==='CONDICIONAL')?'2 3':'');}
+  function render(){
+    let s='';
+    G.edges.forEach(e=>{const a=byId[e.src],b=byId[e.dst]; if(!a||!b)return; const g=GOV.has(e.kind);
+      s+='<line class="ge" data-f="'+E(e.src)+'" data-t="'+E(e.dst)+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(g?'#e3b341':'#5a6b7a')+'" stroke-width="1" stroke-dasharray="'+(g?'4 4':'')+'" opacity="'+(g?'.55':'.45')+'"/>';});
+    G.nodes.forEach(n=>{const orph=n.orphan?'<circle cx="'+(n.x+n.r*0.7)+'" cy="'+(n.y-n.r*0.7)+'" r="4" fill="#d29922"/>':'';
+      s+='<g class="gn" data-id="'+E(n.id)+'"><circle class="gc" cx="'+n.x+'" cy="'+n.y+'" r="'+n.r+'" fill="'+n.color+'22" stroke="'+n.color+'" stroke-width="1.6" stroke-dasharray="'+dash(n)+'"/>'+orph+'<text class="gl" x="'+n.x+'" y="'+(n.y+n.r+13)+'">'+E(n.label)+'</text></g>';});
+    svg.innerHTML=s; wire(); if(sel&&byId[sel]){const g=svg.querySelector('[data-id="'+css(sel)+'"]'); if(g)g.classList.add('sel');}
+  }
+  function dim(set){
+    svg.querySelectorAll('.gn').forEach(g=>{const id=g.getAttribute('data-id');
+      let vis=true; if(set)vis=set.has(id); else if(filter)vis=(byId[id].kind===filter);
+      g.classList.toggle('dim',!vis);});
+    svg.querySelectorAll('.ge').forEach(l=>{const inc=set&&set.has(l.getAttribute('data-f'))&&set.has(l.getAttribute('data-t'));
+      l.setAttribute('opacity',inc?'.95':'.4'); l.setAttribute('stroke-width',inc?'1.8':'1');});
+  }
+  function chips(adj,back){ if(!adj||!adj.length)return '<span class="none">—</span>';
+    const seen={}; let h='';
+    adj.forEach(a=>{const k=a[0]+'|'+a[1]; if(seen[k])return; seen[k]=1;
+      const lab=(REL[a[1]]||['',''])[back?1:0]||a[1]; const t=byId[a[0]]; const nm=t?t.label:a[0].split(':').pop();
+      h+='<span class="lk"><span class="rel">'+E(lab)+'</span> '+E(nm)+'</span>';}); return h;}
+  function detail(n){
+    const src=n.file?'<div class="dsrc">'+E(n.file)+(n.line?':'+E(n.line):'')+'</div>':'';
+    const crit=n.criticality?'<span class="badge" style="color:#f778ba">crit: '+E(n.criticality)+'</span>':'';
+    const orph=n.orphan?'<span class="badge" style="color:#d29922">orphan</span>':'';
+    det.innerHTML='<div class="dname">'+E(n.label)+'</div>'+src+
+      '<div><span class="badge">'+E(n.kind)+'</span><span class="badge">'+E(n.confidence||'?')+'</span>'+crit+orph+'</div>'+
+      '<div class="dcol"><h5>&rarr; salientes</h5>'+chips(out[n.id],false)+'</div>'+
+      '<div class="dcol"><h5>&larr; entrantes (backlinks)</h5>'+chips(inn[n.id],true)+'</div>';
+  }
+  function wire(){
+    svg.querySelectorAll('.gn').forEach(g=>{const id=g.getAttribute('data-id'),n=byId[id];
+      g.onmouseenter=()=>dim(neigh(id)); g.onmouseleave=()=>dim(null);
+      g.onclick=()=>{svg.querySelectorAll('.gn').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');sel=id;detail(n);};});
+  }
+  document.querySelectorAll('.lchip').forEach(c=>c.onclick=()=>{
+    const k=c.getAttribute('data-k'); document.querySelectorAll('.lchip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on'); filter=(k==='*')?null:k; dim(null);});
+  const tb=document.getElementById('themeBtn'); if(tb)tb.onclick=()=>document.body.classList.toggle('light');
+  const cb=document.getElementById('changeBtn'); if(cb)cb.onclick=()=>{const n=G.nodes[Math.floor(Math.random()*G.nodes.length)];
+    const g=svg.querySelector('[data-id="'+css(n.id)+'"]'); if(g){g.classList.add('pulse');setTimeout(()=>g.classList.remove('pulse'),2300);} sel=n.id; detail(n);};
+  render();
+})();
+'''
+
 def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None, coverage=None):
     scope_kind, scope_val = scope_info
-    kinds = {}
-    for n in nodes.values():
-        kinds[n["kind"]] = kinds.get(n["kind"], 0) + 1
-    counts = " · ".join("%d %s" % (v, k) for k, v in sorted(kinds.items()))
+    pos, W, H = layout(nodes, edges)
+    data_nodes = []
+    for k, n in nodes.items():
+        x, y = pos.get(k, (W // 2, 40))
+        data_nodes.append({"id": k, "label": n["label"], "kind": n["kind"],
+                           "confidence": n.get("confidence"), "criticality": n.get("criticality"),
+                           "file": n.get("file"), "line": n.get("line"), "orphan": bool(n.get("orphan")),
+                           "x": x, "y": y, "r": _radius(n), "color": KIND_COLOR.get(n["kind"], "#8b949e")})
+    data = {"nodes": data_nodes, "edges": edges, "w": W, "h": H}
     scope_lbl = "todo el sistema" if scope_kind == "all" else "comando %s" % scope_val
+    kinds = sorted({n["kind"] for n in nodes.values()})
+    legend = "".join('<span class="lchip on" data-k="%s"><span class="d" style="background:%s"></span>%s</span>'
+                     % (esc(k), KIND_COLOR.get(k, "#8b949e"), esc(k)) for k in kinds)
     doc = ["<!DOCTYPE html>", '<html lang="es"><head>', '<meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
            '<meta name="generator" content="nexus/tools/gen_project_graph.py">',
            '<meta name="nexus-project-graph-signature" content="%s">' % sig,
            "<title>NEXUS — Grafo de Proyecto: %s</title>" % esc(project_name),
-           "<style>%s</style>" % CSS, "</head><body>",
+           "<style>%s%s</style>" % (CSS, INT_CSS), "</head><body>",
            '<!-- nexus-project-graph-signature: %s -->' % sig,
            "<header><div class='wrap'>",
            '<h1>NEXUS — Grafo de Proyecto <span class="ver">%s</span></h1>' % esc(project_name),
            '<p>Vista <b>derivada</b> del operational_map (no conocimiento nuevo). Scope: <b>%s</b>. '
-           'Cada nodo cita su <code>file:line</code>; el panel de vinculos muestra navegacion '
-           'bidireccional (backlinks).</p>' % esc(scope_lbl),
-           '<p class="muted">%d nodos · %d edges · %s</p>' % (len(nodes), len(edges), counts),
+           'Pasá el cursor sobre un nodo para enfocar sus vecinos; clic para su ficha (backlinks).</p>' % esc(scope_lbl),
+           '<p class="muted">%d nodos · %d edges</p>' % (len(nodes), len(edges)),
            "</div></header>", "<main class='wrap'>"]
     doc.append(coverage_html(coverage))
     for note in (notes or []):
         doc.append('<div class="warn">⚠ degradacion honesta (§2.6): %s</div>' % esc(note))
     if scope_kind == "all" and len(nodes) > HAIRBALL_WARN:
-        doc.append('<div class="warn">Scope <code>all</code> con %d nodos — por encima del umbral '
-                   'anti-hairball (%d). Para comprension, acota con <code>--scope command:&lt;id&gt;</code>. '
-                   '(v0 no colapsa a modulo todavia — contract 5.)</div>' % (len(nodes), HAIRBALL_WARN))
-    doc.append('<h2>Caminos <span class="muted">(flujo end-to-end · operational_map paths)</span></h2>')
-    doc.append(paths_html(opmap, set(nodes)))
-    doc.append('<h2>Nodos y vinculos <span class="muted">(salientes &rarr; · &larr; backlinks)</span></h2>')
-    doc.append(cards_html(nodes, out, inn))
-    doc.append('<h2>Leyenda</h2>')
-    doc.append('<table><tr><th>Elemento</th><th>Significado</th></tr>'
-               '<tr><td>borde izq. de color</td><td>kind del nodo (command/endpoint/validator/plugin/handler/outcome/business_rule)</td></tr>'
-               '<tr><td>borde punteado/sólido</td><td>confianza del origen: solido=EXPLICITA · guion=INFERIDA · punto=HIPOTESIS/CONDICIONAL</td></tr>'
-               '<tr><td>edge governs</td><td>BR del registry que gobierna un nodo de codigo (evidencia file:line, §8)</td></tr>'
-               '<tr><td>backlinks</td><td>quien apunta a este nodo (navegacion inversa, modelo Obsidian)</td></tr>'
-               '<tr><td>orphan</td><td>handler no alcanzable — isla marcada por operational_map (no es bug)</td></tr></table>')
+        doc.append('<div class="warn">Scope <code>all</code> con %d nodos (umbral %d). Acota con '
+                   '<code>--scope command:&lt;id&gt;</code>.</div>' % (len(nodes), HAIRBALL_WARN))
+    doc.append('<h2>Grafo <span class="muted">(node-link · hover enfoca · clic = ficha)</span></h2>')
+    doc.append('<div class="gwrap"><div class="toolbar"><div class="legend">'
+               '<span class="lchip on" data-k="*">todo</span>%s</div>'
+               '<button class="tbtn" id="themeBtn">tema</button>'
+               '<button class="tbtn" id="changeBtn">simular cambio</button></div>'
+               '<svg id="map" viewBox="0 0 %d %d" role="img"></svg>'
+               '<div class="detail" id="detail">Pasá el cursor sobre un nodo · clic para su ficha.</div></div>'
+               % (legend, W, H))
     doc.append("</main>")
-    doc.append('<footer>Grafo derivado de <code>.nexus/operational_map.yaml</code> · '
-               'firma <span class="sig">%s</span> · regenerable: '
-               '<code>python nexus/tools/gen_project_graph.py --project &lt;ruta&gt; --write</code></footer>' % sig)
+    doc.append('<footer>Grafo derivado de <code>.nexus/operational_map.yaml</code> + registry · '
+               'firma <span class="sig">%s</span> · '
+               '<code>gen_project_graph.py --project &lt;ruta&gt; --write</code></footer>' % sig)
+    doc.append('<script>const GRAPH=%s;</script>' % json.dumps(data, ensure_ascii=False))
+    doc.append("<script>%s</script>" % JS_ENGINE)
     doc.append("</body></html>")
     return "\n".join(doc)
 
