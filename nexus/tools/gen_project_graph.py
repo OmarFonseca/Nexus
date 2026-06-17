@@ -588,6 +588,45 @@ def _radius(n):
     if n["kind"] == "summary": return 15
     return 19
 
+LAYER_COLOR = {"1": "#3fb950", "2": "#58a6ff", "2-rev": "#d29922", "3": "#bc8cff",
+               "K": "#f778ba", "meta": "#56d4dd", "companion": "#8b949e", "?": "#8b949e"}
+
+def nexus_skills_graph():
+    """Grafo A — las skills de NEXUS desde su frontmatter (layer + requires). Fuente: ~/.claude/skills.
+    Nodos = skills (kind = layer); edges = `requires` (dependencia de pipeline)."""
+    import glob
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    nodes, edges, seen = {}, [], set()
+    def edge(s, d, k):
+        if s and d and s != d and (s, d, k) not in seen:
+            seen.add((s, d, k)); edges.append({"src": s, "dst": d, "kind": k})
+    for p in sorted(glob.glob(os.path.join(root, "skills", "nexus*", "SKILL.md"))):
+        txt = open(p, encoding="utf-8", errors="replace").read()
+        name = os.path.basename(os.path.dirname(p))
+        ml = re.search(r'(?m)^\s*layer:\s*([^\s#]+)', txt)
+        layer = ml.group(1) if ml else "companion"
+        mr = re.search(r'(?m)^\s*requires:\s*(.+)$', txt)
+        reqs = re.findall(r'nexus-[a-z-]+', mr.group(1)) if mr else []
+        nodes[name] = {"id": name, "kind": layer, "label": name.replace("nexus-", ""),
+                       "file": None, "line": None, "confidence": None, "orphan": False,
+                       "criticality": None}
+        for r in reqs:
+            edge(name, r, "requires")
+    edges = [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
+    return nodes, edges
+
+def _payload(nodes, edges, color_fn):
+    """Corre layout + arma la lista de nodos con x,y,r,color para el viewer."""
+    pos, W, H = layout(nodes, edges)
+    dn = []
+    for k, n in nodes.items():
+        x, y = pos.get(k, (W // 2, 40))
+        dn.append({"id": k, "label": n["label"], "kind": n["kind"],
+                   "confidence": n.get("confidence"), "criticality": n.get("criticality"),
+                   "file": n.get("file"), "line": n.get("line"), "orphan": bool(n.get("orphan")),
+                   "x": x, "y": y, "r": _radius(n), "color": color_fn(n)})
+    return {"nodes": dn, "edges": edges, "w": W, "h": H}
+
 INT_CSS = """
 .gwrap{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px;margin:10px 0}
 svg#map{display:block;width:100%;height:auto;background:transparent}
@@ -604,6 +643,9 @@ border-radius:999px;cursor:pointer;color:var(--muted);user-select:none}
 .lchip.on{background:var(--panel2);color:var(--txt)} .lchip .d{width:9px;height:9px;border-radius:50%}
 .tbtn{font:inherit;font-size:12px;color:var(--txt);background:transparent;border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer}
 .tbtn:hover{background:var(--panel2)}
+.gtabs{display:flex;gap:8px;margin:6px 0 10px}
+.gtab{font:inherit;font-size:13.5px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:7px 15px;cursor:pointer}
+.gtab.on{color:var(--txt);background:var(--panel2);border-color:var(--accent)}
 .detail{min-height:54px;margin-top:8px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:13px}
 .detail .dname{font-weight:600;font-size:14px;font-family:Consolas,monospace}
 .detail .dsrc{color:var(--muted);font-size:11.5px;font-family:Consolas,monospace;margin:3px 0 6px}
@@ -618,19 +660,19 @@ body.light{background:var(--bg);color:var(--txt)}
 
 JS_ENGINE = r'''
 (function(){
-  const G=GRAPH, svg=document.getElementById('map'), det=document.getElementById('detail');
-  const byId={}; G.nodes.forEach(n=>byId[n.id]=n);
-  const out={}, inn={};
-  G.edges.forEach(e=>{(out[e.src]=out[e.src]||[]).push([e.dst,e.kind]);(inn[e.dst]=inn[e.dst]||[]).push([e.src,e.kind]);});
-  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion'],dispatch:['despacha a','despachado por'],contains:['contiene','parte de'],realizes:['realiza','realizado por'],traces:['traza','trazado en'],contains_rule:['incluye regla','en el flujo']};
-  const trunc=s=>{s=''+s; return s.length>20?s.slice(0,19)+'…':s;};
+  const svg=document.getElementById('map'), det=document.getElementById('detail'), leg=document.getElementById('legend');
+  const REL={calls:['llama','llamado por'],reachable_from:['alcanza','alcanzado desde'],governs:['gobierna','gobernado por'],depends_on:['depende de','requerido por'],precondition_of:['precondicion de','tiene precondicion'],dispatch:['despacha a','despachado por'],contains:['contiene','parte de'],realizes:['realiza','realizado por'],traces:['traza','trazado en'],contains_rule:['incluye regla','en el flujo'],requires:['requiere','requerido por']};
   const GOV=new Set(['governs','depends_on','precondition_of','contains_rule']);
-  let sel=null, filter=null;
+  const trunc=s=>{s=''+s; return s.length>20?s.slice(0,19)+'…':s;};
   const E=s=>(s==null?'':(''+s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const css=id=>(window.CSS&&CSS.escape)?CSS.escape(id):(''+id);
+  let cur='b', G=GRAPHS[cur], byId={}, out={}, inn={}, sel=null, filter=null;
+  function index(){byId={};out={};inn={};G.nodes.forEach(n=>byId[n.id]=n);
+    G.edges.forEach(e=>{(out[e.src]=out[e.src]||[]).push([e.dst,e.kind]);(inn[e.dst]=inn[e.dst]||[]).push([e.src,e.kind]);});}
   function neigh(id){const s=new Set([id]);(out[id]||[]).forEach(a=>s.add(a[0]));(inn[id]||[]).forEach(a=>s.add(a[0]));return s;}
   function dash(n){return n.confidence==='INFERIDA'?'5 3':((n.confidence==='HIPOTESIS'||n.confidence==='CONDICIONAL')?'2 3':'');}
   function render(){
+    svg.setAttribute('viewBox','0 0 '+G.w+' '+G.h);
     let s='';
     G.edges.forEach(e=>{const a=byId[e.src],b=byId[e.dst]; if(!a||!b)return; const g=GOV.has(e.kind);
       s+='<line class="ge" data-f="'+E(e.src)+'" data-t="'+E(e.dst)+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(g?'#e3b341':'#5a6b7a')+'" stroke-width="1" stroke-dasharray="'+(g?'4 4':'')+'" opacity="'+(g?'.55':'.45')+'"/>';});
@@ -664,43 +706,50 @@ JS_ENGINE = r'''
       g.onmouseenter=()=>dim(neigh(id)); g.onmouseleave=()=>dim(null);
       g.onclick=()=>{svg.querySelectorAll('.gn').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');sel=id;detail(n);};});
   }
-  document.querySelectorAll('.lchip').forEach(c=>c.onclick=()=>{
-    const k=c.getAttribute('data-k'); document.querySelectorAll('.lchip').forEach(x=>x.classList.remove('on'));
-    c.classList.add('on'); filter=(k==='*')?null:k; dim(null);});
+  function legend(){
+    const kinds=[...new Set(G.nodes.map(n=>n.kind))].sort();
+    let h='<span class="lchip on" data-k="*">todo</span>';
+    kinds.forEach(k=>{const c=(G.nodes.find(n=>n.kind===k)||{}).color||'#888';
+      h+='<span class="lchip" data-k="'+E(k)+'"><span class="d" style="background:'+c+'"></span>'+E(k)+'</span>';});
+    leg.innerHTML=h;
+    leg.querySelectorAll('.lchip').forEach(c=>c.onclick=()=>{const k=c.getAttribute('data-k');
+      leg.querySelectorAll('.lchip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+      filter=(k==='*')?null:k; dim(null);});
+  }
+  function switchTo(key){ if(!GRAPHS[key])return; cur=key; G=GRAPHS[cur]; sel=null; filter=null;
+    document.querySelectorAll('.gtab').forEach(t=>t.classList.toggle('on',t.getAttribute('data-g')===key));
+    det.innerHTML='Pasá el cursor sobre un nodo · clic para su ficha.';
+    index(); legend(); render();
+  }
+  document.querySelectorAll('.gtab').forEach(t=>t.onclick=()=>switchTo(t.getAttribute('data-g')));
   const tb=document.getElementById('themeBtn'); if(tb)tb.onclick=()=>document.body.classList.toggle('light');
-  const cb=document.getElementById('changeBtn'); if(cb)cb.onclick=()=>{const n=G.nodes[Math.floor(Math.random()*G.nodes.length)];
+  const cb=document.getElementById('changeBtn'); if(cb)cb.onclick=()=>{if(!G.nodes.length)return;
+    const n=G.nodes[Math.floor(Math.random()*G.nodes.length)];
     const g=svg.querySelector('[data-id="'+css(n.id)+'"]'); if(g){g.classList.add('pulse');setTimeout(()=>g.classList.remove('pulse'),2300);} sel=n.id; detail(n);};
-  render();
+  switchTo('b');
 })();
 '''
 
-def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None, coverage=None):
+def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None, coverage=None, graph_a=None):
     scope_kind, scope_val = scope_info
-    pos, W, H = layout(nodes, edges)
-    data_nodes = []
-    for k, n in nodes.items():
-        x, y = pos.get(k, (W // 2, 40))
-        data_nodes.append({"id": k, "label": n["label"], "kind": n["kind"],
-                           "confidence": n.get("confidence"), "criticality": n.get("criticality"),
-                           "file": n.get("file"), "line": n.get("line"), "orphan": bool(n.get("orphan")),
-                           "x": x, "y": y, "r": _radius(n), "color": KIND_COLOR.get(n["kind"], "#8b949e")})
-    data = {"nodes": data_nodes, "edges": edges, "w": W, "h": H}
+    payload_b = _payload(nodes, edges, lambda n: KIND_COLOR.get(n["kind"], "#8b949e"))
+    payload_a = graph_a or {"nodes": [], "edges": [], "w": 900, "h": 200}
+    graphs = {"b": payload_b, "a": payload_a}
     scope_lbl = "todo el sistema" if scope_kind == "all" else "comando %s" % scope_val
-    kinds = sorted({n["kind"] for n in nodes.values()})
-    legend = "".join('<span class="lchip on" data-k="%s"><span class="d" style="background:%s"></span>%s</span>'
-                     % (esc(k), KIND_COLOR.get(k, "#8b949e"), esc(k)) for k in kinds)
     doc = ["<!DOCTYPE html>", '<html lang="es"><head>', '<meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
            '<meta name="generator" content="nexus/tools/gen_project_graph.py">',
            '<meta name="nexus-project-graph-signature" content="%s">' % sig,
-           "<title>NEXUS — Grafo de Proyecto: %s</title>" % esc(project_name),
+           "<title>NEXUS — Grafo: %s</title>" % esc(project_name),
            "<style>%s%s</style>" % (CSS, INT_CSS), "</head><body>",
            '<!-- nexus-project-graph-signature: %s -->' % sig,
            "<header><div class='wrap'>",
-           '<h1>NEXUS — Grafo de Proyecto <span class="ver">%s</span></h1>' % esc(project_name),
-           '<p>Vista <b>derivada</b> del operational_map (no conocimiento nuevo). Scope: <b>%s</b>. '
-           'Pasá el cursor sobre un nodo para enfocar sus vecinos; clic para su ficha (backlinks).</p>' % esc(scope_lbl),
-           '<p class="muted">%d nodos · %d edges</p>' % (len(nodes), len(edges)),
+           '<h1>NEXUS — Doble grafo <span class="ver">%s</span></h1>' % esc(project_name),
+           '<p>Dos grafos: el <b>proyecto</b> (derivado del operational_map + registry + flows) y '
+           '<b>NEXUS</b> (las 25 skills por su frontmatter). Scope proyecto: <b>%s</b>. '
+           'Hover enfoca vecinos; clic = ficha (backlinks).</p>' % esc(scope_lbl),
+           '<p class="muted">proyecto: %d nodos · %d edges &nbsp;|&nbsp; NEXUS: %d skills · %d requires</p>'
+           % (len(nodes), len(edges), len(payload_a["nodes"]), len(payload_a["edges"])),
            "</div></header>", "<main class='wrap'>"]
     doc.append(coverage_html(coverage))
     for note in (notes or []):
@@ -708,19 +757,17 @@ def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, not
     if scope_kind == "all" and len(nodes) > HAIRBALL_WARN:
         doc.append('<div class="warn">Scope <code>all</code> con %d nodos (umbral %d). Acota con '
                    '<code>--scope command:&lt;id&gt;</code>.</div>' % (len(nodes), HAIRBALL_WARN))
-    doc.append('<h2>Grafo <span class="muted">(node-link · hover enfoca · clic = ficha)</span></h2>')
-    doc.append('<div class="gwrap"><div class="toolbar"><div class="legend">'
-               '<span class="lchip on" data-k="*">todo</span>%s</div>'
+    doc.append('<div class="gtabs"><button class="gtab on" data-g="b">Grafo Proyecto</button>'
+               '<button class="gtab" data-g="a">Grafo NEXUS (skills)</button></div>')
+    doc.append('<div class="gwrap"><div class="toolbar"><div class="legend" id="legend"></div>'
                '<button class="tbtn" id="themeBtn">tema</button>'
                '<button class="tbtn" id="changeBtn">simular cambio</button></div>'
-               '<svg id="map" viewBox="0 0 %d %d" role="img"></svg>'
-               '<div class="detail" id="detail">Pasá el cursor sobre un nodo · clic para su ficha.</div></div>'
-               % (legend, W, H))
+               '<svg id="map" viewBox="0 0 900 400" role="img"></svg>'
+               '<div class="detail" id="detail">Pasá el cursor sobre un nodo · clic para su ficha.</div></div>')
     doc.append("</main>")
-    doc.append('<footer>Grafo derivado de <code>.nexus/operational_map.yaml</code> + registry · '
-               'firma <span class="sig">%s</span> · '
-               '<code>gen_project_graph.py --project &lt;ruta&gt; --write</code></footer>' % sig)
-    doc.append('<script>const GRAPH=%s;</script>' % json.dumps(data, ensure_ascii=False))
+    doc.append('<footer>Proyecto: derivado de <code>.nexus/</code> · NEXUS: <code>skills/nexus*/SKILL.md</code> · '
+               'firma <span class="sig">%s</span> · <code>gen_project_graph.py --project &lt;ruta&gt; --write</code></footer>' % sig)
+    doc.append('<script>const GRAPHS=%s;</script>' % json.dumps(graphs, ensure_ascii=False))
     doc.append("<script>%s</script>" % JS_ENGINE)
     doc.append("</body></html>")
     return "\n".join(doc)
@@ -779,8 +826,10 @@ def main():
             print("CURRENT %s -- el grafo refleja el operational_map (%d nodos)" % (sig, len(nodes))); return 0
         print("STALE embedded=%s esperado=%s -- regenerar con --write" % (emb, sig)); return 3
 
+    a_nodes, a_edges = nexus_skills_graph()
+    graph_a = _payload(a_nodes, a_edges, lambda n: LAYER_COLOR.get(n["kind"], "#8b949e"))
     doc = build_html(os.path.basename(os.path.abspath(a["project"])) or "proyecto",
-                     scope_info, nodes, edges, out, inn, sig, opmap, notes, coverage)
+                     scope_info, nodes, edges, out, inn, sig, opmap, notes, coverage, graph_a)
     for path, data in ((outfile, doc),
                        (jsonfile, json.dumps({"signature": sig, "scope": a["scope"],
                                               "meta": {"coverage": coverage},
