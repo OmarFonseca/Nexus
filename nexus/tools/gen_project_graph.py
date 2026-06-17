@@ -61,7 +61,8 @@ def load_yaml(path):
         return yaml.safe_load(f)
 
 # ------------------------------------------------------------------ projection
-CONF_STYLE = {"EXPLICITA": "solid", "INFERIDA": "dashed", "HIPOTESIS": "ghost"}
+CONF_STYLE = {"EXPLICITA": "solid", "INFERIDA": "dashed", "HIPOTESIS": "ghost",
+              "CONDICIONAL": "ghost"}   # intent-BR pending = no es contrato todavia
 
 def _node(nodes, nid, kind, label=None, file=None, line=None, conf=None, orphan=False):
     """Inserta/actualiza un nodo (merge: conserva file:line y la confianza mas debil)."""
@@ -79,8 +80,40 @@ def _node(nodes, nid, kind, label=None, file=None, line=None, conf=None, orphan=
             n["orphan"] = True
     return n
 
-def project(opmap):
-    """Devuelve (nodes:dict, edges:list[{src,dst,kind}]) desde operational_map."""
+def _br_list(registry):
+    """business_rules.yaml puede ser una lista o {business_rules: [...]}."""
+    brs = registry
+    if isinstance(brs, dict):
+        brs = brs.get("business_rules") or brs.get("rules") or []
+    return brs or []
+
+def add_registry(nodes, edges, edge, registry):
+    """Proyecta BRs como nodos + edges governs (BR->codigo, file-level) y deps §15.4."""
+    by_file = {}
+    for n in nodes.values():
+        if n.get("file"):
+            by_file.setdefault(n["file"], []).append(n)
+    for br in _br_list(registry):
+        bid = br.get("br_id")
+        if not bid:
+            continue
+        nid = "BR:" + bid
+        _node(nodes, nid, "business_rule", bid, conf=br.get("confidence"))
+        # governs: evidencia file:line que cae en el rango de un nodo (file-level + overlap)
+        for ev in br.get("evidence") or []:
+            f, ls, le = ev.get("file"), ev.get("line_start"), ev.get("line_end")
+            for cn in by_file.get(f, []):
+                cl = cn.get("line")
+                if cl is None or ls is None or le is None or ls <= cl <= le:
+                    edge(nid, cn["id"], "governs")
+        # deps §15.4 (BR->BR)
+        for dep in br.get("depends_on") or []:
+            edge(nid, "BR:" + dep, "depends_on")
+        for pre in br.get("precondition_of") or []:
+            edge(nid, "BR:" + pre, "precondition_of")
+
+def project(opmap, registry=None):
+    """Devuelve (nodes:dict, edges:list[{src,dst,kind}]) desde operational_map + registry."""
     nodes, edges, seen = {}, [], set()
     def edge(src, dst, kind):
         k = (src, dst, kind)
@@ -112,6 +145,8 @@ def project(opmap):
         _node(nodes, hid, "handler", orphan=bool(h.get("orphan")))
         for cmd in h.get("reachable_from_commands", []) or []:
             edge(cmd, hid, "reachable_from")
+    if registry is not None:
+        add_registry(nodes, edges, edge, registry)
     nodes.pop(None, None)
     return nodes, [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
 
@@ -137,6 +172,13 @@ def scope_filter(nodes, edges, scope, opmap):
     for h in (opmap or {}).get("handlers", []) or []:
         if val in (h.get("reachable_from_commands") or []):
             keep.add(h.get("handler_id"))
+    # incluir BRs que GOBIERNAN un nodo del scope (y, transitivo 1 nivel, sus deps)
+    for e in edges:
+        if e["kind"] == "governs" and e["dst"] in keep:
+            keep.add(e["src"])
+    for e in edges:
+        if e["kind"] in ("depends_on", "precondition_of") and e["src"] in keep:
+            keep.add(e["dst"])
     fn = {k: v for k, v in nodes.items() if k in keep}
     fe = [e for e in edges if e["src"] in keep and e["dst"] in keep]
     return fn, fe, ("command", val)
@@ -159,12 +201,12 @@ def esc(s):
     return html.escape("" if s is None else str(s), quote=True)
 
 KIND_CLS = {"command": "kc", "endpoint": "ke", "validator": "kv", "plugin": "kp",
-            "handler": "kh", "terminal_outcome": "kt", "node": "kn"}
+            "handler": "kh", "terminal_outcome": "kt", "business_rule": "kb", "node": "kn"}
 
 CSS = """
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#30363d;--txt:#e6edf3;
 --muted:#9da7b3;--accent:#58a6ff;--kc:#f778ba;--ke:#58a6ff;--kv:#d29922;--kp:#bc8cff;
---kh:#3fb950;--kt:#56d4dd;--kn:#8b949e;}
+--kh:#3fb950;--kt:#56d4dd;--kb:#e3b341;--kn:#8b949e;}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,
 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
@@ -182,6 +224,7 @@ font-size:12.5px;white-space:nowrap;border-left:3px solid var(--kn)}
 .node.kc{border-left-color:var(--kc)} .node.ke{border-left-color:var(--ke)}
 .node.kv{border-left-color:var(--kv)} .node.kp{border-left-color:var(--kp)}
 .node.kh{border-left-color:var(--kh)} .node.kt{border-left-color:var(--kt)}
+.node.kb{border-left-color:var(--kb)}
 .node.dashed{border-style:dashed;opacity:.92} .node.ghost{border-style:dotted;opacity:.7}
 .node .src{display:block;color:var(--muted);font-size:10.5px;font-family:Consolas,monospace;margin-top:1px}
 .arr{color:var(--accent);font-weight:700} .orphan{color:var(--kv);font-size:11px;margin-left:4px}
@@ -229,8 +272,10 @@ def paths_html(opmap, keep_ids):
         out.append('<div class="chain">%s</div>' % "".join(cells))
     return "\n".join(out) or '<p class="none">(sin caminos en este scope)</p>'
 
-REL_LABEL = {"calls": "llama", "reachable_from": "alcanza"}
-REL_BACK = {"calls": "llamado por", "reachable_from": "alcanzado desde"}
+REL_LABEL = {"calls": "llama", "reachable_from": "alcanza", "governs": "gobierna",
+             "depends_on": "depende de", "precondition_of": "precondicion de"}
+REL_BACK = {"calls": "llamado por", "reachable_from": "alcanzado desde", "governs": "gobernado por",
+            "depends_on": "requerido por", "precondition_of": "tiene precondicion"}
 
 def cards_html(nodes, out, inn):
     parts = []
@@ -291,8 +336,9 @@ def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap):
     doc.append(cards_html(nodes, out, inn))
     doc.append('<h2>Leyenda</h2>')
     doc.append('<table><tr><th>Elemento</th><th>Significado</th></tr>'
-               '<tr><td>borde izq. de color</td><td>kind del nodo (command/endpoint/validator/plugin/handler/outcome)</td></tr>'
-               '<tr><td>borde punteado/sólido</td><td>confianza del origen: solido=EXPLICITA · guion=INFERIDA · punto=HIPOTESIS</td></tr>'
+               '<tr><td>borde izq. de color</td><td>kind del nodo (command/endpoint/validator/plugin/handler/outcome/business_rule)</td></tr>'
+               '<tr><td>borde punteado/sólido</td><td>confianza del origen: solido=EXPLICITA · guion=INFERIDA · punto=HIPOTESIS/CONDICIONAL</td></tr>'
+               '<tr><td>edge governs</td><td>BR del registry que gobierna un nodo de codigo (evidencia file:line, §8)</td></tr>'
                '<tr><td>backlinks</td><td>quien apunta a este nodo (navegacion inversa, modelo Obsidian)</td></tr>'
                '<tr><td>orphan</td><td>handler no alcanzable — isla marcada por operational_map (no es bug)</td></tr></table>')
     doc.append("</main>")
@@ -325,7 +371,10 @@ def main():
         sys.stderr.write("[gen_project_graph] falta operational_map.yaml en %s "
                          "(corré /nexus-map)\n" % nx)
         return 2
-    nodes, edges = project(opmap)
+    registry = load_yaml(os.path.join(nx, "registry", "business_rules.yaml"))
+    if registry is None:
+        registry = load_yaml(os.path.join(nx, "business_rules.yaml"))   # fallback layout plano
+    nodes, edges = project(opmap, registry)
     nodes, edges, scope_info = scope_filter(nodes, edges, a["scope"], opmap)
     out, inn = adjacency(nodes, edges)
     sig = signature(nodes, edges)
