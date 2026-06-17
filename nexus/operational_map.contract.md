@@ -2,7 +2,7 @@
 
 ```yaml
 contract: operational_map
-nexus_core_version: 1.19.0
+nexus_core_version: 1.24.0
 map_schema_version: 2
 status: active
 referenced_by: CORE.md §1, §15
@@ -295,7 +295,7 @@ histórica de conteo de endpoints (18 INVENTORY vs 14 MAP en ADV, hallazgo S-03)
 schema_version: 1
 map_schema_version: 2
 artifact_type: operational_map
-nexus_core_version: 1.19.0
+nexus_core_version: 1.24.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```

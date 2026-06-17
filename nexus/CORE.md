@@ -1451,6 +1451,10 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 
 | `nexus` (alias) | redirección de invocación: lee y ejecuta nexus-entrypoint (11 líneas, sin lógica propia) | superficie de trigger ("/nexus", "estado del proyecto") — exenta de todo contrato |
 
+| `atlas` | documentación de comportamiento por evidencia (discover de repo + extracción de un flujo end-to-end) para repos **sin** NEXUS | defiere al pipeline NEXUS cuando `.nexus/` está activo (colisionaría con discover/map/extract); read-only, mismo principio de evidencia `file:line` + niveles de confianza |
+
+| `las-4` | protocolo de live-debugging colaborativo (4 fases E-I-A-C, usuario = ojos en runtime) | `nexus-fix`→`nexus-debug` integran este protocolo; en repos NEXUS-activos defiere a ellos |
+
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
 quedar sin clasificar. Las companion NO cuentan en el inventario de §16.1+§16.2 ni en el

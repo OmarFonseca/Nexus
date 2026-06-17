@@ -9,7 +9,7 @@
 
 schema_version: 1
 artifact_type: error_templates
-nexus_core_version: 1.19.0
+nexus_core_version: 1.24.0
 
 templates:
 
@@ -19,7 +19,7 @@ templates:
     summary: "NEXUS-CORE v1 no encontrado o no parseable"
     body: |
       La skill {skill} no puede operar sin la spec compartida.
-      Esperado: ~/.claude/nexus/CORE.md (nexus_core_version 1.19.0).
+      Esperado: ~/.claude/nexus/CORE.md (nexus_core_version 1.24.0).
     architect_options:
       - {key: reinstall, label: "Reinstalar el framework (ver INSTALL.md)"}
       - {key: halt, label: "Detener — intervención manual"}
@@ -176,17 +176,17 @@ templates:
       comportamiento deseado que aún NO existe (cambio)?
     architect_options:
       - {key: defecto, label: "Es un defecto — algo modelado está roto"}
-      - {key: cambio, label: "Es un cambio — comportamiento nuevo (fuera de alcance, ADR-014)"}
+      - {key: cambio, label: "Es un cambio — comportamiento nuevo (se diseña vía nexus-design → nexus-build, ADR-014)"}
       - {key: reformular, label: "Reformular la petición con más detalle"}
 
   out_of_scope_cambio:
-    summary: "La petición es un `cambio` — fuera del alcance del ciclo cerrado actual"
+    summary: "La petición es un `cambio` — se encamina al eje de diseño, no al ciclo de defecto"
     body: |
       MODO RESOLUCIÓN clasificó la petición como `cambio` (comportamiento deseado que
-      no existe), no `defecto`. El ciclo cerrado v1.3.0 cubre solo `defecto`; el ciclo
-      para `cambio` está reservado al ADR-014.
+      no existe), no `defecto`. El ciclo de `defecto` no aplica; un `cambio` se diseña y
+      construye vía nexus-design → nexus-build (ADR-014 ya implementado, CORE §11/§24.1).
     architect_options:
-      - {key: defer, label: "Anotar como cambio pendiente y cerrar"}
+      - {key: route_design, label: "Encaminar a /nexus-design (diseñar el cambio)"}
       - {key: reclasificar, label: "Reclasificar — en realidad sí es un defecto"}
 
   # ── ADR-015 — Acciones destructivas ──

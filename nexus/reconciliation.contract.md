@@ -3,7 +3,7 @@
 ```yaml
 schema_version: 1
 artifact_type: contract
-nexus_core_version: 1.21.0
+nexus_core_version: 1.24.0
 ```
 
 > Schema canónico de una entrada de reconciliación. Las reglas de ciclo de vida
@@ -25,7 +25,7 @@ reconciliation:
     resolution_summary: <texto>    # null si open
     fix_refs: []                   # IDs de FIX-xxx que contribuyeron al cierre
     pending_steps:
-      - step: re_inventory | re_discover | re_map | re_extract_for | re_registry_for | re_audit
+      - step: re_inventory | re_discover | re_map | re_extract_for | re_registry_for | re_audit | reconcile_intent_brs
         scope: []                  # flows / BRs / paths afectados
         status: pending | resolved
         resolved_at: <ISO-8601>    # null si pending

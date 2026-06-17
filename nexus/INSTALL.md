@@ -2,7 +2,7 @@
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.19.0
+nexus_core_version: 1.24.0
 ```
 
 NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio
@@ -57,6 +57,7 @@ Los scripts copian desde el repo a `~/.claude/`:
 │   ├── evaluation_protocol.md    # protocolo de evaluación (6 sombreros)
 │   ├── error_templates.yaml
 │   ├── architecture_decisions.md
+│   ├── reconciliation.contract.md
 │   ├── migrations/               # historial de cambios MINOR
 │   ├── stack_profiles/           # perfiles python-fastapi, python-flask, node-express
 │   ├── health_reports/           # vacío — lo puebla /nexus-health
@@ -80,7 +81,14 @@ Los scripts copian desde el repo a `~/.claude/`:
     ├── nexus-capture/SKILL.md    # Capa K
     ├── nexus-testing/SKILL.md    # Capa K
     ├── nexus-code-review/SKILL.md # Capa K
-    └── nexus-rpe/SKILL.md        # Capa K
+    ├── nexus-rpe/SKILL.md        # Capa K
+    ├── nexus-design/SKILL.md     # Capa K
+    ├── nexus-build/SKILL.md      # Capa K
+    ├── nexus-impact/SKILL.md     # Capa K
+    ├── nexus-trace/SKILL.md      # Capa K
+    ├── nexus-refine-hu/SKILL.md  # Capa K (eje bootstrap)
+    ├── nexus-rule-validator/SKILL.md # Capa K (eje bootstrap)
+    └── nexus-bootstrap/SKILL.md  # Capa K (eje bootstrap)
 ```
 
 **No se sobreescribe:**
@@ -97,7 +105,7 @@ En Claude Code, verificar que el framework quedó sano:
 /nexus-health
 ```
 
-Debe retornar `verdict: HEALTHY` — 18/18 skills, 7/7 invariantes, 0 findings.
+Debe retornar `verdict: HEALTHY` — 25/25 skills canonical, 7/7 invariantes, 0 findings.
 Si retorna `DEGRADED` o `UNHEALTHY` → el reporte incluye `fix_suggestions`.
 
 ---

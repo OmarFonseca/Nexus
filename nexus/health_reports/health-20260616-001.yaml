@@ -1,0 +1,51 @@
+run_id: health-20260616-001
+date: 2026-06-16
+mode: local
+core_version: 1.24.0
+verdict: HEALTHY    # post-fix: el unico important (catalog-16.3-gap) se cerro en esta sesion; quedan solo informational (no degradan)
+verdict_pre_fix: DEGRADED   # snapshot inicial tenia 1 important
+
+summary:
+  skills_total: 29        # 25 canonical (10 pipeline + 15 Capa K) + 4 companion (atlas, las-4, nexus-anclaje, nexus)
+  canonical_present: 25/25
+  invariants_checked: 7/7
+  anti_acretion_fix_n: 0
+  efficacy_probed: false   # "coherencia verificada, eficacia NO medida" (CORE 2.6)
+
+findings:
+  important:
+    - id: catalog-16.3-gap
+      what: "CORE 16.3 (companion skills) omite 2 companions NEXUS-aware instalados: atlas, las-4"
+      evidence: "skills/atlas + skills/las-4 instalados, sin nexus_contract, ambos se auto-declaran NEXUS-aware (defieren al pipeline si .nexus/ presente). CORE 16.3 solo lista nexus-anclaje + nexus(alias). check-consistency.py comenta que atlas/las-4 'viven en 16.3' -> drift real entre el gate y CORE."
+      severity: important
+      fix: "agregar filas atlas y las-4 a la tabla de CORE 16.3 (companion). Safe: no lo gatea C2b (solo mira 16.1/16.2)."
+      status: RESOLVED   # 2026-06-16: filas atlas/las-4 agregadas a CORE 16.3; re-check unclassified=[] ; check-consistency.py OK
+
+  informational:
+    - id: framework-files-stale
+      what: "10/10 archivos de soporte del framework stale vs CORE 1.24.0"
+      evidence: "coverage_ledger/operational_map/stack_profile.contract.md, framework_invariants.yaml, evaluation_protocol.md, error_templates.yaml, INSTALL.md, RULES.md = 1.19.0; reconciliation.contract.md = 1.21.0; architecture_decisions.md = 1.22.0"
+      note: "deuda VISIBLE, NO auto-bump (estampar sin revisar migracion = falsa garantia, CORE 2.6). Re-stamp real exige revision por-archivo del architect."
+      status: RESOLVED   # 2026-06-16: revisados por-archivo (subagente read-only) y re-stampeados a 1.24.0.
+      resolution: |
+        5 restamp-safe (coverage_ledger/operational_map/stack_profile/framework_invariants/evaluation_protocol).
+        1 DRIFT real arreglado: reconciliation.contract.md faltaba el enum 'reconcile_intent_brs' (CORE 10.7) -> agregado + restamp.
+        3 deuda-contenido arreglados antes de stampear (no false-guarantee): error_templates (cambio ya no es 'fuera de alcance', rutea a design->build, ADR-014); architecture_decisions (ADR-021 R5/R6 marcadas RESUELTO sin borrar, R-07); INSTALL (arbol de skills 18->25, +reconciliation.contract, 18/18->25/25).
+        RULES.md: R-01..R-11 verificados consistentes con CORE 18/18.1 + 9 anclas resuelven -> restamp.
+        Pendiente architect (no aplicado): R-12 candidato 'No simular rigor' (formalizar 2.6/ADR-020 como regla normativa = decision del architect, R-06).
+        Verificacion: 10/10 stamps=1.24.0; check-consistency.py OK.
+    - id: inv-006-verify
+      what: "nexus-health(3) + nexus-inventory(1) mencionan patrones de lenguaje (@app.get/__init__.py/BaseModel)"
+      note: "muy probable falso positivo: son ejemplos-en-backticks dentro de la descripcion del propio check INV-006 / reglas de deteccion. Verificar que esten en code-fence."
+
+false_positives_discarded:
+  - "nexus-forge 'extra en CORE 16': es skill DIFERIDA (CORE L1436 'no se construye en v1.x'), no fila de tabla. Regex laxo."
+  - "nexus-health 'encoding': firmas mojibake son EJEMPLOS del check, exentas por contrato (CORE 19)."
+  - "nexus alias 'sin clasificar': SI esta en CORE 16.3. Regex no capturo el `nexus` sin guion."
+
+clean:
+  - "CORE self-consistency: sin BOM, stamp interno 1.24.0 == header, secciones canonicas (13/13.1/13.2/24.3/2.6) presentes"
+  - "anti-acrecion: 0 'Fix N' en CORE"
+  - "Project Isolation: 0 paths hardcoded en 29 skills"
+  - "diagrama de skills: firma CURRENT (gen_skill_diagram --check exit 0)"
+  - "25/25 canonical presentes, versiones == CORE 1.24.0; headers P.0, Tarjeta 22, deletion/git_actions (INV-007) declarados"
