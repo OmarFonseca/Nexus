@@ -1478,6 +1478,15 @@ conocimiento dudoso. Failure conditions universales:
 Toda escritura usa **atomic write**: `<file>.tmp` → validar → rename. Antes de
 modificar `_state.yaml`, se copia el estado válido a `_state.yaml.backup`.
 
+**Validación post-write OBLIGATORIA para artefactos estructurados (pilares).** El paso
+"validar" del atomic write NO es opcional para YAML/JSON: tras escribir el `.tmp`, la skill
+**lo re-parsea con un loader estándar** (`yaml.safe_load` / `json.loads`); si NO parsea, el
+atomic write **falla** (`.tmp` preservado, archivo final intacto, halt). Un pilar
+(inventory/discover/map/extract/registry) que emite un artefacto que no carga envenena en
+silencio a todo lo que lo consume — y eso quiebra la confianza en NEXUS. Regla: **ningún
+artefacto malformado llega a `.nexus/`**. (Defecto que motivó esto: flows.yaml de EXTRACT con
+excerpts de código sin escapar, no parseable en todos los proyectos — ver extract §7.3b.)
+
 ---
 
 ## 18. Lo prohibido en TODAS las skills
