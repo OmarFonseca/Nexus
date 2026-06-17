@@ -241,6 +241,42 @@ def project(opmap, registry=None):
     fedges = [e for e in edges if e["src"] in nodes and e["dst"] in nodes]
     return nodes, fedges, notes
 
+# ------------------------------------------------------------------ coverage manifest
+# DERIVADO de _state.yaml#pipeline (qué skill corrió, status, last_run) — NO seteado a mano.
+# "El grafo nunca miente sobre su completitud": una capa no corrida sale `off` con su prereq;
+# una capa corrida pero degradada (datos resumidos) sale `off` con la RAZON (§2.6).
+COVERAGE_LAYERS = [
+    ("esqueleto operacional",    "map",      "operational_map.yaml"),
+    ("reglas (BR)",              "registry", "registry/business_rules.yaml"),
+    ("trazabilidad BR<->codigo", "extract",  "governs (evidencia §8 file:line)"),
+    ("flujos",                   "extract",  "flows.yaml"),
+    ("salud / drift",            "sentinel", "drift.yaml"),
+]
+
+def derive_coverage(state, nx, govs_count, nbr):
+    pipeline = (state or {}).get("pipeline") or {}
+    flows_present = os.path.isfile(os.path.join(nx, "flows.yaml"))
+    cov = []
+    for layer, skill, artifact in COVERAGE_LAYERS:
+        pe = pipeline.get(skill) if isinstance(pipeline.get(skill), dict) else {}
+        status = pe.get("status")
+        at = pe.get("last_run") or pe.get("last_run_at") or "—"
+        ran = (status == "done")
+        reason = None
+        if not ran:
+            reason = "corré /nexus-%s (status: %s)" % (skill, status or "no corrió")
+        elif layer.startswith("trazabilidad") and nbr and govs_count == 0:
+            ran = False
+            reason = ("registry presente (%d BRs) pero el operational_map modela a nivel RESUMEN "
+                      "(nodos sin file:line) -> governs no conecta. Vínculo regla<->código pendiente "
+                      "a nivel flujo (flow_source del BR <-> flows)." % nbr)
+        elif layer == "flujos" and not flows_present:
+            ran = False
+            reason = "extract done pero falta flows.yaml en .nexus/"
+        cov.append({"layer": layer, "skill": "nexus-" + skill, "artifact": artifact,
+                    "ran": bool(ran), "status": status or "—", "at": at, "reason": reason})
+    return cov
+
 def scope_filter(nodes, edges, scope, opmap):
     """Acota el grafo. 'all' = todo; 'command:<id>' = los PATHS de ese comando.
 
@@ -309,6 +345,12 @@ header p{margin:6px 0 0;color:var(--muted);max-width:880px}
 h2{font-size:19px;margin:30px 0 6px;padding-top:16px;border-top:1px solid var(--border)}
 h2:first-of-type{border-top:none}
 .warn{background:#3a2a12;border:1px solid var(--kv);color:#f0d48a;border-radius:8px;padding:9px 13px;margin:12px 0;font-size:13px}
+.cov{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.covitem{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px}
+.covitem .covic{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;font-size:11px;margin-right:8px}
+.covon .covic{background:var(--kh);color:#04342c} .covoff .covic{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.covoff{opacity:.92} .covlayer{font-weight:600} .covskill{color:var(--muted);font-size:11.5px;font-family:Consolas,monospace;margin-left:8px}
+.covreason{color:#f0d48a;font-size:12px;margin-top:4px;margin-left:26px}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:7px;background:var(--panel);
 border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin:8px 0}
 .node{background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;
@@ -402,7 +444,23 @@ def cards_html(nodes, out, inn):
                chips(out.get(nid, []), False), chips(inn.get(nid, []), True)))
     return "\n".join(parts)
 
-def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None):
+def coverage_html(coverage):
+    if not coverage:
+        return ""
+    rows = []
+    for c in coverage:
+        ic = "✓" if c["ran"] else "·"
+        cls = "covon" if c["ran"] else "covoff"
+        reason = ('<div class="covreason">%s</div>' % esc(c["reason"])) if c.get("reason") else ""
+        rows.append(
+            '<div class="covitem %s"><span class="covic">%s</span>'
+            '<span class="covlayer">%s</span><span class="covskill">%s · %s</span>%s</div>'
+            % (cls, ic, esc(c["layer"]), esc(c["skill"]), esc(c["at"]), reason))
+    return ('<h2>Cobertura del conocimiento <span class="muted">(derivado de _state.yaml#pipeline — '
+            'qué skill produjo cada capa)</span></h2>'
+            '<div class="cov">%s</div>' % "\n".join(rows))
+
+def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, notes=None, coverage=None):
     scope_kind, scope_val = scope_info
     kinds = {}
     for n in nodes.values():
@@ -423,6 +481,7 @@ def build_html(project_name, scope_info, nodes, edges, out, inn, sig, opmap, not
            'bidireccional (backlinks).</p>' % esc(scope_lbl),
            '<p class="muted">%d nodos · %d edges · %s</p>' % (len(nodes), len(edges), counts),
            "</div></header>", "<main class='wrap'>"]
+    doc.append(coverage_html(coverage))
     for note in (notes or []):
         doc.append('<div class="warn">⚠ degradacion honesta (§2.6): %s</div>' % esc(note))
     if scope_kind == "all" and len(nodes) > HAIRBALL_WARN:
@@ -477,6 +536,10 @@ def main():
     nodes, edges, scope_info = scope_filter(nodes, edges, a["scope"], opmap)
     out, inn = adjacency(nodes, edges)
     sig = signature(nodes, edges)
+    state = load_yaml(os.path.join(nx, "_state.yaml"))
+    govs = sum(1 for e in edges if e["kind"] == "governs")
+    nbr = len(_br_list(registry)) if registry is not None else 0
+    coverage = derive_coverage(state, nx, govs, nbr)
     outfile = os.path.join(nx, "project_graph.html")
     jsonfile = os.path.join(nx, "project_graph.json")
 
@@ -491,9 +554,10 @@ def main():
         print("STALE embedded=%s esperado=%s -- regenerar con --write" % (emb, sig)); return 3
 
     doc = build_html(os.path.basename(os.path.abspath(a["project"])) or "proyecto",
-                     scope_info, nodes, edges, out, inn, sig, opmap, notes)
+                     scope_info, nodes, edges, out, inn, sig, opmap, notes, coverage)
     for path, data in ((outfile, doc),
                        (jsonfile, json.dumps({"signature": sig, "scope": a["scope"],
+                                              "meta": {"coverage": coverage},
                                               "nodes": list(nodes.values()), "edges": edges},
                                              ensure_ascii=False, indent=1))):
         tmp = path + ".tmp"

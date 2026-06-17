@@ -167,6 +167,16 @@ architect sobre un nodo, no el estado inicial. **Silencio prohibido:** si un sco
 
 ---
 
+## 8b. Manifiesto de cobertura (`meta.coverage`) — DERIVADO, no a mano
+
+El JSON emite `meta.coverage[]`: por cada capa de conocimiento, **qué skill la produjo y su
+estado real**, leído de `_state.yaml#pipeline` (que NEXUS ya mantiene: `map/registry/extract/
+sentinel...` con `status` + `last_run`). Una capa no corrida sale `ran:false` con su prereq;
+una capa corrida pero **degradada** (datos a nivel resumen) sale `ran:false` con la **razón**
+(ej. trazabilidad: "registry presente pero map sin file:line → governs no conecta"). *El grafo
+nunca miente sobre su completitud* (§2.6). Capas: esqueleto(`map`) · reglas(`registry`) ·
+trazabilidad(`extract`+governs) · flujos(`extract`/flows.yaml) · salud(`sentinel`).
+
 ## 9. Consumidores
 
 | Skill/Tool | Operación |
