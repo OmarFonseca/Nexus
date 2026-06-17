@@ -21,7 +21,7 @@ Uso:
   python nexus/tools/gen_project_graph.py --project <ruta> --signature
 Default --scope: all (v0; con aviso anti-hairball si supera el umbral).
 """
-import os, sys, html, hashlib, json
+import os, sys, html, hashlib, json, re
 
 try:
     import yaml
@@ -55,10 +55,16 @@ def nexus_dir(project):
     return None
 
 def load_yaml(path):
+    """Carga robusta: sanea caracteres de control (cruft de encoding real) y degrada a None
+    ante YAML malformado (en vez de crashear). El caller declara la degradación (§2.6)."""
     if not os.path.isfile(path):
         return None
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    try:
+        raw = open(path, encoding="utf-8", errors="replace").read()
+        raw = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', '', raw)
+        return yaml.safe_load(raw)
+    except (OSError, yaml.YAMLError):
+        return None
 
 # ------------------------------------------------------------------ projection
 # MAPEO DETERMINISTA (project_graph.contract.md §2): los nodos se derivan SOLO de las
@@ -79,10 +85,15 @@ import re as _re
 _PREFIXED = _re.compile(r"^([A-Z]{2,7}):")
 
 def normalize_id(node, kind=None):
-    """Unifica ids: el mismo nodo aparece con prefijo en criticality_ranking y bare en paths."""
+    """Unifica ids: (a) el mismo nodo aparece con prefijo en criticality_ranking y bare en
+    paths; (b) DEDUP de aclaradores entre paréntesis — "CommandRouter (CommandMapperV2)" ==
+    "CommandRouter" (el sufijo es descripción, no identidad)."""
     if not node:
         return None
-    node = str(node)
+    node = str(node).strip()
+    base = re.sub(r'\s*\([^()]*\)\s*$', '', node).strip()
+    if base:
+        node = base
     if _PREFIXED.match(node):
         return node
     pre = PREFIX_BY_KIND.get(kind or "")
@@ -703,6 +714,12 @@ def main():
     govs = sum(1 for e in edges if e["kind"] == "governs")
     nbr = len(_br_list(registry)) if registry is not None else 0
     coverage = derive_coverage(state, nx, govs, nbr)
+    flows_path = os.path.join(nx, "flows.yaml")
+    if os.path.isfile(flows_path) and load_yaml(flows_path) is None:
+        notes.append("flows.yaml presente pero NO parseable (YAML malformado — bug sistemico de "
+                     "nexus-extract: excerpts de codigo sin escapar como block-scalar). El vinculo "
+                     "flow-level que conectaria las islas no esta disponible hasta corregir el "
+                     "artefacto o el extract. Afecta a TODOS los proyectos verificados.")
     outfile = os.path.join(nx, "project_graph.html")
     jsonfile = os.path.join(nx, "project_graph.json")
 
