@@ -251,7 +251,11 @@ Determinar re-runs: `re_inventory` (siempre) · `re_discover` (si structural + m
 (si commands_potentially_new o behavioral con dispatch) · `re_extract` (flows en
 impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre) -
 `run_testing: recommended` (siempre que detect_and_invalidate -- recordar al architect
-correr `/nexus-testing` sobre los archivos del impact_set). Crear
+correr `/nexus-testing` sobre los archivos del impact_set) ·
+`regen_project_graph: recommended` (si el impact tocó `operational_map` o `registry` -- la
+vista derivada `.nexus/project_graph.html` quedó stale; **NO se invalida como conocimiento**:
+es una vista regenerable, `project_graph.contract.md` -- recordar
+`gen_project_graph.py --project <repo_root> --write`). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
 ### Fase 6 — Manual drift + Write + Report

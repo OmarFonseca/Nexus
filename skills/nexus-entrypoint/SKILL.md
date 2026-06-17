@@ -172,6 +172,18 @@ Emitir inline en el output como bloque Mermaid — **sin escribir a archivo**
 (ADR-016 D3: file write es Tanda 3+ con contrato-change explícito). Si
 `operational_map.yaml` ausente — informar al architect y proponer `/nexus-map`.
 
+**2.5b — Grafo navegable (HTML, file-level).** Más allá del Mermaid inline, NEXUS puede
+generar una vista HTML **navegable** del proyecto — nodos con `file:line`, backlinks
+bidireccionales (modelo Obsidian) y edges `governs` (BR↔código) — vía
+`~/.claude/nexus/tools/gen_project_graph.py` (`project_graph.contract.md`). Es la escritura a
+archivo que ADR-016 D3 reservó para "Tanda 3+ con contrato-change explícito": **ahora habilitada
+por ese contrato**. ENTRYPOINT permanece read-only — corre `gen_project_graph.py --project
+<repo_root> --check` y, si el grafo está `stale`/`missing`, agrega a ROUTE el comando de regen
+`--write` (el file-write lo hace el TOOL bajo la acción del architect, no la skill). Default scope
+`command:<id>` para comprensión de un flujo; `all` avisa anti-hairball. Apunta al
+`.nexus/project_graph.html` resultante. Comparte el límite de <=50 nodos del objective_check
+(filtro de criticidad / scope), igual que el Mermaid inline.
+
 **2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
 
 1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
@@ -226,6 +238,7 @@ intención del architect, mapear contra §24.1 e incluir la skill como primera a
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
+| grafo del proyecto `stale`/`missing` (`gen_project_graph.py --check`) | `python ~/.claude/nexus/tools/gen_project_graph.py --project <repo_root> --write` |
 | READY + 0 review_queue | extract more · activate registry · audit · drill |
 
 Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto — mostrar
