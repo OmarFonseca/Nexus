@@ -332,6 +332,7 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
 | "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
 | "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
+| "armá el charter", "sembrá el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
 
 ### Regla 3 — Prohibido en este proyecto
 

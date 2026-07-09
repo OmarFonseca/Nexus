@@ -493,7 +493,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 27 SKILL.md: 25 canonical (10 pipeline + 15 Capa K) + alias `nexus` + 1 companion (§16.3)
+~/.claude/skills/nexus-*/   # 28 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 1 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1376,7 +1376,7 @@ estar persistido.
 
 ## 16. Skill Set v1.23.0
 
-NEXUS es una **sociedad de 25 skills canonical**: 10 del pipeline orquestado + 15 de la
+NEXUS es una **sociedad de 26 skills canonical**: 10 del pipeline orquestado + 16 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
@@ -1398,7 +1398,7 @@ standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (15 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (16 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1417,6 +1417,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-bootstrap` | executor | K | interactive | nexus-rule-validator | genesis greenfield: siembra el SEED de `.nexus/` (intent-BRs `CONDICIONAL`/`pending`) en preview; PREPARE promueve; NO escribe código ni `.nexus/` directo |
 | `nexus-impact` | reviewer | K | interactive | — (precondición: flows presentes) | blast radius on-demand read-only sobre un cambio (reusa motor §10.1, no invalida); file-level |
 | `nexus-trace` | reviewer | K | interactive | — (precondición: registry/flows) | trazabilidad BR↔código↔test ensamblando evidencia §8 + cobertura §21.2 + deps §15.4; read-only, file-level |
+| `nexus-charter` | executor | K | interactive | — (LEE .nexus/ si existe; DELEGA greenfield en bootstrap) | detecta el contexto del repo y siembra `PROYECTO.md` (charter del nivel PROYECTO, BORRADOR); pre-llena con discover/map/extract, intent → `[OQ]`; arma el gate `proyecto_gate` |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
@@ -1845,6 +1846,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "validá estas reglas", "sembrá el .nexus/" |
 | Blast radius · "¿qué toca este cambio?" · planear antes de tocar | `/nexus-impact` | "¿qué se rompe si cambio X?", "¿cuál es el impacto/blast radius?", "¿qué tocaría tocar Y?" |
 | Trazabilidad · "¿dónde está implementado?" · BR↔código↔test | `/nexus-trace` | "¿dónde está BR-144?", "¿qué tests cubren este flujo?", "trazá esta regla al código" |
+| Charter de proyecto · "sembrá el PROYECTO.md" · aplicar el ciclo de proyecto | `/nexus-charter` | "armá el charter", "aplicá el protocolo de proyecto acá", "detectá y sembrá el PROYECTO.md" |
 
 ### 24.2 Regla universal
 

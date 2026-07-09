@@ -45,6 +45,8 @@ NO aplica a: fixes, tareas dentro de un plan ya aprobado, spikes marcados desech
 
 Responder "¿qué quieres que construya?" sin haber corrido este protocolo es una violación. El protocolo ES la respuesta correcta a una petición de construcción nueva.
 
+> **Automatización — `/nexus-charter`:** el arranque (puntos 2-3) no se hace a mano. La skill `nexus-charter` detecta el modo del repo (greenfield · avanzado con `.nexus/` · avanzado sin), pre-llena el `PROYECTO.md` con lo que NEXUS ya sabe (discover/map/extract) dejando el intent como `[OQ]`, y lo siembra en BORRADOR. El architect completa los `[OQ]` y pone `Estado: APROBADO`.
+
 ---
 
 ## 3. LAS PREGUNTAS DE ARRANQUE (si o sí, las 8 secciones)
