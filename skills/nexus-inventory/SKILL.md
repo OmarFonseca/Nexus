@@ -88,7 +88,7 @@ scope_limits:
   no_code_modification: true
   no_reasoning_about_behavior: true
   no_inference_of_business_rules: true
-  ignore_file_writes: {permitted: true, constraints: [additive_only, nexus_entries_only, reported]}
+  ignore_file_writes: {permitted: true, constraints: [additive_only, nexus_managed_entries_only, reported]}  # nexus_managed = dirs generados por NEXUS + scratch workspace excluido del scan (solo_temporal)
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
@@ -130,9 +130,12 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
   que un intent-BR no tiene). El seed deja de ser solo-intención.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
-- `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`.
-  Faltantes → agregar bloque comentado `# NEXUS — generated
-  artifacts`. Atomic write. Registrar en `decisions[]`.
+- `.gitignore`: leer/crear. Verificar dos bloques comentados, **aditivo**:
+  (1) `# NEXUS — generated artifacts` con `.nexus/`, `.nexus_preview/`;
+  (2) `# NEXUS — scratch workspace (analisis/experimentos, no versionado)` con
+  `solo_temporal/` — el mismo dir que el scan excluye (§1.1): fuera del modelo Y fuera
+  de los commits, coherente. Faltantes → agregar. Atomic write. Registrar en `decisions[]`.
+  Solo entradas gestionadas por NEXUS; nunca se quitan entradas ajenas.
 - `.dockerignore`: si existe → mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
   pero no `.dockerignore` → warning, no halt.
 
