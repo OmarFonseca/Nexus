@@ -19,8 +19,10 @@ inequivoca; docs, tests, config, .nexus/, el propio charter y el framework: siem
 
 Input : JSON por stdin: {tool_name, tool_input, cwd, ...}
 Output: exit 0 sin salida = no opinar (defer). exit 0 + JSON deny = bloquear.
-Frontera honesta (v1): airtight en Edit/Write/MultiEdit/NotebookEdit. Bash con `>` a
-producto NO lo cubre este gate (lo cubre scope_guard cuando hay contrato de tarea activo).
+Frontera honesta (v2): airtight en Edit/Write/MultiEdit/NotebookEdit + Bash con destino
+de escritura DETECTABLE (redireccion >/>>, tee, sed -i, dd of=, cmdlets PS). Fail-open en
+escritura ofuscada no extraible (cp/mv, python -c, interpretes arbitrarios): un gate que
+bloquea de mas se desactiva por frustracion.
 """
 import sys, json, os, re
 
@@ -130,6 +132,62 @@ def out_deny(reason):
         "permissionDecisionReason": reason}}))
     sys.exit(0)
 
+# ── Guard de Bash (frontera honesta v2) ─────────────────────────────────────
+# Extrae destinos de ESCRITURA DETECTABLES de un comando shell y deniega solo si
+# apuntan a codigo de producto. NO deniega por "capacidad de escritura" (eso
+# bloquearia mkdir/git add/npm/pytest); es quirurgico. Lo no extraible con
+# confianza -> fail-open (cp/mv, python -c, interpretes arbitrarios).
+DEVNULL = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/zero", "nul", "nul:"}
+_REDIR = re.compile(r'(?P<pre>\S)?(?P<op>>>?)\s*(?P<tok>"[^"]*"|\'[^\']*\'|[^\s;|&<>]+)')
+
+def _unquote(t):
+    t = t.strip()
+    if len(t) >= 2 and t[0] in "\"'" and t[-1] == t[0]:
+        t = t[1:-1]
+    return t
+
+def bash_write_targets(cmd):
+    """Paths candidatos de escritura detectables. Vacio = nada extraible (fail-open)."""
+    targets = []
+    # 1) redirecciones > y >> (cubre tambien el destino de heredoc: cat > f <<EOF)
+    for m in _REDIR.finditer(cmd):
+        if (m.group("pre") or "") in ("-", "=", "<"):   # ->, =>, <> : flechas/operadores, no redireccion
+            continue
+        tok = _unquote(m.group("tok"))
+        if tok.startswith("&"):                  # 2>&1, >&2 : duplicacion de fd, no archivo
+            continue
+        if tok.lower() in DEVNULL or tok.startswith("/dev/"):
+            continue
+        targets.append(tok)
+    # 2) tee [-a] file
+    for m in re.finditer(r'\btee\b\s+(?:-a\s+)?("[^"]*"|\'[^\']*\'|[^\s;|&<>]+)', cmd):
+        targets.append(_unquote(m.group(1)))
+    # 3) sed -i / perl -i : edita in-place -> todo token con pinta de path es objetivo
+    if re.search(r'\b(?:sed|perl)\b\s+-i', cmd):
+        targets += [t for t in re.findall(r'[^\s;|&<>"\']+', cmd)]
+    # 4) dd of=file
+    for m in re.finditer(r'\bof=("[^"]*"|\'[^\']*\'|[^\s;|&<>]+)', cmd):
+        targets.append(_unquote(m.group(1)))
+    # 5) PowerShell: Set-Content/Add-Content/Out-File (-Path X | -FilePath X | posicional)
+    for m in re.finditer(
+            r'(?:Set-Content|Add-Content|Out-File)\b\s+(?:-(?:Path|FilePath|LiteralPath)\s+)?'
+            r'("[^"]*"|\'[^\']*\'|[^\s;|&<>-][^\s;|&<>]*)', cmd, re.IGNORECASE):
+        targets.append(_unquote(m.group(1)))
+    return targets
+
+def _deny_for_state(state, charter, subject):
+    if state == "UNREADABLE":
+        out_deny(
+            f"gate PROYECTO.md: el charter '{os.path.basename(charter)}' existe pero es "
+            f"ILEGIBLE — no puedo verificar si esta aprobado ({subject}). Arregla PROYECTO.md "
+            "(o borralo para desarmar el gate) y reintenta. Editar PROYECTO.md si esta permitido.")
+    out_deny(
+        f"gate PROYECTO.md: {subject} y PROYECTO.md esta en BORRADOR (no aprobado). "
+        "Protocolo NEXUS-ciclo-de-proyecto: no se escribe codigo hasta que el charter este "
+        "aprobado por el architect (linea 'Estado: APROBADO'). Opciones: (1) completar y "
+        "aprobar PROYECTO.md, (2) editar docs/tests/config mientras tanto, (3) borrar "
+        "PROYECTO.md si este repo no usa el protocolo.")
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -137,46 +195,42 @@ def main():
         out_allow()
 
     tool = data.get("tool_name", "")
-    if tool not in GUARDED_TOOLS:
-        out_allow()
-
-    ti = data.get("tool_input", {}) or {}
-    fp = ti.get("file_path") or ti.get("notebook_path") or ""
-    if not fp:
+    if tool not in GUARDED_TOOLS and tool != "Bash":
         out_allow()
 
     charter, root = find_charter(data.get("cwd"))
     if not charter:
-        out_allow()  # gate no armado en este repo
-
-    rel = rel_of(fp, root)
-    if rel is None:
-        out_allow()  # archivo fuera del repo gobernado
-
-    # permitir SIEMPRE editar el propio charter y artefactos de gobernanza
-    if is_excluded(rel):
-        out_allow()
-
-    if not is_product_code(rel):
-        out_allow()
+        out_allow()  # gate no armado en este repo (sin PROYECTO.md en el arbol)
 
     state = charter_state(charter)
     if state == "APPROVED":
-        out_allow()
+        out_allow()  # charter aprobado -> el gate no opina
+    # a partir de aca: armado y NO aprobado (DRAFT o UNREADABLE)
 
-    if state == "UNREADABLE":
-        out_deny(
-            f"gate PROYECTO.md: el charter '{os.path.basename(charter)}' existe pero es "
-            "ILEGIBLE — no puedo verificar si esta aprobado. Arregla PROYECTO.md (o borralo "
-            "para desarmar el gate) y reintenta. Editar PROYECTO.md si esta permitido.")
+    ti = data.get("tool_input", {}) or {}
 
-    # DRAFT
-    out_deny(
-        f"gate PROYECTO.md: '{rel}' es codigo de producto y PROYECTO.md esta en BORRADOR "
-        "(no aprobado). Protocolo NEXUS-ciclo-de-proyecto: no se escribe codigo hasta que "
-        "el charter este aprobado por el architect (linea 'Estado: APROBADO'). "
-        "Opciones: (1) completar y aprobar PROYECTO.md, (2) editar docs/tests/config "
-        "mientras tanto, (3) borrar PROYECTO.md si este repo no usa el protocolo.")
+    if tool in GUARDED_TOOLS:
+        fp = ti.get("file_path") or ti.get("notebook_path") or ""
+        if not fp:
+            out_allow()
+        rel = rel_of(fp, root)
+        if rel is None or is_excluded(rel) or not is_product_code(rel):
+            out_allow()
+        _deny_for_state(state, charter, f"'{rel}' es codigo de producto")
+
+    if tool == "Bash":
+        cmd = ti.get("command", "") or ""
+        cwd = data.get("cwd") or root
+        for t in bash_write_targets(cmd):
+            abs_t = t if os.path.isabs(t) else os.path.join(cwd, t)
+            rel = rel_of(abs_t, root)
+            if rel is None or is_excluded(rel) or not is_product_code(rel):
+                continue
+            _deny_for_state(state, charter,
+                            f"el comando Bash escribe '{rel}' (codigo de producto)")
+        out_allow()  # ningun destino detectable es codigo de producto -> permitir
+
+    out_allow()
 
 if __name__ == "__main__":
     main()

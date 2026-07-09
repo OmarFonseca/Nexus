@@ -32,7 +32,7 @@ MARKER = "proyecto_gate.py"   # identifica una entry como nuestra (unico entre l
 
 # Definicion canonica del cableado de framework. Fuente unica. (evento, matcher, script, timeout)
 WIRING = [
-    ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "proyecto_gate.py", 10),
+    ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py", 10),
 ]
 
 def hook_command(script):
