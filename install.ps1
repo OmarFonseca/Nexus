@@ -38,7 +38,7 @@ try {
 
     # ─── Directorios destino ───────────────────────────────────────────────
     Write-Host "-> Preparando directorios..."
-    @("nexus\health_reports", "nexus\probe_history", "nexus\migrations", "nexus\stack_profiles", "skills") | ForEach-Object {
+    @("nexus\health_reports", "nexus\probe_history", "nexus\migrations", "nexus\stack_profiles", "skills", "hooks") | ForEach-Object {
         New-Item -ItemType Directory -Force -Path "$ClaudeDir\$_" | Out-Null
     }
 
@@ -66,15 +66,32 @@ try {
         }
     }
 
-    # ─── Copiar skills (skills\nexus-*\) ──────────────────────────────────
+    # ─── Copiar skills (skills\nexus-*\) — dir COMPLETO ───────────────────
+    # Antes solo SKILL.md -> se perdian los hooks de nexus-anclaje y su instalador.
     Write-Host "-> Instalando skills..."
     Get-ChildItem "$Repo\skills" -Directory | Where-Object { $_.Name -like "nexus-*" } | ForEach-Object {
+        $SkillRoot = $_.FullName
         $DestSkill = "$ClaudeDir\skills\$($_.Name)"
         New-Item -ItemType Directory -Force -Path $DestSkill | Out-Null
-        $SkillMd = Join-Path $_.FullName "SKILL.md"
-        if (Test-Path $SkillMd) {
-            Copy-Item $SkillMd "$DestSkill\SKILL.md" -Force
+        Get-ChildItem $SkillRoot -Recurse -File | ForEach-Object {
+            $RelPath = $_.FullName.Substring($SkillRoot.Length)
+            if ($RelPath -match "\\__pycache__\\" -or $_.Extension -eq ".pyc" -or $_.Name -like "*.bak_*") { return }
+            $Dest = "$DestSkill$RelPath"
+            New-Item -ItemType Directory -Force -Path (Split-Path $Dest) | Out-Null
+            Copy-Item $_.FullName $Dest -Force
         }
+    }
+
+    # ─── Copiar hooks\ (capa de enforcement: gate, injector, checkers, installers) ─
+    # install.ps1/sh NO copiaban hooks\ -> el enforcement no llegaba a instalaciones por script.
+    Write-Host "-> Instalando hooks (capa de enforcement)..."
+    $HooksRoot = (Get-Item "$Repo\hooks").FullName   # forma canonica: coincide con .FullName de los hijos (evita mismatch 8.3 short-name)
+    Get-ChildItem $HooksRoot -Recurse -File | ForEach-Object {
+        $RelPath = $_.FullName.Substring($HooksRoot.Length)
+        if ($RelPath -match "\\__pycache__\\" -or $_.Extension -eq ".pyc") { return }
+        $Dest = "$ClaudeDir\hooks$RelPath"
+        New-Item -ItemType Directory -Force -Path (Split-Path $Dest) | Out-Null
+        Copy-Item $_.FullName $Dest -Force
     }
 
     # ─── Resultado ─────────────────────────────────────────────────────────
@@ -96,6 +113,10 @@ try {
     Write-Host ""
     Write-Host "  Primer uso en un proyecto:"
     Write-Host "    /nexus-entrypoint"
+    Write-Host ""
+    Write-Host "  Activar el enforcement de hooks (una vez; luego reinicia Claude Code):"
+    Write-Host "    python '$ClaudeDir\hooks\install\install.py'"
+    Write-Host "    python '$ClaudeDir\skills\nexus-anclaje\install\install.py'"
     Write-Host ""
 
 } finally {
