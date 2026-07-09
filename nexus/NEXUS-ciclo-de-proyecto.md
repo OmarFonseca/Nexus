@@ -133,9 +133,9 @@ Reglas del artefacto:
 
 ---
 
-## 6. Cadena de enforcement (item 3 ✅ IMPLEMENTADO — resto `[PENDIENTE]`)
+## 6. Cadena de enforcement (items 2 y 3 ✅ IMPLEMENTADOS — resto `[PENDIENTE]`)
 
-> El gate duro (item 3) ya está cableado y probado. Los items 1, 2 y 4 siguen como diseño objetivo.
+> El gate duro (item 3) y el inyector de sesión (item 2) ya están cableados y probados. Los items 1 y 4 siguen como diseño objetivo.
 
 1. **CLAUDE.md de todo proyecto NEXUS incluye, al inicio, la regla de arranque.**
    **Corrección de ownership:** la sección `## NEXUS` del `CLAUDE.md` de proyecto tiene **un único productor — PREPARE §4.1** (CORE §24.3 lo blinda; HEALTH lo audita). Esta regla de arranque NO se agrega a mano: se incorpora al **template canónico de PREPARE** y de ahí baja a cada proyecto. Texto objetivo:
@@ -144,7 +144,7 @@ Reglas del artefacto:
    el protocolo NEXUS-ciclo-de-proyecto ANTES de diseñar o codificar.
    Lectura obligatoria de sesión: PROYECTO.md → OQs abiertas → contrato.
    ```
-2. **Hook SessionStart:** verifica que `PROYECTO.md` existe; si no, inyecta recordatorio del protocolo. Si existe, inyecta P6 (fase actual + siguiente paso) al contexto.
+2. **Hook SessionStart:** ✅ **IMPLEMENTADO** en `~/.claude/hooks/proyecto_sessionstart.py` (cableado por el instalador, matcher `startup|resume|clear|compact`). Si el repo tiene `PROYECTO.md`, inyecta al contexto su **Estado + P6 (fase actual + siguiente paso)** y —si está en BORRADOR— el aviso de que el gate de código está activo. Sin charter → silencio. Es el paso A.3 del POE automatizado. Verificado: 13/13 casos + prueba viva. Fail-safe: cualquier excepción → no inyecta (nunca entorpece el arranque).
 3. **Hook PreToolUse (Write/Edit sobre código de producto):** ✅ **IMPLEMENTADO** en `~/.claude/hooks/proyecto_gate.py` (cableado en `settings.json`).
    - **Arming = opt-in por presencia del charter** (NO por `.nexus/`): `PROYECTO.md` **ausente** → gate inerte (no molesta a ningún repo); **presente + no-APROBADO** → bloquea código de producto; **APROBADO** (`Estado: APROBADO`) → permite. *(Corrección deliberada del "no existe → bloquear" original: machine-wide bloquearía todo repo sin charter, incluido este framework; ausente = inerte es la única semántica sana.)*
    - **Bias anti-falso-positivo:** solo bloquea fuente de código inequívoca; docs, tests, config, `.nexus/`, el propio `PROYECTO.md` y el framework siempre pasan. Ambiguo → permite.

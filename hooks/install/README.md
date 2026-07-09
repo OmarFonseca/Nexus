@@ -34,7 +34,8 @@ Tras instalar, **reiniciá la sesión** de Claude Code para que tome los hooks.
 
 | Evento | matcher | script | rol |
 |---|---|---|---|
-| `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | `proyecto_gate.py` | bloquea código de producto si `PROYECTO.md` no está aprobado (CORE ciclo §6.3) |
+| `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` | `proyecto_gate.py` | bloquea código de producto (Write/Edit + Bash) si `PROYECTO.md` no está aprobado (CORE ciclo §6.3) |
+| `SessionStart` | `startup\|resume\|clear\|compact` | `proyecto_sessionstart.py` | inyecta el P6 del charter (fase actual + siguiente paso) al abrir sesión (CORE ciclo §6.2, POE §A.3) |
 
 ## Garantías
 

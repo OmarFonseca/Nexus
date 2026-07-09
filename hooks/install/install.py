@@ -28,12 +28,15 @@ from pathlib import Path
 
 # hooks/install/install.py  ->  HOOKS_DIR = hooks/
 HOOKS_DIR = Path(__file__).resolve().parent.parent
-MARKER = "proyecto_gate.py"   # identifica una entry como nuestra (unico entre los hooks)
-
 # Definicion canonica del cableado de framework. Fuente unica. (evento, matcher, script, timeout)
 WIRING = [
-    ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py", 10),
+    ("PreToolUse",   "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
+    ("SessionStart", "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
 ]
+
+# Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
+# robusta con >1 script — un MARKER unico duplicaria las entries de los demas al re-correr).
+OUR_SCRIPTS = {script for _, _, script, _ in WIRING}
 
 def hook_command(script):
     p = (HOOKS_DIR / script).as_posix()   # forward slashes — critico en Windows
@@ -47,7 +50,8 @@ def entry_for(matcher, script, timeout):
 
 def is_ours(entry):
     for h in entry.get("hooks", []):
-        if MARKER in h.get("command", ""):
+        cmd = h.get("command", "")
+        if any(s in cmd for s in OUR_SCRIPTS):
             return True
     return False
 
