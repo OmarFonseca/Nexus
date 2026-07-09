@@ -10,13 +10,13 @@ Cierra la jerarquía de NEXUS: **PROYECTO** (este documento) → SESIÓN (POE) �
 
 Este protocolo describe una jerarquía de 4 niveles (§7). Al momento de escribirse, **dos de esos niveles no existen todavía como artefacto/protocolo formal en el framework**. El documento se escribe igual, como REFERENCIA canónica, pero declara sus huecos en vez de fingirlos:
 
-| Nivel referido | Estado real | Qué usar mientras tanto |
+| Nivel referido | Estado real | Artefacto / dónde vive |
 |---|---|---|
-| **SESIÓN — "POE"** | `[PENDIENTE]` no formalizado. Lo más cercano hoy es **CORE §24** ("NEXUS en conversación activa"), que es una tabla de routing por intención, no un protocolo de abrir/trabajar/cerrar sesión. | CORE §24 (routing) + Plan Vivo (tarea) cubren en la práctica lo que el POE formalizaría. |
-| **TRANSVERSAL — "Regla Cero / OPEN_QUESTIONS.md"** | `[PENDIENTE]` no existe como artefacto. No hay `OPEN_QUESTIONS.md` ni una "Regla Cero" en RULES.md (que llega hasta R-11). | Toda **"OQ"** que este protocolo mande registrar se anota en la sección **`OQs abiertas`** del propio `PROYECTO.md`, no en un archivo separado, hasta que el nivel TRANSVERSAL se construya. |
-| **TAREA — "Plan Vivo"** | ✅ Existe. Vive en el **CLAUDE.md global** (`~/.claude/CLAUDE.md`), siempre activo. | Artefacto: `.nexus/_plan-<tarea>.md` en proyectos NEXUS-activos; `PLAN-<tarea>.md` en el resto. |
+| **SESIÓN — "POE"** | ✅ REFERENCIA — formalizado en `nexus/NEXUS-poe.md` (Protocolo Operativo Estándar: abrir/trabajar/cerrar). Delega el routing en CORE §24, el anclaje en `nexus-anclaje`. | `_handoff.md` + engram session summary (durable de sesión). |
+| **TRANSVERSAL — "Regla Cero / OPEN_QUESTIONS.md"** | ✅ REFERENCIA — formalizado en `nexus/NEXUS-regla-cero.md`. Generaliza R-05 (`R-05 ⊂ Regla Cero`): incógnita irreversible → detenerse; reversible → `[SUPUESTO]` visible. | `OPEN_QUESTIONS.md`, o la sección **`OQs abiertas`** de `PROYECTO.md` mientras no exista uno separado. |
+| **TAREA — "Plan Vivo"** | ✅ Existe. Vive en el **CLAUDE.md global** (`~/.claude/CLAUDE.md`), siempre activo. | `.nexus/_plan-<tarea>.md` en proyectos NEXUS-activos; `PLAN-<tarea>.md` en el resto. |
 
-**Consecuencia:** §6 (cadena de enforcement) queda como diseño objetivo, NO implementado — no hay hooks nuevos ni edición de CORE/PREPARE derivadas de este documento todavía. Se implementará cuando POE y Regla Cero existan, para no cablear enforcement que apunte a piezas fantasma.
+**Consecuencia:** los tres niveles de apoyo ya existen como REFERENCIA. Lo único que sigue pendiente es §6 (cadena de enforcement: hooks + línea en el template de PREPARE) — se implementa como paso aparte, ahora ya sin referencias fantasma.
 
 ---
 
@@ -120,13 +120,13 @@ Aprobado por: <quién, cuándo>
 Reglas del artefacto:
 - Es VIVO: P6 se actualiza al cerrar cada gate; P7 se re-interroga en cada gate.
 - Se versiona; cambios de P1–P5 requieren aprobación de Omar (son re-aperturas).
-- Es la PRIMERA lectura del paso 3 del POE `[PENDIENTE]` en toda sesión del proyecto (mientras el POE no exista: primera lectura al inicio de sesión, junto con CORE §24).
+- Es la PRIMERA lectura del **paso A.3 del POE** (`NEXUS-poe.md`) en toda sesión del proyecto.
 
 ---
 
 ## 5. Comportamiento continuo (después del arranque)
 
-- **Toda sesión** arranca leyendo `PROYECTO.md` (P6: dónde estamos) — integrado al inicio del POE `[PENDIENTE]`; hoy, al inicio de sesión.
+- **Toda sesión** arranca leyendo `PROYECTO.md` (P6: dónde estamos) — es el paso A.3 de la apertura del POE (`NEXUS-poe.md`).
 - **Toda respuesta a "¿cómo vamos?" / "¿qué sigue?"** se contesta desde P6, citándolo, no de memoria.
 - **Todo desvío del proyecto** (petición que contradice P3/P4/P5) se señala: "esto contradice PROYECTO.md sección PX; ¿re-abrimos la decisión (OQ) o ajusto la petición?"
 - **En cada cierre de gate:** re-preguntar P7 ("¿qué no estamos cubriendo?") y actualizar P6. Es la pregunta que más valor pierde si solo se hace al inicio.
@@ -155,6 +155,8 @@ Reglas del artefacto:
 | Nivel | Protocolo | Pregunta que responde | Artefacto | Estado |
 |-------|-----------|----------------------|-----------|--------|
 | PROYECTO | Este documento | ¿Por qué, qué, cómo, con qué, qué falta? | `PROYECTO.md` | REFERENCIA (no enforced) |
-| SESIÓN | POE | ¿Cómo arranco, trabajo y cierro hoy? | `_task_contract.json` | `[PENDIENTE]` — hoy: CORE §24 |
+| SESIÓN | POE (`NEXUS-poe.md`) | ¿Cómo arranco, trabajo y cierro hoy? | `_handoff.md` + engram summary | ✅ REFERENCIA |
 | TAREA | Plan Vivo | ¿Qué estoy haciendo ahora mismo y qué sigue? | `.nexus/_plan-<tarea>.md` (NEXUS) · `PLAN-<tarea>.md` (resto) | ✅ activo (CLAUDE.md global) |
-| TRANSVERSAL | Regla Cero | ¿Qué no sabemos? | `OPEN_QUESTIONS.md` | `[PENDIENTE]` — hoy: sección OQs de PROYECTO.md |
+| TRANSVERSAL | Regla Cero (`NEXUS-regla-cero.md`) | ¿Qué no sabemos? | `OPEN_QUESTIONS.md` / sección OQs | ✅ REFERENCIA |
+
+> **Nota de artefactos:** `_task_contract.json` es el durable del nivel **TAREA** (`nexus-anclaje`), no del nivel SESIÓN — corregido respecto de la v1.0 de este doc. El durable de SESIÓN es `_handoff.md` + el session summary de engram (ver `NEXUS-poe.md` §4).
