@@ -133,9 +133,9 @@ Reglas del artefacto:
 
 ---
 
-## 6. Cadena de enforcement (DISEÑO OBJETIVO — `[PENDIENTE de implementación]`)
+## 6. Cadena de enforcement (item 3 ✅ IMPLEMENTADO — resto `[PENDIENTE]`)
 
-> Nada de esta sección está cableado todavía. Se implementa cuando existan POE y el nivel TRANSVERSAL, para no apuntar enforcement a piezas fantasma. Se documenta el objetivo:
+> El gate duro (item 3) ya está cableado y probado. Los items 1, 2 y 4 siguen como diseño objetivo.
 
 1. **CLAUDE.md de todo proyecto NEXUS incluye, al inicio, la regla de arranque.**
    **Corrección de ownership:** la sección `## NEXUS` del `CLAUDE.md` de proyecto tiene **un único productor — PREPARE §4.1** (CORE §24.3 lo blinda; HEALTH lo audita). Esta regla de arranque NO se agrega a mano: se incorpora al **template canónico de PREPARE** y de ahí baja a cada proyecto. Texto objetivo:
@@ -145,8 +145,12 @@ Reglas del artefacto:
    Lectura obligatoria de sesión: PROYECTO.md → OQs abiertas → contrato.
    ```
 2. **Hook SessionStart:** verifica que `PROYECTO.md` existe; si no, inyecta recordatorio del protocolo. Si existe, inyecta P6 (fase actual + siguiente paso) al contexto.
-3. **Hook PreToolUse (Write/Edit sobre código de producto):** bloquea si `PROYECTO.md` está en estado BORRADOR o no existe. (Enforcement duro del "no código sin aprobación" — la prosa se cumple ~70%; los hooks, 100%.)
-4. Instrucción violada 2 veces → se promueve a hook.
+3. **Hook PreToolUse (Write/Edit sobre código de producto):** ✅ **IMPLEMENTADO** en `~/.claude/hooks/proyecto_gate.py` (cableado en `settings.json`).
+   - **Arming = opt-in por presencia del charter** (NO por `.nexus/`): `PROYECTO.md` **ausente** → gate inerte (no molesta a ningún repo); **presente + no-APROBADO** → bloquea código de producto; **APROBADO** (`Estado: APROBADO`) → permite. *(Corrección deliberada del "no existe → bloquear" original: machine-wide bloquearía todo repo sin charter, incluido este framework; ausente = inerte es la única semántica sana.)*
+   - **Bias anti-falso-positivo:** solo bloquea fuente de código inequívoca; docs, tests, config, `.nexus/`, el propio `PROYECTO.md` y el framework siempre pasan. Ambiguo → permite.
+   - **Frontera honesta (v1):** airtight en Edit/Write/MultiEdit/NotebookEdit; Bash con `>` a producto no lo cubre este gate (lo cubre el scope-guard de `nexus-anclaje` con contrato activo).
+   - Verificado: 17/17 casos unitarios + no-auto-brick del framework + lifecycle real BORRADOR→APROBADO.
+4. Instrucción violada 2 veces → se promueve a hook (criterio: `NEXUS-poe.md` §5).
 
 ---
 
