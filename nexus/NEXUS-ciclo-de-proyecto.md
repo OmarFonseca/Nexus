@@ -150,6 +150,7 @@ Reglas del artefacto:
    - **Bias anti-falso-positivo:** solo bloquea fuente de código inequívoca; docs, tests, config, `.nexus/`, el propio `PROYECTO.md` y el framework siempre pasan. Ambiguo → permite.
    - **Frontera honesta (v1):** airtight en Edit/Write/MultiEdit/NotebookEdit; Bash con `>` a producto no lo cubre este gate (lo cubre el scope-guard de `nexus-anclaje` con contrato activo).
    - Verificado: 17/17 casos unitarios + no-auto-brick del framework + lifecycle real BORRADOR→APROBADO.
+   - **Reproducible:** `settings.json` es local (gitignored), pero el cableado se reconstruye en cualquier máquina con `hooks/install/install.py` (idempotente, no-destructivo, backup) — hermano del instalador de `nexus-anclaje`. El instalador SÍ se versiona.
 4. Instrucción violada 2 veces → se promueve a hook (criterio: `NEXUS-poe.md` §5).
 
 ---
