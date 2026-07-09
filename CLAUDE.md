@@ -1,3 +1,19 @@
+# REGLA: SYNC DE FRAMEWORK NEXUS — consultar el manifiesto de acoplamiento
+
+Antes de **agregar, editar o quitar cualquier cosa del framework NEXUS** —archivos en
+`nexus/`, `skills/nexus-*/`, `hooks/`, los instaladores (`install.ps1`/`install.sh`), o el
+template del `CLAUDE.md` de proyecto— **consultá `nexus/framework_coupling.md`** para saber
+qué más hay que sincronizar. Ese manifiesto es la fuente única de "si tocás X, actualizá Y":
+cubre lo mecánico (que el gate `pre-commit` bloquea igual) **y lo semántico** (que el gate NO
+ve — cambiar el output de una skill que otra consume, agregar un hook sin cablearlo, etc.).
+
+El `pre-commit` (`check-encoding.py` + `check-consistency.py`) es la red reactiva; el
+manifiesto es el mapa proactivo. Si descubrís un acoplamiento que no está en el manifiesto,
+**agregalo ahí** antes de cerrar la tarea. Aplica solo al trabajar sobre el repo del framework
+(`~/.claude`); en proyectos normales, ignorá esta regla.
+
+---
+
 # REGLA: PLAN VIVO — disciplina de ejecución (obligatoria en toda actividad)
 
 Aplica a TODA actividad de más de un paso: programar, refactorizar, depurar, analizar, documentar. En cualquier proyecto, con o sin NEXUS.
