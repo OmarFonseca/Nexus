@@ -277,7 +277,8 @@ Verificar `<repo_root>/CLAUDE.md`:
   - `{N_BRS}` — conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` — conteo de entries en `flows.yaml`
   - `{PIPELINE_STATUS}` — resumen del pipeline (ej. "audit completo · operational map activo")
-  El template incluye: Regla 1 (NEXUS antes que el código), Regla 2 (tabla de routing por
+  El template incluye: Regla 1 (NEXUS antes que el código), Regla de arranque (charter
+  primero para construcción nueva — CORE ciclo §6.1), Regla 2 (tabla de routing por
   intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
 - **Sección `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
   / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
@@ -301,6 +302,15 @@ Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
 **Antes de cualquier tarea de desarrollo, usá NEXUS — no el código directamente.**
 
 Para ver el estado completo del proyecto: `/nexus-entrypoint`
+
+### Regla de arranque — construcción nueva: charter primero
+
+Si la tarea es construir algo que hoy no existe y vivirá más de una sesión (proyecto,
+módulo, feature significativa, rediseño de arquitectura), ejecutá el protocolo
+**NEXUS-ciclo-de-proyecto** ANTES de diseñar o codear: buscá o creá `PROYECTO.md` y no
+escribas código de producto hasta que esté **aprobado** (`Estado: APROBADO`). En proyectos
+gobernados, el hook `proyecto_gate` bloquea el código de producto mientras el charter esté
+en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas → contrato de tarea.
 
 ### Regla 2 — Routing por intención
 

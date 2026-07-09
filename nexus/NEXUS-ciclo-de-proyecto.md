@@ -133,17 +133,12 @@ Reglas del artefacto:
 
 ---
 
-## 6. Cadena de enforcement (items 2 y 3 ✅ IMPLEMENTADOS — resto `[PENDIENTE]`)
+## 6. Cadena de enforcement (✅ COMPLETA)
 
-> El gate duro (item 3) y el inyector de sesión (item 2) ya están cableados y probados. Los items 1 y 4 siguen como diseño objetivo.
+> Los cuatro items están cerrados: 1 y 2 y 3 implementados y probados; 4 operacionalizado como registro+procedimiento (`hooks/PROMOTION.md`).
 
-1. **CLAUDE.md de todo proyecto NEXUS incluye, al inicio, la regla de arranque.**
-   **Corrección de ownership:** la sección `## NEXUS` del `CLAUDE.md` de proyecto tiene **un único productor — PREPARE §4.1** (CORE §24.3 lo blinda; HEALTH lo audita). Esta regla de arranque NO se agrega a mano: se incorpora al **template canónico de PREPARE** y de ahí baja a cada proyecto. Texto objetivo:
-   ```
-   REGLA DE ARRANQUE: ante cualquier petición de construir algo nuevo, ejecutar
-   el protocolo NEXUS-ciclo-de-proyecto ANTES de diseñar o codificar.
-   Lectura obligatoria de sesión: PROYECTO.md → OQs abiertas → contrato.
-   ```
+1. **CLAUDE.md de todo proyecto NEXUS incluye, al inicio, la regla de arranque.** ✅ **IMPLEMENTADO.**
+   **Ownership:** la sección `## NEXUS` del `CLAUDE.md` de proyecto tiene **un único productor — PREPARE §4.1** (CORE §24.3 lo blinda; HEALTH lo audita). La regla de arranque NO se agrega a mano: vive en el **template canónico de PREPARE §4.1** (subsección "Regla de arranque — construcción nueva: charter primero") y de ahí baja a cada proyecto que corra `/nexus-prepare`. Verificado: `check-consistency.py` C3 sigue verde (la regla no introduce skills `/nexus-*` nuevas).
 2. **Hook SessionStart:** ✅ **IMPLEMENTADO** en `~/.claude/hooks/proyecto_sessionstart.py` (cableado por el instalador, matcher `startup|resume|clear|compact`). Si el repo tiene `PROYECTO.md`, inyecta al contexto su **Estado + P6 (fase actual + siguiente paso)** y —si está en BORRADOR— el aviso de que el gate de código está activo. Sin charter → silencio. Es el paso A.3 del POE automatizado. Verificado: 13/13 casos + prueba viva. Fail-safe: cualquier excepción → no inyecta (nunca entorpece el arranque).
 3. **Hook PreToolUse (Write/Edit sobre código de producto):** ✅ **IMPLEMENTADO** en `~/.claude/hooks/proyecto_gate.py` (cableado en `settings.json`).
    - **Arming = opt-in por presencia del charter** (NO por `.nexus/`): `PROYECTO.md` **ausente** → gate inerte (no molesta a ningún repo); **presente + no-APROBADO** → bloquea código de producto; **APROBADO** (`Estado: APROBADO`) → permite. *(Corrección deliberada del "no existe → bloquear" original: machine-wide bloquearía todo repo sin charter, incluido este framework; ausente = inerte es la única semántica sana.)*
@@ -151,7 +146,7 @@ Reglas del artefacto:
    - **Frontera honesta (v2):** airtight en Edit/Write/MultiEdit/NotebookEdit **+ Bash con destino de escritura detectable** (redirección `>`/`>>`, heredoc, `tee`, `sed -i`, `dd of=`, cmdlets PS). Guard de Bash **quirúrgico**: deniega solo si el destino es código de producto (no por "capacidad de escritura" — eso bloquearía `mkdir`/`git add`/`npm`/`pytest`). Residual declarado (fail-open): escritura ofuscada no extraíble (`cp`/`mv`, `python -c`, intérpretes arbitrarios). Verificado: 25/25 casos Bash + 17/17 file-tool (no-regresión).
    - Verificado: 17/17 casos unitarios + no-auto-brick del framework + lifecycle real BORRADOR→APROBADO.
    - **Reproducible:** `settings.json` es local (gitignored), pero el cableado se reconstruye en cualquier máquina con `hooks/install/install.py` (idempotente, no-destructivo, backup) — hermano del instalador de `nexus-anclaje`. El instalador SÍ se versiona.
-4. Instrucción violada 2 veces → se promueve a hook (criterio: `NEXUS-poe.md` §5).
+4. Instrucción violada 2 veces → se promueve a hook. ✅ **OPERACIONALIZADO** en `hooks/PROMOTION.md`: registro vivo de reglas (promovidas vs candidatas en prosa) + procedimiento probado (script fail-safe → batería de tests → WIRING del instalador → prueba viva). Criterio en `NEXUS-poe.md` §5. Límite honesto declarado: el conteo de violaciones es juicio humano, no auto-detector (sería flaky).
 
 ---
 

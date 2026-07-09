@@ -1864,10 +1864,11 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 PREPARE §4.1 es el **único productor** de la sección `## NEXUS` del `CLAUDE.md` del
 proyecto. El template canónico vive en `nexus-prepare/SKILL.md` §4.1 (movido desde aquí
 en 1.21.0 — economía de contexto: solo PREPARE lo necesita). Invariantes del template
-que PREPARE garantiza y HEALTH audita: Regla 1 (NEXUS antes que el código) · Regla 2
-(tabla de routing == §24.1) · Regla 3 (prohibiciones de §24.2, incl. Shadow Mode) ·
-tabla de artefactos clave · footer `*Gestionado por nexus-prepare (CORE §24) — no
-editar manualmente*`.
+que PREPARE garantiza y HEALTH audita: Regla 1 (NEXUS antes que el código) · Regla de
+arranque (charter primero para construcción nueva — protocolo NEXUS-ciclo-de-proyecto,
+enforced por el hook `proyecto_gate`) · Regla 2 (tabla de routing == §24.1) · Regla 3
+(prohibiciones de §24.2, incl. Shadow Mode) · tabla de artefactos clave · footer
+`*Gestionado por nexus-prepare (CORE §24) — no editar manualmente*`.
 
 ---
 
