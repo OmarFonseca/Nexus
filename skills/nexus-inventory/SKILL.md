@@ -33,6 +33,7 @@ produces:
 inputs:
   repo_path:            {required: false, default: "git rev-parse --show-toplevel"}
   exclusions:           {required: false, default: "<lista built-in>"}
+  respect_gitignore:    {required: false, default: true}     # sumar los patrones del .gitignore del repo a las exclusiones (1.1b)
   stack_profile_override:{required: false}                  # fuerza un profile_id (stack desconocido)
 exit_gates:
   - nexus_dir_exists: true
@@ -157,16 +158,28 @@ proyectos distintos pueden pisarse (G1.3). Write seguro:
 
 **1.1 — Exclusiones.** Default built-in: `node_modules, .git, dist, build, __pycache__,
 .venv, venv, .pytest_cache, .mypy_cache, .tox, htmlcov, *.egg-info, .nexus,
-.nexus_preview, .aegis*, .claude, .atl, .deepeval` + secrets
+.nexus_preview, .aegis*, .claude, .atl, .deepeval, solo_temporal` + secrets
 (NEXUS-INV-005): `.env, .env.*, *.pem, *.key, *.crt, *.p12, *.pfx, secrets.yaml,
 credentials.json`. `inputs.exclusions` hace merge — las 3 entradas NEXUS no son
 overrideables.
 
 `.claude` se excluye por default: es el directorio de Claude Code (config, skills,
 worktrees) — tooling, no código del sistema modelado. Igual `.atl`, `.deepeval` y
-otros caches de herramientas. Adicionalmente, todo directorio que contenga un archivo
-`.git` (marcador de git worktree anidado) se excluye — es un checkout de rama, no
-código del proyecto.
+otros caches de herramientas. `solo_temporal/` es el workspace de análisis,
+experimentos y specs de trabajo del architect — insumo/planeación, no código del
+sistema modelado — por eso se excluye completo (la carpeta y todo su contenido).
+Adicionalmente, todo directorio que contenga un archivo `.git` (marcador de git
+worktree anidado) se excluye — es un checkout de rama, no código del proyecto.
+
+**1.1b — `.gitignore` como exclusiones (default on).** Si `inputs.respect_gitignore`
+(default `true`), sumar a las exclusiones los patrones del `.gitignore` del `repo_root`:
+una línea no vacía y no comentario (`#`) es un patrón de exclusión; un patrón con prefijo
+`!` es re-inclusión (NO se excluye). Es best-effort, NO una implementación completa del
+wildmatch de git: cubre el caso común (carpetas y globs de nivel de repo — `target/`,
+`.next/`, `coverage/`, `bin/`, `obj/`, ...); no resuelve `.gitignore` anidados por
+subdirectorio ni todos los casos de anclaje `/` / `**`. **Invariante de confidencialidad:**
+las entradas propias de NEXUS (`.nexus`, `.nexus_preview`) y los secretos (NEXUS-INV-005)
+se excluyen SIEMPRE — un `!` en el `.gitignore` NO puede re-incluirlos al escaneo.
 
 **1.2 — Enumerar árbol.** `find <repo_root> -type f` filtrando exclusiones. Set 0 →
 halt `empty_repo`. >50,000 archivos → warning, no halt.
