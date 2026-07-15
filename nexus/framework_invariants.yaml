@@ -12,7 +12,7 @@
 
 schema_version: 1
 artifact_type: framework_invariants
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 last_updated: 2026-05-26T00:00:00Z
 last_updated_by: architect
 

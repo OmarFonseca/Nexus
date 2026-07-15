@@ -3,7 +3,7 @@
 ```yaml
 schema_version: 1
 artifact_type: contract
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 ```
 
 > Schema canónico de una entrada de reconciliación. Las reglas de ciclo de vida

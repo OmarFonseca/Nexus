@@ -49,6 +49,7 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | B8 | Un **`*.contract.md`** (schema de artefacto) | las skills que **producen y consumen** ese artefacto | el contrato es prescriptivo — las skills deben cumplirlo |
 | B9 | Un protocolo de la **jerarquía de 4 niveles** (`NEXUS-ciclo-de-proyecto` / `NEXUS-poe` / `NEXUS-regla-cero` / Plan Vivo en `CLAUDE.md`) | las **referencias cruzadas** entre ellos + a CORE (`§22`, `§24`) | se referencian mutuamente; un cambio de nombre/sección deja punteros colgando |
 | B10 | Las **reglas de detección/exclusión** de una skill (p.ej. exclusiones de `inventory §1.1`) | verificá que sea **fuente única** (grep del patrón); hoy inventory lo es | si estuviera duplicado, habría drift silencioso |
+| B11 | El **enunciado de CORE §2.7** (el ambiente es configuración) | audit Fase 5.5 (check) + CORE §24.2 ítem 9 + template prepare §4.1 Regla 3 + fila candidata en `hooks/PROMOTION.md` | el principio tiene 4 puntos de operacionalización; cambiar el enunciado sin sincronizarlos deja detección/prohibición desalineadas |
 
 ---
 

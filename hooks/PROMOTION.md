@@ -52,5 +52,6 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | POE: ritual abrir/cerrar sesión (handoff, session summary, contratos off) | `NEXUS-poe.md` | 0 | el cierre podría chequearse en un hook `Stop`; candidato futuro |
 | Regla Cero: registrar OQ ante incógnita, no adivinar | `NEXUS-regla-cero.md` | 0 | requiere detectar "decisión bajo incógnita" — no mecanizable hoy |
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
+| Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
 
 *Última revisión: 2026-07-08. Al registrar una violación, sumá 1 y datá; al llegar a 2, corré el procedimiento.*
