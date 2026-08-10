@@ -138,11 +138,11 @@ cuando el repo no las usa, emojis, tono didáctico).
 - Comentarios en código: nunca un comentario que narre que "esto lo agregó
   Claude" o explique de más algo trivial.
 - Cuerpo de PR: igual de terso que lo que escribiría el equipo — no un
-  reporte exhaustivo. Si el repo tiene un template de PR, seguí ESE formato
+  reporte exhaustivo. Si el repo tiene un template de PR, sigue ESE formato
   y extensión, no el default largo.
 
-Antes de escribir el mensaje final (commit/PR/comentario), releelo una vez
-con la pregunta: "¿esto delata que lo escribió una IA?". Si sí, recortalo.
+Antes de escribir el mensaje final (commit/PR/comentario), reléelo una vez
+con la pregunta: "¿esto delata que lo escribió una IA?". Si sí, recórtalo.
 
 ---
 
