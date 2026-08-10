@@ -65,6 +65,20 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > commit gigante detrás de un mensaje limpio — peor que no tener hook, porque el gate verde
 > certifica lo contrario de lo que la regla quería. **Solo mecanizar la parte de forma**; la
 > partición del cambio se queda en prosa a propósito.
+>
+> **Además, "imperativo" tampoco es validable en español.** En verbos de primera conjugación el
+> imperativo de tú y la 3.ª persona del indicativo son homógrafos (`agrega`, `cierra`, `corrige`),
+> así que ningún hook puede distinguirlos. **La parte mecanizable de la regla de commits se
+> reduce a tope de 72 y ausencia de viñetas. Nada más.**
+>
+> **Evidencia a favor de dejar la partición en prosa (2026-08-10):** ante un caso real (fix +
+> cableado acoplados), el criterio "¿el fix aislado cambia algún comportamiento observable?"
+> resolvió la partición correctamente sin hook. Un commit-msg no habría tenido acceso a esa
+> información.
+
+**Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
+violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
+regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el conteo, no la regla).
 
 **Violaciones que motivaron `nexus_map_sessionstart.py` (ADV, `asistente-voz`):**
 
