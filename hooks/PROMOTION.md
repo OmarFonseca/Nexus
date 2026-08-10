@@ -43,6 +43,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | No editar fuera del scope de la tarea activa | `scope_guard.py` (nexus-anclaje) | PreToolUse | nexus-anclaje |
 | No escribir código de producto sin `PROYECTO.md` aprobado | `proyecto_gate.py` | PreToolUse (Edit/Write + Bash) | CICLO §6.3 |
 | Inyectar P6 del charter al abrir sesión | `proyecto_sessionstart.py` | SessionStart | CICLO §6.2 |
+| Cargar el núcleo operacional + avisar si el mapa está viejo | `nexus_map_sessionstart.py` | SessionStart | `operational_map.contract.md` §12b/§14 |
 
 ### Candidatas en prosa (aún NO hook — vigiladas)
 
@@ -53,5 +54,27 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Regla Cero: registrar OQ ante incógnita, no adivinar | `NEXUS-regla-cero.md` | 0 | requiere detectar "decisión bajo incógnita" — no mecanizable hoy |
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
+| Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
+| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook |
 
-*Última revisión: 2026-07-08. Al registrar una violación, sumá 1 y datá; al llegar a 2, corré el procedimiento.*
+> **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
+> Un hook `commit-msg` puede validar **forma**: asunto ≤72, imperativo, ausencia de viñetas en
+> el cuerpo. **No puede** validar "si el cuerpo enumera, eran varios commits": si el hook
+> rechaza viñetas, el agente reescribe el mensaje en prosa para pasar el check en vez de dividir
+> el commit. Eso convierte una regla **estructural** en **cosmética**, y encima disimula el
+> commit gigante detrás de un mensaje limpio — peor que no tener hook, porque el gate verde
+> certifica lo contrario de lo que la regla quería. **Solo mecanizar la parte de forma**; la
+> partición del cambio se queda en prosa a propósito.
+
+**Violaciones que motivaron `nexus_map_sessionstart.py` (ADV, `asistente-voz`):**
+
+1. **2026-05-20 → 2026-08-08** — `operational_map.yaml` con `repo_hash_at_update: '<git-head>'`
+   sin resolver durante ~3 meses. Neutralizó el gate P.3 de EXTRACT (falló ABIERTO) y nadie
+   lo detectó hasta una revisión manual.
+2. **2026-07-21 → 2026-08-08** — `re_map` pendiente en `REC-20260720-001` mientras se
+   acumulaban 5 reconciliaciones abiertas y 71 commits. El mapa declaraba 55 comandos cuando
+   las hojas ejecutables reales eran 143; el error se propagó a decisiones de análisis.
+
+**Hallazgo del paso 4 del procedimiento (2026-08-08):** cablear un SEGUNDO script en un evento ya usado destapó un bug del instalador — la purga por idempotencia corría dentro del bucle de `WIRING`, así que la última fila de un mismo evento borraba las anteriores. `proyecto_sessionstart.py` desapareció de `settings.json` en la primera corrida. Arreglado: la purga es por evento y ocurre una sola vez, antes de anexar. Lo cazó exactamente el paso que existe para eso.
+
+*Última revisión: 2026-08-10. Al registrar una violación, sumá 1 y datá; al llegar a 2, corré el procedimiento.*

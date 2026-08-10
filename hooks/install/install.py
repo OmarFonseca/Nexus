@@ -32,6 +32,7 @@ HOOKS_DIR = Path(__file__).resolve().parent.parent
 WIRING = [
     ("PreToolUse",   "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
     ("SessionStart", "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
+    ("SessionStart", "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
@@ -100,17 +101,23 @@ def main():
     hooks = settings.setdefault("hooks", {})
 
     changed, added, removed = [], 0, 0
-    for event, matcher, script, timeout in WIRING:
+    # La purga es POR EVENTO y ocurre UNA sola vez, antes de anexar. Hacerla dentro del bucle
+    # de WIRING borraba las filas ya anexadas del mismo evento: con >1 script en un mismo
+    # evento (p.ej. dos SessionStart), la ultima fila se comia a las anteriores.
+    for event in {e for e, _, _, _ in WIRING}:
         arr = hooks.setdefault(event, [])
         before = len(arr)
-        arr[:] = [e for e in arr if not is_ours(e)]   # quitar nuestras entries previas (idempotencia)
+        arr[:] = [e for e in arr if not is_ours(e)]   # idempotencia: sin duplicar ni perder
         removed += before - len(arr)
+
+    for event, matcher, script, timeout in WIRING:
         if not uninstall:
-            arr.append(entry_for(matcher, script, timeout))
+            hooks.setdefault(event, []).append(entry_for(matcher, script, timeout))
             added += 1
             changed.append(f"+ {event:13} ({matcher or 'todos'}) -> {script}")
-        if not arr:                                    # no dejar eventos vacios tras desinstalar
-            del hooks[event]
+
+    for event in [e for e in list(hooks) if not hooks[e]]:
+        del hooks[event]                               # no dejar eventos vacios tras desinstalar
     if not hooks:
         del settings["hooks"]
 
