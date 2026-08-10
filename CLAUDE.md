@@ -133,18 +133,58 @@ repo. Nada de explicaciones extensas, nada de estructura de "informe de IA"
 (listas de bullets exhaustivas, secciones tipo "Resumen/Cambios/Motivación"
 cuando el repo no las usa, emojis, tono didáctico).
 
-- Commit: 1-2 líneas, foco en el porqué, no en narrar el diff. Sin firma,
-  sin "Generated with Claude Code", sin Co-Authored-By (ya deshabilitado en
-  settings.json vía `attribution` e `includeCoAuthoredBy`).
-- Comentarios en código: solo cuando el porqué no es obvio leyendo el código
-  (regla ya vigente en general). Nunca un comentario que narre que "esto lo
-  agregó Claude" o explique de más algo trivial.
+- Commit: sin firma, sin "Generated with Claude Code", sin Co-Authored-By
+  (ya deshabilitado en settings.json vía `attribution` e `includeCoAuthoredBy`).
+- Comentarios en código: nunca un comentario que narre que "esto lo agregó
+  Claude" o explique de más algo trivial.
 - Cuerpo de PR: igual de terso que lo que escribiría el equipo — no un
   reporte exhaustivo. Si el repo tiene un template de PR, seguí ESE formato
   y extensión, no el default largo.
 
 Antes de escribir el mensaje final (commit/PR/comentario), releelo una vez
 con la pregunta: "¿esto delata que lo escribió una IA?". Si sí, recortalo.
+
+---
+
+# REGLA: COMENTARIOS EN CÓDIGO
+
+Prueba de borrado: si el comentario se puede deducir leyendo las 3 líneas
+siguientes, bórralo. Aplícala a cada comentario que escribas antes de
+terminar la edición.
+
+- Un comentario explica POR QUÉ, nunca QUÉ. Si tu comentario parafrasea el
+  código, no va.
+- Prohibido: comentarios que narran pasos ("// Recorrer la lista y filtrar
+  activos"), banners de sección ("// ===== VALIDACIÓN ====="), y comentarios
+  que describen el cambio que acabas de hacer ("// Ahora usamos X en vez de
+  Y") — eso pertenece al mensaje de commit.
+- Máximo 2 líneas por comentario. Si necesitas más, el código necesita
+  refactor o la explicación va en el PR.
+- No agregues docstrings a funciones que no los tenían. Si el archivo usa
+  docstrings, replica su formato exacto y omite las secciones obvias: no
+  documentes `Args: user_id (int): El ID del usuario`.
+- No introducir marcadores (TODO, FIXME, NOTE) que el repo no use ya.
+- Al editar código existente: la densidad de comentarios de tu diff no debe
+  superar la del archivo. Si el archivo tiene 3 comentarios en 200 líneas,
+  tu cambio de 40 líneas lleva 0 o 1.
+
+---
+
+# REGLA: MENSAJES DE COMMIT
+
+- Antes de `git add`, si el conjunto de cambios requiere más de una oración
+  para describirse, divídelo en commits separados. Esta decisión se toma
+  sobre el diff, no sobre el mensaje.
+- Asunto: una línea, máximo 72 caracteres, imperativo.
+- Cuerpo: por defecto NINGUNO. Solo si hay una decisión no obvia que un
+  revisor no puede inferir del diff, y entonces máximo 3 líneas de prosa
+  plana.
+- Prohibido en el cuerpo: viñetas, encabezados, secciones tipo "Changes:" /
+  "Testing:" / "Impact:", listas de archivos tocados, resúmenes de lo que
+  hace el diff.
+- Antes del primer commit en un repo: `git log --oneline -30`. Replica
+  idioma, capitalización y uso de scope. NO repliques la longitud: el tope
+  de 72 caracteres gana sobre el historial del repo.
 
 ---
 
