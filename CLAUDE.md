@@ -177,7 +177,9 @@ terminar la edición.
 - Antes de `git add`, si el conjunto de cambios requiere más de una oración
   para describirse, divídelo en commits separados. Esta decisión se toma
   sobre el diff, no sobre el mensaje.
-- Asunto: una línea, máximo 72 caracteres, imperativo.
+- Asunto: una línea, máximo 72 caracteres, en imperativo — salvo que
+  `git log` muestre infinitivo de forma consistente, en cuyo caso replica
+  el infinitivo.
 - Cuerpo: por defecto NINGUNO. Solo si hay una decisión no obvia que un
   revisor no puede inferir del diff, y entonces máximo 3 líneas de prosa
   plana.
