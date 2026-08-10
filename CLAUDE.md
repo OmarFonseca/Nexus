@@ -131,13 +131,12 @@ Excepción única: agregar `.nexus/` y `solo_temporal/` a `.gitignore` o
 # REGLA: BAJO PERFIL DE IA — commits, comentarios y PRs sin rastro de Claude
 
 Mensajes de commit, cuerpos de PR y comentarios de código se escriben como los
-escribiría el propio desarrollador: cortos, directos, en el tono habitual del
-repo. Nada de explicaciones extensas, nada de estructura de "informe de IA"
-(listas de bullets exhaustivas, secciones tipo "Resumen/Cambios/Motivación"
-cuando el repo no las usa, emojis, tono didáctico).
+escribiría el propio desarrollador. Nada de estructura de "informe de IA":
+listas de bullets exhaustivas, secciones tipo "Resumen/Cambios/Motivación"
+cuando el repo no las usa, emojis, tono didáctico.
 
 - Commit: sin firma, sin "Generated with Claude Code", sin Co-Authored-By
-  (ya deshabilitado en settings.json vía `attribution` e `includeCoAuthoredBy`).
+  (ya deshabilitado en settings.json vía `attribution`).
 - Comentarios en código: nunca un comentario que narre que "esto lo agregó
   Claude" o explique de más algo trivial.
 - Cuerpo de PR: igual de terso que lo que escribiría el equipo — no un
