@@ -123,6 +123,9 @@ No procedas hasta que yo confirme.
 Si detectas algo mejorable fuera del objetivo, anótalo al final como
 sugerencia. No lo implementes.
 
+Excepción única: agregar `.nexus/` y `solo_temporal/` a `.gitignore` o
+`.dockerignore` (ver REGLA: IGNORAR .nexus/). No requiere confirmación.
+
 ---
 
 # REGLA: BAJO PERFIL DE IA — commits, comentarios y PRs sin rastro de Claude
