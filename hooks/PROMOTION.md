@@ -49,7 +49,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 
 | Regla | Protocolo | Violaciones | ¿Por qué aún no? |
 |---|---|---|---|
-| Plan Vivo: plan visible en archivo, estados, cierre explícito | `~/.claude/CLAUDE.md` | 0 | difícil de enforçar por hook (juicio sobre "hubo plan"); revisar si reincide |
+| Plan Vivo: plan visible en archivo, estados, cierre explícito | `~/.claude/CLAUDE.md` | 0 | difícil de hacer cumplir por hook (juicio sobre "hubo plan"); revisar si reincide |
 | POE: ritual abrir/cerrar sesión (handoff, session summary, contratos off) | `NEXUS-poe.md` | 0 | el cierre podría chequearse en un hook `Stop`; candidato futuro |
 | Regla Cero: registrar OQ ante incógnita, no adivinar | `NEXUS-regla-cero.md` | 0 | requiere detectar "decisión bajo incógnita" — no mecanizable hoy |
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
@@ -77,4 +77,4 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 
 **Hallazgo del paso 4 del procedimiento (2026-08-08):** cablear un SEGUNDO script en un evento ya usado destapó un bug del instalador — la purga por idempotencia corría dentro del bucle de `WIRING`, así que la última fila de un mismo evento borraba las anteriores. `proyecto_sessionstart.py` desapareció de `settings.json` en la primera corrida. Arreglado: la purga es por evento y ocurre una sola vez, antes de anexar. Lo cazó exactamente el paso que existe para eso.
 
-*Última revisión: 2026-08-10. Al registrar una violación, sumá 1 y datá; al llegar a 2, corré el procedimiento.*
+*Última revisión: 2026-08-10. Al registrar una violación, suma 1 y data; al llegar a 2, corre el procedimiento.*

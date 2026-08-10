@@ -2,15 +2,15 @@
 
 Antes de **agregar, editar o quitar cualquier cosa del framework NEXUS** —archivos en
 `nexus/`, `skills/nexus-*/`, `hooks/`, los instaladores (`install.ps1`/`install.sh`), o el
-template del `CLAUDE.md` de proyecto— **consultá `nexus/framework_coupling.md`** para saber
-qué más hay que sincronizar. Ese manifiesto es la fuente única de "si tocás X, actualizá Y":
+template del `CLAUDE.md` de proyecto— **consulta `nexus/framework_coupling.md`** para saber
+qué más hay que sincronizar. Ese manifiesto es la fuente única de "si tocas X, actualiza Y":
 cubre lo mecánico (que el gate `pre-commit` bloquea igual) **y lo semántico** (que el gate NO
 ve — cambiar el output de una skill que otra consume, agregar un hook sin cablearlo, etc.).
 
 El `pre-commit` (`check-encoding.py` + `check-consistency.py`) es la red reactiva; el
-manifiesto es el mapa proactivo. Si descubrís un acoplamiento que no está en el manifiesto,
-**agregalo ahí** antes de cerrar la tarea. Aplica solo al trabajar sobre el repo del framework
-(`~/.claude`); en proyectos normales, ignorá esta regla.
+manifiesto es el mapa proactivo. Si descubres un acoplamiento que no está en el manifiesto,
+**agrégalo ahí** antes de cerrar la tarea. Aplica solo al trabajar sobre el repo del framework
+(`~/.claude`); en proyectos normales, ignora esta regla.
 
 ---
 
@@ -209,7 +209,7 @@ En cualquier proyecto, las carpetas `.nexus/` y `solo_temporal/` nunca se
 versionan ni se empaquetan:
 
 - `.gitignore`: si el proyecto tiene (o se le crea) control de versiones git,
-  ambas carpetas van ahí. Si el archivo no existe, crealo con esas dos
+  ambas carpetas van ahí. Si el archivo no existe, créalo con esas dos
   entradas como mínimo.
 - `.dockerignore`: si el proyecto tiene (o se le crea) un `Dockerfile`,
   ambas carpetas van también ahí.
@@ -217,6 +217,6 @@ versionan ni se empaquetan:
 Verificar esto es parte de: iniciar un proyecto nuevo, correr `nexus-inventory`
 por primera vez en un repo (que crea `.nexus/`), y agregar un `Dockerfile` a
 un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si al tocar cualquiera
-de esos archivos falta una de las dos entradas, agregala sin preguntar — no
+de esos archivos falta una de las dos entradas, agrégala sin preguntar — no
 es un cambio de alcance de la tarea, es higiene de repo que esta regla ya
 autoriza.
