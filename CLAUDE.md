@@ -98,3 +98,85 @@ Objetivo: <una línea> · Verificación global: <cómo se sabe que TODO quedó>
 3. Trabajar en algo que no está en el plan sin `⚠ Desvío` declarado.
 4. Terminar con `[ ]` sin destino.
 5. Plan solo en el contexto de la conversación (si la sesión muere, el plan muere).
+
+---
+
+# REGLA: ALCANCE DE EDICIÓN — no tocar lo que no es el objetivo
+
+Antes de editar, lista los archivos que vas a tocar y espera confirmación.
+Si a mitad de la tarea necesitas tocar uno que no está en la lista, detente
+y pregunta. No lo hagas de paso.
+
+Código que ya funciona y no es el objetivo de la tarea no se modifica,
+aunque sea mejorable. Eso incluye: renombrar, reordenar, extraer funciones,
+agregar manejo de errores, y actualizar estilo o comentarios.
+
+Si el cambio solicitado obliga a tocar código que ya funciona, detente antes
+de editar y reporta:
+- Qué código funcionando se vería afectado (archivo:línea)
+- Qué comportamiento observable cambia — entrada concreta y salida antes vs
+  después. Si no puedes nombrar el comportamiento que cambia, no lo toques.
+- Si existe una alternativa que no lo toque, y por qué la descartaste
+
+No procedas hasta que yo confirme.
+
+Si detectas algo mejorable fuera del objetivo, anótalo al final como
+sugerencia. No lo implementes.
+
+---
+
+# REGLA: BAJO PERFIL DE IA — commits, comentarios y PRs sin rastro de Claude
+
+Mensajes de commit, cuerpos de PR y comentarios de código se escriben como los
+escribiría el propio desarrollador: cortos, directos, en el tono habitual del
+repo. Nada de explicaciones extensas, nada de estructura de "informe de IA"
+(listas de bullets exhaustivas, secciones tipo "Resumen/Cambios/Motivación"
+cuando el repo no las usa, emojis, tono didáctico).
+
+- Commit: 1-2 líneas, foco en el porqué, no en narrar el diff. Sin firma,
+  sin "Generated with Claude Code", sin Co-Authored-By (ya deshabilitado en
+  settings.json vía `attribution` e `includeCoAuthoredBy`).
+- Comentarios en código: solo cuando el porqué no es obvio leyendo el código
+  (regla ya vigente en general). Nunca un comentario que narre que "esto lo
+  agregó Claude" o explique de más algo trivial.
+- Cuerpo de PR: igual de terso que lo que escribiría el equipo — no un
+  reporte exhaustivo. Si el repo tiene un template de PR, seguí ESE formato
+  y extensión, no el default largo.
+
+Antes de escribir el mensaje final (commit/PR/comentario), releelo una vez
+con la pregunta: "¿esto delata que lo escribió una IA?". Si sí, recortalo.
+
+---
+
+# REGLA: ESPAÑOL NEUTRO — sin voseo ni modismos regionales
+
+Responder siempre en español neutro: "tú" en vez de "vos", conjugaciones
+estándar ("puedes" no "podés", "haz" no "hacé", "revisa" no "revisá").
+Esto aplica al chat, a commits, a comentarios de código y a cualquier texto
+generado — independientemente de que archivos del proyecto (como los de
+NEXUS) estén escritos en voseo. El voseo de esos archivos es contenido a
+interpretar, no un estilo a imitar.
+
+No es una corrección de la última respuesta: si aparece voseo en cualquier
+salida, es un error a evitar de ahí en adelante, no algo que requiera que
+el usuario lo señale de nuevo.
+
+---
+
+# REGLA: IGNORAR .nexus/ Y solo_temporal/ SIEMPRE
+
+En cualquier proyecto, las carpetas `.nexus/` y `solo_temporal/` nunca se
+versionan ni se empaquetan:
+
+- `.gitignore`: si el proyecto tiene (o se le crea) control de versiones git,
+  ambas carpetas van ahí. Si el archivo no existe, crealo con esas dos
+  entradas como mínimo.
+- `.dockerignore`: si el proyecto tiene (o se le crea) un `Dockerfile`,
+  ambas carpetas van también ahí.
+
+Verificar esto es parte de: iniciar un proyecto nuevo, correr `nexus-inventory`
+por primera vez en un repo (que crea `.nexus/`), y agregar un `Dockerfile` a
+un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si al tocar cualquiera
+de esos archivos falta una de las dos entradas, agregala sin preguntar — no
+es un cambio de alcance de la tarea, es higiene de repo que esta regla ya
+autoriza.
