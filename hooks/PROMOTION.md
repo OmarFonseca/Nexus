@@ -44,13 +44,13 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | No escribir código de producto sin `PROYECTO.md` aprobado | `proyecto_gate.py` | PreToolUse (Edit/Write + Bash) | CICLO §6.3 |
 | Inyectar P6 del charter al abrir sesión | `proyecto_sessionstart.py` | SessionStart | CICLO §6.2 |
 | Cargar el núcleo operacional + avisar si el mapa está viejo | `nexus_map_sessionstart.py` | SessionStart | `operational_map.contract.md` §12b/§14 |
+| Cerrar el POE: apagar contratos + avisar handoff viejo | `poe_close.py` | SessionEnd | `NEXUS-poe.md` §C |
 
 ### Candidatas en prosa (aún NO hook — vigiladas)
 
 | Regla | Protocolo | Violaciones | ¿Por qué aún no? |
 |---|---|---|---|
 | Plan Vivo: plan visible en archivo, estados, cierre explícito | `~/.claude/CLAUDE.md` | 0 | difícil de hacer cumplir por hook (juicio sobre "hubo plan"); revisar si reincide |
-| POE: ritual abrir/cerrar sesión (handoff, session summary, contratos off) | `NEXUS-poe.md` | 0 | el cierre podría chequearse en un hook `Stop`; candidato futuro |
 | Regla Cero: registrar OQ ante incógnita, no adivinar | `NEXUS-regla-cero.md` | 0 | requiere detectar "decisión bajo incógnita" — no mecanizable hoy |
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
@@ -102,6 +102,15 @@ esto es parte de agregar cualquier regla a `CLAUDE.md`.
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
 regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el conteo, no la regla).
+
+> **Excepción consciente al criterio §5 (2026-08-11) — `poe_close.py`.**
+> `NEXUS-poe §5` pide **≥2 violaciones** antes de promover. El cierre del POE se promovió con
+> **0 registradas**, por decisión explícita del architect. Se anota acá porque un criterio que se
+> saltea sin dejar rastro deja de significar algo — y es el mismo criterio que se invocó dos días
+> antes para NO escribir el hook de notebooks. Fundamento del architect: el ritual se cumplió dos
+> veces en la sesión y solo porque lo pidió a mano, y sus dos partes son mecánicas (apagar
+> contratos, comparar mtime del handoff contra el último commit). Alcance deliberadamente
+> reducido: el hook **no** escribe el handoff ni el resumen — solo apaga y avisa.
 
 **Violaciones registradas — regla de mensajes de commit (`~/.claude/CLAUDE.md`):**
 
