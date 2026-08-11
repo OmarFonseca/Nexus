@@ -33,6 +33,7 @@ WIRING = [
     ("PreToolUse",   "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
     ("SessionStart", "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
     ("SessionStart", "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
+    ("SessionEnd",   "",                                       "poe_close.py",             10),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
