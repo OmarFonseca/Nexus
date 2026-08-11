@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.24.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.25.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -114,7 +114,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-PREPARE  v1.24.0  |  Capa 3 - planner
+  NEXUS-PREPARE  v1.25.0  |  Capa 3 - planner
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -277,7 +277,8 @@ Verificar `<repo_root>/CLAUDE.md`:
   - `{N_BRS}` — conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` — conteo de entries en `flows.yaml`
   - `{PIPELINE_STATUS}` — resumen del pipeline (ej. "audit completo · operational map activo")
-  El template incluye: Regla 1 (NEXUS antes que el código), Regla 2 (tabla de routing por
+  El template incluye: Regla 1 (NEXUS antes que el código), Regla de arranque (charter
+  primero para construcción nueva — CORE ciclo §6.1), Regla 2 (tabla de routing por
   intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
 - **Sección `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
   / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
@@ -302,6 +303,15 @@ Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
 
 Para ver el estado completo del proyecto: `/nexus-entrypoint`
 
+### Regla de arranque — construcción nueva: charter primero
+
+Si la tarea es construir algo que hoy no existe y vivirá más de una sesión (proyecto,
+módulo, feature significativa, rediseño de arquitectura), ejecutá el protocolo
+**NEXUS-ciclo-de-proyecto** ANTES de diseñar o codear: buscá o creá `PROYECTO.md` y no
+escribas código de producto hasta que esté **aprobado** (`Estado: APROBADO`). En proyectos
+gobernados, el hook `proyecto_gate` bloquea el código de producto mientras el charter esté
+en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas → contrato de tarea.
+
 ### Regla 2 — Routing por intención
 
 | Si el architect dice o pide... | Invocá |
@@ -322,6 +332,7 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
 | "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
 | "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
+| "armá el charter", "sembrá el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
 
 ### Regla 3 — Prohibido en este proyecto
 
@@ -335,6 +346,8 @@ Para ver el estado completo del proyecto: `/nexus-entrypoint`
 - **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
 - **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invocá `/nexus-rpe`
 - **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
+- **No introduzcas** variación por ambiente en ramas ni en condicionales sobre el
+  nombre del ambiente — configuración externa + flags que nacen apagadas (CORE §2.7)
 
 ### Artefactos clave
 
@@ -391,7 +404,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

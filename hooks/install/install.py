@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""
+NEXUS framework · instalador del cableado de hooks de framework (settings.json)
+
+PROBLEMA QUE RESUELVE: los hooks de framework viven versionados en ~/.claude/hooks/,
+pero NO corren hasta que settings.json los cablea a sus eventos. settings.json es config
+personal del CLI (gitignored, rutas absolutas machine-specific) -> no se versiona. Este
+instalador reconstruye el cableado en la maquina actual, resolviendo las rutas a este clon,
+SIN pisar otros hooks ya presentes (los de nexus-anclaje, engram, etc.).
+
+Hermano del instalador de nexus-anclaje (skills/nexus-anclaje/install/install.py): mismo
+patron, distinto scope. Este cablea SOLO los hooks de nivel framework de ~/.claude/hooks/.
+
+USO:
+    python install.py                 # instala/actualiza (idempotente)
+    python install.py --uninstall     # quita SOLO los hooks de framework de este instalador
+    python install.py --settings <path>   # apunta a otro settings.json (default: ~/.claude/settings.json)
+    python install.py --dry-run       # muestra que haria, sin escribir
+
+GARANTIAS:
+  - idempotente: re-correr no duplica (detecta y reemplaza las entries propias por marcador).
+  - no destructivo: preserva todo hook ajeno (scope_guard de anclaje, engram, etc.).
+  - backup: copia settings.json a settings.json.bak-<timestamp>-proyecto-gate antes de escribir.
+  - rutas con FORWARD SLASHES siempre (en Windows un `\\t` en la ruta se interpretaria como TAB).
+"""
+import sys, os, json, shutil, tempfile, datetime
+from pathlib import Path
+
+# hooks/install/install.py  ->  HOOKS_DIR = hooks/
+HOOKS_DIR = Path(__file__).resolve().parent.parent
+# Definicion canonica del cableado de framework. Fuente unica. (evento, matcher, script, timeout)
+WIRING = [
+    ("PreToolUse",   "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
+    ("SessionStart", "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
+    ("SessionStart", "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
+]
+
+# Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
+# robusta con >1 script — un MARKER unico duplicaria las entries de los demas al re-correr).
+OUR_SCRIPTS = {script for _, _, script, _ in WIRING}
+
+def hook_command(script):
+    p = (HOOKS_DIR / script).as_posix()   # forward slashes — critico en Windows
+    return f'python "{p}"'
+
+def entry_for(matcher, script, timeout):
+    return {
+        "matcher": matcher,
+        "hooks": [{"type": "command", "command": hook_command(script), "timeout": timeout}],
+    }
+
+def is_ours(entry):
+    for h in entry.get("hooks", []):
+        cmd = h.get("command", "")
+        if any(s in cmd for s in OUR_SCRIPTS):
+            return True
+    return False
+
+def load_settings(path):
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"  ! settings.json existe pero no parsea ({e}). Abortando para no corromperlo.")
+        sys.exit(1)
+
+def atomic_write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(obj, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp, str(path))
+    except Exception:
+        try: os.unlink(tmp)
+        except Exception: pass
+        raise
+
+def main():
+    argv = sys.argv[1:]
+    uninstall = "--uninstall" in argv
+    dry = "--dry-run" in argv
+    settings_path = Path.home() / ".claude" / "settings.json"
+    if "--settings" in argv:
+        settings_path = Path(argv[argv.index("--settings") + 1]).expanduser().resolve()
+
+    print(f"[nexus-framework] {'desinstalando' if uninstall else 'instalando'} cableado de hooks de framework")
+    print(f"  hooks   : {HOOKS_DIR}")
+    print(f"  settings: {settings_path}")
+
+    # Verificar que los scripts existan antes de cablearlos (no cablear a la nada).
+    if not uninstall:
+        faltan = [s for _, _, s, _ in WIRING if not (HOOKS_DIR / s).is_file()]
+        if faltan:
+            print(f"  ! faltan scripts en {HOOKS_DIR}: {faltan}. Abortando.")
+            sys.exit(1)
+
+    settings = load_settings(settings_path)
+    hooks = settings.setdefault("hooks", {})
+
+    changed, added, removed = [], 0, 0
+    # La purga es POR EVENTO y ocurre UNA sola vez, antes de anexar. Hacerla dentro del bucle
+    # de WIRING borraba las filas ya anexadas del mismo evento: con >1 script en un mismo
+    # evento (p.ej. dos SessionStart), la ultima fila se comia a las anteriores.
+    for event in {e for e, _, _, _ in WIRING}:
+        arr = hooks.setdefault(event, [])
+        before = len(arr)
+        arr[:] = [e for e in arr if not is_ours(e)]   # idempotencia: sin duplicar ni perder
+        removed += before - len(arr)
+
+    for event, matcher, script, timeout in WIRING:
+        if not uninstall:
+            hooks.setdefault(event, []).append(entry_for(matcher, script, timeout))
+            added += 1
+            changed.append(f"+ {event:13} ({matcher or 'todos'}) -> {script}")
+
+    for event in [e for e in list(hooks) if not hooks[e]]:
+        del hooks[event]                               # no dejar eventos vacios tras desinstalar
+    if not hooks:
+        del settings["hooks"]
+
+    if uninstall:
+        print(f"  quitadas {removed} entries del gate de framework")
+    else:
+        for line in changed:
+            print(f"  {line}")
+        if removed:
+            print(f"  (reemplazadas {removed} entries previas - idempotente)")
+
+    if dry:
+        print("  --dry-run: no se escribio nada.")
+        return
+
+    # Backup antes de escribir (si el archivo existia).
+    if settings_path.is_file():
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        bak = settings_path.with_name(settings_path.name + f".bak-{stamp}-proyecto-gate")
+        shutil.copy2(str(settings_path), str(bak))
+        print(f"  backup  : {bak.name}")
+
+    atomic_write(settings_path, settings)
+    print(f"  OK - settings.json {'actualizado' if not uninstall else 'limpiado'}.")
+    if not uninstall:
+        print("  Reinicia la sesion de Claude Code para que tome los hooks nuevos.")
+
+if __name__ == "__main__":
+    main()

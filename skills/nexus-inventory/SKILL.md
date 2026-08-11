@@ -3,9 +3,9 @@ name: nexus-inventory
 description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.24.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.25.0 (Capa 1 — mecánica)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
 INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
@@ -18,7 +18,7 @@ Es el árbitro del determinismo: dos corridas idénticas producen inventarios id
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
@@ -33,6 +33,7 @@ produces:
 inputs:
   repo_path:            {required: false, default: "git rev-parse --show-toplevel"}
   exclusions:           {required: false, default: "<lista built-in>"}
+  respect_gitignore:    {required: false, default: true}     # sumar los patrones del .gitignore del repo a las exclusiones (1.1b)
   stack_profile_override:{required: false}                  # fuerza un profile_id (stack desconocido)
 exit_gates:
   - nexus_dir_exists: true
@@ -87,7 +88,7 @@ scope_limits:
   no_code_modification: true
   no_reasoning_about_behavior: true
   no_inference_of_business_rules: true
-  ignore_file_writes: {permitted: true, constraints: [additive_only, nexus_entries_only, reported]}
+  ignore_file_writes: {permitted: true, constraints: [additive_only, nexus_managed_entries_only, reported]}  # nexus_managed = dirs generados por NEXUS + scratch workspace excluido del scan (solo_temporal)
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
 ```
@@ -102,7 +103,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.24.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.25.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -129,9 +130,12 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
   que un intent-BR no tiene). El seed deja de ser solo-intención.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
-- `.gitignore`: leer/crear. Verificar entradas `.nexus/`, `.nexus_preview/`.
-  Faltantes → agregar bloque comentado `# NEXUS — generated
-  artifacts`. Atomic write. Registrar en `decisions[]`.
+- `.gitignore`: leer/crear. Verificar dos bloques comentados, **aditivo**:
+  (1) `# NEXUS — generated artifacts` con `.nexus/`, `.nexus_preview/`;
+  (2) `# NEXUS — scratch workspace (analisis/experimentos, no versionado)` con
+  `solo_temporal/` — el mismo dir que el scan excluye (§1.1): fuera del modelo Y fuera
+  de los commits, coherente. Faltantes → agregar. Atomic write. Registrar en `decisions[]`.
+  Solo entradas gestionadas por NEXUS; nunca se quitan entradas ajenas.
 - `.dockerignore`: si existe → mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
   pero no `.dockerignore` → warning, no halt.
 
@@ -157,16 +161,28 @@ proyectos distintos pueden pisarse (G1.3). Write seguro:
 
 **1.1 — Exclusiones.** Default built-in: `node_modules, .git, dist, build, __pycache__,
 .venv, venv, .pytest_cache, .mypy_cache, .tox, htmlcov, *.egg-info, .nexus,
-.nexus_preview, .aegis*, .claude, .atl, .deepeval` + secrets
+.nexus_preview, .aegis*, .claude, .atl, .deepeval, solo_temporal` + secrets
 (NEXUS-INV-005): `.env, .env.*, *.pem, *.key, *.crt, *.p12, *.pfx, secrets.yaml,
 credentials.json`. `inputs.exclusions` hace merge — las 3 entradas NEXUS no son
 overrideables.
 
 `.claude` se excluye por default: es el directorio de Claude Code (config, skills,
 worktrees) — tooling, no código del sistema modelado. Igual `.atl`, `.deepeval` y
-otros caches de herramientas. Adicionalmente, todo directorio que contenga un archivo
-`.git` (marcador de git worktree anidado) se excluye — es un checkout de rama, no
-código del proyecto.
+otros caches de herramientas. `solo_temporal/` es el workspace de análisis,
+experimentos y specs de trabajo del architect — insumo/planeación, no código del
+sistema modelado — por eso se excluye completo (la carpeta y todo su contenido).
+Adicionalmente, todo directorio que contenga un archivo `.git` (marcador de git
+worktree anidado) se excluye — es un checkout de rama, no código del proyecto.
+
+**1.1b — `.gitignore` como exclusiones (default on).** Si `inputs.respect_gitignore`
+(default `true`), sumar a las exclusiones los patrones del `.gitignore` del `repo_root`:
+una línea no vacía y no comentario (`#`) es un patrón de exclusión; un patrón con prefijo
+`!` es re-inclusión (NO se excluye). Es best-effort, NO una implementación completa del
+wildmatch de git: cubre el caso común (carpetas y globs de nivel de repo — `target/`,
+`.next/`, `coverage/`, `bin/`, `obj/`, ...); no resuelve `.gitignore` anidados por
+subdirectorio ni todos los casos de anclaje `/` / `**`. **Invariante de confidencialidad:**
+las entradas propias de NEXUS (`.nexus`, `.nexus_preview`) y los secretos (NEXUS-INV-005)
+se excluyen SIEMPRE — un `!` en el `.gitignore` NO puede re-incluirlos al escaneo.
 
 **1.2 — Enumerar árbol.** `find <repo_root> -type f` filtrando exclusiones. Set 0 →
 halt `empty_repo`. >50,000 archivos → warning, no halt.
@@ -299,7 +315,7 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
@@ -339,7 +355,7 @@ language_distribution: {<language>: <fraction>…}        # distribución multi-
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.24.0` + cumple RULES.md primera instrucción.
+- [x] Declara `nexus_core_version: 1.25.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
 - [x] Lock adquirido en pre-fase (CORE §13).
 - [x] NEXUS-INV-004 — gitignore/dockerignore enforced.

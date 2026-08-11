@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.24.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.25.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -96,7 +96,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-ENTRYPOINT  v1.24.0  |  Capa 3 - gateway
+  NEXUS-ENTRYPOINT  v1.25.0  |  Capa 3 - gateway
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -172,6 +172,18 @@ Emitir inline en el output como bloque Mermaid — **sin escribir a archivo**
 (ADR-016 D3: file write es Tanda 3+ con contrato-change explícito). Si
 `operational_map.yaml` ausente — informar al architect y proponer `/nexus-map`.
 
+**2.5b — Grafo navegable (HTML, file-level).** Más allá del Mermaid inline, NEXUS puede
+generar una vista HTML **navegable** del proyecto — nodos con `file:line`, backlinks
+bidireccionales (modelo Obsidian) y edges `governs` (BR↔código) — vía
+`~/.claude/nexus/tools/gen_project_graph.py` (`project_graph.contract.md`). Es la escritura a
+archivo que ADR-016 D3 reservó para "Tanda 3+ con contrato-change explícito": **ahora habilitada
+por ese contrato**. ENTRYPOINT permanece read-only — corre `gen_project_graph.py --project
+<repo_root> --check` y, si el grafo está `stale`/`missing`, agrega a ROUTE el comando de regen
+`--write` (el file-write lo hace el TOOL bajo la acción del architect, no la skill). Default scope
+`command:<id>` para comprensión de un flujo; `all` avisa anti-hairball. Apunta al
+`.nexus/project_graph.html` resultante. Comparte el límite de <=50 nodos del objective_check
+(filtro de criticidad / scope), igual que el Mermaid inline.
+
 **2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
 
 1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
@@ -226,6 +238,7 @@ intención del architect, mapear contra §24.1 e incluir la skill como primera a
 | pending_completion con items | `architect address <id>` |
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
+| grafo del proyecto `stale`/`missing` (`gen_project_graph.py --check`) | `python ~/.claude/nexus/tools/gen_project_graph.py --project <repo_root> --write` |
 | READY + 0 review_queue | extract more · activate registry · audit · drill |
 
 Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto — mostrar
@@ -266,7 +279,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.

@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.24.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.25.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.24.0
+version: 1.25.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -69,7 +69,7 @@ traducir hacia los mismos.
 | Unidad de estado | repository, store, cache, sesión | `handler`/`module` + side effect `persistence` |
 | Arista de dependencia | llamada, import, inyección | grafo de evidencia (§8, §10.1) |
 | Contrato / frontera | schema, DTO, interface | `technical_contract` (registry) |
-| Configuración | feature flag, env, parámetro | `feature_flag` |
+| Configuración | feature flag, env, parámetro (principio §2.7) | `feature_flag` |
 | Interceptor | middleware, hook, aspecto, filtro | `plugin` |
 | Salida | respuesta, evento emitido, side effect | `outcome` (map) |
 | Flujo | la composición de lo anterior en un camino | `flow` · `command_path` |
@@ -328,6 +328,37 @@ Registro en §21.1. Obligatorio en outputs de tipo Inferencia; prohibido en Obse
 
 `nexus-health` verifica este principio: ningún gate cognitivo declara completitud mecánica; ninguna skill presenta el reviewer_pass como verificación externa.
 
+### 2.7 NEXUS-PRINCIPLE-002 — El ambiente es configuración
+
+Toda skill que evalúe la topología o el riesgo de un sistema aplica este criterio:
+
+> El ambiente (desarrollo, staging, producción, o cualquier despliegue) es
+> **configuración, no una rama ni una bifurcación de código**.
+
+- **Un solo trunk.** Todo cambio de código entra a la línea principal. Ramas de larga
+  vida por ambiente = antipatrón **Branch-by-Environment**: los deploys divergen, la
+  promoción degenera en merges/cherry-picks y nadie sabe qué corre dónde.
+- **La variación por ambiente vive en contratos de config externos** (artefacto de
+  config versionado por ambiente), nunca en ramas ni en condicionales sobre el nombre
+  del ambiente dentro de la lógica de negocio.
+- **Flags que nacen apagadas.** El comportamiento condicional se introduce detrás de un
+  flag apagado por default; el contrato de cada ambiente lo enciende donde se probó.
+- **Build-once, deploy-many.** Un artefacto por cambio, promovido idéntico a todos los
+  ambientes; promover = mover la referencia del artefacto, no re-buildear ni mergear.
+- **La divergencia de ambiente** (lo desplegado difiere de su contrato) se detecta y se
+  adopta por decisión explícita del architect, nunca en silencio.
+
+Operacionalización: AUDIT lo verifica (Fase 5.5, findings `riesgo_operacional`);
+los proyectos NEXUS-activos heredan la prohibición (§24.2 ítem 9 → template §24.3).
+
+**Límite honesto (§2.6):** NEXUS ve el repo, no lo desplegado. Puede detectar el
+antipatrón en código y ramas, y la ausencia del mecanismo de detección de divergencia —
+la verificación vivo-vs-contrato es del proyecto (CI/runbook), no del framework.
+
+Fuentes canónicas: Trunk-Based Development (trunkbaseddevelopment.com) · 12-Factor App
+factor III "Config" (12factor.net/config) · GitOps environments-as-folders (Kapelonis,
+"Stop Using Branches for Deploying to Different GitOps Environments").
+
 ---
 
 ## 3. Authority Model
@@ -493,7 +524,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 27 SKILL.md: 25 canonical (10 pipeline + 15 Capa K) + alias `nexus` + 1 companion (§16.3)
+~/.claude/skills/nexus-*/   # 28 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 1 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -505,7 +536,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.24.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.25.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -617,7 +648,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -670,7 +701,7 @@ Las skills de la Capa K (las 15 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -1376,9 +1407,16 @@ estar persistido.
 
 ## 16. Skill Set v1.23.0
 
-NEXUS es una **sociedad de 25 skills canonical**: 10 del pipeline orquestado + 15 de la
+NEXUS es una **sociedad de 26 skills canonical**: 10 del pipeline orquestado + 16 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
+
+**Construcción — fuente única: `nexus/GUIA-SKILLS.md`.** Crear o modificar cualquier skill
+—canonical, Capa K o companion— se rige por esa guía: estructura de carpeta, criterio de
+ubicación (`SKILL.md` vs `references/` vs `scripts/` vs `assets/`), redacción de la
+`description` y procedimiento de construcción con sus dos pruebas (activación y ejecución).
+Es **adicional** al contrato §7.1, no lo reemplaza: el contrato dice qué debe declarar una
+skill canonical; la guía dice cómo se construye cualquiera de ellas.
 
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
 
@@ -1398,7 +1436,7 @@ standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (15 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (16 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1417,6 +1455,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-bootstrap` | executor | K | interactive | nexus-rule-validator | genesis greenfield: siembra el SEED de `.nexus/` (intent-BRs `CONDICIONAL`/`pending`) en preview; PREPARE promueve; NO escribe código ni `.nexus/` directo |
 | `nexus-impact` | reviewer | K | interactive | — (precondición: flows presentes) | blast radius on-demand read-only sobre un cambio (reusa motor §10.1, no invalida); file-level |
 | `nexus-trace` | reviewer | K | interactive | — (precondición: registry/flows) | trazabilidad BR↔código↔test ensamblando evidencia §8 + cobertura §21.2 + deps §15.4; read-only, file-level |
+| `nexus-charter` | executor | K | interactive | — (LEE .nexus/ si existe; DELEGA greenfield en bootstrap) | detecta el contexto del repo y siembra `PROYECTO.md` (charter del nivel PROYECTO, BORRADOR); pre-llena con discover/map/extract, intent → `[OQ]`; arma el gate `proyecto_gate` |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 
@@ -1451,6 +1490,10 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 
 | `nexus` (alias) | redirección de invocación: lee y ejecuta nexus-entrypoint (11 líneas, sin lógica propia) | superficie de trigger ("/nexus", "estado del proyecto") — exenta de todo contrato |
 
+| `atlas` | documentación de comportamiento por evidencia (discover de repo + extracción de un flujo end-to-end) para repos **sin** NEXUS | defiere al pipeline NEXUS cuando `.nexus/` está activo (colisionaría con discover/map/extract); read-only, mismo principio de evidencia `file:line` + niveles de confianza |
+
+| `las-4` | protocolo de live-debugging colaborativo (4 fases E-I-A-C, usuario = ojos en runtime) | `nexus-fix`→`nexus-debug` integran este protocolo; en repos NEXUS-activos defiere a ellos |
+
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
 quedar sin clasificar. Las companion NO cuentan en el inventario de §16.1+§16.2 ni en el
@@ -1473,6 +1516,15 @@ conocimiento dudoso. Failure conditions universales:
 
 Toda escritura usa **atomic write**: `<file>.tmp` → validar → rename. Antes de
 modificar `_state.yaml`, se copia el estado válido a `_state.yaml.backup`.
+
+**Validación post-write OBLIGATORIA para artefactos estructurados (pilares).** El paso
+"validar" del atomic write NO es opcional para YAML/JSON: tras escribir el `.tmp`, la skill
+**lo re-parsea con un loader estándar** (`yaml.safe_load` / `json.loads`); si NO parsea, el
+atomic write **falla** (`.tmp` preservado, archivo final intacto, halt). Un pilar
+(inventory/discover/map/extract/registry) que emite un artefacto que no carga envenena en
+silencio a todo lo que lo consume — y eso quiebra la confianza en NEXUS. Regla: **ningún
+artefacto malformado llega a `.nexus/`**. (Defecto que motivó esto: flows.yaml de EXTRACT con
+excerpts de código sin escapar, no parseable en todos los proyectos — ver extract §7.3b.)
 
 ---
 
@@ -1832,6 +1884,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "validá estas reglas", "sembrá el .nexus/" |
 | Blast radius · "¿qué toca este cambio?" · planear antes de tocar | `/nexus-impact` | "¿qué se rompe si cambio X?", "¿cuál es el impacto/blast radius?", "¿qué tocaría tocar Y?" |
 | Trazabilidad · "¿dónde está implementado?" · BR↔código↔test | `/nexus-trace` | "¿dónde está BR-144?", "¿qué tests cubren este flujo?", "trazá esta regla al código" |
+| Charter de proyecto · "sembrá el PROYECTO.md" · aplicar el ciclo de proyecto | `/nexus-charter` | "armá el charter", "aplicá el protocolo de proyecto acá", "detectá y sembrá el PROYECTO.md" |
 
 ### 24.2 Regla universal
 
@@ -1845,16 +1898,18 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing` — cambios triviales según §10.3 (ninguna señal S1-S6) exentos; la exención se declara explícita
 7. Declarar código como "revisado", "listo para PR" o "libre de deuda técnica" sin haber corrido `/nexus-code-review`
 8. Emitir un veredicto de análisis con formulación absoluta ("correcto", "seguro", "libre de X") sin scope explícito (§2.5)
+9. Introducir variación por ambiente en ramas o en condicionales de código — el ambiente es configuración (§2.7): contrato de config externo + flag que nace apagado
 
 ### 24.3 Template CLAUDE.md canónico
 
 PREPARE §4.1 es el **único productor** de la sección `## NEXUS` del `CLAUDE.md` del
 proyecto. El template canónico vive en `nexus-prepare/SKILL.md` §4.1 (movido desde aquí
 en 1.21.0 — economía de contexto: solo PREPARE lo necesita). Invariantes del template
-que PREPARE garantiza y HEALTH audita: Regla 1 (NEXUS antes que el código) · Regla 2
-(tabla de routing == §24.1) · Regla 3 (prohibiciones de §24.2, incl. Shadow Mode) ·
-tabla de artefactos clave · footer `*Gestionado por nexus-prepare (CORE §24) — no
-editar manualmente*`.
+que PREPARE garantiza y HEALTH audita: Regla 1 (NEXUS antes que el código) · Regla de
+arranque (charter primero para construcción nueva — protocolo NEXUS-ciclo-de-proyecto,
+enforced por el hook `proyecto_gate`) · Regla 2 (tabla de routing == §24.1) · Regla 3
+(prohibiciones de §24.2, incl. Shadow Mode) · tabla de artefactos clave · footer
+`*Gestionado por nexus-prepare (CORE §24) — no editar manualmente*`.
 
 ---
 
@@ -1867,6 +1922,9 @@ editar manualmente*`.
 - **operational_skeleton** = la topología del sistema (commands → paths → handlers →
   plugins → validators → outcomes) construida por MAP, previa a la comprensión profunda.
 - **content_hash** = SHA256 por archivo inventariado, base de la detección de drift.
+- **divergencia de ambiente** = lo desplegado en un ambiente difiere de su contrato de
+  config (§2.7). NO confundir con **drift** (SENTINEL: conocimiento vs código) ni con la
+  dimensión `drift` de audit (doc vs código).
 - **profile_hash** = SHA256 del `project_profile.yaml` con serialización canónica.
 - **run_id** = identificador único de una invocación de skill.
 - **unit_id** = identificador estable y único por unit del ledger.

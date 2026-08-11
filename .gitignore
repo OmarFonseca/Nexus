@@ -4,10 +4,13 @@
 !install.sh
 !install.ps1
 !README.md
+!CLAUDE.md
 !.gitattributes
 !hooks/
+!.github/
 skills/*
 !skills/nexus-*/
+!skills/nexus/
 
 # backups / temp / scratch — nunca commitear (cruft de ediciones manuales)
 *.bak

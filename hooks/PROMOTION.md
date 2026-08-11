@@ -1,0 +1,125 @@
+# Promoción de reglas de comportamiento a hooks (item 4 de la cadena §6)
+
+Una regla de comportamiento en prosa se cumple ~70%; un hook determinista, ~100%. Este
+documento es el **registro vivo + procedimiento** para decidir cuándo y cómo una regla deja
+de ser "confianza" y pasa a "enforcement".
+
+**Criterio (fuente única): `NEXUS-poe.md` §5** — una regla violada **≥2 veces** (misma o
+distintas sesiones) es candidata a hook. No se re-enuncia acá.
+
+> **Límite honesto (Regla Cero):** el conteo de violaciones es **juicio humano**, no está
+> automatizado. Detectar de forma confiable "esta regla se violó 2 veces entre sesiones"
+> requeriría un clasificador de intención sobre transcripts que sería flaky — y un detector
+> flaky que promueve o no promueve al azar es peor que este registro manual. El architect (o
+> Claude, al notar el patrón) tacha la violación acá; al llegar a 2, se ejecuta el procedimiento.
+
+---
+
+## Procedimiento de promoción (patrón probado — gate PROYECTO.md, sesión 2026-07-08)
+
+1. **Script** en `~/.claude/hooks/<nombre>.py` — fail-safe (excepción → exit 0 sin salida,
+   nunca entorpece la sesión) y, si bloquea, **fail-open ante la duda** (un guard con muchos
+   falsos-positivos se desactiva por frustración = 0% de confianza).
+2. **Batería de pruebas** en scratchpad — casos deny + allow + robustez (stdin inválido,
+   artefacto ausente/ilegible). No se cablea hasta 100% verde. Las pruebas atrapan los bugs
+   reales (ej.: `"" in "-=<"` da True; regex sin `\s+`).
+3. **Cablear** vía el WIRING de `hooks/install/install.py` (no editar `settings.json` a mano:
+   es local/gitignored; el instalador se versiona y es idempotente/no-destructivo).
+4. **Re-correr el instalador** y verificar idempotencia (correr 2× no duplica) + preservación
+   de hooks ajenos.
+5. **Prueba viva** end-to-end con JSON real por stdin (deny/allow/no-brick).
+6. **Documentar**: mover la regla de "prosa" a "hook" en el registro de abajo + nota en el
+   protocolo de origen.
+
+---
+
+## Registro de reglas de comportamiento
+
+### Ya promovidas a hook (enforced)
+
+| Regla | Hook | Evento | Origen |
+|---|---|---|---|
+| NEXUS antes que el código en proyectos `.nexus/` | `knowledge_first.py` | UserPromptSubmit | CORE §24 |
+| No editar fuera del scope de la tarea activa | `scope_guard.py` (nexus-anclaje) | PreToolUse | nexus-anclaje |
+| No escribir código de producto sin `PROYECTO.md` aprobado | `proyecto_gate.py` | PreToolUse (Edit/Write + Bash) | CICLO §6.3 |
+| Inyectar P6 del charter al abrir sesión | `proyecto_sessionstart.py` | SessionStart | CICLO §6.2 |
+| Cargar el núcleo operacional + avisar si el mapa está viejo | `nexus_map_sessionstart.py` | SessionStart | `operational_map.contract.md` §12b/§14 |
+
+### Candidatas en prosa (aún NO hook — vigiladas)
+
+| Regla | Protocolo | Violaciones | ¿Por qué aún no? |
+|---|---|---|---|
+| Plan Vivo: plan visible en archivo, estados, cierre explícito | `~/.claude/CLAUDE.md` | 0 | difícil de hacer cumplir por hook (juicio sobre "hubo plan"); revisar si reincide |
+| POE: ritual abrir/cerrar sesión (handoff, session summary, contratos off) | `NEXUS-poe.md` | 0 | el cierre podría chequearse en un hook `Stop`; candidato futuro |
+| Regla Cero: registrar OQ ante incógnita, no adivinar | `NEXUS-regla-cero.md` | 0 | requiere detectar "decisión bajo incógnita" — no mecanizable hoy |
+| Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
+| Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
+| Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
+| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | **1** | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook. A la 2.ª violación del tope de 72 se corre el procedimiento: es la parte que SÍ es mecanizable sin matices |
+| Notebooks: restart & run all antes de commitear, sin celdas `# scratch`, sin reordenar | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de notebooks; el hook NO se escribe todavía (§5 pide ≥2 violaciones y la regla acaba de nacer) |
+
+> **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
+> Un hook `commit-msg` puede validar **forma**: asunto ≤72, imperativo, ausencia de viñetas en
+> el cuerpo. **No puede** validar "si el cuerpo enumera, eran varios commits": si el hook
+> rechaza viñetas, el agente reescribe el mensaje en prosa para pasar el check en vez de dividir
+> el commit. Eso convierte una regla **estructural** en **cosmética**, y encima disimula el
+> commit gigante detrás de un mensaje limpio — peor que no tener hook, porque el gate verde
+> certifica lo contrario de lo que la regla quería. **Solo mecanizar la parte de forma**; la
+> partición del cambio se queda en prosa a propósito.
+>
+> **Además, "imperativo" tampoco es validable en español.** En verbos de primera conjugación el
+> imperativo de tú y la 3.ª persona del indicativo son homógrafos (`agrega`, `cierra`, `corrige`),
+> así que ningún hook puede distinguirlos. **La parte mecanizable de la regla de commits se
+> reduce a tope de 72 y ausencia de viñetas. Nada más.**
+>
+> **Evidencia a favor de dejar la partición en prosa (2026-08-10):** ante un caso real (fix +
+> cableado acoplados), el criterio "¿el fix aislado cambia algún comportamiento observable?"
+> resolvió la partición correctamente sin hook. Un commit-msg no habría tenido acceso a esa
+> información.
+
+> **Nota de notebooks — qué se puede mecanizar y qué NO.**
+> **Sí, sin matices:** celdas `# scratch` residuales (leer la primera línea de cada celda de
+> código) y outputs presentes cuando el repo no los versiona. Exactos, sin falsos positivos.
+> **NO: el orden de ejecución.** El check obvio —`execution_count` secuencial desde 1— se probó
+> contra dos notebooks construidos a propósito (2026-08-10) y **dejó pasar los dos**:
+> (1) se anula con el propio paso "limpia outputs" de la regla, porque `nbstripout` pone
+> `execution_count: null`, la lista queda vacía y la comparación es trivialmente verdadera —
+> o sea, es un no-op en todo repo que limpie outputs, y solo actúa donde la regla dice NO
+> limpiar; (2) valida que los contadores sean consistentes con un run limpio, no que el run
+> haya funcionado: un notebook con todas las celdas reventadas pasa. Mismo modo de falla que la
+> nota de commits — un gate verde que certifica otra cosa y encima tranquiliza.
+> **`restart & run all` NO va a pre-commit.** Cuesta segundos o minutos por commit; por el paso 1
+> del procedimiento, un guard que frustra se desactiva y desactivado es 0% de confianza. Además
+> rompe la regla estructural: si commitear cuesta un minuto, se agrupan cambios para no pagarlo.
+> Queda como paso manual (ya está en la prosa) y, si algún día hay CI, ahí.
+> **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
+> los notebooks de reporte cuyos outputs son el entregable.
+
+**Patrón recurrente (2026-08-10, 3 ocurrencias):** una regla nueva se auto-otorga excepción sobre
+otra desde su propio texto. La excepción va SIEMPRE declarada en la regla restringida. Verificar
+esto es parte de agregar cualquier regla a `CLAUDE.md`.
+
+**Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
+violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
+regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el conteo, no la regla).
+
+**Violaciones registradas — regla de mensajes de commit (`~/.claude/CLAUDE.md`):**
+
+1. **2026-08-10** — asunto de 74 caracteres (`declara la excepcion de scratch en COMENTARIOS EN
+   CODIGO`), 2 por encima del tope. Causa: en la tanda anterior se midió cada asunto antes de
+   commitear y en esta no. El commit se enmendó (`506edba` → `93fb959`, no estaba empujado) y la
+   violación se deja anotada: enmendar el historial no borra el dato. **A la 2.ª, procedimiento
+   de promoción** — el tope de 72 es aritmético, sin juicio, y un `commit-msg` lo cierra entero.
+
+**Violaciones que motivaron `nexus_map_sessionstart.py` (ADV, `asistente-voz`):**
+
+1. **2026-05-20 → 2026-08-08** — `operational_map.yaml` con `repo_hash_at_update: '<git-head>'`
+   sin resolver durante ~3 meses. Neutralizó el gate P.3 de EXTRACT (falló ABIERTO) y nadie
+   lo detectó hasta una revisión manual.
+2. **2026-07-21 → 2026-08-08** — `re_map` pendiente en `REC-20260720-001` mientras se
+   acumulaban 5 reconciliaciones abiertas y 71 commits. El mapa declaraba 55 comandos cuando
+   las hojas ejecutables reales eran 143; el error se propagó a decisiones de análisis.
+
+**Hallazgo del paso 4 del procedimiento (2026-08-08):** cablear un SEGUNDO script en un evento ya usado destapó un bug del instalador — la purga por idempotencia corría dentro del bucle de `WIRING`, así que la última fila de un mismo evento borraba las anteriores. `proyecto_sessionstart.py` desapareció de `settings.json` en la primera corrida. Arreglado: la purga es por evento y ocurre una sola vez, antes de anexar. Lo cazó exactamente el paso que existe para eso.
+
+*Última revisión: 2026-08-10. Al registrar una violación, suma 1 y data; al llegar a 2, corre el procedimiento.*

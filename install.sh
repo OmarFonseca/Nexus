@@ -80,21 +80,40 @@ find "$REPO/nexus" -type f | while read -r file; do
   esac
 done
 
-# ─── Copiar skills (skills/nexus-*/) ─────────────────────────────────────────
+# ─── Copiar skills (skills/nexus*/) ──────────────────────────────────────────
+# nexus* y no nexus-*: el alias `skills/nexus/` no lleva guion y quedaba fuera.
 echo "→ Instalando skills..."
-for skill_dir in "$REPO/skills"/nexus-*/; do
+for skill_dir in "$REPO/skills"/nexus*/; do
   skill_name=$(basename "$skill_dir")
   dest="$CLAUDE_DIR/skills/$skill_name"
   mkdir -p "$dest"
-  # Solo SKILL.md — no backups
-  if [[ -f "$skill_dir/SKILL.md" ]]; then
-    cp "$skill_dir/SKILL.md" "$dest/SKILL.md"
-  fi
+  # Dir COMPLETO de la skill (SKILL.md + hooks/ install/ references/ assets/),
+  # sin cache/backups. Antes solo se copiaba SKILL.md -> se perdian los hooks de
+  # nexus-anclaje (scope_guard, precompact, ...) y su instalador.
+  find "$skill_dir" -type f | while read -r file; do
+    rel="${file#$skill_dir}"
+    case "$rel" in
+      */__pycache__/*|*.pyc|*.bak_*) continue ;;
+      *) mkdir -p "$dest/$(dirname "$rel")"; cp "$file" "$dest/$rel" ;;
+    esac
+  done
+done
+
+# ─── Copiar hooks/ (capa de enforcement: gate, injector, checkers, installers) ─
+# install.ps1/sh NO copiaban hooks/ -> el enforcement (proyecto_gate, sessionstart,
+# knowledge_first, hooks/install/) no llegaba a instalaciones por script.
+echo "→ Instalando hooks (capa de enforcement)..."
+find "$REPO/hooks" -type f | while read -r file; do
+  rel="${file#$REPO/hooks}"
+  case "$rel" in
+    */__pycache__/*|*.pyc) continue ;;
+    *) mkdir -p "$CLAUDE_DIR/hooks$(dirname "$rel")"; cp "$file" "$CLAUDE_DIR/hooks$rel" ;;
+  esac
 done
 
 # ─── Resultado ────────────────────────────────────────────────────────────────
 VERSION=$(grep 'version:' "$CLAUDE_DIR/nexus/CORE.md" 2>/dev/null | head -1 | sed 's/.*version: *//' | tr -d '"' || echo "desconocida")
-SKILLS_COUNT=$(find "$CLAUDE_DIR/skills" -name "nexus-*" -type d 2>/dev/null | wc -l | tr -d ' ')
+SKILLS_COUNT=$(find "$CLAUDE_DIR/skills" -maxdepth 1 -name "nexus*" -type d 2>/dev/null | wc -l | tr -d ' ')
 
 echo ""
 echo "╔══════════════════════════════════════╗"
@@ -110,4 +129,8 @@ echo "    /nexus-health"
 echo ""
 echo "  Primer uso en un proyecto:"
 echo "    /nexus-entrypoint"
+echo ""
+echo "  Activar el enforcement de hooks (una vez; luego reiniciá Claude Code):"
+echo "    python \"$CLAUDE_DIR/hooks/install/install.py\""
+echo "    python \"$CLAUDE_DIR/skills/nexus-anclaje/install/install.py\""
 echo ""

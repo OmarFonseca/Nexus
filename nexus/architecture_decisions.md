@@ -2,7 +2,7 @@
 
 ```yaml
 doc: architecture_decisions
-nexus_core_version: 1.22.0
+nexus_core_version: 1.25.0
 ```
 
 > Registro de las decisiones arquitectónicas del framework NEXUS. Cada ADR documenta
@@ -595,10 +595,16 @@ intención = hipótesis hasta que el código la confirme. `inventory` dispara la
 mantenimiento. El aparato adversarial de §2.5 ("Fase C mal archivada") encuentra su hogar mecánico:
 modo bootstrap → validación adversarial siempre-activa.
 
-**Preguntas abiertas (a resolver en el primer proyecto greenfield real).**
+**Preguntas abiertas — RESUELTAS en v1.24.0** (Intent Reconciliation Pass; CORE §10.7 step
+`reconcile_intent_brs` + changelog `minor_1_24_0` "cierre de ADR-021 R5/R6"). Se conservan
+abajo (R-07) con su resolución anotada.
 - **R5 — ciclo de vida del ID de intent-BR.** bootstrap asigna `BR-NNN` canónicos a reglas-intención;
   cuando EXTRACT corra sobre el código, debe **reconciliar con esos IDs** (no crear duplicados). El
   protocolo de reconciliación de IDs intent↔code-derived queda por definir (SENTINEL/EXTRACT).
+  → **RESUELTO (1.24.0):** el step `reconcile_intent_brs` (CORE §10.7, `reconciliation.contract.md`)
+  reconcilia los IDs intent-BR contra los code-derived sin duplicar.
 - **R6 — schema-compatibilidad del SEED.** `flows.yaml`/`architecture.yaml` sembrados como "intención"
   deben ser schema-compatibles con lo que extract/discover producen, para que el pipeline los
   reconcilie y no los rechace. La compatibilidad de schema del seed queda por especificar.
+  → **RESUELTO (1.24.0):** formalizado por el Intent Reconciliation Pass (`minor_1_24_0`), que el
+  pipeline reconcilia en vez de rechazar.

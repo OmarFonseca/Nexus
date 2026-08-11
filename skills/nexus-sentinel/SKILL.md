@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.24.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.25.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -94,7 +94,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-SENTINEL  v1.24.0  |  Capa 3 - governance
+  NEXUS-SENTINEL  v1.25.0  |  Capa 3 - governance
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -251,7 +251,11 @@ Determinar re-runs: `re_inventory` (siempre) · `re_discover` (si structural + m
 (si commands_potentially_new o behavioral con dispatch) · `re_extract` (flows en
 impact_set) · `re_registry` (BRs, si no dormant) · `re_audit` (siempre) -
 `run_testing: recommended` (siempre que detect_and_invalidate -- recordar al architect
-correr `/nexus-testing` sobre los archivos del impact_set). Crear
+correr `/nexus-testing` sobre los archivos del impact_set) ·
+`regen_project_graph: recommended` (si el impact tocó `operational_map` o `registry` -- la
+vista derivada `.nexus/project_graph.html` quedó stale; **NO se invalida como conocimiento**:
+es una vista regenerable, `project_graph.contract.md` -- recordar
+`gen_project_graph.py --project <repo_root> --write`). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
 ### Fase 6 — Manual drift + Write + Report
@@ -332,7 +336,7 @@ Al terminar — en cualquier outcome — SENTINEL rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
 - [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.
 - [x] Impact derivation 100% de citas `evidence` (CORE §10.1) — sin índice inverso.

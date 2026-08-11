@@ -2,7 +2,7 @@
 
 ```yaml
 contract: stack_profile
-nexus_core_version: 1.19.0
+nexus_core_version: 1.25.0
 profile_schema_version: 2
 status: active
 referenced_by: CORE.md §20, NEXUS-INV-006
@@ -41,7 +41,7 @@ puede evolucionar sin un bump de CORE.
 schema_version: 1
 profile_schema_version: 2
 artifact_type: stack_profile
-nexus_core_version: 1.19.0
+nexus_core_version: 1.25.0
 profile_id: <kebab-case — ej. python-fastapi>   # único en el registry
 language: <python | javascript | typescript | ...>
 framework: <fastapi | flask | express | null>   # null si el perfil es solo-lenguaje
@@ -164,7 +164,7 @@ universal — ambos son de primera clase.
 
 ---
 
-## 7. Perfiles incluidos en v1.19.0 (profile_schema_version: 2)
+## 7. Perfiles incluidos en v1.24.0 (profile_schema_version: 2)
 
 | profile_id | language | framework | manifest principal |
 |---|---|---|---|

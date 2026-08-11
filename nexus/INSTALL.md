@@ -2,7 +2,7 @@
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.19.0
+nexus_core_version: 1.25.0
 ```
 
 NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio
@@ -57,6 +57,7 @@ Los scripts copian desde el repo a `~/.claude/`:
 │   ├── evaluation_protocol.md    # protocolo de evaluación (6 sombreros)
 │   ├── error_templates.yaml
 │   ├── architecture_decisions.md
+│   ├── reconciliation.contract.md
 │   ├── migrations/               # historial de cambios MINOR
 │   ├── stack_profiles/           # perfiles python-fastapi, python-flask, node-express
 │   ├── health_reports/           # vacío — lo puebla /nexus-health
@@ -80,7 +81,14 @@ Los scripts copian desde el repo a `~/.claude/`:
     ├── nexus-capture/SKILL.md    # Capa K
     ├── nexus-testing/SKILL.md    # Capa K
     ├── nexus-code-review/SKILL.md # Capa K
-    └── nexus-rpe/SKILL.md        # Capa K
+    ├── nexus-rpe/SKILL.md        # Capa K
+    ├── nexus-design/SKILL.md     # Capa K
+    ├── nexus-build/SKILL.md      # Capa K
+    ├── nexus-impact/SKILL.md     # Capa K
+    ├── nexus-trace/SKILL.md      # Capa K
+    ├── nexus-refine-hu/SKILL.md  # Capa K (eje bootstrap)
+    ├── nexus-rule-validator/SKILL.md # Capa K (eje bootstrap)
+    └── nexus-bootstrap/SKILL.md  # Capa K (eje bootstrap)
 ```
 
 **No se sobreescribe:**
@@ -97,7 +105,7 @@ En Claude Code, verificar que el framework quedó sano:
 /nexus-health
 ```
 
-Debe retornar `verdict: HEALTHY` — 18/18 skills, 7/7 invariantes, 0 findings.
+Debe retornar `verdict: HEALTHY` — 25/25 skills canonical, 7/7 invariantes, 0 findings.
 Si retorna `DEGRADED` o `UNHEALTHY` → el reporte incluye `fix_suggestions`.
 
 ---
@@ -183,3 +191,30 @@ Otros stacks operan con comprensión cognitiva degradada (CORE §20.5) — nunca
   PREPARE halt `migration_required` si detecta un `.nexus/` de versión anterior.
 - **MINOR / PATCH**: backward compatible — PREPARE P.4b migra artefactos
   automáticamente en la primera ejecución post-actualización.
+
+---
+
+## 9. Clon de desarrollo (solo para trabajar sobre el framework)
+
+Esta sección **no aplica si instalaste con `install.sh`/`install.ps1`**: esos scripts clonan a
+un temporal, copian y borran, así que tu `~/.claude` no es un repo git. Aplica solo si clonaste
+`OmarFonseca/Nexus` para modificar NEXUS.
+
+Los guards mecánicos del contrato del framework (`hooks/pre-commit` →
+`check-encoding.py` + `check-consistency.py` + diagrama de flujo al día) **están versionados,
+pero no se activan solos**: `core.hooksPath` es configuración del clon y no viaja con el repo.
+Actívalos una vez, justo después de clonar:
+
+```bash
+hooks/install-hooks.sh          # macOS / Linux / WSL
+```
+```powershell
+hooks\install-hooks.ps1         # Windows
+```
+
+Equivale a `git config core.hooksPath hooks`. Sin esto commiteas sin ningún guard y sin aviso:
+editar CORE o una skill sin sincronizar lo acoplado pasaría silencioso.
+
+Red de seguridad del lado del servidor: `.github/workflows/consistencia.yml` corre los mismos
+tres checks en cada pull request y en cada push a `main`. El hook local te avisa antes de
+commitear; el workflow impide que un clon sin hooks activados rompa el contrato.

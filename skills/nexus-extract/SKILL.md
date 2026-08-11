@@ -3,9 +3,9 @@ name: nexus-extract
 description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
-# NEXUS-EXTRACT v1.24.0 (Capa 2 — cognitiva)
+# NEXUS-EXTRACT v1.25.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 EXTRACT responde **una sola pregunta**: *"¿cómo funciona este flujo end-to-end?"*
 
@@ -18,7 +18,7 @@ trazable que REGISTRY congelará.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-extract
 layer: 2
 runtime_mode: cognitive
@@ -51,6 +51,9 @@ exit_gates:
   - extraction_classification: complete        # NEXUS-PRINCIPLE-001 — partial NO es done
   - atomic_write_succeeded: true
 objective_check:
+  - rule: flows_yaml_parses_clean
+    check: "flows.yaml carga con un loader YAML estándar (yaml.safe_load) sin error — excerpts/notes con código deben ir como block-scalar `|` (§7.3b). Si no parsea, la extracción NO está done"
+    severity_if_fail: critical
   - rule: evidence_file_line_resolvable
     check: "every business_logic[].evidence file exists, line_start <= line_end <= file_lines"
     severity_if_fail: critical
@@ -113,7 +116,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-EXTRACT  v1.24.0  |  Capa 2 - cognitiva
+  NEXUS-EXTRACT  v1.25.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -252,6 +255,16 @@ declarar `coverage`.
 **7.3 — Secret scrubbing (NEXUS-INV-005).** Todo `excerpt` se escanea y redacta antes
 del atomic write.
 
+**7.3b — Emisión YAML-segura de `excerpt` (OBLIGATORIO).** Un `excerpt` es código fuente:
+contiene `:`, comillas, llaves, `=` y a menudo varias líneas. Emitirlo como string inline o
+plano multi-línea **rompe el YAML** (defecto real: flows.yaml no parseable en todos los
+proyectos auditados). Regla dura: **todo `excerpt` se escribe como YAML block-scalar literal**
+(`excerpt: |`) con el cuerpo indentado bajo la clave — nunca inline ni plano multi-línea. Un
+excerpt de una sola línea sin caracteres especiales puede ir inline entre comillas dobles
+**solo si** no contiene `"` ni `:`; ante la duda, usar `|`. Igual disciplina para cualquier
+campo de texto que pueda contener código (`description`, `note`, `observation`). El artefacto
+DEBE parsear con un loader YAML estándar — si no parsea, la extracción no está `done`.
+
 **7.4 — Atomic write** `.nexus_preview/flows.yaml` (UPDATE si el flow ya existía; Flow
 Revision System — no sobrescribe, marca `_superseded_by`).
 
@@ -370,7 +383,7 @@ ya indica las opciones: `approve · reject_with_feedback · request_changes`.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `requires: [nexus-map]` + precondition skeleton >= 0.85 (NEXUS-INV-002).
 - [x] 4 niveles de confianza (CORE §4). Evidence Traceability (CORE §8).
 - [x] `rule_origin`, `flow_kind`, `side_effect_kind` exactamente como CORE §21.2.

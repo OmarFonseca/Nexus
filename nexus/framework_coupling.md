@@ -1,0 +1,74 @@
+# NEXUS — Manifiesto de acoplamiento del framework
+
+**Fuente única de "si tocás X, actualizá Y".** Legible por el architect y por Claude.
+Antes de agregar/editar/quitar algo del framework NEXUS (`nexus/`, `skills/nexus-*/`,
+`hooks/`, los instaladores, este repo), consultá la sección que aplique.
+
+**Dos capas de protección:**
+- **Reactiva (el gate):** `hooks/pre-commit` corre `check-encoding.py` + `check-consistency.py`
+  y **bloquea el commit** ante drift mecánico (C1-C6). Regenera el diagrama solo.
+- **Proactiva (este manifiesto):** te dice *antes* qué sincronizar — incluido lo **semántico**
+  que el gate NO puede ver. El gate es la red; esto es el mapa.
+
+> Cuando descubras un acoplamiento nuevo, **agregalo acá**. Este archivo es la memoria
+> del framework sobre sí mismo.
+
+---
+
+## Parte A — Acoplamientos MECÁNICOS (el gate los bloquea)
+
+Enforced por `check-consistency.py` (C1-C6) + `check-encoding.py`. Si te olvidás, el commit
+no pasa — pero saberlo antes evita el rebote.
+
+| # | Si cambiás… | Sincronizá… | Gate |
+|---|---|---|---|
+| A1 | La **versión de CORE** (`version:` en CORE.md) | `nexus_core_version` + título `# NEXUS-X vA.B.C` + "Comply with NEXUS-CORE vA.B.C" en **TODAS las skills canónicas** | C1 |
+| A2 | **Agregás/quitás una skill canónica** | conteo de `CORE §5` (`# N SKILL.md`) + fila en `CORE §16.1/16.2` | C2, C2b |
+| A3 | **Agregás/quitás cualquier dir `nexus-*`** (incl. companion/alias) | conteo de `CORE §5` | C2 |
+| A4 | Una skill que va en **routing** | `CORE §24.1` (tabla) **Y** el template de `nexus-prepare §4.1` — deben tener el mismo set de `/nexus-*` | C3 |
+| A5 | Movés un schema a un **`*.contract.md`** referenciado en `CORE §5` | crear el archivo en `nexus/` | C5 |
+| A6 | El **inventario de skills** (agregás/quitás) | el diagrama `NEXUS_diagrama_flujo.html` | C6 — **automático** (pre-commit lo regenera + stagea) |
+| A7 | **Cualquier texto** en CORE/skills | sin comparadores Unicode `>= <= !=` (usar ASCII) | C4 |
+| A8 | **Cualquier archivo** del framework | UTF-8, sin BOM, LF, sin mojibake/`U+FFFD` | encoding |
+
+---
+
+## Parte B — Acoplamientos SEMÁNTICOS (el gate NO los ve — tu juicio)
+
+Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avisar.
+
+| # | Si cambiás… | Sincronizá… | Por qué |
+|---|---|---|---|
+| B1 | El **artefacto/schema que produce una skill** (p.ej. `operational_map.yaml` de MAP) | las skills **downstream que lo consumen** (pipeline: inventory→discover→map→extract→registry→audit; y consumidores de Capa K: impact, trace, entrypoint, gen_project_graph) | el consumidor parsea contra el schema viejo |
+| B2 | Agregás un **hook de Claude Code** | cablearlo en el `WIRING` del instalador correcto (`hooks/install/install.py` para hooks de framework · `skills/<skill>/install/install.py` para hooks de skill) + su README; correr el instalador regenera `settings.json` | `settings.json` es local/gitignored — sin el instalador el hook no corre en otras máquinas |
+| B3 | Agregás un **script nuevo en `hooks/`** o en `skills/*/hooks/` | verificá que `install.ps1`/`install.sh` lo distribuyan (hoy copian `hooks/` completo + el dir completo de cada skill) | si el instalador no lo copia, no llega por instalación-por-script |
+| B4 | Las **prohibiciones `CORE §24.2`** o los **invariantes del template `§24.3`** | el template de `nexus-prepare §4.1` (Regla 2 / Regla 3 / tabla de artefactos / Regla de arranque) | `§4.1` es el productor único de la sección `## NEXUS` del CLAUDE.md de proyecto |
+| B5 | Agregás una **regla de comportamiento en prosa** | registrala en `hooks/PROMOTION.md` (candidata); si se viola >= 2 veces (criterio `NEXUS-poe.md §5`), promovela a hook | evita que reglas nuevas se pierdan en prosa al 70% de cumplimiento |
+| B6 | Agregás una **skill canónica** | debe declarar el contrato `§7.1` (`nexus_core_version`, `layer`, `runtime_mode`, `scope_limits`) y rendir la **Tarjeta de Skill `§22`** en todo outcome | `nexus-health` lo audita; una skill sin Tarjeta/contrato es no-compliant (§18) |
+| B7 | Agregás una **companion skill** (fuera del pipeline) | fila en `CORE §16.3` + frontmatter **solo** `name`+`description` (sin `nexus_contract`) | `nexus-health` audita §16.3; una companion con contrato es un falso positivo |
+| B8 | Un **`*.contract.md`** (schema de artefacto) | las skills que **producen y consumen** ese artefacto | el contrato es prescriptivo — las skills deben cumplirlo |
+| B9 | Un protocolo de la **jerarquía de 4 niveles** (`NEXUS-ciclo-de-proyecto` / `NEXUS-poe` / `NEXUS-regla-cero` / Plan Vivo en `CLAUDE.md`) | las **referencias cruzadas** entre ellos + a CORE (`§22`, `§24`) | se referencian mutuamente; un cambio de nombre/sección deja punteros colgando |
+| B10 | Las **reglas de detección/exclusión** de una skill (p.ej. exclusiones de `inventory §1.1`) | verificá que sea **fuente única** (grep del patrón); hoy inventory lo es | si estuviera duplicado, habría drift silencioso |
+| B11 | El **enunciado de CORE §2.7** (el ambiente es configuración) | audit Fase 5.5 (check) + CORE §24.2 ítem 9 + template prepare §4.1 Regla 3 + fila candidata en `hooks/PROMOTION.md` | el principio tiene 4 puntos de operacionalización; cambiar el enunciado sin sincronizarlos deja detección/prohibición desalineadas |
+
+---
+
+## Parte C — Conocimiento (no enforced, pero se hace)
+
+| # | Si… | Hacé… |
+|---|---|---|
+| C1 | Tomás una **decisión de diseño / arreglás un bug / descubrís un gotcha** del framework | `mem_save` (engram) + si es durable, línea en `MEMORY.md` |
+| C2 | Escribís un **artefacto estructurado** (YAML/JSON) | validá el parse **post-write** (CORE §17) — un artefacto malformado deja a NEXUS no confiable |
+| C3 | Agregás **un acoplamiento nuevo** que no está acá | agregalo a este manifiesto (Parte A o B) |
+
+---
+
+## Árbol rápido — "¿qué toqué?"
+
+- **Versión de CORE** → A1 (todas las skills).
+- **Una skill nueva/borrada** → A2, A3, A6 + B6/B7 (contrato/Tarjeta o companion). Si rutea: A4.
+- **Solo el contenido de una skill** (sin versión/catálogo/routing) → normalmente **nada más** (verificá B1 si cambiaste su output).
+- **Un hook** → B2, B3.
+- **Routing / template de proyecto** → A4, B4.
+- **Un schema/contract** → A5, B1, B8.
+- **Cualquier edición** → A7, A8 siempre.

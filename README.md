@@ -26,6 +26,10 @@ Verificar instalación en Claude Code:
 /nexus-health
 ```
 
+Si en cambio clonaste el repo para trabajar sobre el framework, activa los guards de
+pre-commit una vez (`hooks/install-hooks.sh` o `hooks\install-hooks.ps1`); no se activan
+solos. Ver `nexus/INSTALL.md` §9.
+
 ---
 
 ## Primer uso

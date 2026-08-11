@@ -1,0 +1,28 @@
+# Los mismos guards que corre hooks/pre-commit, pero del lado del servidor: el hook local
+# depende de `core.hooksPath`, que es config del clon y no viaja con el repo.
+name: consistencia
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Encoding (BOM / mojibake / U+FFFD — CORE 19)
+        run: python hooks/check-encoding.py
+
+      - name: Consistencia cross-archivo (version, catalogo, routing, contratos)
+        run: python hooks/check-consistency.py
+
+      # --check, nunca --write: CI verifica, no reescribe el repo.
+      - name: Diagrama de flujo al dia
+        run: python nexus/tools/gen_skill_diagram.py --check

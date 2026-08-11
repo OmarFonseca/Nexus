@@ -3,9 +3,9 @@ name: nexus-audit
 description: NEXUS Capa 2-rev — el reviewer. Responde "¿dónde están los problemas y de qué tipo?" sobre lo que NEXUS ya entiende, clasificando hallazgos en 5 dimensiones mutuamente excluyentes (incoherencia funcional, riesgo operacional, deuda arquitectónica, fragilidad, drift) vía el protocolo six-hats. Opera standalone (produce audit.yaml) o como Reviewer pass de un shadow antes de promoción. Trigger con "/nexus-audit", "audita el proyecto", "qué problemas hay". NO produce conocimiento nuevo, NO modifica código.
 ---
 
-# NEXUS-AUDIT v1.24.0 (Capa 2-rev — reviewer)
+# NEXUS-AUDIT v1.25.0 (Capa 2-rev — reviewer)
 
-> **Comply with NEXUS-CORE v1.24.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 AUDIT responde **una sola pregunta**: *"¿dónde están los problemas — y de qué tipo?"*
 
@@ -19,7 +19,7 @@ independencia. La unica tierra externa es `architect_verified` (4.2).
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.24.0
+nexus_core_version: 1.25.0
 skill_name: nexus-audit
 layer: 2-rev
 runtime_mode: read_only
@@ -113,7 +113,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-AUDIT  v1.24.0  |  Capa 2-rev - reviewer
+  NEXUS-AUDIT  v1.25.0  |  Capa 2-rev - reviewer
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -173,6 +173,29 @@ Reglas `shared` entre flows: comparar formulaciones. Inconsistencias `critical` 
 ### Fase 5 — Convention compliance
 
 Verificar units contra `project_conventions[]`. Violations -> findings.
+
+### Fase 5.5 — Environment Topology Check (CORE §2.7)
+
+Verificación del principio "el ambiente es configuración". Read-only. Si el repo no es
+git o no hay señales -> sin findings (silencio, no ruido). Los nombres de ambiente son
+heurística (env/*, dev/develop, staging, qa, uat, demo, prod/production y variantes del
+proyecto), no lista cerrada.
+
+1. **Branch-by-Environment:** `git branch -r` + `git rev-list --left-right --count A...B`
+   sobre pares de ramas de larga vida con nombre de ambiente. Divergencia en ambos
+   sentidos -> finding `riesgo_operacional` severity base `critical`, nombrado
+   "Branch-by-Environment", evidencia = ramas + conteos ahead/behind.
+2. **Condicionales de ambiente en lógica:** comparaciones contra nombres de ambiente
+   (`== "prod"`, variable ENV/STAGE/ENVIRONMENT contra literal) fuera de la capa de
+   carga de config -> finding `riesgo_operacional` severity base `important`,
+   evidencia file:line.
+3. **Valores por ambiente hardcodeados:** endpoints, hosts, credenciales o nombres de
+   recurso que varían por ambiente escritos en código (mismo símbolo, literal distinto
+   por rama o por condicional de ambiente) -> `riesgo_operacional` `important`.
+
+Cada finding incluye la remediación canónica apuntando a CORE §2.7 (trunk único +
+contratos de config externos + flags que nacen apagadas + build-once). La severity se
+modula en Fase 6 como cualquier finding.
 
 ### Fase 6 — Severity assignment
 
@@ -334,7 +357,7 @@ Findings: <N> critical · <N> important · <N> informational
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.24.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — no genera knowledge.
 - [x] `audit_dimension` y `severity` exactamente como CORE §21.
 - [x] Six-hats vía `evaluation_protocol.md` — gate `six_hats_complete`.

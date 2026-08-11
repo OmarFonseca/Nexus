@@ -563,3 +563,38 @@ downstream). Verificado re-corriendo el loop de Wave 7 sobre salas-greenfield.
 ### Re-stamp universal
 - Actualizar nexus_core_version: 1.24.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
   archivos en registry/.
+
+---
+
+## v1.25.0 - El ambiente es configuracion (NEXUS-PRINCIPLE-002) (2026-07-15)
+
+Eleva al framework el principio anti Branch-by-Environment que hasta ahora vivia atrapado en el
+CLAUDE.md de un proyecto (caso real: 3 ramas por ambiente sincronizadas a mano + config sin fuente
+unica -> deploys divergentes). Aditivo puro - sin skill nueva, sin cambio de schema en audit.yaml,
+catalogo de skills intacto.
+
+- Canonico = CORE §2.7 (NEXUS-PRINCIPLE-002): el ambiente es configuracion, no una rama ni una
+  bifurcacion de codigo. Un trunk; variacion por ambiente en contratos de config externos + flags
+  que nacen apagadas; build-once deploy-many; la divergencia de ambiente se detecta y se adopta por
+  decision explicita. Limite honesto declarado: NEXUS ve el repo, no lo desplegado.
+- Deteccion = AUDIT Fase 5.5 (Environment Topology Check): (1) ramas env-like divergentes via
+  git branch -r + rev-list -> finding riesgo_operacional critical "Branch-by-Environment";
+  (2) condicionales de ambiente en logica -> important; (3) valores por ambiente hardcodeados ->
+  important. Read-only; sin senales = silencio. Sin cambio de schema (dimension existente).
+- Herencia = CORE §24.2 item 9 + bullet en Regla 3 del template (prepare §4.1, sync B4): prohibido
+  introducir variacion por ambiente en ramas o condicionales de codigo.
+- Vocabulario: "divergencia de ambiente" en el Glosario de CORE - explicitamente distinguida de
+  drift (SENTINEL: conocimiento vs codigo) y de la dimension drift de audit (doc vs codigo).
+- Vigilancia: fila candidata en hooks/PROMOTION.md (futuro leak guard PreToolUse).
+- framework_coupling.md: fila B11 nueva - el enunciado §2.7 tiene 4 puntos de operacionalizacion
+  acoplados (audit 5.5, §24.2.9, template Regla 3, PROMOTION).
+
+Fuentes canonicas (verificadas 2026-07-15): trunkbaseddevelopment.com · 12factor.net/config
+(factor III) · Kapelonis, "Stop Using Branches for Deploying to Different GitOps Environments".
+
+CORE sync: §1.1 (puntero en fila Configuracion del UOM), §2.7 (nuevo), §24.2 (item 9), Glosario
+(divergencia de ambiente). Skills: audit (Fase 5.5), prepare (template Regla 3).
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.25.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
