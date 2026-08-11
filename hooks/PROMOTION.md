@@ -95,6 +95,10 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
 > los notebooks de reporte cuyos outputs son el entregable.
 
+**Patrón recurrente (2026-08-10, 3 ocurrencias):** una regla nueva se auto-otorga excepción sobre
+otra desde su propio texto. La excepción va SIEMPRE declarada en la regla restringida. Verificar
+esto es parte de agregar cualquier regla a `CLAUDE.md`.
+
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
 regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el conteo, no la regla).
