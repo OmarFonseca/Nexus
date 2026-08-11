@@ -66,10 +66,11 @@ try {
         }
     }
 
-    # ─── Copiar skills (skills\nexus-*\) — dir COMPLETO ───────────────────
+    # ─── Copiar skills (skills\nexus*\) — dir COMPLETO ────────────────────
     # Antes solo SKILL.md -> se perdian los hooks de nexus-anclaje y su instalador.
+    # nexus* y no nexus-*: el alias `skills\nexus\` no lleva guion y quedaba fuera.
     Write-Host "-> Instalando skills..."
-    Get-ChildItem "$Repo\skills" -Directory | Where-Object { $_.Name -like "nexus-*" } | ForEach-Object {
+    Get-ChildItem "$Repo\skills" -Directory | Where-Object { $_.Name -like "nexus*" } | ForEach-Object {
         $SkillRoot = $_.FullName
         $DestSkill = "$ClaudeDir\skills\$($_.Name)"
         New-Item -ItemType Directory -Force -Path $DestSkill | Out-Null
@@ -97,7 +98,7 @@ try {
     # ─── Resultado ─────────────────────────────────────────────────────────
     $VersionLine = Get-Content "$ClaudeDir\nexus\CORE.md" | Select-String "version:" | Select-Object -First 1
     $Version = if ($VersionLine) { $VersionLine.Line.Trim() -replace ".*version:\s*", "" -replace '"', "" } else { "desconocida" }
-    $SkillsCount = (Get-ChildItem "$ClaudeDir\skills" -Directory | Where-Object { $_.Name -like "nexus-*" }).Count
+    $SkillsCount = (Get-ChildItem "$ClaudeDir\skills" -Directory | Where-Object { $_.Name -like "nexus*" }).Count
 
     Write-Host ""
     Write-Host "╔══════════════════════════════════════╗"

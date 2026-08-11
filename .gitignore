@@ -10,6 +10,7 @@
 !.github/
 skills/*
 !skills/nexus-*/
+!skills/nexus/
 
 # backups / temp / scratch — nunca commitear (cruft de ediciones manuales)
 *.bak

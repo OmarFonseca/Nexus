@@ -80,9 +80,10 @@ find "$REPO/nexus" -type f | while read -r file; do
   esac
 done
 
-# ─── Copiar skills (skills/nexus-*/) ─────────────────────────────────────────
+# ─── Copiar skills (skills/nexus*/) ──────────────────────────────────────────
+# nexus* y no nexus-*: el alias `skills/nexus/` no lleva guion y quedaba fuera.
 echo "→ Instalando skills..."
-for skill_dir in "$REPO/skills"/nexus-*/; do
+for skill_dir in "$REPO/skills"/nexus*/; do
   skill_name=$(basename "$skill_dir")
   dest="$CLAUDE_DIR/skills/$skill_name"
   mkdir -p "$dest"
@@ -112,7 +113,7 @@ done
 
 # ─── Resultado ────────────────────────────────────────────────────────────────
 VERSION=$(grep 'version:' "$CLAUDE_DIR/nexus/CORE.md" 2>/dev/null | head -1 | sed 's/.*version: *//' | tr -d '"' || echo "desconocida")
-SKILLS_COUNT=$(find "$CLAUDE_DIR/skills" -name "nexus-*" -type d 2>/dev/null | wc -l | tr -d ' ')
+SKILLS_COUNT=$(find "$CLAUDE_DIR/skills" -maxdepth 1 -name "nexus*" -type d 2>/dev/null | wc -l | tr -d ' ')
 
 echo ""
 echo "╔══════════════════════════════════════╗"
