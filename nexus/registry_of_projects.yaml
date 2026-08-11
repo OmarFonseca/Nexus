@@ -1,8 +1,58 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-06-03T00:00:00Z
+last_updated: 2026-06-18T00:00:00Z
 projects:
+  - project_id: agente_proc_datos
+    repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
+    registered_at: "2026-07-08"
+    last_inventory_hash: 94208d3adfc9853d313ab4d9e364893d685a2b8f
+    last_inventory_run_id: inv-20260708
+    last_seen: "2026-07-08"
+    last_nexus_action: inventory
+    project_mode: maintenance          # transicionado desde bootstrap (eje B) en inv-20260708
+    pipeline_status:
+      inventory: done
+      discover: not_started
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+      - python-fastapi
+    mode: profile
+    note: "clon de agents-template; bootstrap greenfield del agente (14 intent-BRs) + RECONCILE-bootstrap-intent-001 abierta"
+  - project_id: asistente_fiscalia
+    repo_root: C:/Proyectos_MOFV/asistente-fiscalia
+    registered_at: "2026-06-18T00:00:00Z"
+    last_inventory_hash: c9007dd506a25c36f2a8709469ffb5855abbecb7
+    last_inventory_run_id: prepare-c9007dd
+    last_seen: "2026-06-18T00:00:00Z"
+    last_nexus_action: audit
+    branch: consumer_analysis
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied: []
+    mode: unknown_stack
+  - project_id: asistente_fiscalia_transcription
+    repo_root: C:/Proyectos_MOFV/asistente-fiscalia-transcription
+    registered_at: "2026-06-18T00:00:00Z"
+    last_inventory_hash: d5daeadacb37ede2ca08fc18800262a0c0db52a1
+    last_inventory_run_id: prepare-d5daead
+    last_seen: "2026-06-18T00:00:00Z"
+    last_nexus_action: audit
+    branch: consumer_transcription
+    worktree: true
+    pipeline_status: {inventory: done, discover: done, map: done, extract: done, audit: done, registry: dormant, sentinel: not_started}
+    stack_profiles_applied: []
+    mode: unknown_stack
   - project_id: asistente_voz
     repo_root: C:/Proyectos_MOFV/adv-gto/asistente-voz
     registered_at: "2026-06-03T00:00:00Z"
@@ -51,4 +101,30 @@ projects:
       extract: done
     stack_profiles_applied:
       - node-express
+    mode: profile
+  - project_id: pronostico_incidentes
+    repo_root: C:/Proyectos_MOFV/pronostico-incidentes
+    last_seen: "2026-06-25T10:43:34-06:00"
+    last_nexus_action: inventory
+  - project_id: manejo_llamadas_ai
+    repo_root: C:/Proyectos_MOFV/manejo-llamadas-ai
+    registered_at: "2026-08-06T21:15:36Z"
+    last_inventory_hash: 4891fcac1c701390b9a677c620610b9660aec05b
+    last_inventory_run_id: inv-20260806-211536
+    last_seen: "2026-08-06T22:05:00Z"
+    last_nexus_action: audit
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+      - python-fastapi
     mode: profile
