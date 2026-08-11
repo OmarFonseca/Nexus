@@ -4,10 +4,10 @@ description: >
   Deriva del conocimiento NEXUS ya extraído qué AGENTES (subagentes) necesita este proyecto, y
   construye el aprobado. Responde "¿qué agentes me convienen acá?". Trigger con
   "/nexus-create-agents", "qué agentes necesita este proyecto", "crea los agentes del proyecto",
-  "necesito un subagente para X", "esto me llena el contexto, hacelo aparte". Un agente es un
+  "necesito un subagente para X", "esto me llena el contexto, hazlo aparte". Un agente es un
   trabajador aislado con contexto propio que devuelve solo el resultado. NO aplica sin
   `.nexus/inventory.yaml`, ni para modificar un agente existente. Si la candidata es
-  conocimiento o procedimiento reutilizable, NO es un agente: derivá a /nexus-create-skills.
+  conocimiento o procedimiento reutilizable, NO es un agente: deriva a /nexus-create-skills.
 ---
 
 # nexus-create-agents

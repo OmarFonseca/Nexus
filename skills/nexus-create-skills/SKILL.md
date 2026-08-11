@@ -4,10 +4,10 @@ description: >
   Deriva del conocimiento NEXUS ya extraído qué SKILLS de proyecto necesita este repo, y
   construye la aprobada. Responde "ya corrí NEXUS acá, ¿qué skills me faltan?". Trigger con
   "/nexus-create-skills", "qué skills necesita este proyecto", "qué skills me faltan acá",
-  "crea las skills del proyecto", "derivá las skills desde el inventario". NO aplica sin
+  "crea las skills del proyecto", "deriva las skills desde el inventario". NO aplica sin
   `.nexus/inventory.yaml`, ni para modificar una skill existente, ni para skills del framework
   NEXUS (esas son canonical, CORE §16.1/§16.2). Si la candidata resulta ser un trabajador
-  aislado con contexto propio, NO es una skill: derivá a /nexus-create-agents.
+  aislado con contexto propio, NO es una skill: deriva a /nexus-create-agents.
 ---
 
 # nexus-create-skills

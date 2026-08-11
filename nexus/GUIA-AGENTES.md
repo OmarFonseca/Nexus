@@ -56,7 +56,7 @@ Solo `name` y `description` son obligatorios.
 **`permissionMode` y `mcpServers` se IGNORAN en agentes de plugin.** Declararlos ahí es
 precisamente un campo sin efecto que ningún gate detecta.
 
-Para precargar una skill usá el campo `skills`, **no** listes `Skill` en `tools`.
+Para precargar una skill usa el campo `skills`, **no** listes `Skill` en `tools`.
 
 ## El campo que decide si el agente existe
 
@@ -78,12 +78,12 @@ description: >
   el usuario pida diagnosticar fallos de test.
 ```
 
-Debe responder qué hace, cuándo usarlo y qué petición lo activa. Escribila con los términos que
+Debe responder qué hace, cuándo usarlo y qué petición lo activa. Escríbela con los términos que
 usaría el usuario, y en español (REGLA: ESPAÑOL NEUTRO).
 
 ## Mínimo privilegio
 
-Si omitís `tools`, el agente hereda todo. Para un agente especializado eso es un error por
+Si omites `tools`, el agente hereda todo. Para un agente especializado eso es un error por
 defecto: dale solo lo que necesita.
 
 ```yaml
@@ -92,7 +92,7 @@ tools: [Read, Glob, Bash]              # ejecución sin edición
 tools: [Read, Glob, Grep, Bash, Edit]  # puede modificar código
 ```
 
-Elegí el modelo por complejidad, no por costumbre: clasificación simple → `haiku`; análisis y
+Elige el modelo por complejidad, no por costumbre: clasificación simple → `haiku`; análisis y
 ejecución → `sonnet`; arquitectura y razonamiento difícil → `opus`.
 
 ## El cuerpo es el system prompt
@@ -132,7 +132,7 @@ cuando demostró que el resultado es correcto y reportó exactamente qué valid�
 ## Una responsabilidad por agente
 
 Un agente que analiza Jira, diseña arquitectura, programa, hace QA, revisa seguridad y despliega
-no es un agente: es un prompt gigante. Partilo, y coordiná desde arriba.
+no es un agente: es un prompt gigante. Divídelo, y coordina desde arriba.
 
 ```
 qa-orchestrator
@@ -141,7 +141,7 @@ qa-orchestrator
    └── security-reviewer  (Read, Grep)
 ```
 
-No dupliques dentro del agente lo que ya vive en una skill: precargala con `skills`.
+No dupliques dentro del agente lo que ya vive en una skill: precárgala con `skills`.
 
 ## Delegación entre agentes — leer antes de usar
 
@@ -150,8 +150,8 @@ un agente corriendo como hilo principal con `claude --agent`**. Dentro de la def
 subagente, listar `Agent` en `tools` le permite lanzar subagentes propios sujeto al límite de
 profundidad (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`).
 
-No plantees cadenas de agentes que se llaman entre sí. Para composición reutilizable usá skills y
-coordiná desde un nivel superior.
+No plantees cadenas de agentes que se llaman entre sí. Para composición reutilizable usa skills y
+coordina desde un nivel superior.
 
 ## Antes de darlo por terminado
 
