@@ -55,7 +55,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
 | Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
-| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook |
+| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | **1** | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook. A la 2.ª violación del tope de 72 se corre el procedimiento: es la parte que SÍ es mecanizable sin matices |
 | Notebooks: restart & run all antes de commitear, sin celdas `# scratch`, sin reordenar | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de notebooks; el hook NO se escribe todavía (§5 pide ≥2 violaciones y la regla acaba de nacer) |
 
 > **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
@@ -102,6 +102,14 @@ esto es parte de agregar cualquier regla a `CLAUDE.md`.
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
 regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el conteo, no la regla).
+
+**Violaciones registradas — regla de mensajes de commit (`~/.claude/CLAUDE.md`):**
+
+1. **2026-08-10** — asunto de 74 caracteres (`declara la excepcion de scratch en COMENTARIOS EN
+   CODIGO`), 2 por encima del tope. Causa: en la tanda anterior se midió cada asunto antes de
+   commitear y en esta no. El commit se enmendó (`506edba` → `93fb959`, no estaba empujado) y la
+   violación se deja anotada: enmendar el historial no borra el dato. **A la 2.ª, procedimiento
+   de promoción** — el tope de 72 es aritmético, sin juicio, y un `commit-msg` lo cierra entero.
 
 **Violaciones que motivaron `nexus_map_sessionstart.py` (ADV, `asistente-voz`):**
 
