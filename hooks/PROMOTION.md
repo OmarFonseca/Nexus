@@ -56,6 +56,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
 | Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
 | Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook |
+| Notebooks: restart & run all antes de commitear, sin celdas `# scratch`, sin reordenar | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de notebooks; el hook NO se escribe todavía (§5 pide ≥2 violaciones y la regla acaba de nacer) |
 
 > **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
 > Un hook `commit-msg` puede validar **forma**: asunto ≤72, imperativo, ausencia de viñetas en
@@ -75,6 +76,24 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > cableado acoplados), el criterio "¿el fix aislado cambia algún comportamiento observable?"
 > resolvió la partición correctamente sin hook. Un commit-msg no habría tenido acceso a esa
 > información.
+
+> **Nota de notebooks — qué se puede mecanizar y qué NO.**
+> **Sí, sin matices:** celdas `# scratch` residuales (leer la primera línea de cada celda de
+> código) y outputs presentes cuando el repo no los versiona. Exactos, sin falsos positivos.
+> **NO: el orden de ejecución.** El check obvio —`execution_count` secuencial desde 1— se probó
+> contra dos notebooks construidos a propósito (2026-08-10) y **dejó pasar los dos**:
+> (1) se anula con el propio paso "limpia outputs" de la regla, porque `nbstripout` pone
+> `execution_count: null`, la lista queda vacía y la comparación es trivialmente verdadera —
+> o sea, es un no-op en todo repo que limpie outputs, y solo actúa donde la regla dice NO
+> limpiar; (2) valida que los contadores sean consistentes con un run limpio, no que el run
+> haya funcionado: un notebook con todas las celdas reventadas pasa. Mismo modo de falla que la
+> nota de commits — un gate verde que certifica otra cosa y encima tranquiliza.
+> **`restart & run all` NO va a pre-commit.** Cuesta segundos o minutos por commit; por el paso 1
+> del procedimiento, un guard que frustra se desactiva y desactivado es 0% de confianza. Además
+> rompe la regla estructural: si commitear cuesta un minuto, se agrupan cambios para no pagarlo.
+> Queda como paso manual (ya está en la prosa) y, si algún día hay CI, ahí.
+> **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
+> los notebooks de reporte cuyos outputs son el entregable.
 
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
