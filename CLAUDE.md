@@ -166,6 +166,8 @@ terminar la edición.
   docstrings, replica su formato exacto y omite las secciones obvias: no
   documentes `Args: user_id (int): El ID del usuario`.
 - No introducir marcadores (TODO, FIXME, NOTE) que el repo no use ya.
+  Excepción única: `# scratch` en celdas de notebook (ver REGLA: NOTEBOOKS).
+  Es temporal y se elimina antes de cerrar la tarea, no queda en el repo.
 - Al editar código existente: la densidad de comentarios de tu diff no debe
   superar la del archivo. Si el archivo tiene 3 comentarios en 200 líneas,
   tu cambio de 40 líneas lleva 0 o 1.
