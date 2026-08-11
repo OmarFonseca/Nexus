@@ -271,7 +271,7 @@ Declara esa extracción como desvío de PLAN VIVO antes de hacerla.
 
 # REGLA: SKILLS
 
-Al crear o modificar una skill, consulta `~/.claude/GUIA-SKILLS.md`.
+Al crear o modificar una skill, consulta `~/.claude/nexus/GUIA-SKILLS.md`.
 
 ---
 
