@@ -269,6 +269,12 @@ Declara esa extracción como desvío de PLAN VIVO antes de hacerla.
 
 ---
 
+# REGLA: SKILLS
+
+Al crear o modificar una skill, consulta `~/.claude/GUIA-SKILLS.md`.
+
+---
+
 # REGLA: IGNORAR .nexus/ Y solo_temporal/ SIEMPRE
 
 En cualquier proyecto, las carpetas `.nexus/` y `solo_temporal/` nunca se
