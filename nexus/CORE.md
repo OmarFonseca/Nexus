@@ -1411,6 +1411,13 @@ NEXUS es una **sociedad de 26 skills canonical**: 10 del pipeline orquestado + 1
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
+**Construcción — fuente única: `nexus/GUIA-SKILLS.md`.** Crear o modificar cualquier skill
+—canonical, Capa K o companion— se rige por esa guía: estructura de carpeta, criterio de
+ubicación (`SKILL.md` vs `references/` vs `scripts/` vs `assets/`), redacción de la
+`description` y procedimiento de construcción con sus dos pruebas (activación y ejecución).
+Es **adicional** al contrato §7.1, no lo reemplaza: el contrato dice qué debe declarar una
+skill canonical; la guía dice cómo se construye cualquiera de ellas.
+
 ### 16.1 Pipeline orquestado (10 skills — orquestadas por PREPARE)
 
 | Skill | role | Capa | mode | requires | función |
