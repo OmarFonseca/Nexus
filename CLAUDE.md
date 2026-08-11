@@ -189,8 +189,9 @@ terminar la edición.
   "Testing:" / "Impact:", listas de archivos tocados, resúmenes de lo que
   hace el diff.
 - Antes del primer commit en un repo: `git log --oneline -30`. Replica
-  idioma, capitalización y uso de scope. NO repliques la longitud: el tope
-  de 72 caracteres gana sobre el historial del repo.
+  capitalización y uso de scope. NO repliques la longitud ni el idioma: el
+  tope de 72 caracteres gana sobre el historial, y el idioma lo fija
+  REGLA: ESPAÑOL NEUTRO — siempre español, aunque el repo esté en inglés.
 
 ---
 
@@ -206,6 +207,13 @@ interpretar, no un estilo a imitar.
 No es una corrección de la última respuesta: si aparece voseo en cualquier
 salida, es un error a evitar de ahí en adelante, no algo que requiera que
 el usuario lo señale de nuevo.
+
+Alcance: esta regla gobierna tanto la ELECCIÓN DE IDIOMA como el dialecto.
+Todo texto generado —chat, mensajes de commit, comentarios de código,
+cuerpos de PR, descripciones— va en español neutro, **en cualquier proyecto
+y sin importar que el historial o el código del repo estén en inglés**. Los
+términos técnicos se mantienen en inglés cuando es lo estándar (commit,
+deploy, branch).
 
 ---
 
