@@ -524,7 +524,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 29 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 2 companion (§16.3)
+~/.claude/skills/nexus-*/   # 30 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 3 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1411,7 +1411,12 @@ NEXUS es una **sociedad de 26 skills canonical**: 10 del pipeline orquestado + 1
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
-**Construcción — fuente única: `nexus/GUIA-SKILLS.md`.** Crear o modificar cualquier skill
+**Qué construir — fuente única: `nexus/GUIA-DERIVACION.md`.** Qué skills y agentes necesita
+un proyecto se deriva con ese filtro (precondición, tres condiciones, descarte, tabla de ruteo),
+compartido por `/nexus-create-skills` y `/nexus-create-agents`. Duplicarlo produce drift (B10).
+La construcción de un agente se rige por `nexus/GUIA-AGENTES.md`.
+
+**Construcción de skills — fuente única: `nexus/GUIA-SKILLS.md`.** Crear o modificar cualquier skill
 —canonical, Capa K o companion— se rige por esa guía: estructura de carpeta, criterio de
 ubicación (`SKILL.md` vs `references/` vs `scripts/` vs `assets/`), redacción de la
 `description` y procedimiento de construcción con sus dos pruebas (activación y ejecución).
@@ -1494,7 +1499,9 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 
 | `las-4` | protocolo de live-debugging colaborativo (4 fases E-I-A-C, usuario = ojos en runtime) | `nexus-fix`→`nexus-debug` integran este protocolo; en repos NEXUS-activos defiere a ellos |
 
-| `nexus-create-skills` | deriva del conocimiento ya extraído qué skills **de proyecto** necesita el repo (repetición observada + procedimiento estable + no duplicar reglas globales), y construye la aprobada | consume `.nexus/` (inventory duro; map/flows/registry degradan fases concretas, CORE §20.5) y delega la construcción a `nexus/GUIA-SKILLS.md` (§16). Produce skills en `.claude/skills/` del proyecto, NO canonical: no declara contrato §7.1 ni rinde Tarjeta §22 |
+| `nexus-create-skills` | deriva qué **skills de proyecto** necesita el repo y construye la aprobada | filtro en `nexus/GUIA-DERIVACION.md` (fuente única, compartida); construcción por `nexus/GUIA-SKILLS.md`. Produce en `.claude/skills/` del proyecto, NO canonical |
+
+| `nexus-create-agents` | deriva qué **agentes** necesita el repo y construye el aprobado — trabajo aislado con contexto propio que devuelve solo el resultado | mismo filtro `GUIA-DERIVACION.md`; construcción por `nexus/GUIA-AGENTES.md` (campos verificados contra la doc oficial). Produce en `.claude/agents/` del proyecto |
 
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
