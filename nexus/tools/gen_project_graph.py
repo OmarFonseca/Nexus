@@ -325,7 +325,7 @@ COVERAGE_LAYERS = [
     ("salud / drift",            "sentinel", "drift.yaml"),
 ]
 
-def derive_coverage(state, nx, govs_count, nbr):
+def derive_coverage(state, nx, govs_count, nbr, flow_br=0):
     pipeline = (state or {}).get("pipeline") or {}
     flows_present = os.path.isfile(os.path.join(nx, "flows.yaml"))
     cov = []
@@ -337,11 +337,14 @@ def derive_coverage(state, nx, govs_count, nbr):
         reason = None
         if not ran:
             reason = "corré /nexus-%s (status: %s)" % (skill, status or "no corrió")
-        elif layer.startswith("trazabilidad") and nbr and govs_count == 0:
+        elif layer.startswith("trazabilidad") and nbr and govs_count == 0 and flow_br == 0:
             ran = False
             reason = ("registry presente (%d BRs) pero el operational_map modela a nivel RESUMEN "
                       "(nodos sin file:line) -> governs no conecta. Vínculo regla<->código pendiente "
                       "a nivel flujo (flow_source del BR <-> flows)." % nbr)
+        elif layer.startswith("trazabilidad") and govs_count == 0 and flow_br > 0:
+            reason = ("a nivel flujo: %d vínculos flow<->BR (contains_rule). governs file-level no "
+                      "aplica (map resumido), pero los flows conectan las reglas." % flow_br)
         elif layer == "flujos" and not flows_present:
             ran = False
             reason = "extract done pero falta flows.yaml en .nexus/"
@@ -806,8 +809,9 @@ def main():
     sig = signature(nodes, edges)
     state = load_yaml(os.path.join(nx, "_state.yaml"))
     govs = sum(1 for e in edges if e["kind"] == "governs")
+    flow_br = sum(1 for e in edges if e["kind"] == "contains_rule")
     nbr = len(_br_list(registry)) if registry is not None else 0
-    coverage = derive_coverage(state, nx, govs, nbr)
+    coverage = derive_coverage(state, nx, govs, nbr, flow_br)
     if os.path.isfile(flows_path) and flows_data is None:
         notes.append("flows.yaml presente pero NO parseable (YAML malformado — bug sistemico de "
                      "nexus-extract: excerpts de codigo sin escapar como block-scalar). El vinculo "

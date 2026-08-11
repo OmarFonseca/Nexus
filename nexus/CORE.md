@@ -524,7 +524,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 28 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 1 companion (§16.3)
+~/.claude/skills/nexus-*/   # 29 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 2 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1493,6 +1493,8 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 | `atlas` | documentación de comportamiento por evidencia (discover de repo + extracción de un flujo end-to-end) para repos **sin** NEXUS | defiere al pipeline NEXUS cuando `.nexus/` está activo (colisionaría con discover/map/extract); read-only, mismo principio de evidencia `file:line` + niveles de confianza |
 
 | `las-4` | protocolo de live-debugging colaborativo (4 fases E-I-A-C, usuario = ojos en runtime) | `nexus-fix`→`nexus-debug` integran este protocolo; en repos NEXUS-activos defiere a ellos |
+
+| `nexus-create-skills` | deriva del conocimiento ya extraído qué skills **de proyecto** necesita el repo (repetición observada + procedimiento estable + no duplicar reglas globales), y construye la aprobada | consume `.nexus/` (inventory duro; map/flows/registry degradan fases concretas, CORE §20.5) y delega la construcción a `nexus/GUIA-SKILLS.md` (§16). Produce skills en `.claude/skills/` del proyecto, NO canonical: no declara contrato §7.1 ni rinde Tarjeta §22 |
 
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe

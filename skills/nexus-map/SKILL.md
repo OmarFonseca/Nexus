@@ -42,6 +42,8 @@ exit_gates:
   - loops_detected: true
   - disconnected_identified: true
   - endpoint_reconciliation_complete: true     # S-03 — unidades kind:endpoint del inventario 100% contabilizadas
+  - command_reconciliation_complete: true      # contrato §12b — comandos cruzados contra su fuente EXTERNA
+  - identity_fields_resolved: true             # contrato §14 — sin placeholders irresolubles
   - criticality_ranked: true
   - operational_skeleton_coverage: ">= 0.85"   # NEXUS-INV-002
   - summary_generated: true
@@ -55,6 +57,12 @@ objective_check:
     severity_if_fail: critical
   - rule: inventory_endpoints_reconciled
     check: "endpoint_reconciliation.unaccounted == 0 AND endpoint_reconciliation.inventory_endpoint_units == count(inventory.yaml kind:endpoint units + EP: sub_units) AND sum(endpoint_reconciliation.accounted.*) == inventory_endpoint_units"
+    severity_if_fail: critical
+  - rule: commands_reconciled_against_source
+    check: "si command_reconciliation.source_of_truth.kind no es `none` — source_total fue OBTENIDO ejecutando la fuente en esta corrida (no transcrito) AND map_enumerated == len(commands[]) AND unaccounted == 0. Contrato §12b: la garantía commands_enumerated == commands_total es autoconsistente y NO detecta deriva"
+    severity_if_fail: critical
+  - rule: no_unresolved_placeholders
+    check: "repo_hash_at_update y last_updated tienen valores resueltos — un literal `<...>`, `TODO` o vacío hace fallar ABIERTO todo gate que los compare (contrato §14)"
     severity_if_fail: critical
   - rule: path_nodes_resolvable
     check: "every path.sequence[].node resolves to a unit in inventory or map's commands/paths"
@@ -79,6 +87,8 @@ failure_gates:
   - call_graph_explosion                       # > 10000 nodes
   - recursive_path_unsafe                      # recursión sin base case detectable
   - endpoint_reconciliation_incomplete         # unidades kind:endpoint del inventario sin contabilizar (Fase 4.1b)
+  - command_reconciliation_incomplete          # comandos del map sin cuadrar contra su fuente externa (Fase 4.1c)
+  - unresolved_placeholder_detected            # campo de identidad con literal irresoluble (contrato §14)
   - atomic_write_failed
 exhaustiveness_threshold: 0.85                 # operational_skeleton_coverage mínimo (NEXUS-INV-002)
 retry_policy:
@@ -202,6 +212,28 @@ re-derive y verifique. **Las unidades `scope_excluded` no son `disconnected`** �
 exclusiones conscientes declaradas por el architect; el denominador de
 `operational_skeleton_coverage` (NEXUS-INV-002) y `operational_modeling` (§15) excluye
 estas unidades.
+
+**4.1c — Reconciliación de comandos contra su FUENTE EXTERNA (contrato §12b).** La 4.1b ancla
+los endpoints contra INVENTORY. Pero los comandos que no nacen de una unidad de código
+—catálogos, tablas de routing, registries— no tienen ese ancla, y la garantía
+`commands_enumerated == commands_total` los compara contra el propio map: es autoconsistente
+y **no detecta deriva**. Por eso, si el sistema resuelve comandos desde una fuente externa:
+
+1. Declarar la fuente en `command_reconciliation.source_of_truth` (`kind` + `ref` ejecutable).
+2. **Obtener `source_total` EJECUTANDO esa fuente en esta corrida** — leer el catálogo, invocar
+   el repositorio, listar el registry. Transcribir un número a mano no reconcilia nada.
+3. Cruzar contra `len(commands[])`. `unaccounted` distinto de 0 → halt
+   `command_reconciliation_incomplete`.
+
+Sistemas cuyos comandos viven íntegramente en el código: `kind: none` y el bloque se omite —
+§12 ya es la reconciliación completa. **Guardar un resumen contado** (`commands: {count: N}`)
+en vez de la lista viola §2 y vuelve imposible este cruce.
+
+**4.1d — Campos de identidad resueltos (contrato §14).** Verificar que `repo_hash_at_update` y
+`last_updated` lleven valores reales. Un literal tipo `<git-head>`, `TODO` o vacío es
+irresoluble: cualquier gate downstream que lo compare contra un hash **nunca puede
+satisfacerse** y por lo tanto deja de bloquear — falla ABIERTO, en silencio. Halt
+`unresolved_placeholder_detected`.
 
 **4.2 — Disconnected.** Componentes sin alcance desde ningún comando. Clasificar la
 **causa** de cada uno en `cause: {dead_code | unresolved_dispatch | deliberate_isolation

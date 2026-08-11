@@ -289,6 +289,40 @@ histórica de conteo de endpoints (18 INVENTORY vs 14 MAP en ADV, hallazgo S-03)
 
 ---
 
+## 12b. `command_reconciliation` — reconciliación FUENTE EXTERNA → MAP
+
+**Por qué existe.** La garantía `commands_enumerated == commands_total` (§14) compara el map
+**consigo mismo**: un map que declara 55 y enumera 55 la cumple aunque el sistema tenga 143
+comandos reales. La reconciliación de endpoints (§12) no sufre eso porque ancla contra
+INVENTORY, una autoridad **externa**. Los comandos que NO nacen de una unidad de código
+—catálogos, registries, tablas de routing— no tienen ese ancla, y son justamente los que
+derivan sin que nada avise (hallazgo ADV 2026-08-08: 55 declarados, 143 hojas reales).
+
+```yaml
+command_reconciliation:
+  source_of_truth:
+    kind: catalog_file | code_enumeration | registry_api | none
+    ref: <cómo se obtiene — ruta + símbolo o comando ejecutable>
+    resolved_at: <ISO-8601>
+  source_total: <int>            # OBTENIDO EJECUTANDO la fuente, nunca transcrito
+  map_enumerated: <int>          # len(commands[]) de ESTE artefacto
+  unaccounted: <int>             # source_total - map_enumerated; DEBE ser 0
+  divergence_note: <texto>       # obligatorio si unaccounted no es 0
+```
+
+Reglas:
+
+- `source_total` se **obtiene ejecutando** la fuente durante la corrida (leer el catálogo,
+  invocar el repositorio, listar el registry). Un número escrito a mano no reconcilia nada:
+  reproduce el mismo defecto que este bloque viene a cerrar.
+- `kind: none` es válido **solo** si el sistema no tiene comandos fuera del código; entonces
+  §12 ya es la reconciliación completa y este bloque se omite.
+- `unaccounted` distinto de 0 → MAP halt `command_reconciliation_incomplete`.
+- Guardar un **resumen contado** (`commands: {count: N}`) en lugar de la lista **viola §2** y
+  vuelve imposible este cruce. `commands` es una enumeración, no un agregado.
+
+---
+
 ## 13. Schema header
 
 ```yaml
@@ -305,7 +339,15 @@ repo_hash_at_update: <git HEAD>
 ## 14. Garantías
 
 - **Exhaustividad:** `commands_enumerated == commands_total` siempre, o el map termina
-  `incomplete` con gap declarado.
+  `incomplete` con gap declarado. **Esto es autoconsistencia, no verdad** — ambos números
+  salen del propio artefacto. La verdad la aporta el anclaje externo: `endpoint_reconciliation`
+  (§12) contra INVENTORY y `command_reconciliation` (§12b) contra la fuente del catálogo.
+- **Sin placeholders irresolubles:** todo campo de identidad (`repo_hash_at_update`,
+  `last_updated`) lleva un valor **resuelto**. Un literal tipo `<git-head>`, `TODO` o vacío es
+  irresoluble: cualquier gate que lo compare contra un hash real nunca puede satisfacerse y por
+  lo tanto **falla ABIERTO** — deja de bloquear en silencio. MAP halt
+  `unresolved_placeholder_detected` (hallazgo ADV: `<git-head>` sin resolver desde 2026-05-20,
+  neutralizó el gate P.3 de EXTRACT durante ~3 meses sin una sola señal).
 - **Honestidad de dispatch:** los comandos/paths de dispatch dinámico no resuelto quedan
   `HIPOTESIS` — nunca se asume conectividad sin evidencia.
 - **Topología derivada:** reachability, orphans y loops se derivan del call graph
