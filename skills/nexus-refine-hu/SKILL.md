@@ -3,7 +3,7 @@ name: nexus-refine-hu
 description: NEXUS Capa K (eje bootstrap) — puerta de entrada greenfield. Toma una HU (historia de usuario, de Jira o texto pegado) y extrae conocimiento NEXUS estructurado SIN código del cual derivar: HU de-ambiguada, criterios de aceptación, reglas de negocio CANDIDATAS (HIPOTESIS, BR-cand-NNN), términos de glosario, gaps y supuestos. NO juzga (eso es nexus-rule-validator) ni congela (eso es nexus-bootstrap + architect). Trigger con "/nexus-refine-hu", "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "extraé reglas de esta historia". Raíz del modo bootstrap — NO requiere codebase. Shadow Mode.
 ---
 
-# NEXUS-REFINE-HU v1.23.0 · Capa K — Intake de Bootstrap (greenfield)
+# NEXUS-REFINE-HU v1.25.0 · Capa K — Intake de Bootstrap (greenfield)
 
 > **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
@@ -50,7 +50,7 @@ correr en un repo recién iniciado), luego renderizar:
 
 ```
 ====================================================
-  NEXUS-REFINE-HU  v1.23.0  |  Capa K - intake bootstrap
+  NEXUS-REFINE-HU  v1.25.0  |  Capa K - intake bootstrap
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```

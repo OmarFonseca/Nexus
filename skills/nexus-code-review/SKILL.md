@@ -3,7 +3,7 @@ name: nexus-code-review
 description: NEXUS Capa K — revisor técnico adversarial de código. Analiza calidad real del código fuente en 12 dimensiones (correctitud, código muerto, duplicación, OOP risks, SOLID, arquitectura, rendimiento, concurrencia, seguridad, complejidad, mantenibilidad, comprensión inversa). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix (CORRECT solo recibe fixes confirmados). Trigger: "revisá este código", "hacé un code review", "¿está bien escrito?", "¿tiene deuda técnica?", pre-PR. Actúa como enemigo del código: código que funciona no implica código correcto.
 ---
 
-# NEXUS-CODE-REVIEW v1.23.0 (Capa K — revisión técnica adversarial)
+# NEXUS-CODE-REVIEW v1.25.0 (Capa K — revisión técnica adversarial)
 
 > **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
@@ -104,7 +104,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-CODE-REVIEW  v1.23.0  |  Capa K - revision tecnica
+  NEXUS-CODE-REVIEW  v1.25.0  |  Capa K - revision tecnica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
