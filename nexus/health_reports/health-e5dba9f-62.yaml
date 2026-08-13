@@ -1,0 +1,62 @@
+schema_version: 1
+artifact_type: health_report
+nexus_core_version: "1.25.0"
+run_id: "health-e5dba9f-62"
+mode: local
+repo_head: "e5dba9f"
+verdict: HEALTHY
+
+framework_files:
+  required_present: 11/11
+  bom_detected: 0
+  mojibake_detected: 0
+  core_no_bom: pass
+  core_internal_version_consistent: pass
+  core_canonical_sections_present: pass
+stack_profiles: {count: 4, contract_conformant: true}
+
+skills:
+  declared_core_5: 30
+  found_on_disk: 30
+  canonical_rows_16_1_16_2: 26
+  companion_rows_16_3: 4
+  missing: 0
+  companion_missing: 0
+  rogue_unclassified: 0
+  skill_diagram: CURRENT
+  version_mismatch: 0
+  inline_version_skew: 0            # cerrado en fcd4a37
+  execution_header_P0: 26/26
+  report_card_present: 26/26
+  objective_check_ge_3: pass
+  encoding_clean: 30/30
+  destruction_contract: 30/30
+
+invariants_compliance:
+  NEXUS-INV-001_project_isolation: pass
+  NEXUS-INV-002_extract_requires_map: pass
+  NEXUS-INV-003_hvp_confidence: pass
+  NEXUS-INV-004_ignore_enforcement: pass
+  NEXUS-INV-005_scrubbing: pass
+  NEXUS-INV-006_no_stack_hardcoding: pass
+  NEXUS-INV-007_no_autonomous_destruction: pass
+
+anti_accretion: {fix_n_occurrences_in_core: 0}
+
+findings:
+  - id: H-stale-stamp-01
+    severity: informational
+    rule: framework_version_not_silently_stale
+    detail: "4 archivos de stack_profiles/ estampan nexus_core_version 1.19.0. Deuda visible por diseno: el re-stamp exige revision de migracion por-archivo (CORE 2.6). NO degrada el verdict."
+    affected: [_index.yaml, node-express.yaml, python-fastapi.yaml, python-flask.yaml]
+
+delta_vs_previous:
+  previous_run: health-869124a-61
+  previous_verdict: DEGRADED
+  resolved: [H-inline-skew-01]
+  new: []
+  still_open: [H-stale-stamp-01]
+
+efficacy:
+  probed: false
+  note: "coherencia verificada, eficacia NO medida (sin efficacy_probe). HEALTHY significa que NEXUS es internamente consistente, no que su modelo del codigo sea correcto."
