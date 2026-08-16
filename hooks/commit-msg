@@ -1,0 +1,13 @@
+#!/bin/sh
+# Forma del mensaje de commit (tope 72 + sin viñetas) — ver hooks/PROMOTION.md.
+# Se activa con core.hooksPath=hooks (hooks/install-hooks.sh|ps1), igual que pre-commit.
+if command -v python3 >/dev/null 2>&1; then
+    PY=python3
+elif command -v python >/dev/null 2>&1; then
+    PY=python
+else
+    exit 0
+fi
+TOP="$(git rev-parse --show-toplevel)" || exit 0
+"$PY" "$TOP/hooks/check_commit_msg.py" "$1" || exit 1
+exit 0

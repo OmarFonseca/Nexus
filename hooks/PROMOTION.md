@@ -45,6 +45,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Inyectar P6 del charter al abrir sesión | `proyecto_sessionstart.py` | SessionStart | CICLO §6.2 |
 | Cargar el núcleo operacional + avisar si el mapa está viejo | `nexus_map_sessionstart.py` | SessionStart | `operational_map.contract.md` §12b/§14 |
 | Cerrar el POE: apagar contratos + avisar handoff viejo | `poe_close.py` | SessionEnd | `NEXUS-poe.md` §C |
+| Forma del mensaje de commit: asunto ≤72 + sin viñetas en cuerpo (SOLO forma) | `commit-msg` → `check_commit_msg.py` | git commit-msg (via `core.hooksPath=hooks`) | `~/.claude/CLAUDE.md` |
 
 ### Candidatas en prosa (aún NO hook — vigiladas)
 
@@ -55,7 +56,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
 | Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
-| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | **2** | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook. A la 2.ª violación del tope de 72 se corre el procedimiento: es la parte que SÍ es mecanizable sin matices |
+| Mensajes de commit: dividir por diff, cuerpo por defecto ninguno, imperativo | `~/.claude/CLAUDE.md` | 2 | la parte de FORMA (≤72 + sin viñetas) se promovió a hook al llegar a 2 violaciones (2026-08-15, procedimiento completo). Lo que queda acá es lo NO mecanizable por diseño: partición del diff, cuerpo-solo-si-decisión, imperativo. Alcance del hook: este repo y todo clon con `install-hooks` activado (B14: versionado ≠ activo); otros repos siguen en prosa |
 | Notebooks: restart & run all antes de commitear, sin celdas `# scratch`, sin reordenar | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de notebooks; el hook NO se escribe todavía (§5 pide ≥2 violaciones y la regla acaba de nacer) |
 
 > **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
