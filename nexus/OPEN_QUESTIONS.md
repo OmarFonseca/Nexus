@@ -35,3 +35,19 @@ que de verdad bloquee, no solo liste).
 **Qué la cierra:** enumeración sistemática (grep de "objetivo/máximo/tope" en reglas y guías) +
 decisión por regla: gate mecánico, o degradar explícitamente a "aspiracional". NO en la tanda
 de nexus-bugs.
+
+## OQ-003 · Cobertura de hooks de git entre repos
+
+**Abierta:** 2026-08-15 · **Origen:** promoción del hook `commit-msg` — protege este repo y los
+clones con `install-hooks` activado; los demás repos de Omar siguen en prosa.
+
+Cobertura parcial de enforcement: el mismo patrón que originó todo este trabajo (mecanismo
+construido, fuera del alcance de quien lo necesita — B14), ahora en la capa de hooks de git.
+Repos afectados (de `registry_of_projects.yaml`): `asistente_voz` · `agente_proc_datos` ·
+`asistente_fiscalia` · `asistente_fiscalia_transcription` · `pronostico_incidentes` ·
+`manejo_llamadas_ai` — más cualquier repo futuro. La regla de commits es GLOBAL (`CLAUDE.md`);
+su hook hoy es local a un repo.
+
+**Qué la cierra:** decidir el mecanismo de distribución (instalador que copie `hooks/commit-msg`
++ active `core.hooksPath` por repo · o template de proyecto · o aceptar prosa fuera del
+framework, declarándolo). NO en la tanda de nexus-bugs.
