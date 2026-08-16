@@ -611,6 +611,14 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 
 
 ---
 
+## P.10b — Enganche con nexus-bugs (si el defecto está registrado en `docs/bugs/`)
+
+Al recibir el reporte: `bugs_resolver.py crear` si no existe. Tras `--confirm` (causa raíz `[D]`):
+`bugs_resolver.py avanzar <BUG-ID>` a `diagnosticado`, y volcar las hipótesis que el kill-check
+mató a `## Descartado` del bug — en el momento, no al cerrar. Contrato de exit codes del
+resolver: ante `2` (regla) se reporta la regla citada al architect, **nunca se reintenta
+variando el mensaje**; `4` es bug del resolver, no regla.
+
 ## P.11 — Resumen de sesión
 
 ```

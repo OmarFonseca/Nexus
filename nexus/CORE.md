@@ -524,7 +524,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 30 SKILL.md: 26 canonical (10 pipeline + 16 Capa K) + alias `nexus` + 3 companion (§16.3)
+~/.claude/skills/nexus-*/   # 31 SKILL.md: 27 canonical (10 pipeline + 17 Capa K) + alias `nexus` + 3 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1407,7 +1407,7 @@ estar persistido.
 
 ## 16. Skill Set v1.23.0
 
-NEXUS es una **sociedad de 26 skills canonical**: 10 del pipeline orquestado + 16 de la
+NEXUS es una **sociedad de 27 skills canonical**: 10 del pipeline orquestado + 17 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
 standalone NEXUS-aware que cooperan con el framework sin ser gobernadas por él.
 
@@ -1441,7 +1441,7 @@ skill canonical; la guía dice cómo se construye cualquiera de ellas.
 Roles pipeline: 1 planner · 6 executors · 1 reviewer · 1 gateway · 1 meta. Ningún
 skill es a la vez productor y revisor de su propio output.
 
-### 16.2 Capa K — Conocimiento aplicado (16 skills — interactivas, architect-in-the-loop)
+### 16.2 Capa K — Conocimiento aplicado (17 skills — interactivas, architect-in-the-loop)
 
 | Skill | role | Capa | mode | requires | función |
 |---|---|---|---|---|---|
@@ -1461,6 +1461,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-impact` | reviewer | K | interactive | — (precondición: flows presentes) | blast radius on-demand read-only sobre un cambio (reusa motor §10.1, no invalida); file-level |
 | `nexus-trace` | reviewer | K | interactive | — (precondición: registry/flows) | trazabilidad BR↔código↔test ensamblando evidencia §8 + cobertura §21.2 + deps §15.4; read-only, file-level |
 | `nexus-charter` | executor | K | interactive | — (LEE .nexus/ si existe; DELEGA greenfield en bootstrap) | detecta el contexto del repo y siembra `PROYECTO.md` (charter del nivel PROYECTO, BORRADOR); pre-llena con discover/map/extract, intent → `[OQ]`; arma el gate `proyecto_gate` |
+| `nexus-bugs` | executor | K | interactive | — (opera sobre docs/bugs/ del repo) | control de estado e historial de defectos: máquina de estados con criterios EJECUTADOS por su resolver (R1: sin verificador no hay corregido · R2: sin familia no hay cierre); estado en `docs/bugs/` VERSIONADO — sobrevive a compactación y a `git clean` (no vive en .nexus/); fix/debug/correct disparan sus transiciones (REQ 3.8) |
 
 Las skills de Capa K no participan en la cadena PREPARE (§11). Contrato ligero: §7.1.
 

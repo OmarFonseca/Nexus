@@ -45,6 +45,7 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Inyectar P6 del charter al abrir sesión | `proyecto_sessionstart.py` | SessionStart | CICLO §6.2 |
 | Cargar el núcleo operacional + avisar si el mapa está viejo | `nexus_map_sessionstart.py` | SessionStart | `operational_map.contract.md` §12b/§14 |
 | Cerrar el POE: apagar contratos + avisar handoff viejo | `poe_close.py` | SessionEnd | `NEXUS-poe.md` §C |
+| Forma del mensaje de commit: asunto ≤72 + sin viñetas en cuerpo (SOLO forma) | `commit-msg` → `check_commit_msg.py` | git commit-msg (via `core.hooksPath=hooks`) | `~/.claude/CLAUDE.md` |
 
 ### Candidatas en prosa (aún NO hook — vigiladas)
 
@@ -55,8 +56,10 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Aprobar `PROYECTO.md` para construcción nueva (arranque) | CICLO §6.1 | 0 | el *código* ya lo frena `proyecto_gate`; la *disciplina de arranque* es prosa |
 | Ambiente es configuración: no ramas env/*, no condicionales de ambiente en lógica | CORE §2.7 | 0 | mecanizable como PreToolUse (leak guard: detectar condicional/endpoint de ambiente en el diff de Edit/Write sobre rutas de negocio); promover al reincidir o cuando un proyecto activo lo adopte formalmente |
 | Comentarios en código: prueba de borrado, por qué nunca qué, densidad del diff ≤ la del archivo | `~/.claude/CLAUDE.md` | 0 | **no mecanizable** — el criterio es si el comentario aporta un *porqué*, y eso exige leerlo contra el código. Un contador de densidad sin lectura semántica castigaría el comentario justificado en código denso y dejaría pasar tres paráfrasis dentro del presupuesto |
-| Mensajes de commit: dividir por diff, asunto ≤72, cuerpo por defecto ninguno | `~/.claude/CLAUDE.md` | **1** | **parcialmente mecanizable** — ver la nota de abajo antes de escribir el hook. A la 2.ª violación del tope de 72 se corre el procedimiento: es la parte que SÍ es mecanizable sin matices |
+| Mensajes de commit: dividir por diff, cuerpo por defecto ninguno, imperativo | `~/.claude/CLAUDE.md` | 2 | la parte de FORMA (≤72 + sin viñetas) se promovió a hook al llegar a 2 violaciones (2026-08-15, procedimiento completo). Lo que queda acá es lo NO mecanizable por diseño: partición del diff, cuerpo-solo-si-decisión, imperativo. Alcance del hook: este repo y todo clon con `install-hooks` activado (B14: versionado ≠ activo); otros repos siguen en prosa |
 | Notebooks: restart & run all antes de commitear, sin celdas `# scratch`, sin reordenar | `~/.claude/CLAUDE.md` | 0 | **parcialmente mecanizable** — ver la nota de notebooks; el hook NO se escribe todavía (§5 pide ≥2 violaciones y la regla acaba de nacer) |
+| Toda operación git que modifica historial o índice se verifica por su EFECTO OBSERVADO (log/stat/hash posterior), no por su exit code aparente | sesión 2026-08-15 | 0 | **no mecanizable** (exige elegir qué efecto observar por operación). Origen: dos casos en dos pasos donde el hábito salvó el resultado — un amend que re-commiteó sin el parche (el assert del patch falló y la cadena siguió) y un flag inválido a mitad de cadena; ambos cazados re-verificando DESPUÉS, no antes |
+| Verificar presencia de TEXTO EN PROSA exige colapsar saltos de línea; grep línea a línea da falsos negativos sistemáticos | sesión 2026-08-15 | 0 | **mecanizable trivialmente** (normalizar `\s+`→espacio antes de buscar) pero es técnica de verificación, no regla gateada. Evidencia datada: 2 falsos ausentes el 2026-08-15 — las frases "nunca se reintenta variando el mensaje" (nexus-fix) y "bug del resolver, no regla" (nexus-correct) existían pero partidas por el wrap del párrafo; sin re-verificar colapsando, se habría "corregido" texto correcto, introduciendo el defecto que la regla previene. **El VERIFICADOR también falla, no solo el ejecutor** |
 
 > **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
 > Un hook `commit-msg` puede validar **forma**: asunto ≤72, imperativo, ausencia de viñetas en
@@ -95,9 +98,29 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
 > los notebooks de reporte cuyos outputs son el entregable.
 
-**Patrón recurrente (2026-08-10, 3 ocurrencias):** una regla nueva se auto-otorga excepción sobre
-otra desde su propio texto. La excepción va SIEMPRE declarada en la regla restringida. Verificar
-esto es parte de agregar cualquier regla a `CLAUDE.md`.
+**Prescripciones de conversación se verifican por EJECUCIÓN antes de aplicarse (2026-08-15,
+2 casos en 2 gates):** (1) REQ-NEXUS-BUGS prescribía versionar dentro de `.nexus/` — contradecía
+la regla de ignore; (2) la mitigación del seed prescribía negación en `.gitignore` — no mitigaba
+(la negación sin commit ni protege y hasta expone más: `clean -fd` alcanza lo no-trackeado).
+Ambas las cazó la ejecución, no la lectura. NO es regla nueva — es **B2** (*"re-verifica el plan
+contra el código real antes de construir; el plan informa, el código manda"*) + **R-01** (*"toda
+afirmación cita evidencia"*) aplicadas a un origen más: una prescripción venida de conversación
+tiene el mismo estatus epistémico que un plan — hipótesis hasta ejecutarse, sin importar de quién
+venga.
+
+**Patrón recurrente (2026-08-10 → 2026-08-15, 7 ocurrencias):** una regla o documento nuevo se
+auto-otorga excepción sobre otra regla desde su propio texto. La excepción va SIEMPRE declarada
+en la regla restringida. Verificar esto es parte de agregar cualquier regla a `CLAUDE.md`.
+
+La **7.ª** cambió de naturaleza: la 6.ª fue la instancia (REQ-NEXUS-BUGS proponía `.nexus/bugs/`
+"versionado en el repo", contradiciendo REGLA: IGNORAR .nexus/) y la 7.ª es su **familia** — el
+patrón detectado en una instancia y propagado: `captures/`, `designs/`, `builds/`, `fix_log`,
+`validation.yaml`, `OPEN_QUESTIONS.md` y el seed del bootstrap ya vivían en `.nexus/` siendo
+conocimiento NO derivable del código, borrable con `git clean -xfd` sin señal. Resolución del
+architect: reubicar (`docs/`) en vez de exceptuar — la opción que DISUELVE la excepción deja la
+regla intacta. Criterio único: "¿se regenera corriendo una skill sobre el código actual?" — sí =
+cache en `.nexus/` · no y es conocimiento = versionado fuera · no pero es efímero de sesión =
+`.nexus/` con pérdida declarada. Migración de los existentes: REQ aparte (toca 8 contratos).
 
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
@@ -119,6 +142,11 @@ regla se cumple sola (bajar de vigilancia) o nadie está mirando (arreglar el co
    commitear y en esta no. El commit se enmendó (`506edba` → `93fb959`, no estaba empujado) y la
    violación se deja anotada: enmendar el historial no borra el dato. **A la 2.ª, procedimiento
    de promoción** — el tope de 72 es aritmético, sin juicio, y un `commit-msg` lo cierra entero.
+2. **2026-08-15** — asunto de 73 caracteres. Agravante: el largo se MIDIÓ e IMPRIMIÓ (73) en el
+   mismo comando y el commit se ejecutó igual — medir sin gatear no protege nada. Enmendado
+   (`63f4c3b` → `8e942a9`, no empujado). **Umbral alcanzado (2/2): el procedimiento de promoción
+   queda DEBIDO** para la parte de forma (tope 72 + sin viñetas en el cuerpo — solo eso, ver la
+   nota obligatoria de arriba). Pendiente de ejecutar con gate del architect.
 
 **Violaciones que motivaron `nexus_map_sessionstart.py` (ADV, `asistente-voz`):**
 

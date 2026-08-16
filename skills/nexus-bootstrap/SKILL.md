@@ -86,6 +86,18 @@ la primera corrida de `inventory` que halle código real.
 ### Fase 6 — Escritura (Shadow) + Tarjeta
 Atomic write del seed a `.nexus_preview/bootstrap/seed/`. **NO escribe `.nexus/`.** Recomendar al
 architect correr `/nexus-prepare` para **promover el seed** a `.nexus/` y, cuando haya código, reconciliar.
+
+**6.b — Proteger el seed de `git clean` (obligatorio antes de la Tarjeta).** El seed es
+conocimiento SIN código del que re-derivarse: perderlo es perder el proyecto. `git clean -fd`
+borra todo lo NO trackeado (ignorado o no — la negación en `.gitignore` sola no protege nada;
+solo lo commiteado sobrevive). Por eso:
+1. Verificar que ningún patrón de `.gitignore` capture `.nexus_preview/` (si un patrón ancho lo
+   captura, agregar `!.nexus_preview/`).
+2. **Proponer al architect el commit** de `.nexus_preview/bootstrap/` (gated — INV-007: BOOTSTRAP
+   no commitea solo). El preview versionado queda como copia durable: si `clean` arrasa el
+   `.nexus/` promovido, se re-promueve desde ahí.
+3. Verificación: `git clean -xfdn` ya NO lista `.nexus_preview/` tras el commit.
+
 Rendir la Tarjeta §22.
 
 ## Honestidad (CORE §2.6)

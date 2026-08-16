@@ -35,6 +35,7 @@ requires: [nexus-inventory]
 produces:
   - .nexus/code_review_reports/<ISO-8601>_code_review.yaml
   - .nexus/quality_history/<YYYY-MM-DD>_quality.yaml
+  # Pérdida declarada: serie temporal en .nexus/ (borrable con git clean). Perderla degrada la TENDENCIA, no decisiones — nada aquí se asume persistente.
 inputs:
   scope:        {required: false, default: full}   # full | diff | module:<path> | file:<path>
   mode:         {required: false, default: full}   # full | quick

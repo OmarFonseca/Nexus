@@ -430,6 +430,15 @@ mayoría de fixes son independientes del ciclo de reconciliación).
 
 ---
 
+## P.4c — Enganche con nexus-bugs (si el defecto está registrado en `docs/bugs/`)
+
+Post-validación: definir `verificador` en el bug (el comando que DEBE pasar — sin él R1 bloquea),
+anotar `ref_fix` y `fix_sha` (listas), y `bugs_resolver.py avanzar <BUG-ID>` a `corregido` — el
+resolver ejecuta verificador Y reproducción; el resultado real, no el esperado. Si
+`familia: sin-evaluar`, plantear la pregunta al architect ANTES de intentar cerrar (R2). Ante
+exit `2` (regla) se reporta la regla, **nunca se reintenta variando el mensaje**; `4` es bug del
+resolver, no regla.
+
 ## P.5 — Cierre
 
 ```
