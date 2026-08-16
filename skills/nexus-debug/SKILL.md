@@ -309,6 +309,13 @@ Si `confidence_reached: H` → `confidence_level` máx: MEDIUM.
 
 ---
 
+## P.1b — Enganche con nexus-bugs (si el defecto está registrado en `docs/bugs/`)
+
+Al reproducir el bug: `bugs_resolver.py avanzar <BUG-ID>` a `replicado` — el resolver EJECUTA la
+`reproduccion` y exige que falle; no se marca a mano. Hipótesis refutadas por la evidencia de
+runtime → `## Descartado` del bug, con su medición. Ante exit `2` (regla) se reporta la regla al
+architect, **nunca se reintenta variando el mensaje**; `4` es bug del resolver, no regla.
+
 ## P.2 — Cierre
 
 ```
