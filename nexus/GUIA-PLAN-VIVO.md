@@ -4,6 +4,8 @@ Doctrina completa de la REGLA: PLAN VIVO de `~/.claude/CLAUDE.md`. El contrato m
 allá; el detalle, los formatos y los ejemplos viven acá.
 
 
+**Pérdida declarada:** los `_plan-*.md` vive en `.nexus/` (ignorado, borrable con `git clean`). Es estado efímero de sesión/tarea: nada aquí debe asumirse persistente más allá de la sesión — lo que deba sobrevivir va a un artefacto versionado.
+
 
 Aplica a TODA actividad de más de un paso: programar, refactorizar, depurar, analizar, documentar. En cualquier proyecto, con o sin NEXUS.
 

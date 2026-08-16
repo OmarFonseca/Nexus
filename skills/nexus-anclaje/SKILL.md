@@ -41,7 +41,8 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 1. **Reformulá en una línea** y confirmá con el usuario si hay ambigüedad: **tarea**,
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
-2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`. Esto **enciende** el
+2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`.
+   **Pérdida declarada:** este artefacto vive en `.nexus/` (ignorado, borrable con `git clean`). Es estado efímero de sesión/tarea: nada aquí debe asumirse persistente más allá de la sesión — lo que deba sobrevivir va a un artefacto versionado. Esto **enciende** el
    scope-guard (el hook empieza a denegar fuera de scope). Schema:
 
 ```json
