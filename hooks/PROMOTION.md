@@ -96,6 +96,16 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
 > los notebooks de reporte cuyos outputs son el entregable.
 
+**Prescripciones de conversación se verifican por EJECUCIÓN antes de aplicarse (2026-08-15,
+2 casos en 2 gates):** (1) REQ-NEXUS-BUGS prescribía versionar dentro de `.nexus/` — contradecía
+la regla de ignore; (2) la mitigación del seed prescribía negación en `.gitignore` — no mitigaba
+(la negación sin commit ni protege y hasta expone más: `clean -fd` alcanza lo no-trackeado).
+Ambas las cazó la ejecución, no la lectura. NO es regla nueva — es **B2** (*"re-verifica el plan
+contra el código real antes de construir; el plan informa, el código manda"*) + **R-01** (*"toda
+afirmación cita evidencia"*) aplicadas a un origen más: una prescripción venida de conversación
+tiene el mismo estatus epistémico que un plan — hipótesis hasta ejecutarse, sin importar de quién
+venga.
+
 **Patrón recurrente (2026-08-10 → 2026-08-15, 7 ocurrencias):** una regla o documento nuevo se
 auto-otorga excepción sobre otra regla desde su propio texto. La excepción va SIEMPRE declarada
 en la regla restringida. Verificar esto es parte de agregar cualquier regla a `CLAUDE.md`.
