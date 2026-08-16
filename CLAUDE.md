@@ -186,3 +186,7 @@ un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si al tocar cualquiera
 de esos archivos falta una de las dos entradas, agrégala sin preguntar — no
 es un cambio de alcance de la tarea, es higiene de repo que esta regla ya
 autoriza.
+
+Excepción única: `.nexus_preview/` (seed del bootstrap greenfield) NO se
+ignora y SE VERSIONA. Es conocimiento sin código del que re-derivarse, y
+`git clean -fd` borra todo lo no trackeado — solo commitearlo lo protege.
