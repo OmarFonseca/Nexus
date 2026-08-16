@@ -95,9 +95,19 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 > **`nbstripout` se cablea por repo** (`.gitconfig`/`.gitattributes`), nunca global: destruiría
 > los notebooks de reporte cuyos outputs son el entregable.
 
-**Patrón recurrente (2026-08-10, 3 ocurrencias):** una regla nueva se auto-otorga excepción sobre
-otra desde su propio texto. La excepción va SIEMPRE declarada en la regla restringida. Verificar
-esto es parte de agregar cualquier regla a `CLAUDE.md`.
+**Patrón recurrente (2026-08-10 → 2026-08-15, 7 ocurrencias):** una regla o documento nuevo se
+auto-otorga excepción sobre otra regla desde su propio texto. La excepción va SIEMPRE declarada
+en la regla restringida. Verificar esto es parte de agregar cualquier regla a `CLAUDE.md`.
+
+La **7.ª** cambió de naturaleza: la 6.ª fue la instancia (REQ-NEXUS-BUGS proponía `.nexus/bugs/`
+"versionado en el repo", contradiciendo REGLA: IGNORAR .nexus/) y la 7.ª es su **familia** — el
+patrón detectado en una instancia y propagado: `captures/`, `designs/`, `builds/`, `fix_log`,
+`validation.yaml`, `OPEN_QUESTIONS.md` y el seed del bootstrap ya vivían en `.nexus/` siendo
+conocimiento NO derivable del código, borrable con `git clean -xfd` sin señal. Resolución del
+architect: reubicar (`docs/`) en vez de exceptuar — la opción que DISUELVE la excepción deja la
+regla intacta. Criterio único: "¿se regenera corriendo una skill sobre el código actual?" — sí =
+cache en `.nexus/` · no y es conocimiento = versionado fuera · no pero es efímero de sesión =
+`.nexus/` con pérdida declarada. Migración de los existentes: REQ aparte (toca 8 contratos).
 
 **Revisión forzada:** cada 20 sesiones se revisa esta tabla completa aunque nadie haya anotado
 violaciones. Una candidata con 0 tras dos revisiones forzadas consecutivas se reclasifica: o la
