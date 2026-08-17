@@ -84,6 +84,14 @@ def main():
         if art not in disponibles:
             fallas.append(f"P3 grafo: '{sid}' requiere '{art}' que nadie produce ni es externo")
 
+    # 3b — todo artefacto ACTUALIZADO (rol: update) debe tener un creador real
+    # en alguna otra fila; un updater sin creador es hueco, no caso valido
+    for sid, s in filas.items():
+        for p in s.get("produce", []):
+            if p.get("rol") == "update" and p["artefacto"] not in producen:
+                fallas.append(f"P3b grafo: '{sid}' actualiza '{p['artefacto']}' "
+                              f"pero ninguna skill lo crea")
+
     # 4 — aciclicidad (solo aristas duras)
     aristas = {}
     for sid, art, si_falta, polaridad, alternativa in requisitos:
