@@ -524,7 +524,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 31 SKILL.md: 27 canonical (10 pipeline + 17 Capa K) + alias `nexus` + 3 companion (§16.3)
+~/.claude/skills/nexus-*/   # 32 SKILL.md: 27 canonical (10 pipeline + 17 Capa K) + alias `nexus` + 4 companion (§16.3)
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
@@ -1503,6 +1503,8 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 | `nexus-create-skills` | deriva qué **skills de proyecto** necesita el repo y construye la aprobada | filtro en `nexus/GUIA-DERIVACION.md` (fuente única, compartida); construcción por `nexus/GUIA-SKILLS.md`. Produce en `.claude/skills/` del proyecto, NO canonical |
 
 | `nexus-create-agents` | deriva qué **agentes** necesita el repo y construye el aprobado — trabajo aislado con contexto propio que devuelve solo el resultado | mismo filtro `GUIA-DERIVACION.md`; construcción por `nexus/GUIA-AGENTES.md` (campos verificados contra la doc oficial). Produce en `.claude/agents/` del proyecto |
+
+| `nexus-explorar` | disciplina de exploración de territorio pre-edición: triage L0-L3 por clase de cambio, parte de exploración enumerado POR COMANDO, depósito de familias/divergencias | doctrina en `nexus/GUIA-EXPLORACION.md`; en F-B (gate por métricas) alimenta `scope_in` del contrato de nexus-anclaje — el enforcement son los hooks EXISTENTES de anclaje, no propios. Deposita a `docs/nexus/familias.yaml` y reconciliación; frescura delegada a `nexus_map_sessionstart`/sentinel (B10) |
 
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
 declarada debe existir en `~/.claude/skills/`, y ninguna skill instalada NEXUS-aware debe
