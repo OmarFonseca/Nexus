@@ -73,16 +73,23 @@ def main():
     for sid, s in filas.items():
         for r in s.get("requiere", []):
             if "cualquiera_de" in r:
-                for a in r["cualquiera_de"]:
-                    requisitos.append((sid, a, r.get("si_falta"), None, True))
+                grupo = r["cualquiera_de"]
+                if not any(a in disponibles for a in grupo):
+                    fallas.append(f"P3 grafo: '{sid}' requiere cualquiera_de {grupo} "
+                                  f"pero NINGUNA alternativa tiene productor ni es externa")
+                # la alternativa efectivamente resuelta SI cuenta para P4 (ciclos);
+                # las no resueltas no aportan arista (ya reportadas arriba si aplica)
+                for a in grupo:
+                    if a in disponibles:
+                        requisitos.append((sid, a, r.get("si_falta"), None, True))
             else:
                 requisitos.append((sid, r["artefacto"], r.get("si_falta"),
                                    r.get("polaridad"), False))
+                if r["artefacto"] not in disponibles:
+                    fallas.append(f"P3 grafo: '{sid}' requiere '{r['artefacto']}' "
+                                  f"que nadie produce ni es externo")
             if "si_falta" not in r:
                 fallas.append(f"P3 grafo: '{sid}' requisito sin si_falta (sin default por regla dura)")
-    for sid, art, _, _, _ in requisitos:
-        if art not in disponibles:
-            fallas.append(f"P3 grafo: '{sid}' requiere '{art}' que nadie produce ni es externo")
 
     # 3b — todo artefacto ACTUALIZADO (rol: update) debe tener un creador real
     # en alguna otra fila; un updater sin creador es hueco, no caso valido
