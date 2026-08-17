@@ -1,0 +1,18 @@
+# Metricas de la disciplina de exploracion (nexus/GUIA-EXPLORACION.md).
+# Se registra CADA tarea L2/L3 desde la tarea 1 de F-A: el gate F-B (hallazgo en >=2 de 5)
+# y la revision F-C (a las 20) se deciden con estos numeros, nunca de memoria.
+schema_version: 1
+proyecto: nexus-framework
+fase: F-A
+gate_fb: "territorio no testimoniado en >=2 de las primeras 5 tareas"
+tareas: []
+# formato de entrada:
+#   - id: <slug de la tarea>
+#     fecha: AAAA-MM-DD
+#     nivel: L2            # con trayecto si hubo re-clasificacion
+#     hallazgo: true       # territorio contiene miembros que el testimonio no nombraba
+#     miembros_no_testimoniados: <N>
+#     depositos: {familias: 0, divergencias: 0}
+#     costo: "<tiempo aprox de exploracion>"
+#     capturas_hook: 0     # solo aplica desde F-B
+#     fugas: 0             # instancia-no-familia a produccion CON parte

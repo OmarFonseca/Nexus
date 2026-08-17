@@ -8,6 +8,7 @@
 !.gitattributes
 !hooks/
 !.github/
+!docs/
 skills/*
 !skills/nexus-*/
 !skills/nexus/
