@@ -1,0 +1,639 @@
+# NEXUS — skills.yaml · manifiesto de skills (SPEC-NEXUS-MANIFIESTO §1)
+# F-M1: este manifiesto DESCRIBE el comportamiento actual — defectos y solapes
+# incluidos. No gobierna todavia: los `si_falta` reflejan lo que HOY pasa, no lo
+# deseado. Endurecer un aviso a bloqueo es F-M3, uno por uno, mecanica PROMOTION.
+#
+# Reglas duras del esquema:
+# - `requiere`/`produce` hablan de ARTEFACTOS (id + patron + condicion), nunca de
+#   skills. `producido_por` es dato informativo, no objeto del chequeo (decision
+#   F-M1, reconciliacion con CORE §7.1).
+# - Todo requisito declara `si_falta: bloquea | avisa | no_gateado`. Sin default.
+# - `solapes` es obligatorio: `[]` significa "ninguno" DECLARADO tras el barrido
+#   F-M0 (nexus/MANIFIESTO_F-M0.md), no omision.
+# - `divergencia_invocacion` registra lo que el SKILL.md declara por NOMBRE de
+#   skill (requires:[...] / bloques "QUE SIGUE") vs el artefacto que realmente
+#   chequea. Reescribir esas declaraciones es F-M3.
+# - `estado: retirada` conserva la fila (append-only). Hoy: 33/33 activa —
+#   ninguna contraccion antes del re-audit (audit_ledger congelado en 1.19.0, H-03).
+# - metricas.disparos: no_computable — no existe fuente de conteo (H-14);
+#   se declara, no se escribe a mano.
+
+schema_version: 1
+fecha: 2026-08-17
+fuente: nexus/MANIFIESTO_F-M0.md
+
+# Artefactos que ninguna skill produce (cierran el grafo del check punto 3):
+artefactos_externos:
+  - {id: repo_git, origen: externo}
+  - {id: core_md, origen: framework, patron: "~/.claude/nexus/CORE.md"}
+  - {id: guia_exploracion, origen: framework, patron: "~/.claude/nexus/GUIA-EXPLORACION.md"}
+  - {id: reporte_bug, origen: architect}
+  - {id: hu, origen: architect}
+  - {id: handle_reproduccion, origen: architect}
+  - {id: aprobacion_architect, origen: architect}
+  - {id: diff_o_cambio_reciente, origen: architect}
+
+skills:
+
+  # ---------- PIPELINE (capas 1-3) ----------
+
+  - id: nexus-inventory
+    tipo: pipeline
+    capa: "1"
+    runtime_mode: mechanical
+    puertas: [entender]
+    proposito: escaneo determinista exhaustivo del repo (7 kinds + content_hash) e inicializacion de .nexus/
+    requiere:
+      - {artefacto: repo_git, si_falta: bloquea}
+      - {artefacto: core_md, si_falta: bloquea}
+    produce:
+      - {artefacto: nexus_dir, patron: ".nexus/"}
+      - {artefacto: state, patron: ".nexus/_state.yaml"}
+      - {artefacto: inventory, patron: ".nexus/inventory.yaml"}
+      - {artefacto: coverage_ledger, patron: ".nexus/coverage_ledger.yaml", nota: INIT}
+      - {artefacto: registry_of_projects, patron: "~/.claude/nexus/registry_of_projects.yaml"}
+    divergencia_invocacion: 'requires: [] (correcto); "QUE SIGUE" -> nexus-discover por nombre'
+    solapes:
+      - {con: atlas, donde: escaneo de repo desconocido (S1), resolucion: pipeline manda en repos con NEXUS; frontera no gateada (H-10)}
+    metricas: {disparos: no_computable, hallazgo: unidades inventariadas}
+    estado: activa
+
+  - id: nexus-discover
+    tipo: pipeline
+    capa: "2"
+    runtime_mode: cognitive
+    puertas: [entender]
+    proposito: identidad del proyecto (stack, patron arquitectonico verificado, perfil) desde el inventario
+    requiere:
+      - {artefacto: inventory, condicion: "repo_hash_at_update == git HEAD", si_falta: bloquea, producido_por: nexus-inventory}
+    produce:
+      - {artefacto: identidad_proyecto, patron: ".nexus_preview/{project,architecture,project_profile}.yaml"}
+      - {artefacto: coverage_ledger, rol: update, nota: UPDATE}
+    divergencia_invocacion: 'requires: [nexus-inventory] verificado via _state.yaml#pipeline (chequea artefacto, nombra skill)'
+    solapes:
+      - {con: atlas, donde: verificacion de patron arquitectonico HR11 (S1), resolucion: pipeline manda}
+    metricas: {disparos: no_computable, hallazgo: unclassified resueltos}
+    estado: activa
+
+  - id: nexus-map
+    tipo: pipeline
+    capa: "2"
+    runtime_mode: hybrid
+    puertas: [entender]
+    proposito: mapa operacional global (comandos, caminos, handlers, loops, ranking de criticidad)
+    requiere:
+      - {artefacto: identidad_proyecto, si_falta: bloquea, producido_por: nexus-discover}
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
+    produce:
+      - {artefacto: operational_map, patron: ".nexus_preview/operational_map.yaml", contrato: operational_map.contract.md}
+      - {artefacto: coverage_ledger, rol: update, nota: UPDATE}
+    divergencia_invocacion: 'requires: [nexus-discover] via _state.yaml#pipeline'
+    solapes:
+      - {con: atlas, donde: entry points y catalogos (S1), resolucion: pipeline manda}
+    metricas: {disparos: no_computable, hallazgo: skeleton_coverage alcanzado}
+    estado: activa
+
+  - id: nexus-extract
+    tipo: pipeline
+    capa: "2"
+    runtime_mode: cognitive
+    puertas: [entender]
+    proposito: comportamiento end-to-end de UN flujo con evidencia file:line hacia flows.yaml
+    requiere:
+      - {artefacto: operational_map, condicion: "operational_skeleton_coverage >= 0.85", si_falta: bloquea, producido_por: nexus-map, nota: sin bypass (INV-002)}
+    produce:
+      - {artefacto: flows, patron: ".nexus_preview/flows.yaml"}
+      - {artefacto: coverage_ledger, rol: update, nota: UPDATE}
+    divergencia_invocacion: 'requires: [nexus-map]; "QUE SIGUE" -> registry/audit/sentinel por nombre'
+    solapes:
+      - {con: atlas, donde: extraccion de flujo con file:line (S1), resolucion: pipeline manda}
+    metricas: {disparos: no_computable, hallazgo: flows completados}
+    estado: activa
+
+  - id: nexus-audit
+    tipo: pipeline
+    capa: "2-rev"
+    runtime_mode: read_only
+    puertas: [revisar]
+    proposito: clasifica problemas del CONOCIMIENTO en 5 dimensiones excluyentes via six-hats
+    requiere:
+      - {artefacto: coverage_ledger, condicion: "units modeladas > 0", si_falta: bloquea, producido_por: nexus-inventory}
+      - {artefacto: flows, si_falta: bloquea, producido_por: nexus-extract, nota: en modo standalone}
+    produce:
+      - {artefacto: audit, patron: ".nexus/audit.yaml", nota: write directo — excepcion declarada al Shadow Mode}
+    divergencia_invocacion: 'requires: [nexus-extract] via _state.yaml#pipeline'
+    solapes:
+      - {con: nexus-code-review, donde: reviewer adversarial con severity (conocimiento vs codigo), resolucion: dominios distintos; forma comun no se fusiona}
+      - {con: nexus-testing, donde: validacion arquitectonica (S6), resolucion: dueno unico por territorio (declarado en testing)}
+      - {con: nexus-rule-validator, donde: six-hats compartido (S9), resolucion: patron correcto — doctrina comun en evaluation_protocol.md}
+    metricas: {disparos: no_computable, hallazgo: findings por dimension}
+    estado: activa
+
+  - id: nexus-registry
+    tipo: pipeline
+    capa: "2"
+    runtime_mode: cognitive
+    puertas: [entender, revisar]
+    proposito: congela lo descriptivo de EXTRACT como contrato (BRs/ACs/INVs/TCs); DORMANT sin --activate
+    requiere:
+      - {artefacto: flows, condicion: ">= 5 flows complete", si_falta: bloquea, producido_por: nexus-extract, nota: readiness bypasseable con registro}
+      - {artefacto: audit, condicion: flows auditados, si_falta: bloquea, producido_por: nexus-audit}
+      - {artefacto: aprobacion_architect, condicion: "--activate explicito", si_falta: bloquea}
+    produce:
+      - {artefacto: registry, patron: ".nexus_preview/registry/{business_rules,acceptance_criteria,invariants,technical_contracts}.yaml"}
+    divergencia_invocacion: 'requires: [nexus-extract, nexus-audit] via _state.yaml#pipeline'
+    solapes:
+      - {con: nexus-bootstrap, donde: misma superficie registry/ en direcciones opuestas, resolucion: "bootstrap siembra intent-BRs pending; registry ejecuta la Intent Reconciliation Pass y es dueno de history[]"}
+      - {con: nexus-validate, donde: indices de audit duplicados por construccion, resolucion: logica de indices extraible a doctrina comun (F-M3+)}
+    metricas: {disparos: no_computable, hallazgo: BRs congeladas}
+    estado: activa
+
+  - id: nexus-sentinel
+    tipo: pipeline
+    capa: "3"
+    runtime_mode: governance
+    puertas: [revisar]
+    proposito: detecta drift por content_hash e INVALIDA el ledger (unica skill con esa autoridad)
+    requiere:
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
+      - {artefacto: repo_git, condicion: "distancia <= 100 commits", si_falta: bloquea}
+      - {artefacto: registry, si_falta: avisa, producido_por: nexus-registry, nota: skip silencioso si falta}
+    produce:
+      - {artefacto: drift, patron: ".nexus/drift.yaml"}
+      - {artefacto: coverage_ledger, rol: update, nota: INVALIDATE}
+      - {artefacto: reconciliation, patron: "_state.yaml#reconciliation[]", contrato: reconciliation.contract.md}
+    divergencia_invocacion: 'requires: [nexus-inventory]; "QUE SIGUE" -> prepare/testing por nombre'
+    solapes:
+      - {con: nexus-impact, donde: motor CORE §10.1 compartido, resolucion: declarado y correcto — sentinel reacciona, impact planea; no es solape a resolver}
+      - {con: nexus-testing, donde: validacion conductual/contradiccion (S6), resolucion: dueno unico — drift es de sentinel}
+    metricas: {disparos: no_computable, hallazgo: units invalidadas}
+    estado: activa
+
+  - id: nexus-entrypoint
+    tipo: pipeline
+    capa: "3"
+    runtime_mode: read_only
+    puertas: [entender]
+    alias: [nexus]
+    proposito: dashboard read-only del estado del conocimiento + siguiente accion razonable
+    requiere:
+      - {artefacto: repo_git, si_falta: bloquea}
+      - {artefacto: state, si_falta: avisa, producido_por: nexus-inventory, nota: sin .nexus/ -> welcome; artefacto done faltante -> halt registry_corrupted}
+    produce:
+      - {artefacto: registry_of_projects, rol: update, nota: "solo last_seen"}
+    divergencia_invocacion: 'ROUTE delega a CORE §24.1 (tabla por nombre de skill); VERIFY invoca sentinel --detect_only por nombre'
+    solapes:
+      - {con: nexus-impact, donde: "vista --impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint deberia delegar (F-M3)}
+      - {con: nexus-trace, donde: drill-into de BR/flow (S7), resolucion: trace manda}
+    metricas: {disparos: no_computable, hallazgo: acciones propuestas aceptadas}
+    estado: activa
+
+  - id: nexus-prepare
+    tipo: pipeline
+    capa: "3"
+    runtime_mode: governance
+    puertas: [entender]
+    proposito: orquesta la cadena inventory->registry con verificacion de handoffs y gates del architect
+    requiere:
+      - {artefacto: repo_git, si_falta: bloquea}
+    produce:
+      - {artefacto: state, rol: update, nota: "pipeline.*, review_queue, reconciliation, halt_recovery"}
+      - {artefacto: decision_log, patron: ".nexus/_decision_log.yaml"}
+      - {artefacto: claude_md_nexus, patron: "CLAUDE.md ## NEXUS", nota: productor unico (CORE §24.3)}
+    divergencia_invocacion: 'invoca 6 skills con Skill tool (unico orquestador legitimado); template §4.1 materializa el routing §24.1 (H-11)'
+    solapes:
+      - {con: nexus-fix, donde: MODO RESOLUCION de fix es un segundo orquestador (H-13), resolucion: pendiente de re-audit — sin decision en F-M1}
+    metricas: {disparos: no_computable, hallazgo: cadenas completadas sin halt}
+    estado: activa
+
+  # ---------- CAPA K: ciclo de correccion ----------
+
+  - id: nexus-fix
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: hipotesis de bug con [E]/[I]/[H] + kill-check; segunda pasada absorbe debug y sella alcance
+    requiere:
+      - cualquiera_de: [validation_gaps, audit, reporte_bug]
+        condicion: fuente de bug presente
+        si_falta: bloquea
+      - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, producido_por: nexus-sentinel, nota: warn_and_stamp}
+    produce:
+      - {artefacto: fix_log, patron: ".nexus/fix_log.yaml"}
+      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml"}
+    divergencia_invocacion: 'requires: [nexus-registry]; MODO RESOLUCION invoca debug/correct por nombre; deriva a design/build, sentinel, bugs, entrypoint (hub: ~21 aristas)'
+    solapes:
+      - {con: nexus-bugs, donde: dos maquinas de estado del mismo defecto (S5), resolucion: formalizar sincronia como contrato de artefacto — no fusionar}
+      - {con: nexus-prepare, donde: orquestacion (H-13), resolucion: pendiente de re-audit}
+      - {con: nexus-audit, donde: kill-check six-hats (S9), resolucion: doctrina comun, correcto}
+    metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas vs refutadas}
+    estado: activa
+
+  - id: nexus-debug
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: somete la hipotesis a runtime (automated con tests / live E-I-A-C) y produce evidencia para fix --confirm
+    requiere:
+      - {artefacto: fix_log, condicion: "status == proposed y schema de hipotesis completo", si_falta: bloquea, producido_por: nexus-fix}
+    produce:
+      - {artefacto: fix_log, rol: update, nota: "seccion #debug"}
+    divergencia_invocacion: 'requires: [nexus-fix]; "Siguiente paso" -> fix --confirm por nombre'
+    solapes:
+      - {con: las-4, donde: protocolo E-I-A-C duplicado con redaccion distinta (S2), resolucion: debug manda en proyectos NEXUS; doctrina comun pendiente (post-re-audit)}
+      - {con: nexus-testing, donde: validacion estructural/regresion (S6), resolucion: dueno unico por territorio}
+    metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas por runtime}
+    estado: activa
+
+  - id: nexus-correct
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: entrega la correccion confirmada (prompt universal o apply al working tree) y agenda sentinel
+    requiere:
+      - {artefacto: fix_log, condicion: "status == confirmed", si_falta: bloquea, producido_por: nexus-fix}
+      - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, producido_por: nexus-sentinel}
+    produce:
+      - {artefacto: working_tree_changes, nota: modo apply}
+      - {artefacto: fix_log, rol: update, nota: "#correction + cierre"}
+      - {artefacto: validation, rol: update, patron: ".nexus/validation.yaml", nota: update de linked_fix}
+      - {artefacto: state, rol: update, nota: sentinel_pending}
+    divergencia_invocacion: 'requires: [nexus-fix]; agenda sentinel y avanza bugs por nombre'
+    solapes:
+      - {con: nexus-build, donde: mecanica apply identica preview->write->diff<=scope->revert (S4), resolucion: nucleo comun extraible a doctrina; ambas skills quedan}
+      - {con: nexus-testing, donde: validacion post-fix P.3 (S6), resolucion: dueno unico — false_fix es de testing}
+    metricas: {disparos: no_computable, hallazgo: correcciones validadas post-aplicacion}
+    estado: activa
+
+  - id: nexus-validate
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [revisar]
+    proposito: anota BRs con intencion del architect (unico camino a architect_verified); Tier 1/2 e incremental
+    requiere:
+      - {artefacto: registry, condicion: "business_rules.yaml con created_by: nexus-registry", si_falta: bloquea, producido_por: nexus-registry}
+      - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, nota: degrada a re-validar todo}
+      - {artefacto: audit, si_falta: avisa, producido_por: nexus-audit}
+    produce:
+      - {artefacto: validation, patron: ".nexus/validation.yaml"}
+      - {artefacto: validation_gaps, patron: ".nexus/validation_gaps.yaml"}
+    divergencia_invocacion: 'requires: [nexus-registry]; gaps "quedaran para nexus-fix" por nombre'
+    solapes:
+      - {con: nexus-registry, donde: indices de audit duplicados, resolucion: logica extraible a doctrina comun}
+    metricas: {disparos: no_computable, hallazgo: BRs anotadas con intencion}
+    estado: activa
+
+  - id: nexus-testing
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [revisar]
+    proposito: validacion adversarial post-cambio (6 modos); nucleo diferencial = deteccion de false_fix
+    requiere:
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
+      - {artefacto: diff_o_cambio_reciente, si_falta: avisa, nota: 'pregunta al architect si ejecutar igual'}
+    produce:
+      - {artefacto: testing_report, patron: ".nexus/testing_reports/<ISO>_testing.yaml"}
+    divergencia_invocacion: 'requires: [nexus-inventory]; evidencia "para /nexus-fix o /nexus-correct" por nombre'
+    solapes:
+      - {con: nexus-debug, donde: estructural/regresion (S6), resolucion: recorte al nucleo false_fix — track REDISEÑO-K propio (DECIDED 2026-06-05), independiente de F-M1}
+      - {con: nexus-sentinel, donde: conductual/contradiccion (S6), resolucion: idem}
+      - {con: nexus-code-review, donde: arquitectonica (S6), resolucion: idem}
+      - {con: nexus-audit, donde: arquitectonica (S6), resolucion: idem}
+    metricas: {disparos: no_computable, hallazgo: false_fix detectados}
+    estado: activa
+
+  - id: nexus-code-review
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [revisar]
+    proposito: revision tecnica adversarial del codigo en 12 dimensiones; emite fix_packages
+    requiere:
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
+    produce:
+      - {artefacto: code_review_report, patron: ".nexus/code_review_reports/<ISO>.yaml"}
+      - {artefacto: quality_history, patron: ".nexus/quality_history/<fecha>.yaml"}
+    divergencia_invocacion: 'requires: [nexus-inventory]; "todo fix_package entra por /nexus-fix" por nombre'
+    solapes:
+      - {con: nexus-audit, donde: forma reviewer adversarial (codigo vs conocimiento), resolucion: dominios distintos, no se fusiona}
+      - {con: nexus-testing, donde: fase arquitectonica (S6), resolucion: track REDISEÑO-K}
+    metricas: {disparos: no_computable, hallazgo: findings accionados via fix}
+    estado: activa
+
+  - id: nexus-rpe
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: ordena fixes por dependencias (Fix Dependency Graph, sort topologico, Critical Path)
+    requiere:
+      - cualquiera_de: [code_review_report, reconciliation]
+        condicion: ">= 1 fuente de findings"
+        si_falta: bloquea
+      - {artefacto: code_review_report, condicion: "total_findings >= 3", si_falta: bloquea, nota: WARN_TRIVIAL}
+    produce:
+      - {artefacto: remediation_plan, patron: ".nexus/remediation_plans/<ts>_plan.yaml"}
+    divergencia_invocacion: '"QUE SIGUE" -> /nexus-fix por Critical Path, por nombre'
+    solapes: []
+    metricas: {disparos: no_computable, hallazgo: planes ejecutados en orden}
+    estado: activa
+
+  # ---------- CAPA K: construccion ----------
+
+  - id: nexus-design
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: planea una funcion que NO existe, anclada en flows/BRs reales (anti-fabricacion de IDs)
+    requiere:
+      - {artefacto: registry, si_falta: bloquea, producido_por: nexus-registry}
+      - {artefacto: operational_map, si_falta: bloquea, producido_por: nexus-map}
+    produce:
+      - {artefacto: design, patron: ".nexus/designs/DESIGN-<id>.md", nota: "status draft -> approved lo pone el architect"}
+    divergencia_invocacion: 'requires: [nexus-registry]; "QUE SIGUE" -> /nexus-build por nombre'
+    solapes:
+      - {con: nexus-trace, donde: andamiaje P.1 re-ensambla la vista BR<->codigo (S7), resolucion: trace manda; design deberia consumirla (F-M3)}
+    metricas: {disparos: no_computable, hallazgo: designs aprobados}
+    estado: activa
+
+  - id: nexus-build
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: construye el cambio desde un DESIGN aprobado, re-verificando anclas contra codigo real (B2)
+    requiere:
+      - {artefacto: design, condicion: "status == approved", si_falta: bloquea, producido_por: nexus-design, aprobacion: architect}
+    produce:
+      - {artefacto: build_log, patron: ".nexus/builds/BUILD-<id>.yaml"}
+      - {artefacto: working_tree_changes}
+    divergencia_invocacion: 'requires: [nexus-design]; handoff -> validate/testing/registry por nombre'
+    solapes:
+      - {con: nexus-correct, donde: mecanica apply identica (S4), resolucion: nucleo comun extraible a doctrina}
+    metricas: {disparos: no_computable, hallazgo: builds sin desvio del design}
+    estado: activa
+
+  - id: nexus-refine-hu
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: de una HU extrae candidatos (ACs, BR-cand HIPOTESIS, glosario, gaps); su valor es detectar ambiguedad
+    requiere:
+      - {artefacto: hu, condicion: ">= 1 HU provista", si_falta: bloquea}
+    produce:
+      - {artefacto: bootstrap_refined, patron: ".nexus_preview/bootstrap/refined/<hu-id>.yaml"}
+    divergencia_invocacion: '"QUE SIGUE" -> /nexus-rule-validator por nombre'
+    solapes: []
+    metricas: {disparos: no_computable, hallazgo: ambiguedades detectadas por HU}
+    estado: activa
+
+  - id: nexus-rule-validator
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir, revisar]
+    proposito: gate adversarial six-hats de reglas candidatas -> pass/reject/needs_architect por regla
+    requiere:
+      - {artefacto: bootstrap_refined, si_falta: bloquea, producido_por: nexus-refine-hu}
+      - {artefacto: registry, si_falta: avisa, nota: conflictos canonicos, opcional}
+    produce:
+      - {artefacto: bootstrap_validated, patron: ".nexus_preview/bootstrap/validated/<set-id>.yaml"}
+    divergencia_invocacion: 'requires: [nexus-refine-hu]; "architect aprueba -> /nexus-bootstrap" por nombre'
+    solapes:
+      - {con: nexus-audit, donde: six-hats compartido (S9), resolucion: doctrina comun en evaluation_protocol.md — correcto}
+    metricas: {disparos: no_computable, hallazgo: reglas rechazadas o con conflicto}
+    estado: activa
+
+  - id: nexus-bootstrap
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: siembra el SEED de .nexus/ sin codigo (intent-BRs pending, glosario, ADRs, flujos de dominio)
+    requiere:
+      - {artefacto: bootstrap_validated, condicion: set aprobado por el architect, si_falta: bloquea, producido_por: nexus-rule-validator, aprobacion: architect}
+      - {artefacto: nexus_dir, condicion: "NO debe existir canonico", si_falta: bloquea, polaridad: ausencia}
+    produce:
+      - {artefacto: bootstrap_seed, patron: ".nexus_preview/bootstrap/seed/", nota: PREPARE lo promueve}
+    divergencia_invocacion: 'requires: [nexus-rule-validator]; recomienda prepare y registry por nombre'
+    solapes:
+      - {con: nexus-registry, donde: superficie registry/ en direccion invertida, resolucion: "registry es dueno de la reconciliacion y de history[]"}
+    metricas: {disparos: no_computable, hallazgo: seeds promovidos}
+    estado: activa
+
+  - id: nexus-charter
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: detecta el modo del repo y siembra PROYECTO.md en BORRADOR con lo que NEXUS ya sabe
+    requiere:
+      - {artefacto: proyecto_md, condicion: "NO existente (no pisa sin overwrite)", si_falta: bloquea, polaridad: ausencia}
+    produce:
+      - {artefacto: proyecto_md, patron: "PROYECTO.md", nota: "APROBADO lo pone el architect; arma proyecto_gate"}
+    divergencia_invocacion: 'recomienda eje refine-hu -> rule-validator -> bootstrap y prepare por nombre'
+    solapes:
+      - {con: nexus-bootstrap, donde: trigger semantico "proyecto nuevo", resolucion: charter delega el eje — frontera declarada y correcta}
+    metricas: {disparos: no_computable, hallazgo: charters aprobados}
+    estado: activa
+
+  # ---------- CAPA K: consulta read-only ----------
+
+  - id: nexus-impact
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [entender]
+    proposito: blast radius on-demand de un cambio hipotetico (motor CORE §10.1) sin invalidar el ledger
+    requiere:
+      - {artefacto: flows, si_falta: bloquea, producido_por: nexus-extract}
+      - {artefacto: registry, si_falta: avisa, nota: enriquece}
+    produce:
+      - {artefacto: impact_report, patron: "efimero; .nexus/impact_reports/<id>.yaml solo con persist"}
+    divergencia_invocacion: 'ninguna declaracion por skill (precondiciones por artefacto — patron correcto)'
+    solapes:
+      - {con: nexus-entrypoint, donde: "--impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint delega (F-M3)}
+      - {con: nexus-explorar, donde: delimitar que toca un cambio antes de editar, resolucion: explorar barre territorio en vivo; impact consulta conocimiento modelado — complementarios, frontera a doctrina de puertas}
+    metricas: {disparos: no_computable, hallazgo: impactos que evitaron ediciones fuera de alcance}
+    estado: activa
+
+  - id: nexus-trace
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [entender]
+    proposito: vista BR<->codigo<->test ensamblada de datos dispersos; no crea datos
+    requiere:
+      - cualquiera_de: [registry, flows]
+        condicion: al menos una fuente de conocimiento
+        si_falta: bloquea
+    produce:
+      - {artefacto: vista_trace, patron: efimero}
+    divergencia_invocacion: 'ninguna declaracion por skill (patron correcto)'
+    solapes:
+      - {con: nexus-design, donde: andamiaje P.1 (S7), resolucion: trace manda}
+      - {con: nexus-entrypoint, donde: drill-into (S7), resolucion: trace manda}
+    metricas: {disparos: no_computable, hallazgo: consultas resueltas sin releer fuentes}
+    estado: activa
+
+  - id: nexus-capture
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [entender]
+    proposito: persiste conocimiento tacito del architect como capture consumible por fix/debug/design
+    requiere:
+      - {artefacto: nexus_dir, si_falta: bloquea, producido_por: nexus-inventory}
+    produce:
+      - {artefacto: captures, patron: ".nexus/captures/<name>.yaml"}
+    divergencia_invocacion: '--promote emite instruccion "nexus-registry --activate" por nombre (no invoca)'
+    solapes:
+      - {con: engram, donde: dos sistemas de "guarda esto" (S10), resolucion: capture = conocimiento del PROYECTO consumible por skills; engram = memoria de sesion del architect — frontera a declarar en doctrina}
+    metricas: {disparos: no_computable, hallazgo: captures consumidos por fix/debug}
+    estado: activa
+
+  # ---------- COMPANIONS standalone / registro ----------
+
+  - id: nexus-bugs
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: maquina de estados de defectos sobre docs/bugs/ versionado, gateada por bugs_resolver.py
+    requiere:
+      - {artefacto: repo_git, si_falta: bloquea}
+    produce:
+      - {artefacto: bugs_md, patron: "docs/bugs/BUG-<SLUG>.md", nota: versionado a proposito, fuera de .nexus/}
+    divergencia_invocacion: 'fix/debug/correct avanzan sus estados por convencion en prosa (P.10b/P.1b/P.4c) — acoplamiento triple'
+    solapes:
+      - {con: nexus-fix, donde: fix_log.yaml vs docs/bugs/ — dos estados del mismo defecto (S5), resolucion: formalizar la sincronia como contrato de artefacto; no fusionar (versionado vs borrable)}
+    metricas: {disparos: no_computable, hallazgo: bugs cerrados con historial completo}
+    estado: activa
+
+  - id: nexus-anclaje
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: []
+    nota_puertas: transversal — disciplina de tarea, no intencion del architect
+    proposito: anti-drift de sesiones largas — contrato de tarea que scope_guard/track_touched ENFORCEAN
+    requiere: []
+    produce:
+      - {artefacto: task_contract, patron: ".nexus/_task_contract.json", nota: lo consumen los hooks}
+      - {artefacto: handoff, patron: ".nexus/_handoff.md"}
+    divergencia_invocacion: ninguna
+    solapes:
+      - {con: nexus-explorar, donde: scope de tarea, resolucion: integracion F-B planificada (alcance.toco -> scope_in) — convergencia deseada, no conflicto}
+    metricas: {disparos: no_computable, hallazgo: denies de scope_guard que evitaron ediciones fuera de alcance}
+    estado: activa
+
+  - id: nexus-explorar
+    tipo: guia
+    capa: K
+    runtime_mode: interactive
+    puertas: [entender]
+    proposito: triage L0-L3 y parte de exploracion que delimita el diff — el testimonio localiza, jamas delimita
+    requiere:
+      - {artefacto: guia_exploracion, si_falta: bloquea, nota: la doctrina vive en GUIA-EXPLORACION.md}
+      - {artefacto: nexus_dir, si_falta: no_gateado, nota: "frontera declarada, sin gate (H-10)"}
+    produce:
+      - {artefacto: parte_exploracion, patron: ".nexus/_parte-<tarea>.yaml"}
+      - {artefacto: familias, patron: "docs/nexus/familias.yaml"}
+      - {artefacto: metricas_exploracion, patron: "docs/nexus/metricas-exploracion.yaml"}
+    divergencia_invocacion: 'deriva a /atlas (repos sin NEXUS) por nombre'
+    solapes:
+      - {con: nexus-impact, donde: delimitar el alcance pre-edicion, resolucion: complementarios (territorio vivo vs conocimiento modelado)}
+    metricas: {disparos: no_computable, hallazgo: partes cuyo alcance contuvo el diff real}
+    estado: activa
+
+  - id: atlas
+    tipo: pipeline
+    capa: standalone
+    runtime_mode: read_only
+    puertas: [entender]
+    proposito: documenta comportamiento real desde evidencia en repos SIN NEXUS (discover + flow) hacia docs/atlas/
+    requiere:
+      - {artefacto: nexus_dir, condicion: "NO debe existir", si_falta: no_gateado, polaridad: ausencia, nota: "exclusion mutua solo declarativa (H-10)"}
+    produce:
+      - {artefacto: atlas_docs, patron: "docs/atlas/**/*.md"}
+    divergencia_invocacion: 'deriva a pipeline NEXUS y a las-4 por nombre'
+    solapes:
+      - {con: nexus-inventory, donde: duplicacion funcional casi total (S1), resolucion: candidata a modo-minimo del pipeline o retiro — DECISION DIFERIDA al re-audit (H-03); activa hasta entonces}
+      - {con: nexus-discover, donde: S1, resolucion: idem}
+      - {con: nexus-map, donde: S1, resolucion: idem}
+      - {con: nexus-extract, donde: S1, resolucion: idem}
+    metricas: {disparos: no_computable, hallazgo: flujos documentados en repos sin NEXUS}
+    estado: activa
+
+  - id: las-4
+    tipo: guia
+    capa: standalone
+    runtime_mode: interactive
+    puertas: [roto]
+    proposito: protocolo live-debug de 4 fases con 8 hard rules; el usuario es los ojos en runtime
+    requiere:
+      - {artefacto: handle_reproduccion, si_falta: bloquea, nota: operativo — sin handle el debug no procede}
+    produce:
+      - {artefacto: working_tree_changes, nota: fix aplicado; fingerprint a engram, sin artefacto de archivo propio}
+    divergencia_invocacion: 'deriva a fix->debug en proyectos NEXUS por nombre'
+    solapes:
+      - {con: nexus-debug, donde: E-I-A-C duplicado (S2), resolucion: debug manda en NEXUS; degradacion de las-4 a doctrina comun DIFERIDA al re-audit; activa hasta entonces}
+    metricas: {disparos: no_computable, hallazgo: bugs cerrados con causa raiz}
+    estado: activa
+
+  # ---------- META ----------
+
+  - id: nexus-health
+    tipo: meta
+    capa: meta
+    runtime_mode: read_only
+    puertas: [revisar]
+    proposito: valida el framework mismo (archivos, inventario de skills vs CORE §16, vocabulario, 7 invariantes)
+    requiere:
+      - {artefacto: core_md, si_falta: bloquea}
+    produce:
+      - {artefacto: health_report, patron: "~/.claude/nexus/health_reports/health-<run_id>.yaml"}
+      - {artefacto: probe_history, patron: "~/.claude/nexus/probe_history/probe-<run_id>.yaml"}
+    divergencia_invocacion: 'menciona todas las skills como OBJETOS de verificacion (no invocacion) — correcto'
+    solapes: []
+    metricas: {disparos: no_computable, hallazgo: no-compliances detectados}
+    estado: activa
+
+  - id: nexus-create-skills
+    tipo: meta
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: deriva del conocimiento NEXUS que skills de proyecto faltan y construye la aprobada
+    requiere:
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory, nota: check_precondicion.py exit 1}
+    produce:
+      - {artefacto: skills_de_proyecto, patron: "<repo>/.claude/skills/"}
+    divergencia_invocacion: 'derivacion mutua con create-agents por nombre'
+    solapes:
+      - {con: nexus-create-agents, donde: mismo procedimiento GUIA-DERIVACION, solo FASE 2 difiere (S8), resolucion: fusion candidata — DIFERIDA al re-audit; activa hasta entonces}
+    metricas: {disparos: no_computable, hallazgo: skills derivadas en uso}
+    estado: activa
+
+  - id: nexus-create-agents
+    tipo: meta
+    capa: K
+    runtime_mode: interactive
+    puertas: [construir]
+    proposito: deriva que subagentes necesita el proyecto y construye el aprobado
+    requiere:
+      - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
+    produce:
+      - {artefacto: agentes_de_proyecto, patron: "<repo>/.claude/agents/"}
+    divergencia_invocacion: 'derivacion mutua con create-skills por nombre'
+    solapes:
+      - {con: nexus-create-skills, donde: S8, resolucion: fusion candidata — DIFERIDA al re-audit; activa hasta entonces}
+    metricas: {disparos: no_computable, hallazgo: agentes derivados en uso}
+    estado: activa
