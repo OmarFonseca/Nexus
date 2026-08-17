@@ -30,6 +30,9 @@ audit_methodology:
     - id: EXP-0.1-2026-06-05
       scope: "experimento empírico NEXUS vs Claude Code base — 4 celdas A/B headless en asistente-voz-miami (medición real de tokens vía transcripts + calidad)"
       detail: "ver experiment_0.1_token_amortization.yaml (protocolo, resultados, fix_scrutiny, derived_improvement_gaps). Respondió 0.1 con una ley precisa y destiló 6 gaps + un rediseño convergente. 1 fix-scrutiny mató mi propio fix (carga selectiva) y redirigió."
+    - id: F-M0-2026-08-17
+      scope: "barrido F-M0 del SPEC-NEXUS-MANIFIESTO: 34 SKILL.md completos + 13 hooks (código) + settings/instaladores + CORE 1.25.0 + guías/contratos/ledgers. NO es re-audit de calidad (dimensiones/veredictos siguen anclados a 1.19.0): es inventario de acoplamiento, solapes y enforcement."
+      detail: "producto: nexus/MANIFIESTO_F-M0.md + nexus/skills.yaml. Hallazgos F-M0 abajo (sección framework_sweep_f_m0), cada uno con dueño de fase."
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CORE
@@ -336,3 +339,41 @@ summary:
     - "Aplicar cambios estructurales de CORE (§13 ya consolidado, §24.3+gate ya hecho — quedan §10.6/§15.2 orden, §10.3 'cambio trivial')"
     - "Validar el [H] del REDISEÑO-K antes de implementarlo (¿cross-ref barato atrapa hits estilo-b2?)"
     - "Re-auditar tras correcciones y comparar dimensiones vs línea base AUDIT-2026-06-05"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# F-M0 — barrido del framework (SPEC-NEXUS-MANIFIESTO), 2026-08-17
+# Hallazgos con dueño de fase. Regla del architect: F-M1 documenta, no contrae;
+# toda decisión de contracción espera el re-audit (este ledger lleva 6 versiones
+# congelado — H-03). Evidencia [D] en nexus/MANIFIESTO_F-M0.md.
+# ═══════════════════════════════════════════════════════════════════════════
+framework_sweep_f_m0:
+  session: F-M0-2026-08-17
+  findings:
+    - {id: H-01, severity: medium, status: open, fase: F-M2,
+       desc: "hooks/knowledge_first.py huérfano: escrito para reemplazar el bash inline de UserPromptSubmit (F5 #24), no está en ningún WIRING; el slot no tiene dueño en los instaladores"}
+    - {id: H-02, severity: high, status: open, fase: F-M2, categoria: ENFORCEMENT-FANTASMA,
+       desc: "reanchor.py cableado a PostToolBatch (evento no estándar). Medido [D]: _anchor_counter.json {count: 3}, mtime 2026-06-08 — cero ejecuciones en ~10 semanas de sesiones activas. Protección que se cree activa y no corre. Decisión F-M2: recablear a evento real o retirar"}
+    - {id: H-03, severity: high, status: open, fase: "re-audit (pre-F-M3)",
+       desc: "este ledger congelado en 1.19.0 con CORE en 1.25.0 — el instrumento de decisión de contracción está vencido; re-audit es prerequisito de toda fusión/retiro"}
+    - {id: H-04, severity: low, status: parcialmente_resuelto, fase: F-M3,
+       desc: "_skill_graph.json: cobertura 26/33, consumes vacío, requires por skill-ref. skills.yaml (F-M1) lo supersede como fuente; queda reconciliar el tool de regen"}
+    - {id: H-05, severity: high, status: open, fase: F-M3,
+       desc: "enforcement CERO sobre flows.yaml, registry/, audit.yaml, coverage_ledger, inventory.yaml, fix_log, validation, designs/ — la frescura del conocimiento profundo depende 100% de correr sentinel a mano. Endurecimiento selectivo por PROMOTION, un requisito por vez"}
+    - {id: H-06, severity: low, status: resolved, fase: F-M1,
+       desc: "16 backups SKILL.md.bak-* en 8 dirs de skills — borrados 2026-08-17 (no estaban trackeados en git)"}
+    - {id: H-07, severity: low, status: open, fase: F-M2,
+       desc: "CORE §5 comenta 'esta especificación (v1.23.0)' con header 1.25.0"}
+    - {id: H-08, severity: low, status: open, fase: F-M2,
+       desc: "hooks/install/README.md lista 2 filas de WIRING cuando install.py cablea 4"}
+    - {id: H-09, severity: low, status: open, fase: "track grafo-keystone",
+       desc: "project_graph.contract.md en DRAFT sin tool (gen_project_graph.py no existe) ni cableo en CORE §5"}
+    - {id: H-10, severity: medium, status: open, fase: F-M3,
+       desc: "fronteras atlas/explorar no gateadas: atlas puede correr sobre repo con .nexus/ sin halt; explorar no verifica NEXUS presente"}
+    - {id: H-11, severity: medium, status: open, fase: F-M2,
+       desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)"}
+    - {id: H-12, severity: high, status: open, fase: F-M3,
+       desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool. Divergencia registrada por fila en skills.yaml; reescritura una-por-una con mecánica PROMOTION"}
+    - {id: H-13, severity: medium, status: open, fase: "re-audit",
+       desc: "nexus-fix: 674 líneas, 3 propósitos (análisis, confirmación, orquestador MODO RESOLUCIÓN), hub ~21 aristas — contiene una skill de orquestación incrustada; decisión de diseño para el re-audit"}
+    - {id: H-14, severity: medium, status: open, fase: "F-M2/F-M3", categoria: HUECO-GATE-F-M1,
+       desc: "métricas de disparo (spec §4.5) sin fuente computable: invocations.log definido en CORE §5 pero solo 2/33 skills lo mencionan, no existe en este repo, los hooks no registran invocaciones. Las métricas de skills.yaml nacen no_computable — instrumentar requiere diseño, no se improvisa"}
