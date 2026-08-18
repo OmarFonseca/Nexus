@@ -333,6 +333,7 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 | "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
 | "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
 | "armá el charter", "sembrá el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
+| "bugs pendientes", "estado de los bugs", registrar o avanzar un defecto conocido | `/nexus-bugs` |
 
 ### Regla 3 — Prohibido en este proyecto
 

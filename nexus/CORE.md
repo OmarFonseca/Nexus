@@ -610,7 +610,7 @@ decision_log_ref:      # referencia a .nexus/_decision_log.yaml — el trail his
 external_artifacts:    # artefactos fuera del pipeline formal con sus source_files declarados (§10.6)
 framework_debt:        # deuda de framework registrada
 project_conventions:   # convenciones del proyecto cliente que AUDIT respeta
-knowledge_layer:       # estado de las skills de la Capa K (las 15 de §16.2)
+knowledge_layer:       # estado de las skills de la Capa K (las 17 de §16.2)
 sentinel_pending:      # drift conocido tras un fix — agendado para la próxima corrida de SENTINEL
 resolution:            # estado del flujo MODO RESOLUCIÓN — el lazo de corrección (ADR-013)
 project_mode:          # bootstrap (greenfield, sin código — intent-BRs) | maintenance (con código). nexus-bootstrap lo siembra; inventory transiciona al hallar código (§21.1)
@@ -697,7 +697,7 @@ tras la aprobación del architect para mover `.nexus_preview/` → `.nexus/` (§
 
 ### 7.1 Contrato de skill interactiva (Capa K)
 
-Las skills de la Capa K (las 15 de §16.2) son **interactivas y
+Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
@@ -1106,8 +1106,8 @@ retry automático (transitorias — IO, atomic write). `max_retries` default 1. 
 estructurales (rule_origin unrelated, skeleton below threshold, inheritance violation)
 NUNCA son elegibles para retry.
 
-**Capa K — fuera de la cadena PREPARE.** Las 15 skills de la Capa K (VALIDATE, FIX, DEBUG,
-CORRECT, CAPTURE, TESTING, CODE-REVIEW, RPE, DESIGN, BUILD, REFINE-HU, RULE-VALIDATOR, BOOTSTRAP, IMPACT, TRACE) no son orquestadas por PREPARE y
+**Capa K — fuera de la cadena PREPARE.** Las 17 skills de la Capa K (VALIDATE, FIX, DEBUG,
+CORRECT, CAPTURE, TESTING, CODE-REVIEW, RPE, DESIGN, BUILD, REFINE-HU, RULE-VALIDATOR, BOOTSTRAP, IMPACT, TRACE, CHARTER, BUGS) no son orquestadas por PREPARE y
 quedan fuera de los 5 mecanismos anteriores. No participan en la cadena del pipeline de
 comprensión. Su integridad es responsabilidad compartida entre precondiciones auto-enforced
 (§7.1) y la verificación del architect en vivo.
@@ -1401,7 +1401,7 @@ tensión entre §2.3 ("toda afirmación es hipótesis") y el freeze prescriptivo
 el conocimiento propio re-cargado es "experiencia previa" (§2.3) — no se convierte en hecho por
 estar persistido.
 
-**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Aplica a todas las skills consumidoras de la Capa K (las 15 de §16.2).
+**No aplica a REGISTRY.** REGISTRY es el skill que construye el registry — necesita el contexto completo de flows.yaml para sintetizar. Aplica a todas las skills consumidoras de la Capa K (las 17 de §16.2).
 
 ---
 
@@ -1493,17 +1493,11 @@ charset limpio (§19) + Project Isolation (no hardcodear paths de proyecto).
 | Companion | función | acopla con NEXUS por |
 |---|---|---|
 | `nexus-anclaje` | disciplina de contexto anti-drift en sesiones largas: escribe un contrato de tarea que hooks ENFORCEAN (scope-guard, handoff en `PreCompact`, re-anclaje en `SessionStart`) | lee invariantes durables por referencia desde `CLAUDE.md`/`_state.yaml` (Knowledge-First §2.2); declara grados `[E]/[I]/[H]`, *el código manda* (M2) y garantía honesta (§2.6) |
-
 | `nexus` (alias) | redirección de invocación: lee y ejecuta nexus-entrypoint (11 líneas, sin lógica propia) | superficie de trigger ("/nexus", "estado del proyecto") — exenta de todo contrato |
-
 | `atlas` | documentación de comportamiento por evidencia (discover de repo + extracción de un flujo end-to-end) para repos **sin** NEXUS | defiere al pipeline NEXUS cuando `.nexus/` está activo (colisionaría con discover/map/extract); read-only, mismo principio de evidencia `file:line` + niveles de confianza |
-
 | `las-4` | protocolo de live-debugging colaborativo (4 fases E-I-A-C, usuario = ojos en runtime) | `nexus-fix`→`nexus-debug` integran este protocolo; en repos NEXUS-activos defiere a ellos |
-
 | `nexus-create-skills` | deriva qué **skills de proyecto** necesita el repo y construye la aprobada | filtro en `nexus/GUIA-DERIVACION.md` (fuente única, compartida); construcción por `nexus/GUIA-SKILLS.md`. Produce en `.claude/skills/` del proyecto, NO canonical |
-
 | `nexus-create-agents` | deriva qué **agentes** necesita el repo y construye el aprobado — trabajo aislado con contexto propio que devuelve solo el resultado | mismo filtro `GUIA-DERIVACION.md`; construcción por `nexus/GUIA-AGENTES.md` (campos verificados contra la doc oficial). Produce en `.claude/agents/` del proyecto |
-
 | `nexus-explorar` | disciplina de exploración de territorio pre-edición: triage L0-L3 por clase de cambio, parte de exploración enumerado POR COMANDO, depósito de familias/divergencias | doctrina en `nexus/GUIA-EXPLORACION.md`; en F-B (gate por métricas) alimenta `scope_in` del contrato de nexus-anclaje — el enforcement son los hooks EXISTENTES de anclaje, no propios. Deposita a `docs/nexus/familias.yaml` y reconciliación; frescura delegada a `nexus_map_sessionstart`/sentinel (B10) |
 
 `nexus-health` audita esta lista (§16.3 = fuente; HEALTH = auditor): cada companion aquí
@@ -1897,6 +1891,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Blast radius · "¿qué toca este cambio?" · planear antes de tocar | `/nexus-impact` | "¿qué se rompe si cambio X?", "¿cuál es el impacto/blast radius?", "¿qué tocaría tocar Y?" |
 | Trazabilidad · "¿dónde está implementado?" · BR↔código↔test | `/nexus-trace` | "¿dónde está BR-144?", "¿qué tests cubren este flujo?", "trazá esta regla al código" |
 | Charter de proyecto · "sembrá el PROYECTO.md" · aplicar el ciclo de proyecto | `/nexus-charter` | "armá el charter", "aplicá el protocolo de proyecto acá", "detectá y sembrá el PROYECTO.md" |
+| Estado de un defecto conocido · registro/historial de bugs | `/nexus-bugs` | "bugs pendientes", "estado de los bugs", "registrá este bug", "qué falta del bug X", "qué está corregido pero no desplegado" |
 
 ### 24.2 Regla universal
 

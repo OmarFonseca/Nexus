@@ -15,7 +15,7 @@ no se edita en paralelo (evita el problema que resuelve H-11, ver abajo).
 
 | Puerta | Intención del architect | Filas de §24.1 que caen ahí |
 |---|---|---|
-| **roto** | algo no funciona como debía | Error/bug/falla → fix · Implementar fix → correct · Debug/trazado → debug |
+| **roto** | algo no funciona como debía | Error/bug/falla → fix · Implementar fix → correct · Debug/trazado → debug · Estado/registro de un defecto conocido → bugs |
 | **construir** | crear o cambiar capacidad | Función nueva/feature → design→build · Proyecto nuevo/greenfield → refine-hu→rule-validator→bootstrap · Charter de proyecto → charter |
 | **entender** | mapear, explorar, diagnosticar | Estado/overview → entrypoint · Modelar flujo → extract · Pipeline/terreno → prepare · Blast radius → impact · Trazabilidad → trace |
 | **revisar** | auditar, verificar, medir | Cambios/drift → sentinel · Validar → validate · Fix aplicado/cambio listo → testing · Calidad/deuda técnica → code-review · Planificación de remediación → rpe |
