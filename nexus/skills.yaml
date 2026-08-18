@@ -221,7 +221,7 @@ skills:
       - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, producido_por: nexus-sentinel, nota: warn_and_stamp}
     produce:
       - {artefacto: fix_log, patron: ".nexus/fix_log.yaml"}
-      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml"}
+      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", nota: "productor real desde 2026-08-18 (P.4.5 mejoras adyacentes); antes estaba declarado sin ninguna fase que lo escribiera"}
     divergencia_invocacion: 'requires: [nexus-registry]; MODO RESOLUCION invoca debug/correct por nombre; deriva a design/build, sentinel, bugs, entrypoint (hub: ~21 aristas)'
     solapes:
       - {con: nexus-bugs, donde: dos maquinas de estado del mismo defecto (S5), resolucion: formalizar sincronia como contrato de artefacto — no fusionar}
