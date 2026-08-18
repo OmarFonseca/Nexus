@@ -23,6 +23,13 @@ maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo
 
 audit_methodology:
   framework: "6 fases (Comprensión·Hipótesis·Ataque·Defensa·Mejoras·Veredicto) + 4 métodos (M1 Divide·M2 Abogado del diablo·M3 Seis sombreros·M4 Teoría de hipótesis)"
+  regla_decision_no_implementada:   # agregada 2026-08-18 tras DOS falsos positivos en la misma ronda
+    enunciado: "Antes de reportar que una decisión 'no se implementó', es OBLIGATORIO cotejar nexus/_decision_log.yaml y responder dos preguntas: (a) ¿una decisión POSTERIOR la anuló o la reemplazó? (b) ¿se implementó SIN citar su ID?"
+    por_que: "El re-audit AUDIT-2026-08-17 concluyó 'DECIDED_no_implementada' para dos ítems usando como método el grep de rastros textuales de la decisión (palabras como 'REDISEÑO', 'lean', 'adelgazar'). El método es estructuralmente falible: una implementación cambia comportamiento, no se firma con el ID de la decisión que la motivó. Los dos casos se refutaron leyendo el registro de decisiones."
+    casos:
+      - "rpe: la 1.1 (2026-06-05) la marcaba para deprecar; B3 (2026-06-07) evaluó exactamente eso y resolvió KEEP. No era incumplimiento — era una decisión anulada."
+      - "code-first lean start (GAP-2): reportado como pendiente; M2 y M3 (2026-06-08) ya lo habían implementado en CORE §15.2 ('si el código la contradice, gana el código'), fix P.4.1/P.4.4 y debug (trato §15.2 M2 + anti-anclaje A-08). Ninguno nombra GAP-2, por eso el grep no lo vio."
+    corolario: "Un 'no se hizo' es una afirmación sobre el pasado y exige la misma evidencia que cualquier otra (§2.3 HVP). La ausencia de rastro textual es ausencia de evidencia, no evidencia de ausencia."
   sessions:
     - id: AUDIT-2026-06-05
       scope: "18 skills (encoding + diseño) + CORE 24 secciones (6 bloques)"
