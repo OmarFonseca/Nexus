@@ -77,7 +77,10 @@ objective_check:
     check: "every Capa K SKILL.md (layer: K) declara el contrato §7.1: runtime_mode interactive + preconditions auto-enforced; NO se le exige objective_check"
     severity_if_fail: important
   - rule: companion_skills_recognized
-    check: "las companion_skills (declaradas en CORE §16.3 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion de §16.3 debe EXISTIR en ~/.claude/skills/ (ausente → important); y ninguna skill instalada sin nexus_contract debe quedar fuera de §16.3 (sin clasificar → important)."
+    check: "las companion_skills (declaradas en CORE §16.3 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion de §16.3 debe EXISTIR en ~/.claude/skills/ (ausente → important); y ninguna skill instalada sin nexus_contract debe quedar fuera de §16.3 (sin clasificar → important). **Excepción a la exención (2026-08-18):** si una companion PROVEE UN MECANISMO EJECUTABLE (hooks propios con su instalador — hoy sólo `nexus-anclaje`), ese mecanismo SÍ se verifica vía Fase 2b: la exención cubre el contrato de skill, no el cableado de lo que la companion promete enforcar."
+    severity_if_fail: important
+  - rule: declared_mechanism_is_installed
+    check: "todo hook declarado en un WIRING de instalador existe en disco, está cableado en settings.json de esta máquina, y no quedan residuos huérfanos bajo eventos que su WIRING ya no declara. Verificado mecánicamente por `nexus/tools/check_wiring.py` (W1/W2/W3). NO verifica que el evento dispare — eso exige observación con las precondiciones del hook satisfechas (ver Fase 2b)."
     severity_if_fail: important
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene fase de Report conforme a la Tarjeta de Skill (CORE §22). Las companion_skills no rinden Tarjeta §22 (no son skills de fase) -> exentas."
@@ -303,8 +306,44 @@ nexus-*/SKILL.md, además del frontmatter:
 - **Encoding (contrato CORE §19):** el SKILL.md no contiene U+FFFD, BOM ni firmas mojibake
   (`Ã`/`Â`/`â`+caracter no-ASCII (cubre `â€`, `â‰`, `â†` — F5/T1: la firma corta dejaba vivo el mayor-igual corrompido)) → finding `encoding_corrupted` (**important** — el encoding roto es deuda que
   se arrastra, no cosmético; subió de informational tras A1/A1-bis). Las firmas dentro de backticks
-  son ejemplos del patrón (p.ej. nexus-health) → no cuentan. El `?`-lossy NO es detectable
-  de forma fiable (ambiguo con signos de pregunta) → lo cubre el contrato + disciplina de herramienta.
+  son ejemplos del patrón (p.ej. nexus-health) → no cuentan. **El `?`-lossy SÍ es detectable
+  (corregido 2026-08-18):** esta skill declaraba que no lo era "por ambiguo con signos de
+  pregunta", y esa creencia dejó vivir 3 corrupciones reales (nexus-correct 148/186/249,
+  nexus-extract 159/169, nexus-validate 302) a través de dos auditorías completas. Medido:
+  con umbral de **3 o más `?` consecutivos** hay CERO falsos positivos en todo el repo — la
+  prosa no encadena tres signos de pregunta, las cajas degradadas sí. Lo implementa
+  `hooks/check-encoding.py`, que además escanea el texto COMPLETO y no `strip_code()`:
+  esta corrupción vive dentro de code fences (plantillas de salida), justo lo que el
+  escaneo descartaba. Lección general: "no es detectable de forma fiable" es una hipótesis
+  medible, no un axioma — medirla costó una corrida de grep.
+
+### Fase 2b — Mecanismo declarado vs mecanismo instalado
+
+Cierra el punto ciego que el re-audit 2026-08-17 marcó como el más serio de esta skill:
+ninguna de sus fases miraba `settings.json`, cableado ni ejecución, de modo que HEALTH
+podía reportar HEALTHY con el enforcement desenchufado. `framework_coupling` B14 ya lo
+enuncia — *mecanismo versionado NO implica mecanismo activo* — pero nadie lo verificaba.
+
+Ejecutar `python nexus/tools/check_wiring.py` y absorber su salida:
+
+- **W1** todo script declarado en un `WIRING` existe en disco → finding
+  `wiring_script_missing` (**important**: el instalador cablearía a la nada).
+- **W2** todo `(evento, script)` declarado está presente en `settings.json` de esta
+  máquina → finding `wiring_not_installed` (**informational**: `settings.json` es local y
+  gitignored, así que su ausencia describe el estado de ESTA máquina, no un defecto del
+  framework; la acción es correr el instalador).
+- **W3** ningún script propio quedó cableado bajo un evento que su `WIRING` ya no declara
+  → finding `wiring_orphan_residue` (**important**: residuo de migración de evento, el
+  defecto real que dejaba el bug de purga B16).
+
+**Lo que esta fase NO puede afirmar, y debe decirlo en el reporte (§2.6):** que el evento
+*dispare*. El cableado es condición necesaria, no suficiente. Probar el disparo exige
+observación con las precondiciones del hook satisfechas — y confundir ambas cosas ya
+produjo un diagnóstico falso: H-02 declaró un hook "muerto 10 semanas" leyendo su contador
+congelado, cuando el hook salía temprano porque su contrato de tarea estaba inactivo; al
+activarlo, el contador se movió +1 por tool. **Un contador quieto no prueba un evento
+muerto.** Si hace falta ese grado de garantía, el método es activar la precondición y medir,
+no inferirlo del cableado.
 
 ### Fase 3 — Vocabulary consistency
 
