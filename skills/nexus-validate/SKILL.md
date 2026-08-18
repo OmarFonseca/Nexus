@@ -299,7 +299,7 @@ cuál BR es la marcada hasta que la lee. Esto orienta sin crear framing effect
 pregunta a pregunta:
 
 ```
-??? Validando: <flow_slug> (<endpoint>) ???
+--- Validando: <flow_slug> (<endpoint>) ---
 <N> BRs · flow_kind: <kind>
 [Si hay Tier 1]: -> <N> BRs con señales de riesgo en este flow
 
