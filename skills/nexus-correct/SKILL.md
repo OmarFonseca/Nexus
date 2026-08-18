@@ -145,7 +145,7 @@ La corrección está lista — FIX-<ID>.  Causa raíz: [<root_cause_confidence>]
 `[p]` -> continuar abajo (renderizar el prompt). `[a]` -> ir a **P.2-apply**, omitiendo el prompt. Si el input `deliver` ya trae `p` o `a`, el gate se resuelve sin preguntar.
 
 ```
-??? Prompt de corrección — FIX-<ID> ????????????????????
+--- Prompt de corrección — FIX-<ID> --------------------
 
 ## Contexto
 Proyecto: <nombre>
@@ -183,7 +183,7 @@ Después de implementar, confirma que:
 <una condición verificable por cada BR en riesgo alto/medio>
 <si debug generó tests: "Los tests en <path> deben pasar">
 
-???????????????????????????????????????????????????????
+-------------------------------------------------------
 Abre los archivos en tu herramienta de elección
 (Cursor, VS Code, Claude Code, ChatGPT con contexto, etc.)
 y aplica este prompt.
@@ -246,7 +246,7 @@ Leer los archivos objetivo y autorar el cambio que **implementa la hipótesis co
 Mostrar el diff propuesto — la elección `[a]` consintió el *canal*, no el *contenido*:
 
 ```
-??? Preview — FIX-<ID> ?????????????????????????????????
+--- Preview — FIX-<ID> ---------------------------------
 Causa raíz: <...>   ·   Confianza: [<root_cause_confidence>]
 Alcance: <N> archivo(s)   ·   BRs en riesgo: <BR-XXX (criticidad)…>
 <AVISO advertencias calibradas: confianza baja · multi-archivo · BR crítica · debug_skipped
