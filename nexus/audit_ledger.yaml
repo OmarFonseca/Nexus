@@ -341,8 +341,9 @@ skills:
     dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 2}
     layer_k_lens: "~15% usa conocimiento NEXUS (Fase 3.2 br_contradiction L216-230; Fase 10 inverse_comprehension cruzando flows.yaml L446-467). ~85% es analisis estatico generico que Claude Code base haria sin .nexus/. Sin cambios desde junio."
     findings:
+      resolved:
+        - {id: "1.1", resolved_at: "2026-08-18", desc: "Fase 0 EJECUTADA (ver _decision_log#REDISENIO-K-FASE0): deprecada la superficie de auto-activacion, NO la capacidad. La description ya no dispara con 'revisa este codigo'/'esta bien escrito' (donde competia contra el analisis nativo por 2-4x el costo); pasa a invocacion explicita + el disparador genuino (contrastar codigo contra BRs). Las 12 fases siguen completas. Protegido el cross-ref (3.2 br_contradiction + 10 comprension inversa). Sincronizados CORE §24.1, template de prepare §4.1 y la prohibicion §24.2-7 (que obligaba a correr la skill y habria anulado la deprecacion). NO se adopto el modo-lean-por-default: es Fase 2, condicional al [H] de Fase 1"}
       open:
-        - {id: "1.1", severity: high, status: DECIDED_no_implementada, desc: "0 lineas cambiadas desde el veredicto riesgosa de junio pese a decision DECIDED explicita de adelgazar. El gate H-03 (re-audit pendiente) bloqueaba la CONTRACCION, no la Fase 0 segura que el architect ya habia autorizado sin condicion — esa parte simplemente no corrio"}
         - {id: "phase-c-shallow", severity: low, desc: "Phase C (L520-540) sin la clasificacion ceremonial/substantive/not_applicable de fix/validate — mismo gap que debug"}
 
   nexus-rpe:
@@ -356,7 +357,7 @@ skills:
     findings:
       open:
         - {id: H12, severity: medium, status: open_unchanged, desc: "CORE §16 declaraba requires nexus-code-review que el SKILL.md formaliza como requires:[] — el finding de CORE ya se dio por resuelto en este mismo re-audit (ver core.findings.resolved), la skill lo justifica en P.1"}
-        - {id: "1.1", severity: medium, status: DECIDED_no_implementada, desc: "la decision de junio nombro esta skill como candidata a 'modo de fix --all' — sin cambio en esa direccion"}
+        - {id: "1.1", status: superseded_por_B3, corregido_at: "2026-08-18", desc: "CORRECCION al re-audit: la 1.1 (2026-06-05) nombro a rpe como candidata a 'modo de fix --all', pero la decision B3 (2026-06-07, dos dias posterior) evaluo exactamente esa conversion y el architect resolvio 'Opcion A — KEEP + afilar honestidad. NO convertir/deprecar', CONFIRMED y cerrada. El agente del re-audit reporto 'DECIDED_no_implementada' sin cotejar _decision_log: no es incumplimiento, es una decision anulada por otra posterior. Leccion de proceso: un hallazgo de 'decision no implementada' exige revisar si una decision mas nueva la reemplazo"}
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SKILLS — Construccion (Capa K: features nuevas + eje greenfield + derivacion)
@@ -614,7 +615,7 @@ summary:
     - {id: H27, status: resolved,  desc: "gate 95% (UNIVERSAL) añadido al template §24.3 (Regla 0)"}
     - {id: H28, status: resolved,  desc: "version-skew de CORE — unificado a 1.19.0, y re-confirmado limpio en 1.25.0 (re-audit 2026-08-17)"}
     - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Ver experiment_0.1"}
-    - {id: "REDISEÑO-K-INCUMPLIDA", status: open, severity: high, desc: "la decisión DECIDED de 2026-06-05 marcó code-review/rpe para una 'Fase 0 segura, adoptar YA, NO condicionada al re-audit'. 2.5+ meses después, 0 rastro textual de implementación en ninguna de las dos (grep sin resultados, conteo de líneas idéntico). El re-audit no debía bloquear esa Fase 0 — nunca debió esperarse a H-03 para ejecutarla."}
+    - {id: "REDISEÑO-K-INCUMPLIDA", status: resolved, resolved_at: "2026-08-18", desc: "Fase 0 ejecutada en code-review (ver _decision_log#REDISENIO-K-FASE0), y corrección al propio hallazgo: rpe NUNCA estuvo incumplida — B3 (2026-06-07) la eximió explícitamente con un KEEP confirmado. Doble lección: (1) una Fase declarada 'segura y no condicionada' no debe quedar detrás de un gate que aplica a otra cosa — H-03 bloqueaba la contracción, no esto; (2) el agente auditor concluyó 'decisión no implementada' sin cotejar el registro de decisiones: afirmar que algo no se hizo exige verificar antes si una decisión posterior lo anuló."}
     - {id: "HEALTH-BLIND-SPOT", status: open, severity: high, desc: "nexus-health exime por contrato a las companion skills (incl. nexus-anclaje, dueña de los hooks) de todo check de mecanismo/wiring real. H-02 (hook muerto 10 semanas) es una clase de bug estructuralmente invisible para HEALTH, no un descuido puntual — HEALTH pudo reportar HEALTHY todo ese tiempo."}
     - {id: "S3-S7-NO-RESUELTOS-EN-PRACTICA", status: open, severity: medium, desc: "las resoluciones de skills.yaml ('impact manda', 'trace manda') no se propagaron a los SKILL.md reales: nexus-entrypoint (Fase 2.6) y nexus-sentinel no mencionan a nexus-impact; nexus-design/nexus-entrypoint no mencionan a nexus-trace pese a re-ensamblar la misma vista BR<->código<->test"}
     - {id: "MOJIBAKE-CORRECT", status: resolved, resolved_at: "2026-08-18", desc: "corrupción de encoding real en nexus-correct/SKILL.md líneas 148,186,249 — reparada con bordes ASCII (convención de nexus-fix/nexus-debug). Lección abierta: check-encoding.py no la atrapó porque su whitelist mira BOM/mojibake/U+FFFD, no degradación a '?' ASCII — un carácter perdido que ya no es inválido es invisible para el gate"}

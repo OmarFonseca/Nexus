@@ -938,3 +938,23 @@ decisions:
     verificacion: "probado contra settings.json simulado con engram+NEXUS: (1) instala 5 eventos con forward-slashes; (2) preserva model/UserPromptSubmit/SessionStart-engram; (3) idempotente (re-install no duplica: SessionStart sigue en 2); (4) --uninstall quita solo lo nuestro; (5) backup generado. Output ASCII-limpio (sin mojibake de consola cp1252)."
     nota: "El settings.json REAL del architect ya tiene el cableado correcto (editado a mano antes); correr el instalador lo normaliza al mismo resultado (idempotente)."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: REDISENIO-K-FASE0
+    title: "REDISEÑO-K Fase 0 ejecutada en code-review — deprecación reversible del auto-trigger, no de la capacidad"
+    target: skills/nexus-code-review/SKILL.md
+    trigger: "El re-audit AUDIT-2026-08-17-CICLO-K midió que la decisión 1.1 (DECIDED por el architect el 2026-06-05, con Fase 0 declarada 'segura, adoptar' y NO condicionada a validación posterior) llevaba 2.5 meses sin ejecutarse: 0 rastro textual en code-review/rpe, mismo conteo de líneas que en junio. El gate H-03 (re-audit pendiente) bloqueaba la CONTRACCIÓN, no esta Fase 0."
+    alcance_corregido:
+      rpe_fuera: "[E] la decisión B3 (2026-06-07, dos días POSTERIOR a la 1.1) evaluó exactamente 'convertir rpe en modo' y el architect resolvió 'Opción A — KEEP + afilar honestidad. NO convertir/deprecar', CONFIRMED y cerrada. La 1.1 nombraba a rpe como candidata; B3 la supersede. El re-audit reportó 'no implementada' sin cotejar _decision_log — veredicto correcto: superseded, no incumplida."
+      code_review_dentro: "[E] no existe decisión posterior equivalente para code-review; su Fase 0 seguía genuinamente pendiente."
+    evidencia_base: "EXP-0.1 GAP-4 (el valor está en gobernanza, no en carga-por-tarea) + veredicto 'riesgosa' sostenido en dos auditorías: ~85% de las 12 fases es análisis estático que Claude Code hace igual sin NEXUS; solo Fase 3.2 (br_contradiction) y Fase 10 (comprensión inversa) usan conocimiento persistido."
+    decision: "Opción 'acotar el trigger + marcar' (architect 2026-08-18). Se deprecia la SUPERFICIE DE ACTIVACIÓN AUTOMÁTICA, no la capacidad: las 12 fases quedan completas y corren igual bajo invocación explícita."
+    edits:
+      - "description: deja de auto-activarse con 'revisá este código'/'¿está bien escrito?' (donde competía contra la capacidad nativa por 2-4x el costo); pasa a invocación explícita + el disparador genuino (contrastar código contra BRs documentadas)"
+      - "cuerpo: nota de Fase 0 declarando qué se deprecó y qué se protege (3.2 y 10 no se adelgazan ni se saltean)"
+      - "CORE §24.1 + template de nexus-prepare §4.1: fila sincronizada con el trigger nuevo (gate C3 verificado)"
+      - "CORE §24.2 ítem 7 + prohibiciones del template: la prohibición obligaba a correr code-review para decir 'revisado', lo que habría anulado la deprecación. Re-scopeada a lo único que la revisión genérica no puede afirmar: 'libre de contradicción con las BRs/flows documentados'"
+      - "skills.yaml: solape declarado contra la revisión nativa + nota de activación explícita en estado"
+    no_hecho: "NO se pasó al modo-lean-por-defecto (correr solo 3.2+10 salvo --full). Eso es Fase 2, que la propia decisión 1.1 declaró CONDICIONAL a validar antes el [H] de Fase 1 ('¿el cross-ref barato atrapa los hits sin cargar todo?'). Adoptarlo ahora violaría 'NO comprometer lo no-probado'."
+    reversibilidad: "revertir el commit restituye el trigger amplio; ninguna fase fue borrada."
+    pendiente: "Parte B de Fase 0 — 'code-first lean start' (GAP-2: traza mecánica del código ANTES de consultar BRs, en fix/debug). Toca el hub del framework y cambia el orden de análisis; se presenta al architect por separado con su reporte de cambio observable."
+    final_approval: "PENDING — aplicado y verificado; espera commit."
