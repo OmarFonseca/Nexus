@@ -16,6 +16,7 @@ import subprocess, sys, re, os, fnmatch
 
 SIG = re.compile("Ã|â€|Â")  # C3.. | E2 80.. (â€) | C2..
 FFFD = "�"
+DEGRADED = re.compile(r"\?{3,}")   # 3+ '?' seguidos = caracteres degradados (ver scan())
 
 
 def staged_files():
@@ -71,6 +72,18 @@ def scan(name, raw):
         return "mojibake (firma C3/E2-80/C2 fuera de backticks)"
     if FFFD in real:
         return "U+FFFD (replacement char)"
+    # Degradacion a '?' ASCII: un caracter que se perdio y quedo como 0x3F ya NO es byte
+    # invalido ni U+FFFD, asi que las tres reglas de arriba son ciegas a el. Se escanea
+    # sobre el texto COMPLETO (no sobre strip_code) a proposito: esta corrupcion vive en
+    # las cajas de las plantillas de salida, que estan dentro de code fences — justo lo
+    # que strip_code descarta. Por eso 3 casos reales (correct 148/186/249, extract
+    # 159/169, validate 302) sobrevivieron a dos auditorias completas.
+    m = DEGRADED.search(t)
+    if m:
+        linea = t[:m.start()].count("\n") + 1
+        return (f"degradacion a '?' ASCII en la linea {linea} ({len(m.group(0))} seguidos) — "
+                "caracteres perdidos que ya no son bytes invalidos. Reemplazar por ASCII "
+                "estable (convencion '--- Titulo ---' / '------')")
     return None
 
 
