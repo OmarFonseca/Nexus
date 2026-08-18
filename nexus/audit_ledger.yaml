@@ -33,6 +33,9 @@ audit_methodology:
     - id: F-M0-2026-08-17
       scope: "barrido F-M0 del SPEC-NEXUS-MANIFIESTO: 34 SKILL.md completos + 13 hooks (código) + settings/instaladores + CORE 1.25.0 + guías/contratos/ledgers. NO es re-audit de calidad (dimensiones/veredictos siguen anclados a 1.19.0): es inventario de acoplamiento, solapes y enforcement."
       detail: "producto: nexus/MANIFIESTO_F-M0.md + nexus/skills.yaml. Hallazgos F-M0 abajo (sección framework_sweep_f_m0), cada uno con dueño de fase."
+    - id: F-M2-2026-08-17
+      scope: "F-M2 del SPEC-NEXUS-MANIFIESTO: doctrina de puertas + parte de guardia + cierre de H-01/H-02/H-07/H-08/H-11. Enforcement real, no solo documentación (a diferencia de F-M1)."
+      detail: "producto: nexus/GUIA-PUERTAS.md (nuevo). hooks/nexus_map_sessionstart.py extendido (bugs/partes/shadow/nexus-check, probado con datos sintéticos en repo temporal). H-01 cableado, H-02 recableado (destapó y corrigió B16/B17, dos bugs latentes en los instaladores). H-07/H-08 corregidos. H-11 resuelto por doctrina. check-consistency.py verificado OK post-cambios a CORE.md."
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CORE
@@ -349,10 +352,12 @@ summary:
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:
-    - {id: H-01, severity: medium, status: open, fase: F-M2,
-       desc: "hooks/knowledge_first.py huérfano: escrito para reemplazar el bash inline de UserPromptSubmit (F5 #24), no está en ningún WIRING; el slot no tiene dueño en los instaladores"}
-    - {id: H-02, severity: high, status: open, fase: F-M2, categoria: ENFORCEMENT-FANTASMA,
-       desc: "reanchor.py cableado a PostToolBatch (evento no estándar). Medido [D]: _anchor_counter.json {count: 3}, mtime 2026-06-08 — cero ejecuciones en ~10 semanas de sesiones activas. Protección que se cree activa y no corre. Decisión F-M2: recablear a evento real o retirar"}
+    - {id: H-01, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "hooks/knowledge_first.py huérfano: escrito para reemplazar el bash inline de UserPromptSubmit (F5 #24), no está en ningún WIRING; el slot no tiene dueño en los instaladores",
+       accion: "cableado en hooks/install/install.py (fila UserPromptSubmit->knowledge_first.py); el bash inline se purga por firma de texto (LEGACY_SIGNATURES) al re-correr el instalador. Verificado en settings.json real."}
+    - {id: H-02, severity: high, status: resolved, fase: F-M2, categoria: ENFORCEMENT-FANTASMA, resolved_at: "2026-08-17",
+       desc: "reanchor.py cableado a PostToolBatch (evento no estándar). Medido [D]: _anchor_counter.json {count: 3}, mtime 2026-06-08 — cero ejecuciones en ~10 semanas de sesiones activas. Protección que se cree activa y no corre.",
+       accion: "recableado a PostToolUse en skills/nexus-anclaje/install/install.py. Descubierto y corregido en el camino: el instalador tenia el bug de purga-dentro-del-loop (B17) que se activa recien con 2 scripts en el mismo evento, y la purga no cubria eventos fuera del WIRING vigente (B16, dejaba huerfano el PostToolBatch viejo). Ambos corregidos y verificados con settings.json real (2 entries en PostToolUse, sin PostToolBatch residual)."}
     - {id: H-03, severity: high, status: open, fase: "re-audit (pre-F-M3)",
        desc: "este ledger congelado en 1.19.0 con CORE en 1.25.0 — el instrumento de decisión de contracción está vencido; re-audit es prerequisito de toda fusión/retiro"}
     - {id: H-04, severity: low, status: parcialmente_resuelto, fase: F-M3,
@@ -361,16 +366,19 @@ framework_sweep_f_m0:
        desc: "enforcement CERO sobre flows.yaml, registry/, audit.yaml, coverage_ledger, inventory.yaml, fix_log, validation, designs/ — la frescura del conocimiento profundo depende 100% de correr sentinel a mano. Endurecimiento selectivo por PROMOTION, un requisito por vez"}
     - {id: H-06, severity: low, status: resolved, fase: F-M1,
        desc: "16 backups SKILL.md.bak-* en 8 dirs de skills — borrados 2026-08-17 (no estaban trackeados en git)"}
-    - {id: H-07, severity: low, status: open, fase: F-M2,
-       desc: "CORE §5 comenta 'esta especificación (v1.23.0)' con header 1.25.0"}
-    - {id: H-08, severity: low, status: open, fase: F-M2,
-       desc: "hooks/install/README.md lista 2 filas de WIRING cuando install.py cablea 4"}
+    - {id: H-07, severity: low, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "CORE §5 comenta 'esta especificación (v1.23.0)' con header 1.25.0",
+       accion: "corregido en CORE.md §5 y también §16 (mismo defecto, 'Skill Set v1.23.0'). Verificado con check-consistency.py: OK."}
+    - {id: H-08, severity: low, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "hooks/install/README.md lista 2 filas de WIRING cuando install.py cablea 4",
+       accion: "tabla actualizada a las 5 filas reales (incl. knowledge_first.py de H-01 y nexus_map_sessionstart.py con su rol de parte de guardia)."}
     - {id: H-09, severity: low, status: open, fase: "track grafo-keystone",
        desc: "project_graph.contract.md en DRAFT sin tool (gen_project_graph.py no existe) ni cableo en CORE §5"}
     - {id: H-10, severity: medium, status: open, fase: F-M3,
        desc: "fronteras atlas/explorar no gateadas: atlas puede correr sobre repo con .nexus/ sin halt; explorar no verifica NEXUS presente"}
-    - {id: H-11, severity: medium, status: open, fase: F-M2,
-       desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)"}
+    - {id: H-11, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)",
+       accion: "resuelto por documentación, no por cambio estructural: nexus/GUIA-PUERTAS.md aclara explícitamente que §4.1 es una copia sincronizada (gate C3), no una segunda fuente. No había hueco de gobernanza, faltaba la aclaración."}
     - {id: H-12, severity: high, status: open, fase: F-M3,
        desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool. Divergencia registrada por fila en skills.yaml; reescritura una-por-una con mecánica PROMOTION"}
     - {id: H-13, severity: medium, status: open, fase: "re-audit",
