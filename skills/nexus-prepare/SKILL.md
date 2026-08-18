@@ -326,7 +326,7 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 | "debug", "trazá la ejecución de X" | `/nexus-debug` |
 | "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
+| "contrastá el código contra las BRs", contradicción con reglas documentadas, barrido pre-PR explícito | `/nexus-code-review` |
 | "¿en qué orden aplico los fixes?", planning pre-sprint, >=8 hallazgos | `/nexus-rpe` |
 | "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
@@ -344,7 +344,7 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 - **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
 - **No escribas** conocimiento directo a `.nexus/` — Shadow Mode (`.nexus_preview/`) y promoción (CORE §2 R8)
 - **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
-- **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
+- **No declares** código libre de contradicción con las BRs/flows documentados sin `/nexus-code-review` (decir "revisado" tras análisis nativo es legítimo — REDISEÑO-K Fase 0)
 - **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invocá `/nexus-rpe`
 - **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
 - **No introduzcas** variación por ambiente en ramas ni en condicionales sobre el

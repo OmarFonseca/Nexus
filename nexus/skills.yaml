@@ -312,7 +312,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [revisar]
-    proposito: revision tecnica adversarial del codigo en 12 dimensiones; emite fix_packages
+    proposito: contrasta el codigo contra las BRs/flows documentados; 12 dimensiones bajo invocacion explicita
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
     produce:
@@ -322,8 +322,9 @@ skills:
     solapes:
       - {con: nexus-audit, donde: forma reviewer adversarial (codigo vs conocimiento), resolucion: dominios distintos, no se fusiona}
       - {con: nexus-testing, donde: fase arquitectonica (S6), resolucion: track REDISEÑO-K}
+      - {con: "revision nativa de Claude Code", donde: "~85% de las 12 fases es analisis estatico generico (medido en EXP-0.1)", resolucion: "REDISEÑO-K Fase 0 (2026-08-18): la revision generica la hace el analisis nativo; esta skill solo se invoca explicito y su nucleo protegido es el cross-ref (Fase 3.2 br_contradiction + Fase 10 comprension inversa)"}
     metricas: {disparos: no_computable, hallazgo: findings accionados via fix}
-    estado: activa
+    estado: activa   # activa pero de activacion EXPLICITA: Fase 0 deprecó su superficie de auto-trigger, no su capacidad
 
   - id: nexus-rpe
     tipo: companion

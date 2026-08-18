@@ -1884,7 +1884,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "trazá", "¿por qué pasa X?" |
 | Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
 | Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
-| Calidad · "revisá" · "¿está bien escrito?" · pre-PR · deuda técnica | `/nexus-code-review` | "revisá este código", "hacé code review", "¿tiene deuda técnica?", "¿está bien escrito?" |
+| Código contra el conocimiento · contradicción con BRs · barrido pre-PR pedido a propósito | `/nexus-code-review` (explícito) | "contrastá el código contra las BRs", "¿esto contradice una regla documentada?", "/nexus-code-review". Revisión de calidad genérica ("revisá esto", "¿está bien escrito?") NO lo dispara — REDISEÑO-K Fase 0 |
 | Planificación de remediación · "¿en qué orden?" · >=8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planificá la remediación", "tengo muchos hallazgos" |
 | Función nueva · feature · "quiero agregar X" (`cambio`, no `defecto`) | `/nexus-design` → (aprobar) → `/nexus-build` | "quiero agregar X", "diseñá el feature Y", "¿cómo encajaría Z?", "construí lo nuevo" |
 | Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "validá estas reglas", "sembrá el .nexus/" |
@@ -1903,7 +1903,7 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 4. Ignorar reconciliation entries con `status: open` en `_state.yaml`
 5. Leer `flows.yaml` / `registry/` directamente — invocar la skill apropiada
 6. Declarar un fix, refactor o cambio de código **completo** sin haber corrido `/nexus-testing` — cambios triviales según §10.3 (ninguna señal S1-S6) exentos; la exención se declara explícita
-7. Declarar código como "revisado", "listo para PR" o "libre de deuda técnica" sin haber corrido `/nexus-code-review`
+7. Declarar código **libre de contradicción con las BRs/flows documentados** sin haber corrido `/nexus-code-review` — es lo único que la revisión genérica no puede afirmar. Decir "revisado" o "listo para PR" tras un análisis nativo es legítimo y no exige la skill (REDISEÑO-K Fase 0); lo prohibido sigue siendo el veredicto absoluto sin scope (ítem 8)
 8. Emitir un veredicto de análisis con formulación absoluta ("correcto", "seguro", "libre de X") sin scope explícito (§2.5)
 9. Introducir variación por ambiente en ramas o en condicionales de código — el ambiente es configuración (§2.7): contrato de config externo + flag que nace apagado
 
