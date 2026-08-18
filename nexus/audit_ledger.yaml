@@ -69,11 +69,11 @@ core:
       - {ref: "§5/§16", desc: "version-skew v1.23.0 -> v1.25.0 confirmado corregido (L508, L1408); sin otras menciones stale de version vigente en el cuerpo"}
       - {id: H12, desc: "rpe: CORE (L1455, requires: -) y nexus-rpe/SKILL.md (requires: []) ya coinciden — la divergencia CORE<->skill quedo resuelta por el rediseno de precondiciones de ADR-018"}
       - {ref: "§10.3", desc: "'cambio trivial' ya no es ambiguo: definido por senales S1-S6 objetivas (L867-872), tal como pedia el hallazgo de AUDIT-2026-06-05"}
+      - {id: "capaK-conteo", resolved_at: "2026-08-18", desc: "4 citas decian 'las 15 de §16.2' cuando §16.2 lista 17 — corregidas las 4 (L613, L700, L1109, L1404); la lista nombrada de L1109 ahora incluye CHARTER y BUGS que faltaban"}
+      - {id: "bugs-sin-ruta", resolved_at: "2026-08-18", desc: "nexus-bugs ya tiene fila en §24.1 (puerta 'roto'), sincronizada con el template de nexus-prepare §4.1 (gate C3 verificado en verde) y con GUIA-PUERTAS.md"}
+      - {id: "tabla-16.3-rota", resolved_at: "2026-08-18", desc: "quitadas las lineas en blanco entre filas; la tabla de §16.3 vuelve a renderizar sus 7 companions como tabla en GFM"}
     open:
-      - {id: "capaK-conteo", severity: medium, desc: "4 citas dicen 'las 15 de §16.2' (L613, L700, L1109 -incl. lista nombrada de 15 sin charter/bugs-, L1404) cuando §16.2 ya declara y lista 17 (L1444-1464) — residuo de agregar nexus-charter/nexus-bugs sin propagar el conteo"}
-      - {id: "bugs-sin-ruta", severity: medium, desc: "nexus-bugs es canonical Capa K (§16.2 L1464) pero no tiene fila en la tabla de routing §24.1 (L1881-1899) ni por lo tanto en ninguna de las 4 puertas de GUIA-PUERTAS.md — hueco compartido entre ambos documentos, ninguno lo detecta porque GUIA-PUERTAS solo agrupa lo que ya esta en §24.1"}
       - {id: "orden", severity: low, desc: "sin cambio desde AUDIT-2026-06-05: §10.6 antes de §10.5 (L880 vs L902); §15.2 despues de §15.3/§15.4 (L1309/L1330 vs L1365)"}
-      - {id: "tabla-16.3-rota", severity: low, desc: "tabla de companion skills (L1495-1507) tiene linea en blanco entre cada fila -> en GFM solo la primera fila (nexus-anclaje) renderiza como tabla; las otras 6 caen a parrafos sueltos. Aislado a esta tabla, no sistemico"}
       - {id: H24, severity: medium, desc: "sin cambio: 'nucleo irreducible' solo declarado explicito para testing (L1468-1479); code-review/debug/correct siguen sin el equivalente pese a que ADR-017 argumenta el mismo tipo de distincion para code-review y CORE no lo refleja"}
       - {id: "§10.7-correct", severity: high, desc: "sin cambio: CORRECT (Capa K, fuera de los 5 mecanismos de §11 por diseno, L1109) cierra reconciliation entries del pipeline (regla 2 de §10.7, L973-977) sin pasar por handoff verification ni objective_check — sigue siendo el punto donde Capa K escribe directo sobre artefactos de gobernanza del pipeline"}
 
@@ -297,8 +297,9 @@ skills:
     dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 3, valor_diferencial: 3}
     layer_k_lens: "Usa conocimiento de segunda mano (final_scope de fix_log, L126-128). No produce ni consulta registry directamente — correcto por diseno (registry es de sentinel)."
     findings:
+      resolved:
+        - {id: "mojibake-nuevo", resolved_at: "2026-08-18", desc: "bordes decorativos de L148/186/249 degradados a '?' literales (verificado a nivel de bytes: 0x3F, mientras el ó y el — de las mismas lineas seguian siendo UTF-8 valido). Reconstruidos en ASCII puro con la convencion que ya usan nexus-fix L487/493 y nexus-debug L322/332 ('--- Titulo ---' / '------'), que no puede volver a degradar."}
       open:
-        - {id: "mojibake-nuevo", severity: medium, desc: "SKILL.md:148,186,249 — bordes decorativos son literalmente simbolos '?' repetidos, confirmado corrupcion real (el resto del archivo es UTF-8 valido, solo estos 3 bloques degradaron). No detectado en AUDIT-2026-06-05 ni en F-M0/F-M1/F-M2 pese a 2 pasadas de encoding-check. Afecta la UX del prompt de correccion que el architect ve literalmente."}
         - {id: H19, severity: high, status: open_unchanged, desc: "declara final_scope sin verificacion externa previa a A.6, y CORRECT cierra reconciliations del pipeline con el (§10.7) — sin cambios desde AUDIT-2026-06-05"}
         - {id: H20, severity: medium, status: open_unchanged, desc: "modifica artefactos del pipeline (reconciliation, P.4b L409-430) saltando los 5 mecanismos — sin cambios"}
         - {id: "correct-vs-build-sin-frontera", severity: low, desc: "grep de 'build' en SKILL.md completo: 0 resultados. Pese a que skills.yaml (S4) declara mecanica apply identica a nexus-build, nexus-correct no lo menciona en ningun punto"}
@@ -434,7 +435,7 @@ skills:
         - {ref: "Fase 1", severity: medium, desc: "frontera greenfield vs avanzado-sin-conocimiento sin umbral operacional (SKILL.md:61-69) — a diferencia de DERIVADO, que si tiene criterio de existencia de archivo verificable"}
 
   nexus-create-skills:
-    layer: companion   # CORE §16.3 canonico; skills.yaml (F-M1) la declara capa:"K" — CONTRADICCION, ver hallazgo capa-mislabel
+    layer: companion   # CORE §16.3 canonico; skills.yaml alineado el 2026-08-18
     version: n/a   # sin nexus_contract/nexus_core_version, consistente con exencion §16.3
     audited_at: AUDIT-2026-08-17-CONSTRUCCION
     verdict: solida
@@ -442,8 +443,9 @@ skills:
     dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 3}
     layer_k_lens: "Uso delgado del conocimiento: solo requiere inventory.yaml (Capa 1) via check_precondicion.py; no toca operational_map/flows/registry/audit. Consistente con que CORE §16.3 NO la considera Capa K formal."
     findings:
+      resolved:
+        - {id: "capa-mislabel", resolved_at: "2026-08-18", desc: "corregido en nexus/skills.yaml. El re-audit reporto 2 filas mal etiquetadas; al cotejar contra la lista completa de CORE §16.3 aparecieron 6 (tambien nexus-anclaje, nexus-explorar, atlas y las-4). Las 6 pasaron a capa: companion. Los conteos ahora reconcilian exactos con CORE: 27 canonical (10 pipeline incl. health + 17 Capa K) + 6 companions = 33 filas"}
       open:
-        - {id: "capa-mislabel", severity: medium, desc: "nexus/skills.yaml:611 declara capa:\"K\"; CORE.md:1485-1486,1511-1512 la clasifica en §16.3 'fuera de la Capa K formal' y excluida del inventario §16.1+§16.2 — contradiccion entre manifiesto F-M1 y CORE canonico"}
         - {id: "S8-fusion-cuestionada", severity: low, desc: "skills.yaml resuelve S8 como candidata a fusion; la FASE 2 propia (ruteo de contenido estatico) difiere en TIPO de decision de la FASE 2 de create-agents (config de runtime autonomo) — fusion no tan trivial como sugiere S8"}
 
   nexus-create-agents:
@@ -455,8 +457,9 @@ skills:
     dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 3}
     layer_k_lens: "Mismo patron delgado que create-skills: solo inventory.yaml como precondicion dura; no consume operational_map/flows/registry."
     findings:
+      resolved:
+        - {id: "capa-mislabel", resolved_at: "2026-08-18", desc: "corregido junto con create-skills y las otras 4 filas del mismo defecto"}
       open:
-        - {id: "capa-mislabel", severity: medium, desc: "nexus/skills.yaml:627 declara capa:\"K\"; misma contradiccion con CORE.md §16.3 que nexus-create-skills"}
         - {id: "S8-fusion-cuestionada", severity: low, desc: "mismo hallazgo que create-skills, simetrico: FASE 2 configura seguridad de runtime, no empaqueta contenido — divergencia de tipo, no de detalle"}
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -529,8 +532,9 @@ skills:
     layer_k_lens: "No usa conocimiento persistido de NEXUS (es su universo excluyente) — construye el suyo propio (docs/atlas/*.md + engram). Coherente con su rol declarado."
     findings:
       open:
-        - {severity: high, desc: "frontera .nexus/ no gateada — ninguna fase (D1/Pre-fase 1) chequea presencia de .nexus/ antes de correr; un architect puede invocarla sobre un repo NEXUS-activo sin freno (SKILL.md:5-6,31 vs ausencia de check en D1 L84-111; skills.yaml:563 si_falta=no_gateado)"}
-        - {severity: medium, desc: "archivo no trackeado en git — .gitignore:12 es 'skills/*' con excepcion solo '!skills/nexus-*/'; git ls-files skills/atlas vacio. Sin historial, sin backup, unico caso junto a las-4"}
+        - {severity: high, desc: "frontera .nexus/ no gateada — ninguna fase (D1/Pre-fase 1) chequea presencia de .nexus/ antes de correr; un architect puede invocarla sobre un repo NEXUS-activo sin freno (SKILL.md:5-6,31 vs ausencia de check en D1 L84-111; skills.yaml:563 si_falta=no_gateado). Sigue abierto: es H-10, dueno F-M3"}
+      resolved:
+        - {resolved_at: "2026-08-18", desc: "atlas ya se versiona: .gitignore suma excepciones !skills/atlas/ y !skills/las-4/ (el patron skills/* + !skills/nexus-*/ las excluia por no llevar el prefijo). Decision del architect 2026-08-18"}
 
   las-4:
     layer: standalone
@@ -542,8 +546,9 @@ skills:
     layer_k_lens: "No usa conocimiento persistido de NEXUS (standalone por diseno); engram search bidireccional es su unica forma de memoria entre sesiones."
     findings:
       open:
-        - {severity: high, desc: "exclusion NEXUS-activo declarada solo en frontmatter (SKILL.md:3), ausente de la seccion propia 'Cuando NO usar' del cuerpo (L442-447: solo lista sin handle, fix sin repro, greenfield, waiver explicito); sin gate en Pre-fase 1"}
-        - {severity: medium, desc: "archivo no trackeado en git — mismo patron que atlas, .gitignore:12"}
+        - {severity: high, desc: "exclusion NEXUS-activo declarada solo en frontmatter (SKILL.md:3), ausente de la seccion propia 'Cuando NO usar' del cuerpo (L442-447: solo lista sin handle, fix sin repro, greenfield, waiver explicito); sin gate en Pre-fase 1. Sigue abierto: es H-10, dueno F-M3"}
+      resolved:
+        - {resolved_at: "2026-08-18", desc: "las-4 ya se versiona (incl. su carpeta evals/) — misma excepcion de .gitignore que atlas"}
 
   nexus-anclaje:
     layer: K
@@ -554,11 +559,11 @@ skills:
     dimensions: {coherencia_interna: 2, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 3, valor_diferencial: 5}
     layer_k_lens: "Usa conocimiento persistido por REFERENCIA, no por copia (Knowledge-First explicito): lee blast_radius/_state.yaml y CLAUDE.md en vez de duplicar invariantes."
     findings:
-      open:
-        - {severity: medium, desc: "tabla de hooks en 'Como trabaja con los hooks' omite reanchor.py por completo (4 de 5 scripts documentados) — preexistente, no causado por el fix de hoy (SKILL.md:29)"}
-        - {severity: medium, desc: "docstring de reanchor.py quedo desactualizado tras su propio recableado de hoy: sigue presentando PostToolBatch como opcion preferida cuando el mismo fix (H-02) determino que ese evento no es estandar y lo retiro del WIRING (hooks/reanchor.py:11-13 vs install.py commit 0a387f6)"}
+      open: []
       resolved:
         - {id: H-02, desc: "reanchor.py recableado de PostToolBatch a PostToolUse; bugs de purga B16/B17 corregidos y verificados contra settings.json real"}
+        - {resolved_at: "2026-08-18", desc: "la tabla de hooks (SKILL.md:29) ya documenta reanchor.py y su umbral de >=8 tools — antes listaba 4 de 5 scripts"}
+        - {resolved_at: "2026-08-18", desc: "docstring de reanchor.py actualizado: ya no presenta PostToolBatch como evento preferido, y declara explicitamente que ese evento no es estandar (H-02) para que nadie lo recablee ahi"}
 
   nexus-explorar:
     layer: K
@@ -612,9 +617,9 @@ summary:
     - {id: "REDISEÑO-K-INCUMPLIDA", status: open, severity: high, desc: "la decisión DECIDED de 2026-06-05 marcó code-review/rpe para una 'Fase 0 segura, adoptar YA, NO condicionada al re-audit'. 2.5+ meses después, 0 rastro textual de implementación en ninguna de las dos (grep sin resultados, conteo de líneas idéntico). El re-audit no debía bloquear esa Fase 0 — nunca debió esperarse a H-03 para ejecutarla."}
     - {id: "HEALTH-BLIND-SPOT", status: open, severity: high, desc: "nexus-health exime por contrato a las companion skills (incl. nexus-anclaje, dueña de los hooks) de todo check de mecanismo/wiring real. H-02 (hook muerto 10 semanas) es una clase de bug estructuralmente invisible para HEALTH, no un descuido puntual — HEALTH pudo reportar HEALTHY todo ese tiempo."}
     - {id: "S3-S7-NO-RESUELTOS-EN-PRACTICA", status: open, severity: medium, desc: "las resoluciones de skills.yaml ('impact manda', 'trace manda') no se propagaron a los SKILL.md reales: nexus-entrypoint (Fase 2.6) y nexus-sentinel no mencionan a nexus-impact; nexus-design/nexus-entrypoint no mencionan a nexus-trace pese a re-ensamblar la misma vista BR<->código<->test"}
-    - {id: "MOJIBAKE-CORRECT", status: open, severity: medium, desc: "corrupción de encoding real nueva en nexus-correct/SKILL.md líneas 148,186,249 — no detectada en AUDIT-2026-06-05 ni en F-M0/F-M1/F-M2 pese a revisiones de encoding en esas fases"}
-    - {id: "SKILLS-YAML-CAPA-MISLABEL", status: open, severity: medium, desc: "nexus/skills.yaml (F-M1) declara capa:\"K\" para nexus-create-skills y nexus-create-agents; CORE.md §16.3 las clasifica como companion, fuera de la Capa K formal — inconsistencia entre el manifiesto F-M1 y CORE canónico, error propio no detectado hasta este re-audit"}
-    - {id: "ATLAS-LAS4-SIN-GIT", status: open, severity: medium, desc: "skills/atlas/ y skills/las-4/ quedan excluidos de git por el patrón .gitignore 'skills/*' + '!skills/nexus-*/' (sus nombres no empiezan con nexus-) — sin historial, sin backup, expuestos a pérdida silenciosa por git clean o edición accidental"}
+    - {id: "MOJIBAKE-CORRECT", status: resolved, resolved_at: "2026-08-18", desc: "corrupción de encoding real en nexus-correct/SKILL.md líneas 148,186,249 — reparada con bordes ASCII (convención de nexus-fix/nexus-debug). Lección abierta: check-encoding.py no la atrapó porque su whitelist mira BOM/mojibake/U+FFFD, no degradación a '?' ASCII — un carácter perdido que ya no es inválido es invisible para el gate"}
+    - {id: "SKILLS-YAML-CAPA-MISLABEL", status: resolved, resolved_at: "2026-08-18", desc: "6 filas (no 2: también anclaje, explorar, atlas, las-4) pasaron a capa: companion en nexus/skills.yaml. Los conteos ahora reconcilian exactos con CORE §16: 27 canonical + 6 companions = 33"}
+    - {id: "ATLAS-LAS4-SIN-GIT", status: resolved, resolved_at: "2026-08-18", desc: "versionadas por decisión del architect: .gitignore suma !skills/atlas/ y !skills/las-4/. Lección: una lista blanca por prefijo ('!skills/nexus-*/') excluye en silencio a todo lo que no lo lleve — el mismo patrón puede repetirse con cualquier companion futura sin prefijo nexus-"}
     - {id: "EJE-B-JUICIO-DUPLICADO", status: open, severity: medium, desc: "nexus-refine-hu y nexus-rule-validator recalculan independientemente el mismo juicio de ambigüedad/testeabilidad de un candidato — evaluation_protocol.md tampoco lista a rule-validator como consumidor pese a que éste dice usarlo"}
     - {id: GAP-6, status: open, desc: "mojibake en business_rules.yaml de miami (157 líneas) + acceptance_criteria (2), PERO _state declara RESUELTO (DEC-043). Fuera del alcance de este re-audit (proyecto cliente, no framework) — no verificado en esta ronda"}
 
@@ -623,15 +628,17 @@ summary:
     - {id: "0.2", status: open, desc: "política architect_verified — gate 95% UNIVERSAL confirmado; falta aplicar a system_wide. Confirmado sin cambios (H11) en re-audit 2026-08-17."}
     - {id: "1.1", status: "DECIDED_pero_no_implementada", decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 (segura, adoptar, NO condicionada al re-audit): verificado en re-audit 2026-08-17 que NO se ejecutó en code-review ni en rpe — 0 rastro textual, mismo conteo de líneas. Acción recomendada: ejecutar Fase 0 ahora, independiente de F-M3; Fase 1 (validar el [H] de cross-ref barato) sigue pendiente."}
 
-  next_actions:
-    - "Ejecutar la Fase 0 de REDISEÑO-K (code-review/rpe) — ya autorizada sin condición desde 2026-06-05, no depende de F-M3"
-    - "Corregir el mojibake nuevo en nexus-correct/SKILL.md (líneas 148,186,249)"
-    - "Corregir capa:\"K\" -> companion para nexus-create-skills/nexus-create-agents en nexus/skills.yaml (contradice CORE §16.3)"
-    - "Decidir si atlas/ y las-4/ entran al patrón de git-tracking del resto de skills (hoy excluidos por .gitignore)"
-    - "Diseñar un check mínimo de HEALTH para mecanismo/wiring de companion skills (evento de hook existe en la lista estándar del harness) — cierra el punto ciego que dejó pasar H-02"
-    - "Propagar a los SKILL.md reales las resoluciones de solapes que hoy solo viven en skills.yaml (S3 impact/entrypoint, S7 trace/design/entrypoint, S10 capture/engram)"
-    - "GAP-6: re-aplicar fix de encoding a miami (accionable ya, independiente, fuera del framework)"
-    - "F-M3: con este re-audit cerrado, ya puede evaluarse contracción de code-review/rpe/testing (ex-REDISEÑO-K) — el resto de solapes (S1 atlas, S2 las-4, S8 create-*) siguen en 'documenta, no contrae' hasta decisión explícita del architect"
+  next_actions:   # actualizado 2026-08-18 tras la ronda de correcciones acotadas
+    - "PENDIENTE: ejecutar la Fase 0 de REDISEÑO-K (code-review/rpe) — ya autorizada sin condición desde 2026-06-05, no depende de F-M3"
+    - "PENDIENTE: diseñar un check mínimo de HEALTH para mecanismo/wiring de companion skills (¿el evento del hook existe en la lista estándar del harness?) — cierra el punto ciego que dejó pasar H-02"
+    - "PENDIENTE: propagar a los SKILL.md reales las resoluciones de solapes que hoy solo viven en skills.yaml (S3 impact/entrypoint, S7 trace/design/entrypoint, S10 capture/engram)"
+    - "PENDIENTE (fuera del framework): GAP-6, re-aplicar fix de encoding a miami"
+    - "PENDIENTE: F-M3 — con el re-audit cerrado ya puede evaluarse contracción de code-review/rpe/testing; el resto de solapes (S1 atlas, S2 las-4, S8 create-*) siguen en 'documenta, no contrae' hasta decisión explícita del architect"
+    - "HECHO 2026-08-18: mojibake de nexus-correct reparado"
+    - "HECHO 2026-08-18: capa companion corregida en skills.yaml (6 filas, no 2)"
+    - "HECHO 2026-08-18: atlas/ y las-4/ versionadas"
+    - "HECHO 2026-08-18: conteo 15->17 de Capa K y tabla §16.3 reparados en CORE; nexus-bugs con fila en §24.1 + template de prepare + GUIA-PUERTAS (gate C3 verde)"
+    - "HECHO 2026-08-18: residuos de H-02 cerrados (reanchor.py documentado en el SKILL.md de anclaje; docstring del script al día)"
 
 # ═══════════════════════════════════════════════════════════════════════════
 # F-M0 — barrido del framework (SPEC-NEXUS-MANIFIESTO), 2026-08-17
