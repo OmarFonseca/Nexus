@@ -68,6 +68,14 @@ el comportamiento (cosmético: renombre, whitespace), (b) silencia el error (`ex
 default sin manejo, logger suppress), o (c) contradice una BR del impact_set. Eso, bajo
 postura adversarial reactiva inmediatamente post-cambio, es el territorio propio de TESTING.
 
+**El test más barato de false_fix es el ejemplo ANTES/DESPUÉS de la hipótesis** (fix P.5,
+si existe en `fix_log#hypothesis`): entrada concreta con salida esperada antes y después.
+Ejecutarlo primero — si la salida sigue siendo la de ANTES, es false_fix del tipo (a) sin
+importar qué diga el resto de la suite; y si nunca fue la de ANTES, el defecto reportado no
+era el que se corrigió. Es la única aserción que el propio análisis se comprometió a que
+cambiara, así que refutarla es barato y concluyente. Ausencia del ejemplo NO es hallazgo de
+TESTING (es deuda del análisis) — se reporta como cobertura no disponible, sin inventarlo.
+
 **Salvedad de honestidad (B4 — §2.6 regla 5).** TESTING corre **reactivamente post-cambio**:
 conoce el fix y el contexto que el pipeline ya produjo. Por eso cazar un false_fix es
 **confirmación informada por el pipeline, NO descubrimiento independiente** — acreditar valor

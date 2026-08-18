@@ -342,6 +342,40 @@ Si el architect ve algo incorrecto en este bloque, puede pedir "investigar más"
 de que se formule la hipótesis completa. Esto evita que un error de razonamiento
 se propague al fix_log.yaml con aprobación formal.
 
+**P.4.5 — Mejoras adyacentes (obligatorio declarar, aunque sea para decir que no hay)**
+
+Al investigar el defecto se lee código que nadie más va a mirar con esta atención. Lo que
+se ve ahí y no se registra, se pierde. Esta fase lo captura **sin arreglarlo** — es el
+patrón registrar-no-arreglar que el framework ya usa para los hallazgos fuera de alcance.
+
+Responder explícitamente, incluso en negativo:
+
+```
+MEJORAS DETECTADAS: <N>   |   ninguna
+  [tipo] <qué mejorar>  ·  <file>:<line>
+    Por qué:  <qué problema real evita — no "es más limpio">
+    Antes:    <cómo se comporta o se lee hoy>
+    Después:  <cómo quedaría>   [H] — propuesta, no medida
+    Clase:    defecto latente | cambio | deuda estructural
+```
+
+Reglas que la acotan (sin esto, FIX se convierte en un motor de refactor):
+
+- **No se aplican acá.** FIX analiza; aplicar es de CORRECT (si es `defecto`) o de
+  DESIGN→BUILD (si es `cambio`). Una mejora aplicada de contrabando junto al fix rompe la
+  contención del `final_scope` que A.6 de CORRECT verifica.
+- **Clasificar es obligatorio**, porque decide el destino: `defecto latente` → candidato a
+  su propio FIX-ID; `cambio` → `/nexus-design`; `deuda estructural` → queda registrada.
+- **"Ninguna" es una respuesta legítima y frecuente.** Inventar mejoras para llenar la
+  sección es ruido que compite con el defecto real (§2.6: no inflar el aporte). Si el área
+  está sana, decilo.
+- **Nada de estilo sin consecuencia.** Si no podés nombrar qué falla concreta evita, no es
+  una mejora: es una preferencia.
+
+Persistir en `.nexus/structural_debts.yaml` (append-only, con `fix_id` de origen, fecha y
+clase). Este archivo ya estaba declarado en `produces` pero ninguna fase lo escribía —
+P.4.5 es su productor.
+
 ### P.5 — Hipótesis de fix
 
 Presentar primero el bloque negro+verde (P.4.4), esperar que el architect lo lea.
@@ -357,6 +391,19 @@ COMPORTAMIENTO ACTUAL:
 
 COMPORTAMIENTO ESPERADO:
   <qué debería hacer>
+
+EJEMPLO CONCRETO — ANTES vs DESPUÉS (obligatorio, no es opcional):
+  Entrada:  <un caso concreto y reproducible: input, request, estado o comando exacto —
+             no "un usuario con datos inválidos" sino el dato que dispara el defecto>
+  ANTES:    <la salida/efecto observable HOY con esa entrada>   [E|I|H] + evidencia
+  DESPUÉS:  <la salida/efecto observable con el fix aplicado>    [H] hasta validarse
+  <Por qué obligatorio: una causa raíz correcta puede convivir con un fix que no cambia
+   nada observable. El ejemplo es lo que hace la hipótesis FALSABLE — y es el criterio
+   que /nexus-testing va a verificar y el que /nexus-correct usa para saber si terminó.
+   Honestidad §2.6: el ANTES se cita con evidencia (o se marca [I] si es inferido del
+   código sin ejecutar); el DESPUÉS es PREDICCIÓN — nunca se escribe como [E] antes de
+   que exista la corrección validada. Si no podés construir el ejemplo, decilo: es señal
+   de que no entendés el defecto todavía, no un trámite a completar.>
 
 CAUSA RAÍZ:
   <por qué ocurre — cada afirmación con su nivel [E/I/H]>

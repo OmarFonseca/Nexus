@@ -297,6 +297,13 @@ El architect aplicó el fix. Ahora verificar que funcionó.
 - Una prueba por BR en riesgo alto/medio
 - Correrla
 
+**Siempre que exista, el ejemplo ANTES/DESPUÉS de la hipótesis (fix P.5) es el caso de
+prueba primario.** Es la única aserción que el propio análisis declaró falsable: entrada
+concreta, salida esperada. Verificarlo explícitamente y reportar el resultado — hasta ese
+momento el "DESPUÉS" era una predicción `[H]`, y esta corrida es lo que la convierte en
+medida o la refuta. Un fix cuyo ejemplo no cambia de ANTES a DESPUÉS es un `false_fix`
+aunque la suite pase: la causa raíz no era la que se creía.
+
 **Siempre además:**
 - Correr tests del proyecto que cubran los archivos modificados (regresión)
 
