@@ -8,9 +8,16 @@ CONDICIONALMENTE (re-inyectar incondicional cada lote infla tokens y se vuelve p
 dispara sólo cuando, desde el último anclaje, pasaron >= THRESHOLD tools O el lote tocó un
 archivo. Mantiene su propio contador persistente (estado del hook, separado del contrato).
 
-Evento: PostToolUse (1×/tool). Antes se cableaba a PostToolBatch, que NO es un evento
-estandar del harness: el hook nunca disparo en ~10 semanas (H-02, ENFORCEMENT-FANTASMA).
-El contador se adapta a cualquiera de los dos, pero el WIRING solo cablea PostToolUse.
+Evento: PostToolUse (1x/tool), MEDIDO disparando (2026-08-18: el contador subio +1 por
+tool call con contrato activo). Antes se cableaba a PostToolBatch; su comportamiento real
+nunca se establecio (segun la doc existe, pero solo dispararia con N>=2 tools en paralelo).
+Se prefiere PostToolUse por evidencia directa de que corre. El contador se adapta a
+cualquiera de los dos; THRESHOLD=8 acota la frecuencia.
+
+OJO al diagnosticar este hook: sale temprano si el contrato NO esta activo (linea ~72), asi
+que un contador congelado NO prueba que el evento no dispare — prueba que no hubo tarea
+anclada. Distinguir exige activar un contrato y medir (H-02: esa confusion produjo un
+diagnostico erroneo de "enforcement fantasma").
 Input : JSON por stdin. Output: additionalContext (payload mínimo) cuando dispara, o nada.
 """
 import sys, json, os, tempfile
