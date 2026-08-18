@@ -36,6 +36,9 @@ Tras instalar, **reiniciá la sesión** de Claude Code para que tome los hooks.
 |---|---|---|---|
 | `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` | `proyecto_gate.py` | bloquea código de producto (Write/Edit + Bash) si `PROYECTO.md` no está aprobado (CORE ciclo §6.3) |
 | `SessionStart` | `startup\|resume\|clear\|compact` | `proyecto_sessionstart.py` | inyecta el P6 del charter (fase actual + siguiente paso) al abrir sesión (CORE ciclo §6.2, POE §A.3) |
+| `SessionStart` | `startup\|resume\|clear\|compact` | `nexus_map_sessionstart.py` | parte de guardia: frescura del mapa/captures/reconciliaciones + bugs abiertos + partes pendientes + resultado de `check_manifest.py` (SPEC-NEXUS-MANIFIESTO §3) |
+| `SessionEnd` | *(todos)* | `poe_close.py` | apaga el contrato de tarea activo y avisa si el handoff quedó desactualizado (POE §5) |
+| `UserPromptSubmit` | *(todos)* | `knowledge_first.py` | recordatorio Knowledge-First si el cwd (o un padre) tiene `.nexus/` — reemplaza al bash inline original (H-01, más confiable en Windows) |
 
 ## Garantías
 
