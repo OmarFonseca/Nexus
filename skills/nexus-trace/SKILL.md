@@ -97,6 +97,13 @@ trace:
 - NO valida intención (eso es `nexus-validate`). NO juzga calidad (eso es code-review).
 - NO sigue call-chains (granularidad file-level — el call-level del grafo se archivó).
 
+**No es el único que ensambla esta vista (solape S7).** Hoy conviven tres ensambladores de
+BR↔código↔test: esta skill, el andamiaje P.1 de `nexus-design` (que lo arma ad-hoc para su
+área) y el `--drill-into` de `nexus-entrypoint`. **TRACE es la fuente canónica** — es la única
+que verifica que cada test citado exista de verdad antes de reportarlo cubierto (P.2), y por
+eso puede decir `not_analyzed` en vez de inventar cobertura. Los otros dos son vistas de
+conveniencia; ante discrepancia, gana ésta.
+
 ## Tarjeta de Skill (CORE §22)
 
 ```

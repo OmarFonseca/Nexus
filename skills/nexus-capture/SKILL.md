@@ -192,6 +192,13 @@ BR candidata para promoción:
 - No valida reglas ni genera BRs directamente — eso es nexus-registry.
 - No modifica código del proyecto.
 - No invoca nexus-registry automáticamente — `--promote` propone, el architect ejecuta.
+
+**Frontera con engram (memoria de sesión) — solape S10.** Ambos responden a "guardá esto",
+así que la regla es por DESTINATARIO: lo que debe consumir una skill NEXUS del proyecto
+(escenarios, decisiones y restricciones que fix/debug/design van a leer en `.nexus/captures/`)
+va acá y viaja con el repo; lo que es memoria de trabajo del architect entre sesiones
+(preferencias, contexto de la conversación, hallazgos sueltos) va a engram. Ante duda:
+¿otra skill lo va a leer como insumo? → capture. ¿Lo necesito yo para retomar? → engram.
 - No reemplaza la documentación formal del registry — complementa con contexto tácito.
 
 ---

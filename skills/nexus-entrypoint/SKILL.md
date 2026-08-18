@@ -184,7 +184,10 @@ por ese contrato**. ENTRYPOINT permanece read-only — corre `gen_project_graph.
 `.nexus/project_graph.html` resultante. Comparte el límite de <=50 nodos del objective_check
 (filtro de criticidad / scope), igual que el Mermaid inline.
 
-**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
+**2.6 — Impact view (`--impact=<node_id>`).** Vista de EXPLORACIÓN sobre el mapa, no la
+fuente canónica de blast radius: para decidir un cambio manda `/nexus-impact`, que aplica el
+motor de CORE §10.1 (tiering por rango de línea, propagación lógica declarada). Ofrecer ese
+puntero cuando el resultado se vaya a usar para decidir, no solo para mirar. Si `impact` provisto:
 
 1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
    comparar contra ambos formatos presentes en el mapa.

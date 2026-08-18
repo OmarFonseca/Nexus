@@ -99,6 +99,9 @@ BRs disponibles, falló su propósito (defecto observado: una corrida real citó
      architect ya registró — decisiones, escenarios, restricciones), como hacen fix/debug.
    Este andamiaje es el SPINE del diseño. El código crudo entra después, como **evidencia
    `file:line` bajo** una claim anclada en un flow/BR — nunca en su lugar.
+   *(Solape S7: esta agregación BR↔código↔test es la misma vista que ensambla `nexus-trace`,
+   que además verifica que cada test citado exista antes de darlo por cubierto. Si necesitás
+   la trazabilidad como respuesta —y no solo como insumo del diseño— usá `/nexus-trace`.)*
 3. **Regla anti-fabricación (dura).** Todo `BR-/AC/-TC/-INV-` citado DEBE existir en el registry
    (verificable por ID). Si no encontrás el ID, es un hallazgo de código, no una regla:
    etiquétalo como `[code-finding]`, no como un ID inventado. Fabricar un ID = halt y re-anclar.

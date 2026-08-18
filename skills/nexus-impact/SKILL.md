@@ -88,6 +88,13 @@ impact:
 - NO sigue call-chains (eso requeriría el grafo call-level, archivado). Reporta `granularity: file_level`.
 - NO reemplaza a SENTINEL: SENTINEL es el motor reactivo del ciclo vivo; IMPACT es query de planeamiento.
 
+**Convivencia con la vista `--impact=<node>` de nexus-entrypoint (solape S3).** El dashboard
+ofrece una vista de blast radius con su propio procedimiento. Si el architect llega por ahí y
+la respuesta importa para decidir un cambio, **esta skill es la fuente canónica**: aplica el
+motor de CORE §10.1 (el mismo que usa SENTINEL), con tiering por rango de línea y propagación
+lógica declarada. La vista del dashboard es una aproximación de exploración. Si ambas difieren,
+gana ésta — y esa divergencia es en sí un dato que vale reportar.
+
 ## Tarjeta de Skill (CORE §22)
 
 ```
