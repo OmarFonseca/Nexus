@@ -519,7 +519,7 @@ skills:
 
   - id: nexus-anclaje
     tipo: companion
-    capa: K
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: []
     nota_puertas: transversal — disciplina de tarea, no intencion del architect
@@ -536,7 +536,7 @@ skills:
 
   - id: nexus-explorar
     tipo: guia
-    capa: K
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [entender]
     proposito: triage L0-L3 y parte de exploracion que delimita el diff — el testimonio localiza, jamas delimita
@@ -555,7 +555,7 @@ skills:
 
   - id: atlas
     tipo: pipeline
-    capa: standalone
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: read_only
     puertas: [entender]
     proposito: documenta comportamiento real desde evidencia en repos SIN NEXUS (discover + flow) hacia docs/atlas/
@@ -574,7 +574,7 @@ skills:
 
   - id: las-4
     tipo: guia
-    capa: standalone
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [roto]
     proposito: protocolo live-debug de 4 fases con 8 hard rules; el usuario es los ojos en runtime
@@ -608,7 +608,7 @@ skills:
 
   - id: nexus-create-skills
     tipo: meta
-    capa: K
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [construir]
     proposito: deriva del conocimiento NEXUS que skills de proyecto faltan y construye la aprobada
@@ -624,7 +624,7 @@ skills:
 
   - id: nexus-create-agents
     tipo: meta
-    capa: K
+    capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [construir]
     proposito: deriva que subagentes necesita el proyecto y construye el aprobado
