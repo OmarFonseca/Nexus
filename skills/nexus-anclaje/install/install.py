@@ -35,7 +35,10 @@ WIRING = [
     ("PostToolUse",   "Edit|Write|MultiEdit|NotebookEdit",      "track_touched.py",        10),
     ("PreCompact",    "",                                        "precompact_dump.py",      15),
     ("SessionStart",  "compact|resume",                         "sessionstart_reinject.py",15),
-    ("PostToolBatch", "",                                        "reanchor.py",             10),
+    ("PostToolUse",   "",                                        "reanchor.py",             10),
+    # H-02 (SPEC-NEXUS-MANIFIESTO): PostToolBatch no es un evento estandar del harness;
+    # reanchor.py llevaba ~10 semanas sin disparar (ENFORCEMENT-FANTASMA). Recableado a
+    # PostToolUse (evento real, 1x/tool); el propio script throttlea con THRESHOLD=8.
 ]
 
 def hook_command(script):
@@ -99,17 +102,31 @@ def main():
     hooks = settings.setdefault("hooks", {})
 
     changed, added, removed = [], 0, 0
-    for event, matcher, script, timeout in WIRING:
+    # La purga es POR EVENTO y ocurre UNA sola vez, antes de anexar (mismo fix que
+    # hooks/install/install.py): con >1 script en un mismo evento (aca: PostToolUse
+    # tiene track_touched.py Y reanchor.py desde H-02), purgar dentro del bucle de
+    # WIRING borraba las filas ya anexadas del mismo evento — la ultima se comia a
+    # las anteriores.
+    #
+    # La purga recorre TODOS los eventos ya presentes en settings.json, no solo los
+    # de WIRING: si un script migra de evento (H-02: reanchor.py salio de
+    # PostToolBatch), su entry vieja queda huerfana en el evento viejo -- que ya no
+    # se itera si solo se recorre WIRING. is_ours() es seguro contra cualquier
+    # evento porque solo mira el MARKER (ruta de esta skill), nunca toca hooks ajenos.
+    for event in set(hooks) | {e for e, _, _, _ in WIRING}:
         arr = hooks.setdefault(event, [])
         before = len(arr)
         arr[:] = [e for e in arr if not is_ours(e)]   # quitar nuestras entries previas (idempotencia)
         removed += before - len(arr)
+
+    for event, matcher, script, timeout in WIRING:
         if not uninstall:
-            arr.append(entry_for(matcher, script, timeout))
+            hooks.setdefault(event, []).append(entry_for(matcher, script, timeout))
             added += 1
             changed.append(f"+ {event:13} ({matcher or 'todos'}) -> {script}")
-        if not arr:                                    # no dejar eventos vacíos tras desinstalar
-            del hooks[event]
+
+    for event in [e for e in list(hooks) if not hooks[e]]:
+        del hooks[event]                                # no dejar eventos vacíos tras desinstalar
     if not hooks:
         del settings["hooks"]
 
