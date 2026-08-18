@@ -505,7 +505,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   bootstrap/seed/           # nexus-bootstrap — SEED del .nexus/ greenfield (registry intent, glosario, ADRs, arquitectura propuesta)
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.23.0)
+  CORE.md                   # esta especificación (v1.25.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -1405,7 +1405,7 @@ estar persistido.
 
 ---
 
-## 16. Skill Set v1.23.0
+## 16. Skill Set v1.25.0
 
 NEXUS es una **sociedad de 27 skills canonical**: 10 del pipeline orquestado + 17 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
