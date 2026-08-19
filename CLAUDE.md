@@ -49,8 +49,9 @@ No procedas hasta que yo confirme.
 Si detectas algo mejorable fuera del objetivo, anótalo al final como
 sugerencia. No lo implementes.
 
-Excepción única: agregar `.nexus/` y `solo_temporal/` a `.gitignore` o
-`.dockerignore` (ver REGLA: IGNORAR .nexus/). No requiere confirmación.
+Excepción única: escribir las entradas de ignore que NEXUS gestiona en
+`.gitignore` o `.dockerignore` (ver REGLA: EL CONOCIMIENTO SE VERSIONA…).
+No requiere confirmación.
 
 ---
 
@@ -169,23 +170,41 @@ un `CLAUDE.md` anidado por subárbol carga solo cuando se tocan sus archivos.
 
 ---
 
-# REGLA: IGNORAR .nexus/ Y solo_temporal/ SIEMPRE
+# REGLA: EL CONOCIMIENTO SE VERSIONA, EL ESTADO DE SESIÓN NO
 
-En cualquier proyecto, las carpetas `.nexus/` y `solo_temporal/` nunca se
-versionan ni se empaquetan:
+En cualquier proyecto, `solo_temporal/` nunca se versiona ni se empaqueta. Con
+`.nexus/` la regla es más fina (reformulada 2026-08-19, NEXUS-INV-004):
 
-- `.gitignore`: si el proyecto tiene (o se le crea) control de versiones git,
-  ambas carpetas van ahí. Si el archivo no existe, créalo con esas dos
-  entradas como mínimo.
-- `.dockerignore`: si el proyecto tiene (o se le crea) un `Dockerfile`,
-  ambas carpetas van también ahí.
+**SE VERSIONA — es el producto y debe viajar con el repo:** `flows.yaml`,
+`registry/`, `operational_map.yaml`, `project.yaml`, `architecture.yaml`,
+`project_profile.yaml`, `audit.yaml`, `validation.yaml`, `coverage_ledger.yaml`,
+`captures/`, `designs/`, `builds/`, `fix_log.yaml`, `drift.yaml`, `_state.yaml`,
+`_decision_log.yaml`, los reportes e `invocations_archive/`.
+
+**SE IGNORA — es de una persona en una sesión:** `.nexus/.lock`,
+`_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`,
+`_parte-*.yaml`, `invocations.log`, `*.backup`.
+
+Regla mental ante un archivo nuevo: ¿responde *"qué sabemos del sistema"* o
+*"qué está haciendo esta persona ahora"*? Lo primero se commitea; lo segundo no.
+
+Por qué: ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina
+—`git clean -fd` lo borra— y quien clonaba arrancaba de cero. Un equipo no puede
+compartir lo que está en `.gitignore`.
+
+- `.gitignore`: si el proyecto tiene (o se le crea) git, va el bloque de estado
+  de sesión + `solo_temporal/`. Si el archivo no existe, créalo con eso.
+- `.dockerignore`: si hay `Dockerfile`, ahí sí va `.nexus/` **completo** más
+  `solo_temporal/`. El conocimiento viaja en git, nunca en la imagen.
 
 Verificar esto es parte de: iniciar un proyecto nuevo, correr `nexus-inventory`
 por primera vez en un repo (que crea `.nexus/`), y agregar un `Dockerfile` a
-un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si al tocar cualquiera
-de esos archivos falta una de las dos entradas, agrégala sin preguntar — no
-es un cambio de alcance de la tarea, es higiene de repo que esta regla ya
-autoriza.
+un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si falta una entrada del
+bloque, agrégala sin preguntar — es higiene de repo que esta regla ya autoriza.
+
+Lo que SÍ requiere confirmación: **quitar** un `.nexus/` a secas que ya esté en
+el `.gitignore` de un repo (instalación previa al 2026-08-19). Eso cambia qué
+se publica en el repo de otro — se reporta y lo decide el architect.
 
 Excepción única: `.nexus_preview/` (seed del bootstrap greenfield) NO se
 ignora y SE VERSIONA. Es conocimiento sin código del que re-derivarse, y

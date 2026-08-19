@@ -36,7 +36,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -79,7 +79,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.26.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.27.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
@@ -110,7 +110,7 @@ Si `--update <fix_id> <status>`:
 
 Si `--skip-debug <fix_id>`:
 1. Verificar que `fix_log.yaml#<fix_id>.status == proposed`. Si no → halt con diagnóstico.
-1b. **Si el entry trae `needs_reproduction: true` → halt, no es saltéable (v1.26.0).** Ese
+1b. **Si el entry trae `needs_reproduction: true` → halt, no es saltéable (v1.27.0).** Ese
    flag significa que el análisis estático agotó sus 3 hipótesis y ninguna sobrevivió: no hay
    nada que confirmar sin debug, y saltearlo dejaría un FIX sin causa raíz y sin vía de
    obtenerla. Mensaje: *"este FIX escaló por falta de convergencia estática, no por tener una
@@ -183,7 +183,7 @@ Para `defecto`: ejecutar **MODO 1** (P.1–P.5) — la investigación estática 
 
 Decisión de runtime, según `debug_recommendation` y `root_cause_confidence`: invocar `/nexus-debug` para confirmar la hipótesis, o `skip_debug` (registrado). El architect decide.
 
-**Caso sin hipótesis (v1.26.0).** Si R.2 terminó con `needs_reproduction: true` —el tope de 3
+**Caso sin hipótesis (v1.27.0).** Si R.2 terminó con `needs_reproduction: true` —el tope de 3
 hipótesis muertas de P.4.0b— no hay `root_cause_confidence` que evaluar y esta decisión no
 aplica: **`/nexus-debug` en modo exploratorio es obligatorio, y `skip_debug` queda prohibido**.
 Saltear el runtime acá dejaría el lazo sin ninguna vía de resolución: el estático ya declaró
@@ -316,7 +316,7 @@ HIPÓTESIS CERO  [H]
 - La hipótesis cero **casi nunca sobrevive**, y está bien: su función es darle blanco a la
   investigación, no acertar.
 
-**Por qué esto va primero (anti-divagación).** Hasta v1.26.0 esta fase pedía "contexto
+**Por qué esto va primero (anti-divagación).** Hasta v1.27.0 esta fase pedía "contexto
 completo" ANTES de que existiera hipótesis alguna — 112 líneas de recolección sin objetivo — y
 el kill-check adversarial quedaba antes de la hipótesis que debía matar. Un escéptico sin
 objeto se vuelve sobre lo único disponible: el propio instrumento. Síntoma reportado en uso
@@ -547,7 +547,7 @@ Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial obligato
 
 ### P.5b — Mejoras adyacentes (obligatorio declarar, aunque sea para decir que no hay)
 
-> **Va DESPUÉS de la hipótesis a propósito** (movido de P.4.5 en v1.26.0). Buscar mejoras
+> **Va DESPUÉS de la hipótesis a propósito** (movido de P.4.5 en v1.27.0). Buscar mejoras
 > antes de tener una causa raíz es otra tarea exploratoria sin blanco compitiendo con el
 > diagnóstico — exactamente el patrón que P.4.0 corrige. Primero se entiende el defecto;
 > recién después se mira alrededor.

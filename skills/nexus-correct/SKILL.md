@@ -12,7 +12,7 @@ description: >
   Requiere fix_log.yaml con status: confirmed.
 ---
 
-# NEXUS-CORRECT v1.26.0 · Capa K — Corrección Informada
+# NEXUS-CORRECT v1.27.0 · Capa K — Corrección Informada
 
 ## Propósito
 
@@ -35,7 +35,7 @@ El prompt generado es la conclusión de ese trabajo, no el comienzo.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 skill_name: nexus-correct
 layer: K
 runtime_mode: interactive
@@ -84,7 +84,7 @@ AVISO: FIX-<ID> tiene status '<status>' — no está listo para corrección.
 
 ```
 ====================================================
-  NEXUS-CORRECT  v1.26.0  |  Capa K - correccion informada
+  NEXUS-CORRECT  v1.27.0  |  Capa K - correccion informada
   proyecto : <basename(repo_root)>  |  fix: <fix_id>  |  modo: <full | validate-only>
 ====================================================
 ```
@@ -418,7 +418,7 @@ Actualizar `_state.yaml#knowledge_layer.fix.progress.verified`: incrementar en 1
 Buscar en `_state.yaml#reconciliation[]` entradas con `status: open`. Para cada entrada:
 comparar el scope de sus `pending_steps` con los BRs y flows del `final_scope` del fix.
 
-**Si el scope del fix cubre el scope de un step — PROPONER, no resolver (v1.26.0):**
+**Si el scope del fix cubre el scope de un step — PROPONER, no resolver (v1.27.0):**
 - Escribir en ese step: `status: candidate_resolved`, `candidate_by: nexus-correct`,
   `candidate_evidence: "<por qué este fix cubre este step: qué BRs/flows del final_scope
   intersectan con el scope del step, y qué quedó verificado en P.3>"`

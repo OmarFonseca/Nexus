@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.26.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.27.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.26.0
+version: 1.27.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -461,7 +461,7 @@ y como índice en `_state.yaml#knowledge_layer.validate.architect_verified_brs: 
 - REGISTRY y toda skill del pipeline tienen `no_architect_verified_assignment: true` en
   scope_limits — si asignan el flag es un finding critical de HEALTH.
 
-**Obligatoriedad acotada (decisión 0.2, v1.26.0).** `architect_verified` es OBLIGATORIO para
+**Obligatoriedad acotada (decisión 0.2, v1.27.0).** `architect_verified` es OBLIGATORIO para
 BRs con `blast_radius: system_wide`; sigue siendo opcional para el resto.
 
 *Por qué acotado y no universal:* exigirlo en todas las BRs frenaría cualquier proyecto con
@@ -541,7 +541,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   bootstrap/seed/           # nexus-bootstrap — SEED del .nexus/ greenfield (registry intent, glosario, ADRs, arquitectura propuesta)
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.26.0)
+  CORE.md                   # esta especificación (v1.27.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -572,16 +572,32 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
                             #      companions §16.3, exentas de contrato por diseño
 ```
 
-`.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`
-(NEXUS-INV-004). El framework knowledge vive global y viaja entre proyectos; el project
-knowledge no viaja (§12).
+**Qué se versiona (NEXUS-INV-004, reformulado en v1.27.0).** El conocimiento del proyecto
+—flows, registry, mapa operacional, project/architecture, audit, validation, coverage_ledger,
+captures, designs, builds, fix_log, drift, `_state.yaml`, `_decision_log.yaml`, reportes,
+`invocations_archive/`— **SE VERSIONA**: es el producto del framework y su valor depende de
+que viaje con el repo. Solo el **estado de sesión** va a `.gitignore`: `.lock`,
+`_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`, `_parte-*.yaml`,
+`invocations.log`, `*.backup`.
+
+*Por qué cambió:* ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —
+`git clean -fd` lo borraba y quien clonaba el repo arrancaba de cero, corriendo otra vez el
+pipeline más caro para producir una versión potencialmente divergente. Un equipo no puede
+compartir lo que está en `.gitignore`.
+
+*Asimetría deliberada con Docker:* `.dockerignore` excluye `.nexus/` **completo**. El
+conocimiento viaja en git, nunca dentro de la imagen.
+
+El framework knowledge vive global y viaja entre proyectos; el project knowledge vive en el
+repo del proyecto y **no cruza a otros** (§12, Project Isolation) — versionarlo no lo hace
+viajar entre proyectos, lo hace compartible dentro del suyo.
 
 ### Schema común de todo `.nexus/*.yaml`
 
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.26.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.27.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -693,7 +709,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -746,7 +762,7 @@ Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -1015,7 +1031,7 @@ reconciliation:
    completed`, `closed_at`, `closed_by: nexus-prepare`, `resolution_summary: "MODO CICLO
    completó <N> pasos: <lista>"`.
 
-2. **CORRECT — propone, no cierra (v1.26.0).** Tras validación exitosa de un fix: si el
+2. **CORRECT — propone, no cierra (v1.27.0).** Tras validación exitosa de un fix: si el
    scope del fix (BRs + flows de `final_scope`) cubre el scope de uno o más `pending_steps`
    de una entrada `open`, marca esos steps **`candidate_resolved`** con `candidate_by:
    nexus-correct` y `candidate_evidence` (por qué el fix cubre ese step). Agrega el `fix_id`
@@ -1029,7 +1045,7 @@ reconciliation:
    CORRECT sabe —es quien mejor conoce el alcance de su fix— y le quita la última palabra
    sobre su propio trabajo.
 
-3. **SENTINEL — confirma (v1.26.0).** En su corrida siguiente, evalúa los steps
+3. **SENTINEL — confirma (v1.27.0).** En su corrida siguiente, evalúa los steps
    `candidate_resolved` contra el estado real del repo y del ledger: los promueve a
    `resolved` (con `resolved_by: nexus-sentinel`) o los devuelve a `pending` registrando por
    qué. Si con esa confirmación todos los steps de la entrada quedan `resolved`, la cierra
@@ -1466,7 +1482,7 @@ estar persistido.
 
 ---
 
-## 16. Skill Set v1.26.0
+## 16. Skill Set v1.27.0
 
 NEXUS es una **sociedad de 27 skills canonical**: 10 del pipeline orquestado + 17 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code

@@ -1028,3 +1028,24 @@ decisions:
         cubierto.
     principio: "Conjeturar barato y usar la investigación para matar la conjetura es lo que hace un buen depurador humano. Recolectar primero y concluir después es lo que hace un modelo sin blanco."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: INV-004-CONOCIMIENTO-SE-VERSIONA
+    title: "El conocimiento sale del .gitignore — un equipo no puede compartir lo que esta ignorado"
+    target: [nexus/framework_invariants.yaml, nexus/CORE.md, skills/nexus-inventory, skills/nexus-health, skills/nexus-prepare, CLAUDE.md]
+    trigger: >
+      El architect, preparando la adopcion por el equipo: "de verdad debemos dejar cosas de
+      nexus en ignore? si el objetivo es que el equipo lo adopte, como retomara alguien el
+      proyecto si nexus esta en ignore y comienza a usar nexus?"
+    hallazgo:
+      contradiccion: "[E] INV-004 (critical, excepciones: []) obligaba a poner `.nexus/` completo en .gitignore de TODO repo cliente. Consecuencia medida contra el proposito: el conocimiento se quedaba en la maquina de quien corrio el pipeline; `git clean -fd` lo borraba; quien clonaba arrancaba de CERO y debia re-correr la corrida mas cara del framework para producir una version potencialmente divergente."
+      la_presentacion_mentia: "[E] La presentacion escrita para el equipo afirmaba como beneficio principal: 'el conocimiento deja de ser de una persona... se revisa en un pull request como cualquier otro archivo'. Con INV-004 vigente eso era FALSO. Se iba a mostrar al equipo un beneficio que el invariante prohibia."
+      precedente_propio: "[E] El architect YA habia resuelto esta tension una vez, para greenfield: su regla global declara excepcion para `.nexus_preview/` con el argumento exacto — 'es conocimiento del que re-derivarse, y git clean -fd borra todo lo no trackeado; solo commitearlo lo protege'. La misma logica aplicaba al conocimiento maduro y nadie la habia extendido."
+    decision: "INV-004 se REFORMULA (no se deroga): de 'ignorar .nexus/ entero' a DOS reglas — el estado de sesion se ignora, el conocimiento se versiona."
+    criterio_de_clasificacion: "¿Este archivo responde 'que sabemos del sistema' o 'que esta haciendo esta persona ahora'? Lo primero se commitea; lo segundo se ignora. Aplicable a cualquier artefacto futuro sin re-litigar."
+    se_versiona: [flows.yaml, "registry/", operational_map.yaml, project.yaml, architecture.yaml, project_profile.yaml, audit.yaml, validation.yaml, coverage_ledger.yaml, "captures/", "designs/", "builds/", fix_log.yaml, structural_debts.yaml, drift.yaml, _state.yaml, _decision_log.yaml, "reportes/", "invocations_archive/"]
+    se_ignora: [".nexus/.lock", _task_contract.json, _anchor_counter.json, _handoff.md, "_plan-*.md", "_parte-*.yaml", invocations.log, "*.backup"]
+    asimetria_docker: "`.dockerignore` sigue excluyendo `.nexus/` COMPLETO. El conocimiento viaja en git, nunca dentro de la imagen — la inocuidad respecto del BUILD se mantiene intacta."
+    migracion_no_automatica: "Un repo con `.nexus/` a secas en su .gitignore (instalacion previa) NO se migra en silencio: inventory lo REPORTA como decision pendiente del architect y explica la consecuencia. Cambiar que se publica en el repo de otro no es una decision de la skill."
+    riesgo_declarado: "Los artefactos citan codigo con file:line y llevan excerpts. En repo privado es lo esperado; en repo publico hay que decirlo antes del primer commit. INV-005 (secret scrubbing) pasa a ser MAS importante, no menos — inventory lo avisa una vez en el reporte."
+    versionado: "MINOR 1.26.0 -> 1.27.0: cambia comportamiento observable en todo repo cliente (que archivos se commitean), pero es aditivo y backward compatible — un repo con el ignore viejo sigue funcionando, solo no comparte conocimiento."
+    final_approval: "PENDING — aplicado y verificado; espera commit."

@@ -1,6 +1,6 @@
 schema_version: 1
 artifact_type: audit_ledger
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 last_updated: "2026-08-18"
 maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
 
@@ -209,7 +209,7 @@ skills:
       resolved:
         - {ref: "SKILL.md:216-249", desc: "Intent Reconciliation Pass formalizada como contrato con verdictos tipados y anti-duplicacion explicita"}
         - {status: resolved, resolved_at: "2026-08-18", cierre: "acoplamiento con CORE declarado deliberado; la deuda esta ahi, no en la cantidad", ref: "SKILL.md:58-94", severity: medium, desc: "12 objective_checks — mayor superficie de deuda futura si CORE cambia (linea real 424, no 628 como en AUDIT-2026-06-05, parece simplificado)"}
-        - {ref: "SKILL.md:192", status: resolved, resolved_at: "2026-08-18", cierre: "v1.26.0 — gate del ancla antes de congelar: file:line resuelve + excerpt coincide; ancla podrida va a pending con evidence_anchor_rotted en vez de congelarse con confianza heredada. No re-hace el juicio de EXTRACT, comprueba que el punto de apoyo no se movio", desc: "confianza heredada: EXPLICITA/INFERIDA se promueven a BR sin re-verificacion independiente del confidence de EXTRACT — mitigado solo por architect_verified opcional (sin cambios)"}
+        - {ref: "SKILL.md:192", status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — gate del ancla antes de congelar: file:line resuelve + excerpt coincide; ancla podrida va a pending con evidence_anchor_rotted en vez de congelarse con confianza heredada. No re-hace el juicio de EXTRACT, comprueba que el punto de apoyo no se movio", desc: "confianza heredada: EXPLICITA/INFERIDA se promueven a BR sin re-verificacion independiente del confidence de EXTRACT — mitigado solo por architect_verified opcional (sin cambios)"}
 
   nexus-sentinel:
     layer: 3
@@ -311,8 +311,8 @@ skills:
     findings:
       resolved:
         - {id: "mojibake-nuevo", resolved_at: "2026-08-18", desc: "bordes decorativos de L148/186/249 degradados a '?' literales (verificado a nivel de bytes: 0x3F, mientras el ó y el — de las mismas lineas seguian siendo UTF-8 valido). Reconstruidos en ASCII puro con la convencion que ya usan nexus-fix L487/493 y nexus-debug L322/332 ('--- Titulo ---' / '------'), que no puede volver a degradar."}
-        - {id: H19, status: resolved, resolved_at: "2026-08-18", cierre: "v1.26.0 — CORRECT propone candidate_resolved, SENTINEL confirma y cierra", desc: "declaraba final_scope sin verificacion externa previa a A.6, y CORRECT cierra reconciliations del pipeline con el (§10.7) — sin cambios desde AUDIT-2026-06-05"}
-        - {id: H20, status: resolved, resolved_at: "2026-08-18", cierre: "v1.26.0 — mismo mecanismo que H19: lo que CORRECT escribe en reconciliation ahora es una PROPUESTA que SENTINEL valida", desc: "modificaba artefactos del pipeline (reconciliation, P.4b) saltando los 5 mecanismos — sin cambios"}
+        - {id: H19, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — CORRECT propone candidate_resolved, SENTINEL confirma y cierra", desc: "declaraba final_scope sin verificacion externa previa a A.6, y CORRECT cierra reconciliations del pipeline con el (§10.7) — sin cambios desde AUDIT-2026-06-05"}
+        - {id: H20, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — mismo mecanismo que H19: lo que CORRECT escribe en reconciliation ahora es una PROPUESTA que SENTINEL valida", desc: "modificaba artefactos del pipeline (reconciliation, P.4b) saltando los 5 mecanismos — sin cambios"}
       open:
         - {id: "correct-vs-build-sin-frontera", severity: low, desc: "grep de 'build' en SKILL.md completo: 0 resultados. Pese a que skills.yaml (S4) declara mecanica apply identica a nexus-build, nexus-correct no lo menciona en ningun punto"}
         - {ref: "tarjeta-ascii", severity: low, desc: "misma caja ASCII que debug (L471-482)"}
@@ -329,7 +329,7 @@ skills:
       open:
         - {ref: "tarjeta-ascii", severity: low, desc: "tabla de flows usa caja ASCII (L264-271), misma inconsistencia de presentacion que debug/correct"}
       resolved:
-        - {id: H11, status: resolved, resolved_at: "2026-08-18", cierre: "v1.26.0 — obligatorio para system_wide; Tier 0 propio en esta skill", desc: "architect_verified era opcional/no-bloqueante — decision 0.2 del ledger pendiente"}
+        - {id: H11, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — obligatorio para system_wide; Tier 0 propio en esta skill", desc: "architect_verified era opcional/no-bloqueante — decision 0.2 del ledger pendiente"}
 
   nexus-testing:
     layer: K
@@ -626,9 +626,9 @@ summary:
 
   key_systemic_threads:    # los hilos que cruzan múltiples componentes
     - {id: H6,  status: resolved,  desc: "Phase C mojibake en fix/debug/validate — corregido (AUDIT-2026-06-05)"}
-    - {id: H11, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.26.0: architect_verified pasa a OBLIGATORIO para BRs con blast_radius: system_wide (acotado a proposito — universal frenaria cualquier registry grande, y §15.2 carga las system_wide SIEMPRE en toda skill de Capa K, asi que una mal inferida contamina todo analisis posterior). NO bloquea el pipeline: califica el READY de PREPARE y VALIDATE las separa en un Tier 0 propio"}
+    - {id: H11, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.27.0: architect_verified pasa a OBLIGATORIO para BRs con blast_radius: system_wide (acotado a proposito — universal frenaria cualquier registry grande, y §15.2 carga las system_wide SIEMPRE en toda skill de Capa K, asi que una mal inferida contamina todo analisis posterior). NO bloquea el pipeline: califica el READY de PREPARE y VALIDATE las separa en un Tier 0 propio"}
     - {id: H18, status: open,      desc: "propagación lógica profundidad 1 — confirmado sin cambios en re-audit 2026-08-17"}
-    - {id: H19, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.26.0 separando proponer de confirmar: CORRECT marca candidate_resolved con evidencia, SENTINEL confirma o devuelve a pending y es quien cierra. No se le quito capacidad practica a CORRECT (sigue siendo quien mejor conoce el alcance de su fix), se le quito la ultima palabra sobre su propio trabajo. Un rechazo de SENTINEL no es error del fix: es la senal de que no cubria lo que se creyo"}
+    - {id: H19, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.27.0 separando proponer de confirmar: CORRECT marca candidate_resolved con evidencia, SENTINEL confirma o devuelve a pending y es quien cierra. No se le quito capacidad practica a CORRECT (sigue siendo quien mejor conoce el alcance de su fix), se le quito la ultima palabra sobre su propio trabajo. Un rechazo de SENTINEL no es error del fix: es la senal de que no cubria lo que se creyo"}
     - {id: H27, status: resolved,  desc: "gate 95% (UNIVERSAL) añadido al template §24.3 (Regla 0)"}
     - {id: H28, status: resolved,  desc: "version-skew de CORE — unificado a 1.19.0, y re-confirmado limpio en 1.25.0 (re-audit 2026-08-17)"}
     - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Ver experiment_0.1"}
@@ -643,7 +643,7 @@ summary:
 
   product_decisions_pending:   # del catálogo de mejoras — decisión del architect
     - {id: "0.1", status: resolved, desc: "RESPONDIDA por EXP-0.1: la premisa de amortización NO se sostiene como se enunció. Ver EXP-0.1-LEY."}
-    - {id: "0.2", status: resolved, resolved_at: "2026-08-18", desc: "RESUELTA: architect_verified obligatorio para system_wide, implementado en v1.26.0 (CORE §4.2 + validate Tier 0 + cualificacion del READY en prepare). Era exactamente lo que la decision anotaba como pendiente"}
+    - {id: "0.2", status: resolved, resolved_at: "2026-08-18", desc: "RESUELTA: architect_verified obligatorio para system_wide, implementado en v1.27.0 (CORE §4.2 + validate Tier 0 + cualificacion del READY en prepare). Era exactamente lo que la decision anotaba como pendiente"}
     - {id: "1.1", status: "Fase_0_ejecutada", decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 EJECUTADA el 2026-08-18 en code-review (deprecada la superficie de auto-activacion, no la capacidad; ver _decision_log#REDISENIO-K-FASE0). La parte de rpe NO correspondia: B3 (2026-06-07) la habia anulado con un KEEP confirmado. Fase 1 (validar el [H] del cross-ref barato) y Fase 2 (escalada progresiva, condicional) siguen pendientes"}
 
   next_actions:   # actualizado 2026-08-18 tras la ronda de correcciones acotadas

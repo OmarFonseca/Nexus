@@ -2,7 +2,7 @@
 
 ```yaml
 contract: coverage_ledger
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 status: active
 referenced_by: CORE.md §15
 ```
@@ -210,7 +210,7 @@ escriben el ledger: su contribución al coverage es derivada.
 ```yaml
 schema_version: 1
 artifact_type: coverage_ledger
-nexus_core_version: 1.26.0
+nexus_core_version: 1.27.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```

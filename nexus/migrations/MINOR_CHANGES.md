@@ -642,3 +642,46 @@ sin nexus-correct, tabla de consumidores). Skills: correct (P.4b), sentinel (Fas
 ### Re-stamp universal
 - Actualizar nexus_core_version: 1.26.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
   archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
+
+## v1.27.0 — el conocimiento sale del .gitignore
+
+INV-004 se REFORMULA (no se deroga). Pedido del architect al preparar la adopcion por el
+equipo: "si el objetivo es que el equipo lo adopte, como retomara alguien el proyecto si
+nexus esta en ignore?".
+
+El invariante obligaba a poner `.nexus/` COMPLETO en el .gitignore de todo repo cliente. El
+efecto medido contra el proposito del framework: el conocimiento se quedaba en la maquina de
+quien corrio el pipeline, `git clean -fd` lo borraba, y quien clonaba el repo arrancaba de
+cero — re-corriendo la corrida mas cara para producir una version potencialmente divergente.
+Un equipo no puede compartir lo que esta en .gitignore. La presentacion escrita para el
+equipo afirmaba "el conocimiento se revisa en un PR como cualquier archivo": era FALSO.
+
+Ahora son DOS reglas:
+- SE VERSIONA (el producto): flows, registry, operational_map, project/architecture/profile,
+  audit, validation (incl. architect_verified), coverage_ledger, captures, designs, builds,
+  fix_log, structural_debts, drift, _state.yaml, _decision_log.yaml, reportes,
+  invocations_archive/.
+- SE IGNORA (estado de una persona en una sesion): .lock, _task_contract.json,
+  _anchor_counter.json, _handoff.md, _plan-*.md, _parte-*.yaml, invocations.log, *.backup.
+
+Regla mental para clasificar cualquier artefacto futuro: ¿responde "que sabemos del sistema"
+o "que esta haciendo esta persona ahora"?
+
+Asimetria deliberada: `.dockerignore` sigue excluyendo `.nexus/` COMPLETO — el conocimiento
+viaja en git, nunca en la imagen. La inocuidad respecto del BUILD queda intacta.
+
+MIGRACION NO AUTOMATICA: un repo con `.nexus/` a secas en su .gitignore (instalacion previa)
+NO se migra en silencio. inventory lo reporta como decision pendiente del architect y explica
+la consecuencia — cambiar que se publica en el repo de otro no es decision de una skill.
+
+RIESGO DECLARADO: los artefactos citan codigo con file:line y llevan excerpts. En repo privado
+es lo esperado; en repo publico hay que decirlo antes del primer commit. INV-005 (secret
+scrubbing) pasa a ser MAS importante, no menos.
+
+Sync: framework_invariants (INV-004), CORE §5, inventory P.5, health (check bidireccional:
+un `.nexus/` a secas ahora es HALLAZGO, no cumplimiento), template de prepare §4.1,
+CLAUDE.md del architect, framework_coupling B20.
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.27.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
