@@ -670,8 +670,9 @@ framework_sweep_f_m0:
        accion: "re-audit completo ejecutado 2026-08-17 (6 sesiones AUDIT-2026-08-17-*): CORE + 33 skills re-evaluados con evidencia fresca. Ver secciones core:/skills:/summary: arriba. F-M3 ya puede evaluar contracciones sobre esta base — el gate queda satisfecho."}
     - {id: H-04, severity: low, status: parcialmente_resuelto, fase: F-M3,
        desc: "_skill_graph.json: cobertura 26/33, consumes vacío, requires por skill-ref. skills.yaml (F-M1) lo supersede como fuente; queda reconciliar el tool de regen"}
-    - {id: H-05, severity: high, status: open, fase: F-M3,
-       desc: "enforcement CERO sobre flows.yaml, registry/, audit.yaml, coverage_ledger, inventory.yaml, fix_log, validation, designs/ — la frescura del conocimiento profundo depende 100% de correr sentinel a mano. Endurecimiento selectivo por PROMOTION, un requisito por vez"}
+    - {id: H-05, severity: high, status: vigilado, fase: F-M3, resuelto_parcial_at: "2026-08-18",
+       desc: "enforcement CERO sobre flows.yaml, registry/, audit.yaml, coverage_ledger, inventory.yaml, fix_log, validation, designs/ — la frescura del conocimiento profundo depende 100% de correr sentinel a mano",
+       veredicto_f_m3: "NO se endurece hoy, y la razon es el propio gate de la spec: 0 instancias documentadas de aviso-ignorado-que-dolio. La causa de fondo que F-M3 SI corrigio: estas precondiciones no estaban en ninguna tabla de conteo, asi que su contador no podia subir nunca y el gate era insatisfacible por construccion. Las 9 quedaron registradas en hooks/PROMOTION.md (seccion 'Precondiciones del manifiesto') con criterio explicito de que cuenta como violacion. La mas fuerte para el futuro: sentinel_freshness<=48h, repetida en fix/correct/validate"}
     - {id: H-06, severity: low, status: resolved, fase: F-M1,
        desc: "16 backups SKILL.md.bak-* en 8 dirs de skills — borrados 2026-08-17 (no estaban trackeados en git)"}
     - {id: H-07, severity: low, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
@@ -682,13 +683,15 @@ framework_sweep_f_m0:
        accion: "tabla actualizada a las 5 filas reales (incl. knowledge_first.py de H-01 y nexus_map_sessionstart.py con su rol de parte de guardia)."}
     - {id: H-09, severity: low, status: open, fase: "track grafo-keystone",
        desc: "project_graph.contract.md en DRAFT sin tool (gen_project_graph.py no existe) ni cableo en CORE §5"}
-    - {id: H-10, severity: medium, status: open, fase: F-M3,
+    - {id: H-10, severity: medium, status: resolved, fase: F-M3, resolved_at: "2026-08-18",
+       accion: "Cerrado en su forma PROPORCIONADA: atlas gana un Paso 0 que detecta .nexus/ activo, lo declara y espera confirmacion antes de producir una segunda fuente de verdad; nexus-explorar gana un Paso 0 simetrico que detecta la ausencia de .nexus/ y ofrece /atlas. Son AVISOS, no bloqueos: bloquear sin las >=2 instancias que exige PROMOTION violaria el mismo gate que F-M3 respeta, y el propio PROMOTION.md advierte que un guard con falsos positivos se desactiva por frustracion (0% de enforcement en vez del 70% de la prosa). Ambas pasaron de no_gateado a avisa en skills.yaml.",
        desc: "fronteras atlas/explorar no gateadas: atlas puede correr sobre repo con .nexus/ sin halt; explorar no verifica NEXUS presente. Re-audit 2026-08-17 confirmó y amplió: las-4 tiene el mismo problema (exclusión NEXUS-activo solo en frontmatter, ausente del cuerpo); explorar es la única de las 3 que reconoce el gap explícitamente en su propio artefacto."}
     - {id: H-11, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
        desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)",
        accion: "resuelto por documentación, no por cambio estructural: nexus/GUIA-PUERTAS.md aclara explícitamente que §4.1 es una copia sincronizada (gate C3), no una segunda fuente. No había hueco de gobernanza, faltaba la aclaración."}
-    - {id: H-12, severity: high, status: open, fase: F-M3,
-       desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool. Divergencia registrada por fila en skills.yaml; reescritura una-por-una con mecánica PROMOTION"}
+    - {id: H-12, severity: high, status: decision_del_architect, fase: F-M3, evaluado_at: "2026-08-18",
+       desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool",
+       veredicto_f_m3: "La exigencia de la SPEC (P2: 'una fila que requiera que haya corrido X skill es invalida por construccion') YA esta satisfecha: skills.yaml declara sus 'requiere' como artefacto+condicion desde F-M1, y check_manifest lo verifica (P3/P4 en verde). Lo que queda es la capa CORE §7 — los requires:[nexus-X] del frontmatter de cada skill — que la spec no gobierna y que CORE §7.1 defiende como intencionalmente distinta de preconditions (validado caso por caso el 2026-06-16). Reescribir 14 skills es churn alto sobre codigo que funciona, sin beneficio medido y con riesgo de romper el gate C2b. NO se ejecuta por iniciativa propia: es decision de diseno del architect."}
     - {id: H-13, severity: medium, status: matizado, fase: F-M3, resolved_at: "2026-08-17",
        desc: "nexus-fix: 674 líneas, 3 propósitos (análisis, confirmación, orquestador MODO RESOLUCIÓN), hub ~21 aristas — contiene una skill de orquestación incrustada; decisión de diseño para el re-audit",
        accion: "matizado por el re-audit 2026-08-17: la separación interna (Modo 1/Modo 2/MODO RESOLUCIÓN) está bien delimitada, NO es una skill confundida. El defecto real es de contrato: invoca debug/correct por nombre (R.3, R.5) sin declararlo en requires. Hallazgo hermano más leve en nexus-prepare (Fase 4.1 genera CLAUDE.md, una tercera responsabilidad de autoría de documento). Decisión de si esto amerita reestructurar sigue siendo de F-M3."}

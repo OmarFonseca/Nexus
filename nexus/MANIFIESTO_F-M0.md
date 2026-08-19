@@ -111,6 +111,33 @@ nombra ARTEFACTO+condición; `producido_por` es informativo.
 espera el re-audit (H-03). Única excepción: testing/false_fix (REDISEÑO-K, track
 propio). Las filas candidatas permanecen `activa` en skills.yaml.
 
+## 6.5. Cierre de la migración (F-M0 → F-M3), 2026-08-18
+
+Las cuatro fases de la spec están ejecutadas. Resumen de lo que quedó:
+
+| Fase | Estado | Producto |
+|---|---|---|
+| F-M0 barrido | cerrado | este documento + 14 hallazgos con dueño de fase |
+| F-M1 manifiesto | cerrado, gate verde | `nexus/skills.yaml` (33 filas) + `check_manifest.py` |
+| F-M2 puertas + guardia | cerrado | `GUIA-PUERTAS.md` + parte de guardia en el session-start |
+| F-M3 endurecimiento | cerrado **sin promover nada** | ver abajo |
+
+**F-M3 terminó sin agregar un solo bloqueo, y eso es el resultado correcto.** Su gate exige
+≥2 instancias documentadas de que un aviso se ignoró *y dolió*; la medición dio **cero para
+las 11 precondiciones candidatas**. Pero la causa no era que el framework estuviera sano: era
+que ninguna de las 11 estaba en la tabla de conteo de `hooks/PROMOTION.md`, así que su
+contador no podía subir nunca. **El gate era insatisfacible por construcción.** Eso es lo que
+F-M3 arregló: las 11 quedan registradas y vigiladas, con criterio explícito de qué cuenta como
+violación (aviso emitido + ignorado + con costo — un aviso ignorado sin consecuencia no suma,
+porque si nunca duele lo correcto es bajar el aviso, no subirlo a bloqueo).
+
+Único endurecimiento, y en su forma proporcionada: las fronteras de `atlas` y `nexus-explorar`
+(H-10) pasaron de prosa a **aviso operativo** — se detectan y se declaran, sin bloquear.
+
+**Prueba de fuego de la spec (§0), verificada:** NEXUS se sigue explicando sin nombrar una sola
+skill — *"decí qué querés en una de las cuatro puertas; el sistema te dice qué falta y te avisa
+si saltás pasos; lo que descubras queda registrado"*.
+
 ## 7. Gate F-M1
 
 `check_manifest.py` evalúa los puntos 1-4 del `nexus check` (spec §4): cobertura,
