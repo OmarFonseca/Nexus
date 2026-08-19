@@ -18,6 +18,12 @@ Esta skill es la superficie de invocación; no re-enuncia la guía.
 
 ## Procedimiento
 
+0. **Verificar el territorio** — ¿existe `.nexus/` acá? Esta disciplina asume conocimiento
+   NEXUS (el barrido L2 consulta `docs/nexus/familias.yaml`, las divergencias van a
+   reconciliación). **Sin `.nexus/`**: decirlo y ofrecer `/atlas`, que es la skill de repos
+   sin NEXUS; si el architect quiere explorar igual, se corre en modo degradado y se declara
+   (no hay familias contra qué barrer). Aviso, no bloqueo — sin evidencia de daño no se
+   endurece (`hooks/PROMOTION.md`, contador en 0).
 1. **Declarar el nivel** (L0-L3) por la clase del cambio, ANTES de explorar. Duda → el mayor.
    L0: una línea y listo. L1+: sigue.
 2. **Interrogatorio** — vaciar el testimonio en el parte: símbolos, archivos, supuestos.

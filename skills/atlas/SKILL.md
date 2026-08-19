@@ -30,6 +30,25 @@ ATLAS extrae **verdad del comportamiento** basándose en evidencia de múltiples
 
 ATLAS NO: modifica código (read-only), propone refactors, sustituye CLAUDE.md, se auto-invoca antes de otras skills, ni bloquea cambios futuros.
 
+## Paso 0 — Verificar la frontera con NEXUS (obligatorio, antes de cualquier modo)
+
+Comprobar si existe `.nexus/` en el repo (o en un ancestro). Esta skill se declara para
+repos **sin** NEXUS, pero hasta 2026-08-18 esa frontera era solo prosa: nada la comprobaba,
+así que podía correr sobre un proyecto NEXUS-activo y producir `docs/atlas/*.md` en paralelo
+al conocimiento del pipeline — dos fuentes de verdad sobre el mismo sistema, que es
+justamente lo que el framework existe para evitar.
+
+- **Sin `.nexus/`** → seguir normalmente, es el territorio propio de ATLAS.
+- **Con `.nexus/`** → **decirlo y esperar**, no seguir en silencio:
+  > "Este repo tiene NEXUS activo. El pipeline (`/nexus-discover`, `/nexus-map`,
+  > `/nexus-extract`) cubre esto y su conocimiento es el canónico; ATLAS produciría una
+  > segunda fuente en `docs/atlas/`. ¿Querés que use el pipeline, o hay una razón para
+  > documentar en paralelo?"
+
+Es un **aviso, no un bloqueo**: no hay evidencia registrada de que el solape haya causado
+daño (`hooks/PROMOTION.md`, contador en 0), y el framework no endurece sin ella. Si el
+architect confirma, ATLAS corre y lo deja anotado en el encabezado del documento producido.
+
 ## Modos de invocación
 
 ### Modo 1 — `/atlas discover` (mapeo inicial)

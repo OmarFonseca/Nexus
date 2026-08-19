@@ -543,7 +543,7 @@ skills:
     proposito: triage L0-L3 y parte de exploracion que delimita el diff — el testimonio localiza, jamas delimita
     requiere:
       - {artefacto: guia_exploracion, si_falta: bloquea, nota: la doctrina vive en GUIA-EXPLORACION.md}
-      - {artefacto: nexus_dir, si_falta: no_gateado, nota: "frontera declarada, sin gate (H-10)"}
+      - {artefacto: nexus_dir, si_falta: avisa, nota: "H-10 cerrado 2026-08-18: el Paso 0 detecta la ausencia y ofrece /atlas; sigue en modo degradado si el architect lo pide. Aviso, no bloqueo — sin evidencia de dano (PROMOTION contador 0)"}
     produce:
       - {artefacto: parte_exploracion, patron: ".nexus/_parte-<tarea>.yaml"}
       - {artefacto: familias, patron: "docs/nexus/familias.yaml"}
@@ -561,7 +561,7 @@ skills:
     puertas: [entender]
     proposito: documenta comportamiento real desde evidencia en repos SIN NEXUS (discover + flow) hacia docs/atlas/
     requiere:
-      - {artefacto: nexus_dir, condicion: "NO debe existir", si_falta: no_gateado, polaridad: ausencia, nota: "exclusion mutua solo declarativa (H-10)"}
+      - {artefacto: nexus_dir, condicion: "NO debe existir", si_falta: avisa, polaridad: ausencia, nota: "H-10 cerrado 2026-08-18: el Paso 0 detecta .nexus/ activo, lo declara y espera confirmacion del architect antes de producir una segunda fuente de verdad. Aviso, no bloqueo (PROMOTION contador 0)"}
     produce:
       - {artefacto: atlas_docs, patron: "docs/atlas/**/*.md"}
     divergencia_invocacion: 'deriva a pipeline NEXUS y a las-4 por nombre'
