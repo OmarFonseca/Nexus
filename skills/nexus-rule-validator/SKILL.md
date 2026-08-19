@@ -63,6 +63,12 @@ sin candidatos → halt `no_candidates`. Cargar `candidates_ref`; si `registry_r
 ### Fase 1 — Juicio por-regla (seis sombreros, evaluation_protocol.md, secuencial)
 Por cada `BR-cand-NNN`, aplicar los sombreros sin mezclarlos:
 - **Blanco (hechos):** ¿el enunciado es verificable? ¿testeable? → flags `ambiguity` / `untestable`.
+  **Partir de los flags que REFINE-HU ya marcó** (`ambiguity`/`untestable`/`conflict_with_existing`
+  en el `refined/<hu-id>.yaml`), no re-derivarlos de cero: son la señal de dónde mirar primero.
+  Que las dos skills evalúen lo mismo es deliberado —refine-hu detecta ambigüedad *para
+  reportarla al architect*, esta juzga si esa ambigüedad descalifica la regla como contrato—
+  pero **coincidir no es confirmar**: si acá el veredicto difiere del flag previo, decir por
+  qué. Dos pasadas independientes que se contradicen sin explicación son ruido, no rigor.
 - **Rojo (intuición):** riesgo percibido, como `HIPOTESIS` (§2.3) — nombrar, no afirmar.
 - **Negro (riesgo):** qué puede fallar — respetando la taxonomía `audit_dimension` (§21.2).
 - **Amarillo (beneficio):** obligatorio — qué aporta si se sostiene (regla de rigor 6 del protocolo).

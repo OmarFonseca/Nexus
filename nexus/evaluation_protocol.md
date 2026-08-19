@@ -21,6 +21,7 @@ referenced_by: CORE.md §9 (Reviewer pass)
 | `nexus-audit` — análisis multi-ángulo de un proyecto | `nexus-inventory` — es mecánico, no evalúa |
 | **Reviewer pass** (CORE §9) — revisar un artefacto shadow | `nexus-discover` / `nexus-map` / `nexus-extract` en su fase de producción — su anti-sesgo es la disciplina de evidencia |
 | `nexus-forge` (diferida) — evaluar un refactor propuesto | skills de gobernanza puras (prepare, sentinel, entrypoint, health) |
+| `nexus-rule-validator` — juzgar si una regla candidata merece ser contrato (Fase 1, seis sombreros por regla) | `nexus-refine-hu` — extrae candidatos y los flaguea, no los juzga |
 
 Regla: el protocolo aplica donde hay un **juicio** (¿es riesgoso? ¿conviene? ¿está
 bien?). Las skills que solo *documentan lo que el código hace* no lo necesitan — su
