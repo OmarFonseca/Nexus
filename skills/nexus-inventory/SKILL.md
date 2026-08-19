@@ -13,7 +13,13 @@ INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y d�
 Mandato **mecánico estricto**: ejecuta reglas de detección deterministas (find + grep
 con patrones literales). NO lee archivos para comprenderlos, NO razona arquitectura, NO
 infiere reglas de negocio. Mejor `unclassified` honesto que clasificación inventada.
-Es el árbitro del determinismo: dos corridas idénticas producen inventarios idénticos.
+Es el árbitro del determinismo: **las REGLAS de detección son deterministas** — mismo repo y
+mismo perfil de stack producen las mismas decisiones de clasificación, porque los criterios
+son mecánicos y están escritos, no inferidos caso por caso. Lo que NO se promete es que dos
+corridas den artefactos byte-idénticos: el ejecutor es cognitivo, y prometer determinismo del
+ejecutor sería vocabulario mecánico sobre un proceso que no lo es (§2.6). Si dos corridas
+difieren en una clasificación, eso es un defecto de la regla —está mal escrita o no cubre el
+caso— y se corrige en la regla, no re-corriendo hasta que coincida.
 
 ## nexus_contract
 
@@ -78,7 +84,12 @@ failure_gates:
   - file_unreadable                            # archivo del árbol que no se puede leer/hashear
   - atomic_write_failed
   - registry_of_projects_corrupted
-exhaustiveness_threshold: 1.00                 # cobertura debe ser total (§2.4)
+exhaustiveness_threshold: 1.00                 # objetivo declarado, no garantia medida: exige
+                                               # que TODO archivo elegible quede clasificado o
+                                               # excluido con razon — es cobertura del BARRIDO,
+                                               # no prueba de que la clasificacion sea correcta
+                                               # (§2.4 + §2.6: un gate binario sobre proceso
+                                               # cognitivo mide completitud, no acierto)
 retry_policy:
   enabled: true
   max_retries: 1
@@ -128,6 +139,12 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
   contra el código. El **ejecutor es REGISTRY** (Intent Reconciliation Pass §2.5, CORE §10.9),
   alimentado por las candidatas de EXTRACT — **NO SENTINEL** (su impact_set keyea por `evidence.file`,
   que un intent-BR no tiene). El seed deja de ser solo-intención.
+
+  **Límite declarado (§2.6).** "Código real del proyecto" —frente a scaffolding o plantilla—
+  es la ÚNICA inferencia semántica de esta skill, que por lo demás es mecánica. No hay umbral
+  objetivo que la resuelva. Por eso: declarar en el reporte qué se leyó y con qué criterio, y
+  **ante duda NO transicionar** — quedarse en `bootstrap` es reversible; pasar a `maintenance`
+  dispara la reconciliación de intent-BRs y no lo es.
 
 **P.5 — Inocuidad (NEXUS-INV-004).**
 - `.gitignore`: leer/crear. Verificar dos bloques comentados, **aditivo**:

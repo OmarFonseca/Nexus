@@ -206,6 +206,13 @@ arista que la viola es un `mismatch`. Para patrones sin regla de dirección
 en `verification`, con la razón. El Brazo B es análisis del grafo ya construido en
 3.1 — no re-lee código ni re-escanea el árbol.
 
+**Límite del claim (§2.6).** "Exhaustivo" acá significa *toda arista del grafo trazado*, no
+*toda dependencia real del sistema*: el `dependency_graph` de 3.1 se construye leyendo imports,
+así que lo resuelto en runtime (imports dinámicos, factories por string, inyección por
+configuración) no está en el grafo y por lo tanto tampoco en la verificación. Un `match` del
+Brazo B dice "ninguna arista **conocida** viola el patrón", no "el patrón se cumple".
+Declararlo así en `verification`, con el método de construcción del grafo.
+
 Registrar match/mismatch con evidencia. `total` = entrypoints verificados (A) +
 aristas evaluadas (B). Confianza:
 - `mismatches == 0` -> todos los entrypoints **leídos completos** -> Brazo B ejecutado

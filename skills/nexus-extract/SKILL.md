@@ -100,6 +100,12 @@ retry_policy:
 scope_limits:
   max_call_depth: 8          # cap de seguridad anti-explosión (no precisión); override en extract_config; >cap → truncated_at_depth ruidoso
   max_files_per_flow: 30     # cap de seguridad por flujo; override en extract_config; superarlo escala, no rompe en silencio
+                             # CONSECUENCIA DECLARADA (§2.6): el cap muerde justo en los flujos
+                             # MAS complejos, que son los que mas valdria modelar. Si se deja sin
+                             # override, el conocimiento del proyecto queda sesgado hacia lo simple
+                             # y esa ausencia no se ve en las metricas de cobertura (un flujo no
+                             # modelado no baja el % de los que si lo estan). Al halt: decir que
+                             # flujo quedo afuera, no solo que se corto.
   no_code_modification: true
   no_topology_construction: true               # el grafo lo construye MAP
   deletion: propose_only
