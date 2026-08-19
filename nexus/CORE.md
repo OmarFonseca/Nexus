@@ -498,7 +498,13 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   _state.yaml               # fuente de verdad única — pipeline + gobernanza
   _state.yaml.backup        # último estado válido conocido (§11 — recovery)
   _decision_log.yaml        # audit trail append-only de decisiones del architect (§6.4)
-  invocations.log           # log append-only de invocaciones de skills
+  invocations.log           # log append-only de EVENTOS (JSONL). Track PROPIOCEPCION:
+                            # {ts, actor, event, outcome, detail}. outcome es uno de
+                            # fired|passed|precondition_absent|error — NUNCA un booleano
+                            # "disparo": ausencia de disparos no prueba mecanismo muerto,
+                            # puede ser precondicion nunca dada (leccion H-02). Solo HECHOS
+                            # verificables, nunca autoevaluaciones. Escritor: nexus/tools/
+                            # evlog.py, invocado desde los hooks. Consumidor: check_wiring W4
   invocations_archive/      # rotación de invocations.log
   inventory.yaml            # Capa 1 — inventario estructural exhaustivo
   operational_map.yaml      # Capa 2 — topología operacional global

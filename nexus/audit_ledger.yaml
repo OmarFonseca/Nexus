@@ -664,6 +664,19 @@ summary:
 # toda decisión de contracción espera el re-audit (H-03, CERRADO por este archivo).
 # Evidencia [D] en nexus/MANIFIESTO_F-M0.md.
 # ═══════════════════════════════════════════════════════════════════════════
+decisiones_cerradas_con_candado:
+  # No se reabren sin evidencia NUEVA y de clase distinta a la que ya las cerro.
+  # Reabrir sin eso es re-litigar, y consume el recurso mas escaso: la atencion del architect.
+  - id: ROUTER
+    veredicto: "NO se construye un agente-dispatcher / core-router"
+    evaluaciones: 3
+    historial:
+      - {fecha: "2026-06-16", instancia: "propuesta Core-Router + mapa de nodos", veredicto: "descartado por redundante — los ordenes ya son visibles al matching nativo via descripciones + orchestrators"}
+      - {fecha: "2026-08-17", instancia: "barrido F-M0 del SPEC-NEXUS-MANIFIESTO", veredicto: "el cerebro YA existe distribuido en 4 piezas: CORE §24.1 (ruteo intencion->skill) + entrypoint + prepare + hooks. Lo que faltaba era des-fragmentar, no agregar"}
+      - {fecha: "2026-08-18", instancia: "revision post-sesion de uso real", veredicto: "confirmado por ausencia: en una sesion completa de trabajo intensivo, NI UNA VEZ el fallo fue 'no saber que skill correr'. Todos los fallos observados fueron de autoconocimiento operacional, no de ruteo"}
+    condicion_de_reapertura: "evidencia nueva de CLASE DISTINTA a las tres anteriores. Un cuarto argumento del mismo tipo (redundancia, fragmentacion, comodidad) no reabre."
+    que_si_haria_falta: "ver track PROPIOCEPCION — el problema real no es decidir que hacer, es saber que paso cuando se hizo. Un router no aporta eso."
+
 hallazgos_de_uso_real:
   # Hallazgos reportados por el architect usando el framework, no por auditoria interna.
   # Categoria distinta a proposito: la auditoria mira el artefacto; el uso mira el comportamiento.
