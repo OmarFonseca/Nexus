@@ -664,6 +664,22 @@ summary:
 # toda decisión de contracción espera el re-audit (H-03, CERRADO por este archivo).
 # Evidencia [D] en nexus/MANIFIESTO_F-M0.md.
 # ═══════════════════════════════════════════════════════════════════════════
+hallazgos_de_uso_real:
+  # Hallazgos reportados por el architect usando el framework, no por auditoria interna.
+  # Categoria distinta a proposito: la auditoria mira el artefacto; el uso mira el comportamiento.
+  - id: USO-001
+    fecha: "2026-08-18"
+    severity: high
+    status: resolved
+    reporte: "nexus-fix se desvia; el propio Claude se autodiagnostico: 'me quede auditando el instrumento y nunca formule la hipotesis; medir sin hipotesis es divagar'"
+    causa_raiz: "[E] estructural, no de esa corrida: la hipotesis nacia en P.5 tras 112 lineas de investigacion instruida (P.4 L267 -> P.5 L379); P.4.1 pedia 'contexto completo', que sin hipotesis no tiene borde; y el kill-check adversarial estaba ANTES de la hipotesis que debia matar. Un esceptico sin objeto se vuelve sobre el unico disponible: el instrumento."
+    accion: "P.4.0 hipotesis cero + P.4.0b ciclo de refutacion con tope de 3 + P.4.1 investigacion dirigida (cada lectura declara que hipotesis ataca) + kill-check con objeto declarado + P.4.5 movida a P.5b + cuadro 'que se mide' con las 4 preguntas y su dueño. Ver _decision_log#FIX-HIPOTESIS-PRIMERO"
+    huecos_cerrados_en_el_camino:
+      - "[E] El tope de 3 habria producido un escalado SIN hipotesis y DEBUG hace halt si falta el schema. Cerrado en ambas puntas: needs_reproduction:true + MODO EXPLORATORIO en debug."
+      - "[E] Campo duplicado auto-inducido: cree hypotheses_discarded cuando ya existia hypothesis.alternatives_discarded que DEBUG leia. Unificado y subido a nivel de entry (las descartadas existen aunque ninguna sobreviva)."
+      - "[E] Dos vias mas permitian saltear el runtime obligatorio: R.3 de MODO RESOLUCION (decide por root_cause_confidence, que no existe sin hipotesis) y --skip-debug. Ambas cerradas. Misma leccion que la deprecacion de code-review: al cambiar una regla hay que buscar TODAS las vias por las que el framework la permite o la fuerza."
+    leccion_general: "Un paso adversarial SIEMPRE va despues de lo que va a atacar; si va antes, ataca al proceso. Y una fase de recoleccion sin hipotesis que la acote no termina: se abandona."
+
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:

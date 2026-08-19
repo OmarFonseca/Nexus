@@ -110,6 +110,11 @@ Si `--update <fix_id> <status>`:
 
 Si `--skip-debug <fix_id>`:
 1. Verificar que `fix_log.yaml#<fix_id>.status == proposed`. Si no → halt con diagnóstico.
+1b. **Si el entry trae `needs_reproduction: true` → halt, no es saltéable (v1.26.0).** Ese
+   flag significa que el análisis estático agotó sus 3 hipótesis y ninguna sobrevivió: no hay
+   nada que confirmar sin debug, y saltearlo dejaría un FIX sin causa raíz y sin vía de
+   obtenerla. Mensaje: *"este FIX escaló por falta de convergencia estática, no por tener una
+   hipótesis sin confirmar. `/nexus-debug` en modo exploratorio es el único camino."*
 2. Advertir explícitamente:
 
 ```
@@ -177,6 +182,12 @@ Para `defecto`: ejecutar **MODO 1** (P.1–P.5) — la investigación estática 
 ### R.3 — Confirmación
 
 Decisión de runtime, según `debug_recommendation` y `root_cause_confidence`: invocar `/nexus-debug` para confirmar la hipótesis, o `skip_debug` (registrado). El architect decide.
+
+**Caso sin hipótesis (v1.26.0).** Si R.2 terminó con `needs_reproduction: true` —el tope de 3
+hipótesis muertas de P.4.0b— no hay `root_cause_confidence` que evaluar y esta decisión no
+aplica: **`/nexus-debug` en modo exploratorio es obligatorio, y `skip_debug` queda prohibido**.
+Saltear el runtime acá dejaría el lazo sin ninguna vía de resolución: el estático ya declaró
+que no converge. Presentar las tres descartadas y pasar a DEBUG.
 
 ### R.4 — Sello
 
@@ -317,7 +328,9 @@ divagar"*. **Medir sin hipótesis no es rigor, es ruido caro.**
 La investigación es un lazo, no una recolección lineal:
 
 1. Hipótesis viva → buscar **lo que la mata**, no lo que la confirma (sesgo de confirmación).
-2. **Muere** → registrarla en `alternatives_discarded` con la evidencia que la mató, y volver
+2. **Muere** → registrarla en `alternatives_discarded` (**a nivel de entry**, no dentro de
+   `hypothesis`: las descartadas existen aunque ninguna sobreviva) con la evidencia que la
+   mató, y volver
    al paso 1 con la siguiente. Ese registro es conocimiento negativo: lo más caro de
    regenerar y lo primero que se pierde.
 3. **Sobrevive a su propio kill-check** (P.4.4) → pasa a P.5 como hipótesis formal.
@@ -332,7 +345,7 @@ Al llegar al tope, escribir el entry y escalar (NO seguir):
 status: proposed
 hypothesis: null                # legítimo: no sobrevivió ninguna
 needs_reproduction: true        # DEBUG lo lee y corre en modo exploratorio
-hypotheses_discarded:           # territorio ya descartado, con su evidencia
+alternatives_discarded:         # MISMO campo que usa DEBUG (A-08), a nivel de entry
   - {causa: "<...>", murio_por: "<la observación que la mató>", evidencia: "<file:line>"}
 ```
 

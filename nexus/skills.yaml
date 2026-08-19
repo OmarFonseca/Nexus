@@ -213,7 +213,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
-    proposito: hipotesis de bug con [E]/[I]/[H] + kill-check; segunda pasada absorbe debug y sella alcance
+    proposito: conjetura primero y usa la investigacion para matarla; cierra con hipotesis graduada + ejemplo falsable
     requiere:
       - cualquiera_de: [validation_gaps, audit, reporte_bug]
         condicion: fuente de bug presente
