@@ -110,12 +110,21 @@ def cargar(root):
     return bugs, invalidos, d
 
 
+# Un criterio honesto puede ser lento: si mide un sistema estocastico necesita N
+# muestras, y recortarlas para caber en el timeout es colar el gate. Medido en el ADV:
+# un verificador de reparto multivalor tarda 139s (~60 llamadas al LLM) y con 120s se
+# reportaba como fallo. 600s deja margen sin volver el gate inutilizable.
+TIMEOUT_CRITERIO = 600
+
+
 def correr(cmd, root):
     """Ejecuta un criterio (reproduccion/verificador). Devuelve exit code real."""
     try:
-        return subprocess.run(cmd, shell=True, cwd=root, timeout=120,
+        return subprocess.run(cmd, shell=True, cwd=root, timeout=TIMEOUT_CRITERIO,
                               capture_output=True).returncode
     except subprocess.TimeoutExpired:
+        print("[nexus-bugs] el criterio supero %ds y se corto: %s"
+              % (TIMEOUT_CRITERIO, cmd), file=sys.stderr)
         return 124
 
 
