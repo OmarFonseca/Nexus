@@ -142,6 +142,12 @@ Recorrer los **flows del andamiaje** y el **conjunto scoped de BRs** primero —
 expresa por **flow-slug y BR/AC/TC-ID real**, con `file:line` como evidencia de soporte. Reportar:
 - **Ya existe:** si un flow o una capacidad cubierta por una BR ya hace lo pedido → decirlo y
   parar (citar el flow-slug / BR-ID); quizá no hay nada que construir.
+- **Existe pero se comporta distinto a lo pedido:** el caso ambiguo, y hay que resolverlo acá.
+  Si el comportamiento actual **contradice** una BR/AC documentada, es `defecto` → **parar y
+  derivar a `/nexus-fix`**, no diseñar encima. Si el caso pedido simplemente **nunca estuvo
+  especificado**, es `cambio` legítimo y sigue por acá. Decir cuál de los dos es, con la
+  evidencia que lo sostiene: quien invoca DESIGN directamente no pasó por el ruteo de FIX, así
+  que ésta es la única barrera antes de construir sobre un defecto.
 - **Existe parcial:** qué flow/módulo/patrón ya documentado se reusa en vez de duplicar.
 - **No existe:** confirmado como función genuinamente nueva — y si el área SÍ tenía flows/BRs
   cargados pero ninguno aplica, decir por qué (no basta "no encontré nada").

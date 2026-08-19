@@ -63,6 +63,11 @@ Determinar UNO, en este orden:
 1. **`PROYECTO.md` ya existe** en la raíz → NO pisar. Mostrar su Estado + P6 y ofrecer:
    actualizar P6/contadores, o re-sembrar con `overwrite:true`. Fin.
 2. **Greenfield** (sin código de producto, o solo scaffolding) → modo **BOOTSTRAP-DELEGADO**.
+   *"Solo scaffolding" es JUICIO, no umbral —* a diferencia del modo DERIVADO, que se decide
+   por existencia de archivos. Enumerar por comando qué hay (no de memoria), declarar la
+   lectura y **confirmarla con el architect antes de seguir**: elegir mal acá manda el
+   proyecto por el eje greenfield completo (refine-hu→rule-validator→bootstrap) cuando
+   quizá solo hacía falta el modo MÍNIMO.
 3. **Avanzado CON conocimiento** (`.nexus/` con `discover`+`map` hechos: existen
    `project.yaml`/`architecture.yaml`/`operational_map.yaml`) → modo **DERIVADO**.
 4. **Avanzado SIN conocimiento** (hay código pero no `.nexus/` o pipeline incompleto) → modo
