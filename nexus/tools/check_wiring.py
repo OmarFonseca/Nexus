@@ -116,16 +116,64 @@ def main():
                                       f"WIRING ya no declara (residuo de migracion de evento). "
                                       f"Declarado hoy en: {sorted(declarado_por_evento.get(script, []))}")
 
+    # W4 — enforcement VIVO: ¿el mecanismo declarado tiene evidencia de haber corrido?
+    # Cruza el WIRING contra .nexus/invocations.log (track PROPIOCEPCION).
+    #
+    # TRES estados, no dos — la leccion de H-02 hecha codigo. "No disparo" NO implica "no
+    # corre": puede ser precondicion nunca dada. Y "sin eventos" tampoco implica muerto si el
+    # script todavia no esta instrumentado. Confundir cualquiera de las dos produce un
+    # ENFORCEMENT-FANTASMA falso — peor que no medir: un guard acusado en falso se desactiva
+    # por frustracion, y eso deja 0% de enforcement.
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from evlog import leer
+        eventos = leer(str(ROOT))
+    except Exception:
+        eventos = []
+    por_actor = {}
+    for e in eventos:
+        por_actor.setdefault(e.get("actor", "?"), []).append(e.get("outcome"))
+
+    sin_instrumentar = []
+    for inst in INSTALADORES:
+        if not inst.is_file():
+            continue
+        wiring, err = wiring_de(inst)
+        if err:
+            continue
+        hdir = dir_de_hooks(inst)
+        for _ev, _m, script, _t in wiring:
+            actor = script[:-3] if script.endswith(".py") else script
+            try:
+                instrumentado = "evlog" in (hdir / script).read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                instrumentado = False
+            outs = por_actor.get(actor, [])
+            if not instrumentado:
+                sin_instrumentar.append(script)
+            elif not outs:
+                fallas.append(f"W4 {script}: instrumentado pero SIN NINGUN evento — candidato a "
+                              f"ENFORCEMENT-FANTASMA (verificar que el harness emita su evento)")
+            elif "fired" not in outs:
+                avisos.append(f"W4 {script}: evaluado {len(outs)} veces, disparo 0 "
+                              f"({dict((o, outs.count(o)) for o in set(outs))}). Puede ser sano "
+                              f"(precondicion nunca dada) o umbral mal puesto — NO concluir 'muerto'")
+    if sin_instrumentar:
+        avisos.append(f"W4: {len(sin_instrumentar)} hooks SIN INSTRUMENTAR ({', '.join(sorted(sin_instrumentar))}) "
+                      f"— su actividad no es medible todavia. NO es hallazgo de mecanismo muerto")
+
     print(f"nexus check-wiring — {declarados} cableados declarados en {len(INSTALADORES)} instaladores "
-          f"· settings: {settings_path.name}")
+          f"· settings: {settings_path.name} · {len(eventos)} eventos en el log")
     for f in fallas:
         print(f"  [FALLA] {f}")
     for a in avisos:
         print(f"  [AVISO] {a}")
-    print("  [NO VERIFICA] que el evento dispare — eso exige observacion con las "
-          "precondiciones del hook satisfechas (ver docstring, leccion H-02)")
+    if not eventos:
+        print("  [NO VERIFICA] que el evento dispare — sin eventos en el log, W4 no puede "
+              "distinguir 'no corre' de 'precondicion nunca dada' (leccion H-02)")
     if not fallas and not avisos:
-        print("  [OK] W1 scripts existen · W2 todos cableados · W3 sin residuos huerfanos")
+        print("  [OK] W1 scripts existen · W2 todos cableados · W3 sin residuos huerfanos "
+              "· W4 todos con actividad registrada")
     print(f"resultado: {'ROJO' if fallas else 'VERDE'}")
     return 1 if fallas else 0
 
