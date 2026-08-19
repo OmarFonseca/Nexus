@@ -1,4 +1,4 @@
-# NEXUS Installer — PowerShell (Windows)
+# NEXUS Installer - PowerShell (Windows)
 # Uso: .\install.ps1 [-ClaudeDir <ruta>]
 #
 # Instala o actualiza NEXUS desde https://github.com/OmarFonseca/Nexus.git
@@ -11,23 +11,23 @@ param(
 $ErrorActionPreference = "Stop"
 $NexusRepo = "https://github.com/OmarFonseca/Nexus.git"
 
-# ─── Prerequisitos ─────────────────────────────────────────────────────────
+# --- Prerequisitos ---------------------------------------------------------
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Write-Error "git no está instalado. Instalalo antes de continuar."
+    Write-Error "git no esta instalado. Instalalo antes de continuar."
     exit 1
 }
 
-# ─── Banner ────────────────────────────────────────────────────────────────
+# --- Banner ----------------------------------------------------------------
 Write-Host ""
-Write-Host "╔══════════════════════════════════════╗"
-Write-Host "║        NEXUS Framework Installer     ║"
-Write-Host "╚══════════════════════════════════════╝"
+Write-Host "+======================================+"
+Write-Host "|        NEXUS Framework Installer     |"
+Write-Host "+======================================+"
 Write-Host ""
 Write-Host "  Repositorio : $NexusRepo"
 Write-Host "  Destino     : $ClaudeDir"
 Write-Host ""
 
-# ─── Clone a temp dir ──────────────────────────────────────────────────────
+# --- Clone a temp dir ------------------------------------------------------
 $TmpDir = Join-Path $env:TEMP "nexus_install_$(Get-Random)"
 New-Item -ItemType Directory -Path $TmpDir | Out-Null
 
@@ -36,13 +36,13 @@ try {
     git clone --depth=1 --quiet $NexusRepo "$TmpDir\repo"
     $Repo = "$TmpDir\repo"
 
-    # ─── Directorios destino ───────────────────────────────────────────────
+    # --- Directorios destino -----------------------------------------------
     Write-Host "-> Preparando directorios..."
     @("nexus\health_reports", "nexus\probe_history", "nexus\migrations", "nexus\stack_profiles", "skills", "hooks") | ForEach-Object {
         New-Item -ItemType Directory -Force -Path "$ClaudeDir\$_" | Out-Null
     }
 
-    # ─── Copiar framework (nexus\) ─────────────────────────────────────────
+    # --- Copiar framework (nexus\) -----------------------------------------
     Write-Host "-> Instalando archivos del framework..."
     Get-ChildItem "$Repo\nexus" -Recurse | ForEach-Object {
         $RelPath = $_.FullName.Substring("$Repo\nexus".Length)
@@ -66,7 +66,7 @@ try {
         }
     }
 
-    # ─── Copiar skills (skills\nexus*\) — dir COMPLETO ────────────────────
+    # --- Copiar skills (skills\nexus*\) - dir COMPLETO --------------------
     # Antes solo SKILL.md -> se perdian los hooks de nexus-anclaje y su instalador.
     # nexus* y no nexus-*: el alias `skills\nexus\` no lleva guion y quedaba fuera.
     Write-Host "-> Instalando skills..."
@@ -83,7 +83,7 @@ try {
         }
     }
 
-    # ─── Copiar hooks\ (capa de enforcement: gate, injector, checkers, installers) ─
+    # --- Copiar hooks\ (capa de enforcement: gate, injector, checkers, installers) -
     # install.ps1/sh NO copiaban hooks\ -> el enforcement no llegaba a instalaciones por script.
     Write-Host "-> Instalando hooks (capa de enforcement)..."
     $HooksRoot = (Get-Item "$Repo\hooks").FullName   # forma canonica: coincide con .FullName de los hijos (evita mismatch 8.3 short-name)
@@ -95,15 +95,15 @@ try {
         Copy-Item $_.FullName $Dest -Force
     }
 
-    # ─── Resultado ─────────────────────────────────────────────────────────
+    # --- Resultado ---------------------------------------------------------
     $VersionLine = Get-Content "$ClaudeDir\nexus\CORE.md" | Select-String "version:" | Select-Object -First 1
     $Version = if ($VersionLine) { $VersionLine.Line.Trim() -replace ".*version:\s*", "" -replace '"', "" } else { "desconocida" }
     $SkillsCount = (Get-ChildItem "$ClaudeDir\skills" -Directory | Where-Object { $_.Name -like "nexus*" }).Count
 
     Write-Host ""
-    Write-Host "╔══════════════════════════════════════╗"
-    Write-Host "║      NEXUS instalado correctamente   ║"
-    Write-Host "╚══════════════════════════════════════╝"
+    Write-Host "+======================================+"
+    Write-Host "|      NEXUS instalado correctamente   |"
+    Write-Host "+======================================+"
     Write-Host ""
     Write-Host "  Version  : CORE $Version"
     Write-Host "  Skills   : $SkillsCount skills instaladas"
