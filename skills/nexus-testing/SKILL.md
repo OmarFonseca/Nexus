@@ -355,11 +355,14 @@ validation_scope      : <archivos, flows, BRs evaluados>
 successful_validations: N de N validaciones OK
 failed_validations    : [lista con severidad, tipo y evidencia [E/I/H]]
 ─────────────────────────────────────────────────────────
-contradictions_detected : [lista]
-regressions_detected    : [lista]
+false_fix_candidates    : [lista]   ← NÚCLEO: va primero a propósito. Es lo único que
+                                      esta skill cubre y ninguna otra; si hay uno, es
+                                      EL hallazgo, no un ítem más de la lista
+─────────────────────────────────────────────────────────
+contradictions_detected : [lista]   ← territorio compartido (sentinel)
+regressions_detected    : [lista]   ← territorio compartido (debug)
 runtime_risks           : [lista]
-architectural_risks     : [lista]
-false_fix_candidates    : [lista]
+architectural_risks     : [lista]   ← territorio compartido (code-review, audit)
 unresolved_hypotheses   : [lo que quedó como [H] sin verificar]
 ─────────────────────────────────────────────────────────
 rollback_recommendation : NONE | RECOMMENDED — <razón>

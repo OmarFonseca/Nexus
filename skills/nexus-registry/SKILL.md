@@ -56,6 +56,13 @@ exit_gates:
   - secrets_scrubbed: true
   - atomic_write_succeeded: true
 objective_check:
+  # Acoplamiento declarado (§2.6): estos 12 checks son la mayor superficie de dependencia
+  # con CORE del framework — cada uno cita una seccion (§8 evidencia, §15.4 deps, §21.2
+  # enums, §10.9 intent). Es deliberado: REGISTRY convierte lo descriptivo en contrato, y
+  # un contrato sin verificacion es prosa. El costo asumido es que un cambio de esquema en
+  # CORE rompe aca primero — por eso framework_coupling B8 exige revisar esta skill al tocar
+  # cualquier *.contract.md, y por eso NO se reducen "para simplificar": la deuda esta en el
+  # acoplamiento con CORE, no en la cantidad de checks.
   - rule: br_evidence_chain_valid
     check: "every BR.evidence file:line resolvable"
     severity_if_fail: critical

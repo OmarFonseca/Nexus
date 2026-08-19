@@ -133,6 +133,13 @@ Renderizar inmediatamente:
 Supresiones con `runs_since_declaration > 5` -> emitir warning informational: "suppression
 <id> lleva N corridas — considera resolverla o extender explícitamente".
 
+**Deuda asumida, declarada (§2.6):** una supresión sin `expires_at` **no vence sola** — el
+warning se repite indefinidamente y nada la escala a bloqueante. Es deliberado (expirar
+supresiones a la fuerza reintroduce findings en medio de otro trabajo), pero tiene un costo
+real: una supresión vieja convierte un hallazgo activo en ruido de fondo aceptado. Por eso el
+reporte lista las supresiones con `runs_since_declaration` alto **con su antigüedad visible**,
+en vez de solo mencionarlas: que la deuda se vea es lo único que impide que se naturalice.
+
 **P.6 — Inicializar six-hats** (cargar `evaluation_protocol.md`).
 
 ### Fase 1 — Cargar contexto operacional
