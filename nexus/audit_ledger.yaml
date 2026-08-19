@@ -285,8 +285,7 @@ skills:
     findings:
       resolved:
         - {ref: encoding, desc: "sin mojibake — verificado byte a byte, limpio"}
-      open:
-        - {id: H-13, severity: medium, desc: "MODO RESOLUCION invoca debug/correct por nombre (SKILL.md:176,184) sin declararlo en requires:[nexus-registry] — segundo orquestador de facto junto a prepare, sin decision de legitimacion (skills.yaml: 'pendiente de re-audit'). Matiz del re-audit: la separacion interna SI esta bien hecha; el defecto es de frontera de contrato, no de diseno interno."}
+        - {id: H-13, status: cerrado_no_se_hace, decidido_at: "2026-08-18", cierre: "NO se parte la skill (ver _decision_log#NO-SE-HACE-H12-H13). Accion alternativa pendiente si se quiere cerrar el defecto REAL: declarar la orquestacion en el contrato o legitimarla en CORE §11 — una linea, no una cirugia", desc: "MODO RESOLUCION invoca debug/correct por nombre (SKILL.md:176,184) sin declararlo en requires:[nexus-registry] — segundo orquestador de facto junto a prepare, sin decision de legitimacion (skills.yaml: 'pendiente de re-audit'). Matiz del re-audit: la separacion interna SI esta bien hecha; el defecto es de frontera de contrato, no de diseno interno."}
 
   nexus-debug:
     layer: K
@@ -698,10 +697,10 @@ framework_sweep_f_m0:
     - {id: H-11, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
        desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)",
        accion: "resuelto por documentación, no por cambio estructural: nexus/GUIA-PUERTAS.md aclara explícitamente que §4.1 es una copia sincronizada (gate C3), no una segunda fuente. No había hueco de gobernanza, faltaba la aclaración."}
-    - {id: H-12, severity: high, status: decision_del_architect, fase: F-M3, evaluado_at: "2026-08-18",
+    - {id: H-12, status: cerrado_no_se_hace, decidido_at: "2026-08-18", ver: "_decision_log#NO-SE-HACE-H12-H13", fase: F-M3,
        desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool",
        veredicto_f_m3: "La exigencia de la SPEC (P2: 'una fila que requiera que haya corrido X skill es invalida por construccion') YA esta satisfecha: skills.yaml declara sus 'requiere' como artefacto+condicion desde F-M1, y check_manifest lo verifica (P3/P4 en verde). Lo que queda es la capa CORE §7 — los requires:[nexus-X] del frontmatter de cada skill — que la spec no gobierna y que CORE §7.1 defiende como intencionalmente distinta de preconditions (validado caso por caso el 2026-06-16). Reescribir 14 skills es churn alto sobre codigo que funciona, sin beneficio medido y con riesgo de romper el gate C2b. NO se ejecuta por iniciativa propia: es decision de diseno del architect."}
-    - {id: H-13, severity: medium, status: matizado, fase: F-M3, resolved_at: "2026-08-17",
+    - {id: H-13, status: cerrado_no_se_hace, decidido_at: "2026-08-18", ver: "_decision_log#NO-SE-HACE-H12-H13", fase: F-M3,
        desc: "nexus-fix: 674 líneas, 3 propósitos (análisis, confirmación, orquestador MODO RESOLUCIÓN), hub ~21 aristas — contiene una skill de orquestación incrustada; decisión de diseño para el re-audit",
        accion: "matizado por el re-audit 2026-08-17: la separación interna (Modo 1/Modo 2/MODO RESOLUCIÓN) está bien delimitada, NO es una skill confundida. El defecto real es de contrato: invoca debug/correct por nombre (R.3, R.5) sin declararlo en requires. Hallazgo hermano más leve en nexus-prepare (Fase 4.1 genera CLAUDE.md, una tercera responsabilidad de autoría de documento). Decisión de si esto amerita reestructurar sigue siendo de F-M3."}
     - {id: H-14, severity: medium, status: open, fase: "F-M2/F-M3", categoria: HUECO-GATE-F-M1,
