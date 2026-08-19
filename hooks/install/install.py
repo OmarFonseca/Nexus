@@ -56,9 +56,25 @@ def is_legacy(event, entry):
             return True
     return False
 
+def python_command():
+    """Interprete a escribir en settings.json.
+
+    El literal `python` era una apuesta sobre el PATH que tendra Claude Code al disparar
+    la hook — en una maquina donde el interprete es `py` o `python3`, o donde el PATH del
+    proceso difiere del de la terminal, las hooks quedaban cableadas contra un comando
+    inexistente y fallaban en runtime sin que el instalador lo notara. Se escribe la ruta
+    absoluta ya verificada. Los hooks solo usan stdlib, asi que cualquier Python 3 sirve.
+    """
+    exe = Path(sys.executable).as_posix()
+    return f'"{exe}"' if " " in exe else exe
+
+
+PYTHON = python_command()
+
+
 def hook_command(script):
     p = (HOOKS_DIR / script).as_posix()   # forward slashes — critico en Windows
-    return f'python "{p}"'
+    return f'{PYTHON} "{p}"'
 
 def entry_for(matcher, script, timeout):
     return {

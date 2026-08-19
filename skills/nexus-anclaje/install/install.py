@@ -41,9 +41,25 @@ WIRING = [
     # PostToolUse (evento real, 1x/tool); el propio script throttlea con THRESHOLD=8.
 ]
 
+def python_command():
+    """Intérprete a escribir en settings.json.
+
+    El literal `python` era una apuesta sobre el PATH que tendrá Claude Code al disparar
+    la hook — en una máquina donde el intérprete es `py` o `python3`, o donde el PATH del
+    proceso difiere del de la terminal, las hooks quedaban cableadas contra un comando
+    inexistente y fallaban en runtime sin que el instalador lo notara. Se escribe la ruta
+    absoluta ya verificada. Los hooks solo usan stdlib, así que cualquier Python 3 sirve.
+    Gemelo de hooks/install/install.py — si cambia acá, cambia allá.
+    """
+    exe = Path(sys.executable).as_posix()
+    return f'"{exe}"' if " " in exe else exe
+
+
+PYTHON = python_command()
+
 def hook_command(script):
     p = (HOOKS_DIR / script).as_posix()   # forward slashes — crítico en Windows
-    return f'python "{p}"'
+    return f'{PYTHON} "{p}"'
 
 def entry_for(matcher, script, timeout):
     return {
