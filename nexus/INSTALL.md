@@ -2,7 +2,7 @@
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 ```
 
 NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio

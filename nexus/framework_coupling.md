@@ -23,6 +23,7 @@ no pasa — pero saberlo antes evita el rebote.
 | # | Si cambiás… | Sincronizá… | Gate |
 |---|---|---|---|
 | A1 | La **versión de CORE** (`version:` en CORE.md) | `nexus_core_version` + título `# NEXUS-X vA.B.C` + "Comply with NEXUS-CORE vA.B.C" en **TODAS las skills canónicas** | C1 |
+| A1b | La **versión de CORE** (sigue de A1) | los artefactos de gobernanza que declaran su propia `nexus_core_version` y que C1 **NO mira**: `audit_ledger.yaml` (+ su `last_updated`), `error_templates.yaml`, `INSTALL.md`, los `*.contract.md`, `framework_invariants.yaml`, `RULES.md`. **Solo la versión DECLARADA del artefacto** — las referencias históricas (qué versión tenía una skill cuando se la auditó, qué versión menciona un hallazgo viejo) NO se re-estampan: falsearían el registro | ninguno — se detecta midiendo, no por gate |
 | A2 | **Agregás/quitás una skill canónica** | conteo de `CORE §5` (`# N SKILL.md`) + fila en `CORE §16.1/16.2` | C2, C2b |
 | A3 | **Agregás/quitás cualquier dir `nexus-*`** (incl. companion/alias) | conteo de `CORE §5` | C2 |
 | A4 | Una skill que va en **routing** | `CORE §24.1` (tabla) **Y** el template de `nexus-prepare §4.1` — deben tener el mismo set de `/nexus-*` | C3 |

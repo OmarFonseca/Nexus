@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: audit_ledger
-nexus_core_version: 1.25.0
-last_updated: "2026-08-17"
+nexus_core_version: 1.26.0
+last_updated: "2026-08-18"
 maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
 
 # ─────────────────────────────────────────────────────────────────────────────
