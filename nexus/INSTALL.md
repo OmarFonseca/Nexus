@@ -134,6 +134,28 @@ PREPARE pausa en cada gate real del architect (Profile Review, Map Review,
 confirmaciones de flow_kind, hallazgos critical). REGISTRY queda `dormant` —
 se activa con `/nexus-registry --activate` cuando el architect lo decida.
 
+### 4b. Clonaste un repo que YA trae `.nexus/`
+
+Desde v1.27.0 el conocimiento del proyecto se versiona, así que un repo donde el equipo
+ya corrió NEXUS llega con su `.nexus/` puesto. **No corras el pipeline de nuevo**: eso
+re-derivaría desde cero lo que ya está, y a un costo alto.
+
+```
+/nexus-entrypoint        # lee el conocimiento heredado y te dice en qué estado está
+```
+
+Lo que hereda y lo que no: viaja el conocimiento (mapa, flujos, registry, auditoría,
+validaciones). No viaja el estado de sesión de quien lo produjo — su `_handoff.md`, sus
+planes, su `invocations.log`. Que falten es correcto: son de esa persona, no del proyecto.
+
+Si los artefactos declaran una versión de CORE anterior a la instalada, `nexus-prepare`
+P.4b migra y re-estampa en la primera corrida. Es MINOR: backward compatible, sin pérdida.
+
+Si el `.gitignore` del repo todavía tiene `.nexus/` a secas (instalación anterior a
+v1.27.0), el conocimiento **no** está viajando: `nexus-inventory` lo reporta como decisión
+pendiente. Migrarlo cambia qué se publica en el repo de todo el equipo, así que lo decide
+el architect del proyecto — ninguna skill lo toca en silencio.
+
 ---
 
 ## 5. Actualizar NEXUS
@@ -194,6 +216,16 @@ El architect decide si archivarlos por repo.
   *Configuración > Aplicaciones > Alias de ejecución de aplicaciones*.
 - Claude Code CLI instalado (`claude` disponible en terminal)
 - Repos bajo control git (NEXUS no opera en directorios sin git)
+
+**Opcional — `engram`.** Ocho skills del pipeline (map, discover, extract, audit, prepare,
+registry, sentinel, capture) cierran con un paso "Log + engram" que persiste memoria entre
+sesiones vía MCP. Es un plugin aparte, no viaja con NEXUS y CORE no lo gobierna: sin él las
+skills funcionan igual y ese paso simplemente no hace nada. Se documenta acá porque leer
+"engram" en una SKILL.md sin tenerlo instalado confunde — si querés esa persistencia, se
+instala por separado; si no, no falta nada.
+
+Ninguna otra dependencia: los hooks y los checks usan **solo la stdlib** de Python. No hay
+`pip install` en la instalación de NEXUS.
 
 NEXUS es agnóstico de lenguaje y framework (CORE §20, NEXUS-INV-006). v1.13.0
 incluye perfiles de stack para `python-fastapi`, `python-flask` y `node-express`.
