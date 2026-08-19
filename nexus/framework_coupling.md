@@ -72,6 +72,40 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 
 ---
 
+## Doctrina — el ciclo de vida de todo mecanismo de NEXUS
+
+Un mecanismo del framework no está terminado cuando funciona. Atraviesa cuatro estados, y
+**cada salto revela defectos que el anterior no podía ver**:
+
+**declarado → implementado → instrumentado → auto-diagnosticado.**
+
+*Declarado* es una promesa en prosa; *implementado*, código que existe; *instrumentado*, código
+que registra qué hace cuando corre; *auto-diagnosticado*, un check que lee ese registro y
+concluye por sí mismo. La distancia entre el primero y el segundo la cubre el gate mecánico
+(A1–A8). La distancia entre el segundo y el cuarto es la que el framework ignoró durante meses,
+y donde vivieron sus peores defectos: los que nadie podía ver porque nadie miraba.
+
+Tres casos propios, cada uno del salto siguiente:
+
+- **H-02 — implementado no basta.** Un hook se declaró muerto diez semanas leyendo su contador
+  congelado. Estaba vivo: salía temprano porque su precondición estaba apagada. El diagnóstico
+  se corrigió recién al instrumentarlo — y lo confirmó el instrumento, no una persona.
+  *Lección: sin registro, la ausencia de señal se lee como ausencia de mecanismo.*
+- **W4 / `resumen()` — una política nueva alcanza a sus consumidores.** Al adoptar rotación
+  con rollup, el check seguía leyendo solo el crudo: habría perdido toda la historia en cada
+  rotación. *Lección: cambiar una política sin alinear a quienes la consumen deja la coherencia
+  a medias, y el hueco aparece recién cuando el caso ocurre.*
+- **W4 / ventana — todo detector necesita dimensión tiempo.** El check acusó de fantasmas a
+  ocho hooks cuyo evento del harness aún no había ocurrido: la versión automatizada del error
+  que existía para impedir. *Lección: "todavía no ocurrió" y "no corre" solo se distinguen con
+  una ventana de observación declarada.*
+
+**Regla operativa:** al agregar un mecanismo, preguntá en qué estado lo estás dejando. Dejarlo
+en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
+en *implementado* es cómo se llega a un enforcement que se cree activo y no corre.
+
+---
+
 ## Árbol rápido — "¿qué toqué?"
 
 - **Versión de CORE** → A1 (todas las skills).

@@ -162,7 +162,12 @@ def sesiones_observadas(repo):
 
     Existe para que W4 pueda distinguir "todavia no ocurrio" de "no corre": sin una ventana
     de observacion, un hook de SessionEnd recien instrumentado parece muerto solo porque la
-    sesion no termino. Acusarlo ahi seria H-02 automatizado."""
+    sesion no termino. Acusarlo ahi seria H-02 automatizado.
+
+    LEE CRUDO **Y** ROLLUP, y eso no es opcional: si contara solo el crudo, la primera
+    rotacion resetearia la cuenta y la ventana de 5 no cerraria JAMAS — aviso perpetuo, el
+    falso negativo especular del falso positivo que la ventana vino a arreglar. Verificado
+    por experimento (2026-08-19): 3 sesiones antes de rotar -> 4 despues, no 1."""
     dias = set()
     for ev in leer(repo):
         d = str(ev.get("ts", ""))[:10]
