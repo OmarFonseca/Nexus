@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.25.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.26.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.25.0
+version: 1.26.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -460,6 +460,28 @@ y como índice en `_state.yaml#knowledge_layer.validate.architect_verified_brs: 
   — la verificación ya no aplica después del drift.
 - REGISTRY y toda skill del pipeline tienen `no_architect_verified_assignment: true` en
   scope_limits — si asignan el flag es un finding critical de HEALTH.
+
+**Obligatoriedad acotada (decisión 0.2, v1.26.0).** `architect_verified` es OBLIGATORIO para
+BRs con `blast_radius: system_wide`; sigue siendo opcional para el resto.
+
+*Por qué acotado y no universal:* exigirlo en todas las BRs frenaría cualquier proyecto con
+un registry grande, y el costo de equivocarse no es parejo — una BR de alcance `module` mal
+inferida daña un módulo, una `system_wide` mal inferida contamina todo análisis posterior que
+la use como ancla. `system_wide` es además el conjunto que §15.2 ya carga SIEMPRE (`always:
+[blast_radius:system_wide, invariants]`), o sea las reglas que toda skill de Capa K lee sin
+excepción.
+
+*Qué implica en la práctica:*
+- **NO bloquea el pipeline.** Un registry con BRs `system_wide` sin verificar se congela igual
+  — REGISTRY no es quien decide esto (y no puede: `no_architect_verified_assignment`).
+- **Califica el READY.** PREPARE no puede declarar un READY liso mientras existan BRs
+  `system_wide` sin verificar: las cuenta y lo dice. Es coherente con que el READY ya sea
+  cualificado por diseño ("pipeline corrido, no sistema comprendido").
+- **VALIDATE las prioriza.** Al ser el único productor del flag, separa las `system_wide`
+  pendientes del resto en vez de mezclarlas en la cola general.
+
+*Qué NO cambia:* que el flag sea exclusivamente humano. Volverlo obligatorio no lo vuelve
+automatizable — al contrario, lo que hace es que su ausencia deje de ser invisible.
 - No es un gate del pipeline — es un signal de calidad y auditoría. Un proyecto puede
   estar `READY` con 0 BRs `architect_verified`.
 
@@ -505,7 +527,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   bootstrap/seed/           # nexus-bootstrap — SEED del .nexus/ greenfield (registry intent, glosario, ADRs, arquitectura propuesta)
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.25.0)
+  CORE.md                   # esta especificación (v1.26.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -536,7 +558,7 @@ knowledge no viaja (§12).
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.25.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.26.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -648,7 +670,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -701,7 +723,7 @@ Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -970,13 +992,29 @@ reconciliation:
    completed`, `closed_at`, `closed_by: nexus-prepare`, `resolution_summary: "MODO CICLO
    completó <N> pasos: <lista>"`.
 
-2. **CORRECT** — tras validación exitosa de un fix: si el scope del fix (BRs + flows de
-   `final_scope`) cubre el scope de uno o más `pending_steps` de una entrada `open`,
-   marca esos steps `resolved`. Si todos los steps de la entrada quedan `resolved`:
-   CORRECT cierra la entrada con `closed_by: nexus-correct`. Agrega el `fix_id` a
-   `fix_refs[]`. Registra las entradas cerradas en `fix_log.yaml#reconciliation_refs`.
+2. **CORRECT — propone, no cierra (v1.26.0).** Tras validación exitosa de un fix: si el
+   scope del fix (BRs + flows de `final_scope`) cubre el scope de uno o más `pending_steps`
+   de una entrada `open`, marca esos steps **`candidate_resolved`** con `candidate_by:
+   nexus-correct` y `candidate_evidence` (por qué el fix cubre ese step). Agrega el `fix_id`
+   a `fix_refs[]` y registra las propuestas en `fix_log.yaml#reconciliation_refs`.
+   **CORRECT ya no escribe `resolved` ni cierra entradas.**
 
-3. **Architect** — puede marcar una entrada `abandoned` con justificación explícita
+   *Razón (H19):* CORRECT es Capa K y queda fuera de los cinco mecanismos de integridad de
+   cadena (§11) por diseño. Que la skill que escribe el código sea también la que declara
+   saldada la deuda de conocimiento que ese código generó la vuelve juez y parte sobre un
+   artefacto de gobernanza del pipeline. Separar *proponer* de *confirmar* conserva lo que
+   CORRECT sabe —es quien mejor conoce el alcance de su fix— y le quita la última palabra
+   sobre su propio trabajo.
+
+3. **SENTINEL — confirma (v1.26.0).** En su corrida siguiente, evalúa los steps
+   `candidate_resolved` contra el estado real del repo y del ledger: los promueve a
+   `resolved` (con `resolved_by: nexus-sentinel`) o los devuelve a `pending` registrando por
+   qué. Si con esa confirmación todos los steps de la entrada quedan `resolved`, la cierra
+   con `closed_by: nexus-sentinel`. No agrega un paso nuevo al flujo: SENTINEL ya corre
+   después de CORRECT (agendado en `_state.yaml#sentinel_pending`) y ya tiene autoridad
+   exclusiva sobre el ledger.
+
+4. **Architect** — puede marcar una entrada `abandoned` con justificación explícita
    desde ENTRYPOINT o PREPARE; se registra en `_decision_log.yaml`.
 
 **`knowledge_debt_score` (§15.3) cuenta SOLO entradas con `status: open`.**
@@ -1405,7 +1443,7 @@ estar persistido.
 
 ---
 
-## 16. Skill Set v1.25.0
+## 16. Skill Set v1.26.0
 
 NEXUS es una **sociedad de 27 skills canonical**: 10 del pipeline orquestado + 17 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code
@@ -1759,7 +1797,7 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `tc_kind` | registry | `external_api` · `internal_schema` · `outcome_schema` |
 | `verdict` | health | `HEALTHY` · `DEGRADED` · `UNHEALTHY` |
 | `verification_status` | registry | `active` · `pending` |
-| `pending_reason` | registry | `condicional_flag` · `audit_finding` · `coverage_insufficient` · `dispatch_unconfirmed` · `intent_code_drift` · `intent_unimplemented` |
+| `pending_reason` | registry | `condicional_flag` · `audit_finding` · `coverage_insufficient` · `dispatch_unconfirmed` · `intent_code_drift` · `intent_unimplemented` · `evidence_anchor_rotted` |
 | `intent_reconciliation_verdict` | registry | `confirmed` · `confirmed_partial` · `drift` · `not_implemented` · `no_intent` (§10.9) |
 | `request_kind`   | fix      | `defecto` · `cambio`                                                                     |
 | `delivery_mode`  | correct  | `prompt` · `applied`                                                                     |
