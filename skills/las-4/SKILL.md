@@ -441,6 +441,12 @@ Cuando el usuario confirma que el bug se fue en runtime:
 
 ## Cuándo NO usar esta skill
 
+- **Proyecto con `.nexus/` activo**: ahí mandan `/nexus-fix` → `/nexus-debug`, que integran
+  este mismo protocolo (E-I-A-C) y además cruzan el conocimiento persistido — BRs, flows,
+  captures — que esta skill no consulta. Comprobalo antes de arrancar: si existe `.nexus/`,
+  decilo y ofrecé la ruta NEXUS; si el architect prefiere seguir acá, se corre igual y se
+  declara. Aviso, no bloqueo. *(Estaba declarado solo en el frontmatter, que no se lee al
+  ejecutar — por eso era fácil invocar esta skill por costumbre en un repo NEXUS.)*
 - **Bug sin handle de repro y sin sistema vivo**: triage offline, flow normal de debugging.
 - **El usuario quiere fix sin haber reproducido**: push back, pide repro. Cold fixes casi nunca llegan al 95%.
 - **Greenfield que todavía no corre**: flow normal de coding/testing.

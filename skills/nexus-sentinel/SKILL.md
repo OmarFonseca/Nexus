@@ -313,6 +313,12 @@ el schema canónico completo (CORE §10.7):
 - No congela reglas (REGISTRY). No modifica código. No ejecuta git.
 - En `detect_only`: NO invalida.
 - No INVALIDATE units fuera del impact_set derivado. No clasifica sin evidencia.
+- **No responde "¿qué tocaría este cambio?" antes de hacerlo** — eso es `/nexus-impact`,
+  que corre el MISMO motor de CORE §10.1 en modo consulta y sin invalidar nada. La frontera
+  es el tiempo verbal, no el algoritmo: SENTINEL reacciona a lo que YA cambió (y por eso
+  tiene autoridad para bajar units a stale); IMPACT planea sobre un cambio hipotético.
+  Compartir motor es deliberado: si dieran respuestas distintas sobre el mismo diff, el
+  defecto está en §10.1, no en una de las dos.
 
 ## Tarjeta de Skill (CORE §22)
 

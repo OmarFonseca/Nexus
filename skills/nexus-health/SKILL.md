@@ -240,13 +240,15 @@ que cooperan con NEXUS pero NO son del pipeline ni de la Capa K formal: frontmat
 `name`+`description`, sin `nexus_contract`. Se reconocen como legítimas y se eximen del
 contrato (ver regla `companion_skills_recognized`). **La fuente canónica de esta lista es
 CORE §16.3** (Knowledge-First §2.2) — HEALTH la lee de ahí y la audita contra el filesystem,
-NO la define unilateralmente. A la fecha, CORE §16.3 declara:
-```
-companion_skills (de CORE §16.3):
-  - nexus-anclaje      # disciplina de contexto anti-drift (hooks + contrato de tarea)
-```
+NO la define unilateralmente. **Leer la tabla de CORE §16.3 en la corrida y derivar la lista
+de ahí — no de este archivo.** Acá había un ejemplo con una sola entrada (`nexus-anclaje`) que
+quedó desactualizado en silencio mientras §16.3 crecía a siete companions; un corredor que lo
+tomara por fuente clasificaría seis skills legítimas como rogue. Un ejemplo hardcodeado de algo
+que se declara "leído de otra fuente" es una segunda fuente de verdad esperando divergir.
 
-`ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
+`ls ~/.claude/skills/*/SKILL.md` → `found_skills`. **Ojo con el glob:** `nexus-*` deja fuera a
+`atlas` y `las-4`, que son companions declaradas en §16.3 sin ese prefijo — el mismo patrón
+que las excluía del `.gitignore` hasta 2026-08-18.
 
 Comparar contra `canonical_skills` **y** `companion_skills`:
 - `missing = canonical_skills - found_skills` → si no vacío → halt `missing_skills`
