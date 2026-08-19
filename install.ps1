@@ -17,6 +17,27 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
+# Las 10 hooks de enforcement y los checks del framework son Python. Sin interprete
+# la instalacion queda con skills que responden y cero gates - el modo de fallo que
+# no avisa. Se aborta aca en vez de instalar algo que solo parece funcionar.
+$Py = $null
+foreach ($Cand in @("python", "py", "python3")) {
+    if (Get-Command $Cand -ErrorAction SilentlyContinue) {
+        try {
+            $Probe = & $Cand -c "print(1)"
+            if ($LASTEXITCODE -eq 0 -and "$Probe".Trim() -eq "1") { $Py = $Cand; break }
+        } catch { }
+    }
+}
+if (-not $Py) {
+    Write-Host "ERROR: Python no esta disponible (probe: python, py, python3)."
+    Write-Host "NEXUS lo necesita para el enforcement: los 10 hooks y los checks son Python."
+    Write-Host "Instala Python 3 y volve a correr este instalador."
+    Write-Host "Si 'python' abre la Microsoft Store, desactiva el alias en"
+    Write-Host "Configuracion > Aplicaciones > Alias de ejecucion de aplicaciones."
+    exit 1
+}
+
 # --- Banner ----------------------------------------------------------------
 Write-Host ""
 Write-Host "+======================================+"
@@ -95,6 +116,26 @@ try {
         Copy-Item $_.FullName $Dest -Force
     }
 
+    # --- Cablear el enforcement --------------------------------------------
+    # Antes esto se IMPRIMIA como sugerencia: quien no corria los dos comandos quedaba
+    # con las skills andando y los hooks apagados, sin una sola senal. Ambos
+    # instaladores son idempotentes, asi que re-correr el install no duplica entries.
+    Write-Host "-> Cableando hooks de enforcement..."
+    $WiringFailed = $false
+    foreach ($Installer in @("$ClaudeDir\hooks\install\install.py",
+                             "$ClaudeDir\skills\nexus-anclaje\install\install.py")) {
+        if (-not (Test-Path $Installer)) {
+            Write-Warning "  no encontrado: $Installer"
+            $WiringFailed = $true
+            continue
+        }
+        & $Py $Installer
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "  fallo: $Installer (exit $LASTEXITCODE)"
+            $WiringFailed = $true
+        }
+    }
+
     # --- Resultado ---------------------------------------------------------
     $VersionLine = Get-Content "$ClaudeDir\nexus\CORE.md" | Select-String "version:" | Select-Object -First 1
     $Version = if ($VersionLine) { $VersionLine.Line.Trim() -replace ".*version:\s*", "" -replace '"', "" } else { "desconocida" }
@@ -115,10 +156,16 @@ try {
     Write-Host "  Primer uso en un proyecto:"
     Write-Host "    /nexus-entrypoint"
     Write-Host ""
-    Write-Host "  Activar el enforcement de hooks (una vez; luego reinicia Claude Code):"
-    Write-Host "    python '$ClaudeDir\hooks\install\install.py'"
-    Write-Host "    python '$ClaudeDir\skills\nexus-anclaje\install\install.py'"
-    Write-Host ""
+    if ($WiringFailed) {
+        Write-Host "  ATENCION: el cableado de hooks no quedo completo (ver avisos arriba)."
+        Write-Host "  Sin eso NEXUS responde pero no aplica ningun gate. Corregi y re-corre este instalador."
+        Write-Host ""
+    } else {
+        Write-Host "  Enforcement : hooks cableados en settings.json"
+        Write-Host ""
+        Write-Host "  REINICIA Claude Code para que los hooks tomen efecto."
+        Write-Host ""
+    }
 
 } finally {
     Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue
