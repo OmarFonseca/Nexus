@@ -971,3 +971,27 @@ decisions:
     versionado: "MINOR 1.25.0 -> 1.26.0 por CORE §19 (aditivo, backward compatible). Re-estampado en la misma pasada: 35 archivos, 144 ocurrencias, gate C1 verificado en verde. Documentado en migrations/MINOR_CHANGES.md."
     no_hecho: "H18 (propagacion logica profundidad 1) queda abierta — la recomendacion era mantener profundidad 1 y hacer visible el silencio, pero no estaba entre las tres aprobadas."
     final_approval: "PENDING — aplicado y verificado; espera commit."
+
+  - id: NO-SE-HACE-H12-H13
+    title: "H-12 y H-13 se cierran con un NO explícito — decidir no hacer también es decidir"
+    target: [nexus/audit_ledger.yaml]
+    trigger: "Ambos arrastrados desde el barrido F-M0 como 'decisión del architect'. Un hallazgo sin veredicto se re-reporta en cada auditoría y consume atención para siempre; cerrarlo con un NO razonado lo saca del backlog sin perder el conocimiento de por qué existió."
+    h12:
+      hallazgo: "Acoplamiento por invocación: 14 skills declaran requires:[nexus-X] y ~30 encadenan por bloques 'QUE SIGUE'; la spec P2 pedía conexión por artefactos, nunca por invocación."
+      decision: "NO se reescriben las 14 skills."
+      razones:
+        - "[E] La exigencia de la SPEC ya está satisfecha en la capa que la spec gobierna: nexus/skills.yaml declara todo por artefacto+condición desde F-M1, y check_manifest.py lo verifica mecánicamente (P3 grafo cerrado, P4 acíclico, ambos en verde)."
+        - "[E] Lo que queda son los requires:[nexus-X] del frontmatter, que es capa CORE §7 — que la spec NO gobierna y que §7.1 defiende como intencionalmente distinta de preconditions (validado caso por caso el 2026-06-16: requires = deps de pipeline con semántica AND, base de blocked; preconditions = umbral/estado no derivable de requires)."
+        - "[I] Además, en la práctica esos requires ya chequean artefactos: se verifican contra _state.yaml#pipeline.X.status. Nombran una skill, comprueban un artefacto. La divergencia es de vocabulario, no de mecanismo."
+        - "[I] Costo real: tocar 27 skills canónicas con riesgo de romper el gate C2b, sin beneficio medido. El propio framework llama a esto churn."
+      queda_registrado: "La divergencia sigue documentada por fila en skills.yaml (campo divergencia_invocacion). No se borra el conocimiento — se cierra la acción."
+    h13:
+      hallazgo: "nexus-fix: 674 líneas, 3 propósitos (análisis estático, confirmación post-debug, MODO RESOLUCIÓN como orquestador), hub de ~21 aristas."
+      decision: "NO se parte la skill."
+      razones:
+        - "[E] El re-audit AUDIT-2026-08-17-CICLO-K lo matizó explícitamente: la separación interna (numeración P.x vs R.x, detección de modo en P.0) SÍ está bien delimitada. No es una skill confundida — es una skill grande y ordenada."
+        - "[E] El defecto real es más chico y ya está declarado: MODO RESOLUCIÓN invoca debug/correct por nombre sin declararlo en su contrato, lo que la vuelve un segundo orquestador de facto cuando CORE §11 reserva ese rol a PREPARE."
+        - "[I] Partirla obligaría a repartir el fix_log entre skills y a re-cablear el ciclo request->correct completo: blast radius máximo por un problema de contrato, no de diseño."
+      accion_alternativa_pendiente: "Si el architect quiere cerrar el defecto real (no el aparente): declarar la orquestación en el contrato de nexus-fix, o legitimarla en CORE §11 como segundo orquestador con alcance acotado. Es una línea de texto, no una cirugía."
+    principio: "Un 'no se hace' razonado y registrado vale lo mismo que un fix: saca el ítem del backlog, conserva el porqué, y evita que la próxima auditoría lo reporte como si fuera nuevo."
+    final_approval: "CONFIRMED por architect 2026-08-18 — 'cierra H-12 y H-13 con el no se hace'."
