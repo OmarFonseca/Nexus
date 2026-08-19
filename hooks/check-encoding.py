@@ -39,6 +39,10 @@ def is_operational(p):
         return True
     if p == "nexus/CORE.md":
         return True
+    # Los .ps1 no se escaneaban: install.ps1 quedo publicado y sin poder ejecutarse en
+    # Windows por 598 caracteres no-ASCII, sin que ningun gate lo viera (coupling B22).
+    if p.endswith(".ps1"):
+        return True
     OPS = {"coverage_ledger.contract.md", "operational_map.contract.md",
            "stack_profile.contract.md", "framework_invariants.yaml",
            "evaluation_protocol.md", "error_templates.yaml", "RULES.md",
@@ -67,6 +71,17 @@ def scan(name, raw):
         t = raw.decode("utf-8")
     except UnicodeDecodeError:
         return "UTF-8 invalido"
+    # Windows PowerShell 5.1 lee los .ps1 sin BOM como ANSI: cualquier no-ASCII rompe el
+    # parseo antes de ejecutar una linea. El BOM que lo arreglaria lo prohibe la regla de
+    # arriba, asi que la unica salida que satisface a ambas es ASCII puro.
+    if name.replace("\\", "/").endswith(".ps1"):
+        pos = next((i for i, c in enumerate(t) if ord(c) > 127), -1)
+        if pos >= 0:
+            linea = t[:pos].count("\n") + 1
+            return ("no-ASCII en .ps1 (linea %d: %r) — PowerShell 5.1 no puede parsearlo. "
+                    "Usar ASCII: '+---+' por cajas, '->' por flechas, sin acentos "
+                    "(framework_coupling B22)" % (linea, t[pos]))
+
     real = strip_code(t)
     if SIG.search(real):
         return "mojibake (firma C3/E2-80/C2 fuera de backticks)"
