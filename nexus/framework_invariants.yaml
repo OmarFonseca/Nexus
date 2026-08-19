@@ -112,8 +112,11 @@ invariants:
     description: >-
       DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA — `.lock`,
       `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`,
-      `_parte-*.yaml`, `invocations.log`, `*.backup` — DEBE estar en `.gitignore`:
-      es de una persona en una sesión, no del proyecto, y contamina cada diff.
+      `_parte-*.yaml`, `invocations.log` — más los RESPALDOS DE EDICIÓN —
+      `*.backup`, `*.bak*`, `*.pre_*`, `*.prepromo`, `*.orig`, `*.tmp` — DEBEN
+      estar en `.gitignore`: son de una persona en una sesión, no del proyecto, y
+      contaminan cada diff. Se versiona la versión VIGENTE de cada artefacto,
+      nunca sus respaldos intermedios.
       (2) El CONOCIMIENTO del proyecto — flows, registry, operational_map,
       project/architecture/profile, audit, validation (incluido
       `architect_verified`), coverage_ledger, captures, designs, builds, fix_log,

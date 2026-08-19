@@ -165,7 +165,17 @@ del propósito del framework. Un equipo no puede compartir lo que está en `.git
   .nexus/_parte-*.yaml
   .nexus/invocations.log
   .nexus/*.backup
+  .nexus/*.bak*
+  .nexus/*.pre_*
+  .nexus/*.prepromo
+  .nexus/*.orig
+  .nexus/*.tmp
   ```
+  Los cinco últimos patrones son respaldos de edición, no conocimiento: `audit.yaml.bak020`,
+  `architecture.yaml.pre_seal`, `coverage_ledger.yaml.bak019b`. Cubrir sólo `*.backup`
+  dejaba 62 de esos archivos entrando a git en un proyecto real medido (`adv`), que es
+  buena parte de sus 19 MB de `.nexus/`. La versión vigente de cada artefacto es la que
+  se versiona; sus respaldos intermedios no.
   Y en el mismo bloque, como comentario para quien lea el archivo:
   `# el resto de .nexus/ (flows, registry, mapa, validation...) SE VERSIONA a proposito:`
   `# es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)`
