@@ -62,6 +62,35 @@ distintas sesiones) es candidata a hook. No se re-enuncia acá.
 | Verificar presencia de TEXTO EN PROSA exige colapsar saltos de línea; grep línea a línea da falsos negativos sistemáticos | sesión 2026-08-15 | 0 | **mecanizable trivialmente** (normalizar `\s+`→espacio antes de buscar) pero es técnica de verificación, no regla gateada. Evidencia datada: 2 falsos ausentes el 2026-08-15 — las frases "nunca se reintenta variando el mensaje" (nexus-fix) y "bug del resolver, no regla" (nexus-correct) existían pero partidas por el wrap del párrafo; sin re-verificar colapsando, se habría "corregido" texto correcto, introduciendo el defecto que la regla previene. **El VERIFICADOR también falla, no solo el ejecutor** |
 | Exploración: tareas L2/L3 exigen parte de exploración ANTES de editar; L3 además aprobación del architect del alcance | `nexus/GUIA-EXPLORACION.md` | 0 | en F-A es prosa A PROPÓSITO (despliegue en sombra, 5 tareas por instrucción). El gate F-B (territorio no testimoniado en ≥2 de 5, medido en `docs/nexus/metricas-exploracion.yaml`) decide el cableado — y NO son hooks nuevos: es conectar `alcance.toco` → `scope_in` de nexus-anclaje (scope_guard/track_touched ya cableados). Dos capas de scope enforcement serían B10 |
 
+### Precondiciones del manifiesto (`nexus/skills.yaml`) — vigiladas desde F-M3, 2026-08-18
+
+Las 11 precondiciones que hoy **avisan pero no bloquean**. Entran acá porque F-M3 midió el
+problema de fondo: no estaban en ninguna tabla de conteo, así que su contador no podía subir
+nunca y el gate de promoción (`>=2 violaciones`) era **insatisfacible por construcción**.
+Registrarlas es lo que habilita cualquier endurecimiento futuro.
+
+Qué cuenta como violación acá: el aviso se emitió, se siguió igual, **y eso costó algo**
+(análisis sobre conocimiento stale, fix anclado en una BR desactualizada, re-trabajo). Un
+aviso ignorado sin consecuencia NO suma — si nunca duele, la respuesta correcta es bajar el
+aviso, no subirlo a bloqueo.
+
+| Precondición (skill ← artefacto) | Qué avisa hoy | Violaciones | Nota |
+|---|---|---|---|
+| fix · correct · validate ← `drift` | `sentinel_freshness > 48h`: se analiza sobre conocimiento que puede estar stale | 0 | **la más repetida (3 skills)** — la candidata más fuerte si acumula evidencia. Ojo: `nexus_map_sessionstart` ya avisa de mapa viejo al abrir sesión, así que el architect recibe la señal dos veces antes de que duela |
+| validate ← `audit` | sin índice de audit se omite contexto de riesgo | 0 | degradación silenciosa, no error |
+| sentinel ← `registry` | skip silencioso de la invalidación de BRs | 0 | el "silencioso" es lo preocupante: nadie se entera de lo que no se revisó |
+| entrypoint ← `state` | sin `.nexus/` muestra welcome | 0 | correcto que no bloquee: es la puerta de entrada |
+| testing ← `diff_o_cambio_reciente` | pregunta si ejecutar igual | 0 | ya pregunta — subirlo a bloqueo agregaría fricción sin evidencia |
+| rule-validator ← `registry` | sin registry no detecta conflicto con lo canónico | 0 | opcional por diseño en greenfield |
+| impact ← `registry` | el blast radius sale sin enriquecer | 0 | degradación de calidad, no de corrección |
+| explorar ← `.nexus/` | frontera declarada, **sin gate** (H-10) | 0 | desde 2026-08-18 la skill lo detecta y lo declara (aviso), ya no es solo prosa |
+| atlas ← ausencia de `.nexus/` | frontera declarada, **sin gate** (H-10) | 0 | idem — puede correr sobre un repo NEXUS-activo; ahora avisa antes de hacerlo |
+
+**Por qué ninguna se promovió en F-M3:** cero evidencia documentada, y la spec exige `>=2`
+instancias en que el aviso se ignoró **y dolió**. Promover a ciegas contradiría el propio
+principio que este archivo defiende — un guard con falsos positivos se desactiva por
+frustración, y eso deja 0% de enforcement en vez del 70% que da la prosa.
+
 > **Nota obligatoria — por qué el hook `commit-msg` NO cierra la regla de commits.**
 > Un hook `commit-msg` puede validar **forma**: asunto ≤72, imperativo, ausencia de viñetas en
 > el cuerpo. **No puede** validar "si el cuerpo enumera, eran varios commits": si el hook
