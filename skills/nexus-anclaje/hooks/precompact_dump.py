@@ -12,6 +12,25 @@ Output: ninguno (acción de archivo). Escribe <repo>/.nexus/_handoff.md atomic.
 """
 import sys, json, os, tempfile, datetime
 
+_ACTOR = "precompact_dump"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def find_contract(cwd):
     d = os.path.abspath(cwd or os.getcwd())
     for _ in range(25):
@@ -37,6 +56,7 @@ def main():
     except Exception:
         sys.exit(0)
     if not c.get("active"):
+        _ev(root, "volcado_handoff", "precondition_absent", motivo="contrato inactivo")
         sys.exit(0)
 
     trig = data.get("trigger") or data.get("custom_instructions") or "auto"

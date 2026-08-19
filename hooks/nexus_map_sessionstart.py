@@ -40,6 +40,25 @@ PLACEHOLDER_RE = re.compile(r"^\s*(<[^>]*>|TODO|PENDING|\?+)\s*$", re.IGNORECASE
 BUG_ESTADO_RE = re.compile(r"^estado:\s*(\S+)", re.MULTILINE)
 
 
+_ACTOR = "map_sessionstart"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def find_root(cwd):
     """Repo con .nexus/ (proyecto NEXUS-activo) O nexus/skills.yaml (el framework
     mismo, que no corre su propio pipeline sobre si y por eso no tiene
@@ -352,6 +371,20 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # propiocepcion: 1 linea con la actividad del enforcement (presupuesto declarado: <=2)
+    try:
+        sys.path.insert(0, os.path.join(repo, "nexus", "tools"))
+        from evlog import resumen as _res, sesiones_observadas as _ses
+        agg = _res(repo)
+        if agg:
+            fired = sum(n for (_a, _e, o), n in agg.items() if o == "fired")
+            total = sum(agg.values())
+            actores = len({a for (a, _e, _o) in agg})
+            L.append(f"  enforcement: {total} evaluaciones de {actores} hooks · {fired} disparos "
+                     f"· {_ses(repo)} sesiones observadas")
+    except Exception:
+        pass
+
     # reconciliaciones abiertas
     st_path = os.path.join(repo, ".nexus", "_state.yaml")
     try:
@@ -393,6 +426,7 @@ def main():
         seccion_parte_de_guardia(repo, L, alertas)
 
         if not L and not alertas:
+            _ev(repo, "parte_de_guardia", "passed", lineas=0, alertas=0)
             sys.exit(0)     # nada que decir: no ensuciar la sesion
 
         if alertas:
@@ -410,6 +444,8 @@ def main():
     except Exception:
         sys.exit(0)
 
+    _ev(repo, "parte_de_guardia", "fired" if alertas else "passed",
+        lineas=ctx.count("\n") + 1, alertas=len(alertas))
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": ctx}}))

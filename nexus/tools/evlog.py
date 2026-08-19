@@ -156,6 +156,32 @@ def leer(repo, limite=None):
     return out[-limite:] if limite else out
 
 
+def sesiones_observadas(repo):
+    """Cuantas SESIONES distintas cubre el log (crudo + rollup). Unidad = dia calendario con
+    actividad: aproximacion honesta y barata, ya que el log no ve el session_id del harness.
+
+    Existe para que W4 pueda distinguir "todavia no ocurrio" de "no corre": sin una ventana
+    de observacion, un hook de SessionEnd recien instrumentado parece muerto solo porque la
+    sesion no termino. Acusarlo ahi seria H-02 automatizado."""
+    dias = set()
+    for ev in leer(repo):
+        d = str(ev.get("ts", ""))[:10]
+        if d:
+            dias.add(d)
+    try:
+        arch = os.path.join(repo, ".nexus", "invocations_archive", "rollup.jsonl")
+        with open(arch, encoding="utf-8") as f:
+            for linea in f:
+                try:
+                    dias.add(json.loads(linea).get("dia", ""))
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    dias.discard("")
+    return len(dias)
+
+
 def resumen(repo):
     """Conteo por (actor, event, outcome) sobre TODA la historia disponible: los eventos
     crudos vivos MAS los agregados ya rotados a invocations_archive/.

@@ -122,10 +122,34 @@ def rel_of(path, root):
         return None  # fuera del root gobernado
     return r
 
-def out_allow():
+_ACTOR = "proyecto_gate"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
+def out_allow(root=None, motivo="permitido"):
+    if root:
+        _ev(root, "codigo_gate", "precondition_absent" if motivo == "sin_charter" else "passed",
+            motivo=motivo)
     sys.exit(0)
 
-def out_deny(reason):
+def out_deny(reason, root=None):
+    if root:
+        _ev(root, "codigo_gate", "fired", motivo=reason[:80])
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
@@ -175,18 +199,18 @@ def bash_write_targets(cmd):
         targets.append(_unquote(m.group(1)))
     return targets
 
-def _deny_for_state(state, charter, subject):
+def _deny_for_state(state, charter, subject, root=None):
     if state == "UNREADABLE":
         out_deny(
             f"gate PROYECTO.md: el charter '{os.path.basename(charter)}' existe pero es "
             f"ILEGIBLE — no puedo verificar si esta aprobado ({subject}). Arregla PROYECTO.md "
-            "(o borralo para desarmar el gate) y reintenta. Editar PROYECTO.md si esta permitido.")
+            "(o borralo para desarmar el gate) y reintenta. Editar PROYECTO.md si esta permitido.", root)
     out_deny(
         f"gate PROYECTO.md: {subject} y PROYECTO.md esta en BORRADOR (no aprobado). "
         "Protocolo NEXUS-ciclo-de-proyecto: no se escribe codigo hasta que el charter este "
         "aprobado por el architect (linea 'Estado: APROBADO'). Opciones: (1) completar y "
         "aprobar PROYECTO.md, (2) editar docs/tests/config mientras tanto, (3) borrar "
-        "PROYECTO.md si este repo no usa el protocolo.")
+        "PROYECTO.md si este repo no usa el protocolo.", root)
 
 def main():
     try:
@@ -200,11 +224,11 @@ def main():
 
     charter, root = find_charter(data.get("cwd"))
     if not charter:
-        out_allow()  # gate no armado en este repo (sin PROYECTO.md en el arbol)
+        out_allow(root, "sin_charter")  # gate no armado (sin PROYECTO.md en el arbol)
 
     state = charter_state(charter)
     if state == "APPROVED":
-        out_allow()  # charter aprobado -> el gate no opina
+        out_allow(root, "charter_aprobado")  # el gate no opina
     # a partir de aca: armado y NO aprobado (DRAFT o UNREADABLE)
 
     ti = data.get("tool_input", {}) or {}
@@ -215,8 +239,8 @@ def main():
             out_allow()
         rel = rel_of(fp, root)
         if rel is None or is_excluded(rel) or not is_product_code(rel):
-            out_allow()
-        _deny_for_state(state, charter, f"'{rel}' es codigo de producto")
+            out_allow(root, "no_es_codigo_de_producto")
+        _deny_for_state(state, charter, f"'{rel}' es codigo de producto", root)
 
     if tool == "Bash":
         cmd = ti.get("command", "") or ""
@@ -227,8 +251,8 @@ def main():
             if rel is None or is_excluded(rel) or not is_product_code(rel):
                 continue
             _deny_for_state(state, charter,
-                            f"el comando Bash escribe '{rel}' (codigo de producto)")
-        out_allow()  # ningun destino detectable es codigo de producto -> permitir
+                            f"el comando Bash escribe '{rel}' (codigo de producto)", root)
+        out_allow(root, "bash_sin_destino_de_producto")
 
     out_allow()
 

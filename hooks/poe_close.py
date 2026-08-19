@@ -58,6 +58,25 @@ def handoff_viejo(repo, nexus_dir):
     return None
 
 
+_ACTOR = "poe_close"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def main():
     try:
         raw = sys.stdin.read()
@@ -72,6 +91,7 @@ def main():
     repo = repo_root(cwd)
     if not repo:
         return 0
+    _ev(repo, "cierre_de_sesion", "fired")
     nexus_dir = os.path.join(repo, ".nexus")
     if not os.path.isdir(nexus_dir):
         return 0

@@ -10,6 +10,25 @@ Para activarlo, en settings.json -> hooks.UserPromptSubmit.hooks[0].command:
 """
 import sys, json, os
 
+_ACTOR = "knowledge_first"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -20,6 +39,7 @@ def main():
         if os.path.isdir(os.path.join(d, ".nexus")):
             print("[NEXUS] Regla Knowledge-First activa. Si no corriste /nexus en esta "
                   "sesion: correlo antes de cualquier Edit/Write de codigo del proyecto.")
+            _ev(d, "knowledge_first_reminder", "fired")
             break
         nd = os.path.dirname(d)
         if nd == d:

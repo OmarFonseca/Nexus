@@ -664,6 +664,36 @@ summary:
 # toda decisión de contracción espera el re-audit (H-03, CERRADO por este archivo).
 # Evidencia [D] en nexus/MANIFIESTO_F-M0.md.
 # ═══════════════════════════════════════════════════════════════════════════
+instrumentacion_c2:
+  # Condicion C2 del architect: presupuesto declarado y MEDIDO, no estimado.
+  # Criterio de exito BIDIRECCIONAL: si a las N sesiones el log no cambio ningun diagnostico
+  # ni alimento ninguna promocion, eso TAMBIEN se reporta — un instrumento que solo confirma
+  # lo que ya se sabia es candidato a adelgazarse, no a celebrarse.
+  fecha_inicio: "2026-08-19"
+  N: 10
+  unidad: sesiones
+  por_que_10: "El gate de PROMOCION exige >=2 violaciones; con menos de ~10 sesiones una sola violacion no distingue senal de casualidad. Y 10 supera la VENTANA_MINIMA de 5 que usa W4, asi que al cerrar N los avisos de 'sin eventos todavia' ya seran hallazgos o ya se habran resuelto."
+  costo_medido:   # medido, no estimado — 200 appends reales el 2026-08-19
+    ms_por_append: {mediana: 0.378, p95: 0.463, max: 0.680}
+    lineas_de_contexto_por_sesion: 1   # la linea de enforcement en el parte de guardia; presupuesto declarado <=2
+    bytes_log_tras_69_eventos: 11391   # ~165 B/evento; MAX_BYTES 512 KB => ~3100 eventos antes de rotar
+    lectura_en_contexto: "solo el resumen agregado (1 linea). El log crudo NUNCA entra al contexto."
+  que_se_mide_al_cerrar_N:
+    - "diagnosticos_cambiados: casos donde el log corrigio o refuto una conclusion a la que se habria llegado sin el (linea base: 1 — H-02 ya lo hizo antes de cerrar N)"
+    - "promociones_alimentadas: avisos que llegaron a >=2 violaciones documentadas GRACIAS al log y no al juicio del architect"
+    - "falsos positivos evitados: veces que la ventana o el outcome cuaternario impidieron acusar un mecanismo sano (linea base: 8 — los 8 hooks que W4 habria marcado fantasmas el primer dia)"
+    - "costo real acumulado: ms totales y lineas de contexto x sesiones"
+  criterio_de_retiro: "Si al cerrar N los tres primeros dan ~0, el instrumento no gana su costo: se recorta a los hooks que bloquean (scope_guard, proyecto_gate) y se declara el resultado negativo en este mismo ledger. Mismo mecanismo por el que B2 degrado el aparato adversarial de obligatorio a condicional."
+
+candidatos_backlog:
+  # Registrados, SIN accion. Se atienden cuando toque la revision del artefacto que los contiene.
+  - id: CONTEOS-EN-PROSA
+    fecha: "2026-08-19"
+    severity: medium
+    desc: "Todo conteo escrito a mano en prosa de CORE es una fuente que diverge de la realidad sin que ningun gate lo vea. CUARTA ocurrencia registrada: '4 companion' cuando §16.3 lista 7 (corregido 2026-08-19). Las tres anteriores: '10 SKILL.md' cuando eran 18 (AUDIT-2026-06-05), conteo de Capa K '15' cuando eran 17 (re-audit 2026-08-17), y el propio §5 declarando v1.23.0 con header 1.25.0."
+    accion_cuando_toque: "En la proxima revision de CORE: todo conteo en prosa se computa o se cubre por check. Misma clase que check_manifest ya atrapa dentro del manifiesto (P1 cobertura) — la tecnica existe, falta aplicarla a los conteos que viven en el texto de CORE."
+    por_que_no_ahora: "No hay defecto vivo (los 4 estan corregidos); es prevencion estructural y merece hacerse junto con la revision de CORE, no como parche suelto."
+
 decisiones_cerradas_con_candado:
   # No se reabren sin evidencia NUEVA y de clase distinta a la que ya las cerro.
   # Reabrir sin eso es re-litigar, y consume el recurso mas escaso: la atencion del architect.

@@ -20,11 +20,35 @@ Output: exit 0 sin salida = no opinar (defer a permisos normales);
 """
 import sys, json, os, fnmatch, re
 
-def out_allow():
+_ACTOR = "scope_guard"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
+def out_allow(root=None, motivo="in_scope"):
     # sin salida -> el guard no abre puertas, solo agrega bloqueos (defer)
+    if root:
+        _ev(root, "edit_gate", "precondition_absent" if motivo == "sin_contrato" else "passed",
+            motivo=motivo)
     sys.exit(0)
 
-def out_deny(reason):
+def out_deny(reason, root=None):
+    if root:
+        _ev(root, "edit_gate", "fired", motivo=reason[:80])
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
@@ -87,7 +111,7 @@ def main():
                  "no puedo evaluar el scope. Arregla el contrato (o desactivalo con "
                  "\"active\": false) y reintenta.")
     if not contract or not contract.get("active"):
-        out_allow()  # sin tarea scoped activa -> el guard no opina
+        out_allow(root, "sin_contrato")  # sin tarea scoped activa -> el guard no opina
 
     tool = data.get("tool_name", "")
     ti = data.get("tool_input", {}) or {}

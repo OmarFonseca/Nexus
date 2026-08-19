@@ -31,6 +31,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Ventana minima antes de acusar a un hook de fantasma. N en SESIONES, no en dias: la sesion
+# es la unidad de uso real, y un hook de SessionEnd puede tardar dias en un uso esporadico
+# sin que eso signifique nada. 5 = cada evento del harness (startup/end/precompact) tuvo
+# oportunidad razonable de ocurrir al menos una vez.
+VENTANA_MINIMA = 5
 INSTALADORES = [
     ROOT / "hooks" / "install" / "install.py",
     ROOT / "skills" / "nexus-anclaje" / "install" / "install.py",
@@ -129,10 +134,12 @@ def main():
     # (>=2 violaciones, acumulables en semanas) quedaria sin base justo cuando empieza a servir.
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from evlog import resumen
+        from evlog import resumen, sesiones_observadas
         agg = resumen(str(ROOT))
+        ventana_sesiones = sesiones_observadas(str(ROOT))
     except Exception:
         agg = {}
+        ventana_sesiones = 0
     por_actor = {}
     total_eventos = 0
     for (actor, _ev, outcome), n in agg.items():
@@ -158,8 +165,20 @@ def main():
             if not instrumentado:
                 sin_instrumentar.append(script)
             elif not outs:
-                fallas.append(f"W4 {script}: instrumentado pero SIN NINGUN evento — candidato a "
-                              f"ENFORCEMENT-FANTASMA (verificar que el harness emita su evento)")
+                # "Sin eventos" NO es fantasma todavia: puede ser que el evento del harness
+                # aun no haya ocurrido desde que se instrumento (SessionStart ya paso,
+                # SessionEnd no llego). Acusar aca reproduciria el error de H-02 en su
+                # version automatizada — y un guard acusado en falso se desactiva.
+                # Se necesita la dimension que falta: TIEMPO. Sin ventana suficiente, es aviso.
+                if ventana_sesiones >= VENTANA_MINIMA:
+                    fallas.append(f"W4 {script}: instrumentado y {ventana_sesiones} sesiones "
+                                  f"despues sigue SIN NINGUN evento — candidato real a "
+                                  f"ENFORCEMENT-FANTASMA")
+                else:
+                    avisos.append(f"W4 {script}: instrumentado, aun sin eventos "
+                                  f"({ventana_sesiones}/{VENTANA_MINIMA} sesiones de ventana). "
+                                  f"Su evento del harness puede no haber ocurrido todavia — "
+                                  f"NO es hallazgo hasta cerrar la ventana")
             elif "fired" not in outs:
                 avisos.append(f"W4 {script}: evaluado {len(outs)} veces, disparo 0 "
                               f"({dict((o, outs.count(o)) for o in set(outs))}). Puede ser sano "
