@@ -995,3 +995,36 @@ decisions:
       accion_alternativa_pendiente: "Si el architect quiere cerrar el defecto real (no el aparente): declarar la orquestación en el contrato de nexus-fix, o legitimarla en CORE §11 como segundo orquestador con alcance acotado. Es una línea de texto, no una cirugía."
     principio: "Un 'no se hace' razonado y registrado vale lo mismo que un fix: saca el ítem del backlog, conserva el porqué, y evita que la próxima auditoría lo reporte como si fuera nuevo."
     final_approval: "CONFIRMED por architect 2026-08-18 — 'cierra H-12 y H-13 con el no se hace'."
+
+  - id: FIX-HIPOTESIS-PRIMERO
+    title: "nexus-fix conjetura primero — medir sin hipótesis es divagar"
+    target: [skills/nexus-fix/SKILL.md, skills/nexus-debug/SKILL.md]
+    trigger: >
+      Reporte del architect desde uso real: FIX se desvía. El propio Claude lo diagnosticó en
+      esa corrida: "me quedé auditando el instrumento y nunca formulé la hipótesis; medir sin
+      hipótesis es divagar".
+    causa_raiz:
+      c1: "[E] La hipótesis nacía en P.5, DESPUÉS de 112 líneas de investigación instruida (P.4 en L267, P.5 en L379). El orden pedía recolectar antes de tener qué testear."
+      c2: "[E] P.4.1 pedía 'contexto completo': archivo, dependientes, BRs del flow, BRs de otros flows, findings de audit, captures. Sin hipótesis que acote, 'completo' no tiene borde — la investigación no termina, se abandona."
+      c3: "[E] EL HALLAZGO CENTRAL: el kill-check adversarial (P.4.4) estaba ANTES de la hipótesis (P.5). Se le pedía al modelo matar una conclusión que todavía no había formulado. Un escéptico sin objeto se vuelve sobre lo único disponible — el propio instrumento. La cita del architect es el síntoma exacto de esa instrucción."
+      c4: "[E] Auto-inducido el mismo día: P.4.5 (mejoras adyacentes) se había agregado DENTRO del bloque pre-hipótesis, sumando otra tarea exploratoria sin blanco."
+      c5: "[E] FIX no tenía límite anti-loop; DEBUG sí (5 ciclos)."
+    cambios:
+      - "P.4.0 Hipótesis cero: la explicación más simple del síntoma, barata, [H], escrita para ser matada. Si no se puede formular ninguna, el síntoma no está caracterizado — parar y pedir la caracterización."
+      - "P.4.0b Ciclo de hipótesis: buscar lo que la MATA (no lo que la confirma); muerta -> se registra con su evidencia en alternatives_discarded; siguiente."
+      - "P.4.1 pasa de 'contexto completo' a INVESTIGACIÓN DIRIGIDA. Regla dura: cada lectura declara qué hipótesis intenta confirmar o matar; si no podés nombrarla, no la hagas."
+      - "P.4.4 declara explícitamente que tiene objeto (la hipótesis viva) y manda volver a P.4.0 si se llegó sin ella."
+      - "P.4.5 movida a P.5b, después de la hipótesis — corrige el error del mismo día."
+      - "Cuadro 'qué se mide' al inicio de P.4: las 4 preguntas del ciclo con su dueño (causa real -> fix+debug · corrige -> el ejemplo antes/después verificado por correct/testing · no rompe -> testing+BRs en riesgo · confianza -> los dos grados)."
+      - "description del frontmatter reescrita: el orden viejo ('investiga, formula hipótesis') fijaba la expectativa equivocada al activarse."
+    tope_y_su_contrato:
+      regla: "3 hipótesis muertas -> PARAR y escalar. El cuarto intento no converge: falta información que el estático no da (reproducción)."
+      hueco_detectado_y_cerrado: >
+        [E] El tope habría creado un bloqueo: FIX escalaría sin hipótesis y DEBUG hace halt si
+        falta el schema hypothesis.*. Se cerró en las dos puntas — FIX escribe
+        needs_reproduction:true + hypotheses_discarded, y DEBUG acepta ese caso como MODO
+        EXPLORATORIO legítimo (reproducir NO exige hipótesis previa; es justamente lo que
+        desbloquea un estático que no converge). Las descartadas se cargan como territorio ya
+        cubierto.
+    principio: "Conjeturar barato y usar la investigación para matar la conjetura es lo que hace un buen depurador humano. Recolectar primero y concluir después es lo que hace un modelo sin blanco."
+    final_approval: "PENDING — aplicado y verificado; espera commit."

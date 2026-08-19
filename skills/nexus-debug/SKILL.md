@@ -81,6 +81,15 @@ applied / verified    -> fix ya aplicado. Sin acción de debug necesaria.
 1. Leer `fix_log.yaml#<fix_id>`. **Schema validation:**
    - Verificar que existe `hypothesis.root_cause`, `hypothesis.evidence`, `hypothesis.proposed_change`
    - Si alguno falta -> halt: "fix_log.yaml#<fix_id> incompleto — ¿nexus-fix Modo 1 completó su ejecución?"
+   - **Excepción — MODO EXPLORATORIO (v1.26.0).** Si el entry trae `needs_reproduction: true`
+     con `hypotheses_discarded` no vacío, el schema incompleto es LEGÍTIMO: significa que FIX
+     agotó su tope de hipótesis (3 muertas) y escaló acá **precisamente porque no hay hipótesis
+     que confirmar**. No hacer halt. Correr en modo exploratorio: el objetivo pasa a ser
+     **reproducir el síntoma**, no confirmar una causa. Reproducir no exige hipótesis previa —
+     y es lo único que puede desbloquear un análisis estático que no converge.
+     Las `hypotheses_discarded` se cargan como territorio YA descartado: no volver a
+     proponerlas sin evidencia de runtime que las reabra. Al obtener la reproducción, la
+     causa candidata que emerja vuelve a FIX por `--confirm` como cualquier otra.
 2. Mostrar resumen de la hipótesis a confirmar:
 
 ```
