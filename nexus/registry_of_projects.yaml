@@ -23,6 +23,25 @@ projects:
       - python-fastapi
     mode: profile
     note: "clon de agents-template; bootstrap greenfield del agente (14 intent-BRs) + RECONCILE-bootstrap-intent-001 abierta"
+  - project_id: agents_template
+    repo_root: "C:/Proyectos_MOFV/Agentes-bigdata/agents-template"
+    registered_at: "2026-08-13"
+    last_inventory_hash: a9e015c920c5035d16aba2f2adfac370971b9df8
+    last_seen: "2026-08-13"
+    last_nexus_action: entrypoint
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+      sentinel: done
+    stack_profiles_applied:
+      - python-fastapi
+    mode: profile
+    note: "clon de estudio del template (AD-002); el Agente 1 se construye encima en src/ingesta/"
   - project_id: asistente_fiscalia
     repo_root: C:/Proyectos_MOFV/asistente-fiscalia
     registered_at: "2026-06-18T00:00:00Z"
@@ -53,26 +72,14 @@ projects:
     pipeline_status: {inventory: done, discover: done, map: done, extract: done, audit: done, registry: dormant, sentinel: not_started}
     stack_profiles_applied: []
     mode: unknown_stack
-  - project_id: asistente_voz
-    repo_root: C:/Proyectos_MOFV/adv-gto/asistente-voz
-    registered_at: "2026-06-03T00:00:00Z"
-    last_inventory_hash: d8acd13
-    last_inventory_run_id: prep-20260603-asistente-voz
-    last_seen: "2026-06-03T00:00:00Z"
-    last_nexus_action: inventory
-    pipeline_status:
-      inventory: done
-      discover: not_started
-      map: not_started
-      extract: not_started
-      audit: not_started
-      registry: not_started
-      sentinel: not_started
-    stack_profiles_applied:
-      - python-fastapi
-    mode: profile
   - project_id: adv
     repo_root: C:/Proyectos_MOFV/asistente-voz
+    # Absorbe el duplicado `asistente_voz` (repo_root C:/Proyectos_MOFV/adv-gto/asistente-voz,
+    # registrado 2026-06-03, solo inventory a 1.19.0): mismo remote y mismo commit raiz, era
+    # un segundo clon del mismo repo registrado como proyecto aparte. El pipeline completo
+    # vive en esta ruta. Con el conocimiento versionado, ambos clones lo comparten via git.
+    otros_clones_locales:
+      - C:/Proyectos_MOFV/adv-gto/asistente-voz
     registered_at: "2026-05-21T16:56:20Z"
     last_inventory_hash: f717542f66ab01dbdbb483124b6bfa89e953afe9
     last_inventory_run_id: inv-20260523-001
