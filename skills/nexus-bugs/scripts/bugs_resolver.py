@@ -36,6 +36,14 @@ REQUERIDOS = ["id", "titulo", "estado", "severidad", "origen", "componente",
 LISTAS = {"ref_fix", "fix_sha", "entornos"}
 FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# Windows entrega una consola en codepage ANSI: imprimir una ficha con acentos
+# reventaba con UnicodeEncodeError y se reportaba como error interno (exit 4).
+for _flujo in (sys.stdout, sys.stderr):
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 def repo_root():
     r = subprocess.run(["git", "rev-parse", "--show-toplevel"],
