@@ -3,9 +3,9 @@ name: nexus-code-review
 description: NEXUS Capa K — revisión técnica adversarial de código CONTRA EL CONOCIMIENTO NEXUS. Su aporte que ninguna revisión genérica da: detectar código que CONTRADICE las BRs y flows documentados del proyecto (Fase 3.2) y comprensión inversa contra el registry (Fase 10). Requiere INVOCACIÓN EXPLÍCITA: "/nexus-code-review", "contrastá el código contra las BRs", "¿esto contradice alguna regla documentada?", o un barrido completo de 12 dimensiones pre-PR pedido a propósito. NO se auto-activa con "revisá este código" ni "¿está bien escrito?" — para revisión genérica de calidad el análisis nativo alcanza y es mucho más barato (REDISEÑO-K Fase 0). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix.
 ---
 
-# NEXUS-CODE-REVIEW v1.25.0 (Capa K — revisión técnica adversarial)
+# NEXUS-CODE-REVIEW v1.26.0 (Capa K — revisión técnica adversarial)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.26.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CODE-REVIEW responde **una sola pregunta**: *"¿está bien escrito este código?"*
 
@@ -38,7 +38,7 @@ Secuencia natural: `/nexus-code-review` → `/nexus-fix` o `/nexus-correct` → 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 skill_name: nexus-code-review
 layer: K
 runtime_mode: interactive
@@ -116,7 +116,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-CODE-REVIEW  v1.25.0  |  Capa K - revision tecnica
+  NEXUS-CODE-REVIEW  v1.26.0  |  Capa K - revision tecnica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -618,7 +618,7 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.26.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

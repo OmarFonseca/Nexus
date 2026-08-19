@@ -3,9 +3,9 @@ name: nexus-impact
 description: NEXUS Capa K — blast radius on-demand, read-only. Responde "¿qué tocaría este cambio ANTES de hacerlo?" derivando el impact_set (CORE §10.1) sobre un cambio dado (archivos, diff, BR-id o flow) SIN invalidar el ledger. Es el hermano on-demand y read-only de la derivación reactiva de nexus-sentinel: mismo motor §10.1, distinto uso (planear vs reaccionar). Granularidad file-level declarada (file:line + tiering por rango de línea), NO call-level. Trigger con "/nexus-impact", "¿qué tocaría si cambio X?", "¿cuál es el blast radius de esto?", "¿qué se rompe si toco Y?". Requiere conocimiento operacional (flows). Read-only — NO modifica nada.
 ---
 
-# NEXUS-IMPACT v1.25.0 · Capa K — Blast Radius On-Demand
+# NEXUS-IMPACT v1.26.0 · Capa K — Blast Radius On-Demand
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.26.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 IMPACT responde: *"¿qué flows, BRs y units tocaría este cambio, ANTES de hacerlo?"*
 
@@ -18,7 +18,7 @@ grafo call-level se evaluó y archivó por no confiable; ver `DESIGN_grafo-keyst
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 skill_name: nexus-impact
 layer: K
 runtime_mode: interactive          # read-only: deriva + reporta, NO escribe ni invalida
@@ -46,7 +46,7 @@ Capa K §7.1: NO declara `objective_check`/`exit_gates`. Integridad = precondici
 
 ```
 ====================================================
-  NEXUS-IMPACT  v1.25.0  |  Capa K - blast radius on-demand
+  NEXUS-IMPACT  v1.26.0  |  Capa K - blast radius on-demand
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -112,7 +112,7 @@ gana ésta — y esa divergencia es en sí un dato que vale reportar.
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.25.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.26.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Reusa CORE §10.1 (mismo motor que SENTINEL); NO duplica — cita la §sección.
 - [x] Read-only: NO invalida ledger, NO escribe `.nexus/`, NO toca código (§3, §18.1).
 - [x] Granularidad file-level **declarada** (§2.6 — no se presenta como call-level).

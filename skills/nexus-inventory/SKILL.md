@@ -3,9 +3,9 @@ name: nexus-inventory
 description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.25.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.26.0 (Capa 1 — mecánica)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
+> **Comply with NEXUS-CORE v1.26.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
 INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
@@ -24,7 +24,7 @@ caso— y se corrige en la regla, no re-corriendo hasta que coincida.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
@@ -114,7 +114,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.25.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.26.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -332,7 +332,7 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.25.0
+nexus_core_version: 1.26.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
@@ -372,7 +372,7 @@ language_distribution: {<language>: <fraction>…}        # distribución multi-
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.25.0` + cumple RULES.md primera instrucción.
+- [x] Declara `nexus_core_version: 1.26.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
 - [x] Lock adquirido en pre-fase (CORE §13).
 - [x] NEXUS-INV-004 — gitignore/dockerignore enforced.

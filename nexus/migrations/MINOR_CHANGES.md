@@ -598,3 +598,47 @@ CORE sync: §1.1 (puntero en fila Configuracion del UOM), §2.7 (nuevo), §24.2 
 ### Re-stamp universal
 - Actualizar nexus_core_version: 1.25.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
   archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
+
+## v1.26.0 — la cadena de confianza deja de apoyarse en promesas opcionales
+
+Tres decisiones del architect (2026-08-18) sobre hallazgos abiertos desde AUDIT-2026-06-05.
+Las tres son aditivas y backward compatible: los artefactos existentes siguen parseando y las
+obligaciones aplican de aca en adelante.
+
+### 1. architect_verified obligatorio para blast_radius: system_wide (H11 / decision 0.2)
+CORE §4.2 declaraba este flag "la unica tierra externa" del sistema — lo unico que no es un
+LLM validando a otro LLM — pero era opcional: un proyecto podia llegar a READY con CERO reglas
+verificadas por un humano. Ahora es obligatorio para las `system_wide`, no para todas.
+Acotado a proposito: exigirlo en todas frenaria cualquier registry grande, y el costo de
+equivocarse no es parejo — §15.2 carga las `system_wide` SIEMPRE en toda skill de Capa K, asi
+que una mal inferida contamina cada analisis posterior que la use como ancla.
+NO bloquea el pipeline (REGISTRY no puede asignar el flag); CALIFICA el READY.
+CORE sync: §4.2. Skills: validate (Tier 0 nuevo, separado y primero), prepare (segunda
+cualificacion del READY).
+
+### 2. REGISTRY verifica el ancla antes de congelar (confianza heredada)
+REGISTRY promovia a contrato confiando en la etiqueta [E]/[I] de EXTRACT, y esa confianza
+estaba mitigada SOLO por architect_verified — el flag que era opcional. Las dos puntas del
+mismo hueco, por eso se cierran juntas. Ahora, antes de aplicar la tabla de promocion,
+verifica mecanicamente que la evidencia siga viva: el file:line resuelve y el excerpt
+coincide. No re-hace el juicio de EXTRACT (seria duplicar trabajo caro sin mejor informacion);
+comprueba que el punto de apoyo no se movio. Ancla podrida -> pending con
+`evidence_anchor_rotted`, no active.
+CORE sync: §21.2 (pending_reason nuevo). Skills: registry (gate del ancla).
+
+### 3. CORRECT propone, SENTINEL confirma (H19)
+CORRECT es Capa K y queda fuera de los cinco mecanismos de integridad de cadena (§11) por
+diseno, pero marcaba `resolved` los pending_steps y cerraba entradas de reconciliacion con
+`closed_by: nexus-correct`: la misma skill que escribe el codigo declaraba saldada la deuda de
+conocimiento que ese codigo genero. Juez y parte sobre un artefacto de gobernanza del pipeline.
+Ahora CORRECT marca `candidate_resolved` con `candidate_evidence`, y SENTINEL —que ya corre
+despues, ya tiene autoridad exclusiva sobre el ledger y ya derivo el impact_set— confirma o
+devuelve a pending. No agrega un paso al flujo; le quita a CORRECT la ultima palabra sobre su
+propio trabajo. Un rechazo NO es un error del fix: es informacion de que no cubria lo que se creyo.
+`knowledge_debt_score` cuenta `candidate_resolved` como deuda ABIERTA — proponer no es saldar.
+CORE sync: §10.7 (reglas 2 y 3). Contrato: reconciliation.contract.md (estado nuevo, closed_by
+sin nexus-correct, tabla de consumidores). Skills: correct (P.4b), sentinel (Fase 5b nueva).
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.26.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
