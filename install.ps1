@@ -65,8 +65,13 @@ try {
 
     # --- Copiar framework (nexus\) -----------------------------------------
     Write-Host "-> Instalando archivos del framework..."
-    Get-ChildItem "$Repo\nexus" -Recurse | ForEach-Object {
-        $RelPath = $_.FullName.Substring("$Repo\nexus".Length)
+    # forma canonica: coincide con .FullName de los hijos (evita mismatch 8.3 short-name,
+    # ver mismo fix en $HooksRoot). $env:TEMP puede resolver en 8.3 (MIXTLI~1.FON) mientras
+    # Get-ChildItem devuelve .FullName en forma larga (mixtli.fonseca) -> el Substring por
+    # longitud quedaba corto y CORE.md terminaba en nexusus\CORE.md, no nexus\CORE.md.
+    $NexusRoot = (Get-Item "$Repo\nexus").FullName
+    Get-ChildItem $NexusRoot -Recurse | ForEach-Object {
+        $RelPath = $_.FullName.Substring($NexusRoot.Length)
 
         # Excluir backups y directorios de runtime
         if ($RelPath -match "\\health_reports\\" -or $RelPath -match "\\probe_history\\" -or $_.Name -like "*.bak_*") {
