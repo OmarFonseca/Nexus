@@ -30,6 +30,11 @@ audit_methodology:
       - "rpe: la 1.1 (2026-06-05) la marcaba para deprecar; B3 (2026-06-07) evaluó exactamente eso y resolvió KEEP. No era incumplimiento — era una decisión anulada."
       - "code-first lean start (GAP-2): reportado como pendiente; M2 y M3 (2026-06-08) ya lo habían implementado en CORE §15.2 ('si el código la contradice, gana el código'), fix P.4.1/P.4.4 y debug (trato §15.2 M2 + anti-anclaje A-08). Ninguno nombra GAP-2, por eso el grep no lo vio."
     corolario: "Un 'no se hizo' es una afirmación sobre el pasado y exige la misma evidencia que cualquier otra (§2.3 HVP). La ausencia de rastro textual es ausencia de evidencia, no evidencia de ausencia."
+  regla_sincronizar_el_instrumento:   # agregada 2026-08-18
+    enunciado: "Cerrar un hallazgo incluye actualizar ESTE archivo en el mismo movimiento. Sincronizar el ledger no es un paso opcional de higiene: es parte de la corrección."
+    por_que: "El 2026-08-18, al revisar pendientes, 5 hallazgos ya resueltos ese mismo día seguían listados como abiertos — se habían actualizado los hilos sistémicos pero no los findings por skill. Un plan armado sobre esa lista habría incluido trabajo ya hecho. Es la misma clase de defecto que el ledger documenta como GAP-6 en otro proyecto (el estado declara RESUELTO y la realidad dice otra cosa), esta vez dentro del propio instrumento de auditoría."
+    corolario: "El instrumento de medición también acumula drift, y nadie lo audita salvo que se lo audite a propósito. Si el ledger miente sobre lo cerrado, miente igual sobre lo abierto."
+    defecto_estructural_corregido: "Marcar 'status: resolved' sin MOVER la entrada fuera de la lista 'open:' deja una contradicción interna que el parse no ve (5 casos, corregidos el mismo día). Un hallazgo resuelto se mueve de lista, no se re-etiqueta en su lugar."
   sessions:
     - id: AUDIT-2026-06-05
       scope: "18 skills (encoding + diseño) + CORE 24 secciones (6 bloques)"
@@ -240,8 +245,9 @@ skills:
       valor_diferencial: 4       # dashboard map-centric con alertas contextuales y ROUTE derivado del estado real
     layer_k_lens: "n/a: pipeline"
     findings:
+      resolved:
+        - {ref: "SKILL.md:187-205", status: resolved, resolved_at: "2026-08-18", desc: "Fase 2.6 reimplementaba el blast-radius sin mencionar a nexus-impact. Cerrado: la fase ahora se declara vista de EXPLORACION y apunta a /nexus-impact como fuente canonica cuando el resultado se usa para decidir"}
       open:
-        - {ref: "SKILL.md:187-205", severity: high, desc: "Fase 2.6 (--impact=<node>) reimplementa el blast-radius completo (6 pasos propios) que nexus-impact ya resuelve como proposito unico — sin mencionar a nexus-impact ni una vez, sin delegar, sin marcar la vista como provisional pese a que skills.yaml declara 'impact manda; entrypoint delega (F-M3)' como pendiente"}
         - {ref: "SKILL.md:222-246", severity: medium, desc: "tabla de routing sigue siendo opt-in (solo se activa invocando /nexus explicitamente); ahora remite a CORE §24.1 en vez de duplicar la tabla (mejora menor de integridad, no de alcance)"}
       nota_positiva:
         - {ref: "skills/nexus/SKILL.md:12-14", desc: "el alias nexus sigue siendo trivial y correcto — 15 lineas, cero logica propia, delega 100% a nexus-entrypoint"}
@@ -483,8 +489,9 @@ skills:
     dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
     layer_k_lens: "SI, consulta real. impact_set_physical/logical se derivan de flows.yaml (evidence file:line) y registry (depends_on/precondition_of, SKILL.md:60-66) — sin ese conocimiento persistido el calculo se reduce a grep manual."
     findings:
+      resolved:
+        - {id: S3, status: resolved, resolved_at: "2026-08-18", desc: "nexus-impact ya declara la convivencia con la vista --impact= del dashboard y por que manda esta skill (motor CORE §10.1, tiering por rango de linea). La divergencia entre ambas se reporta como dato"}
       open:
-        - {id: S3, severity: medium, desc: "nexus-impact/SKILL.md:86-89 no menciona en ningun punto a nexus-entrypoint ni su vista --impact=<node> (algoritmo propio, ofrecida como puntero destacado del dashboard). Un architect que entra por /nexus no tiene senal de cual es la fuente canonica — la resolucion 'impact manda' vive solo en skills.yaml, no en la skill misma"}
         - {ref: "Tarjeta linea 5", severity: low, desc: "'decidir el cambio con el blast radius a la vista' no aclara que hacer si el arquitecto ya vio un blast radius distinto via /nexus --impact= (mismo cambio, dos respuestas posibles por S3)"}
 
   nexus-trace:
@@ -496,8 +503,8 @@ skills:
     dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
     layer_k_lens: "SI, la mas intensiva de las 4. Ensambla evidence file:line de registry, test_coverage_status de coverage_ledger y depends_on/precondition_of — con verificacion obligatoria de que cada test citado exista realmente."
     findings:
-      open:
-        - {id: S7, severity: medium, desc: "SKILL.md:95-98 (Lo que TRACE NO hace) no menciona a nexus-design (andamiaje P.1) ni a nexus-entrypoint (drill-into) pese a que skills.yaml documenta que ambos re-ensamblan la MISMA vista BR<->codigo<->test. Actua como fuente unica sin declarar que hoy coexisten 3 ensambladores del mismo dato"}
+      resolved:
+        - {id: S7, status: resolved, resolved_at: "2026-08-18", desc: "nexus-trace ya declara que conviven tres ensambladores (trace, design P.1, entrypoint drill-into) y por que manda: es el unico que verifica que cada test citado exista antes de darlo por cubierto"}
 
   nexus-capture:
     layer: K
@@ -508,8 +515,9 @@ skills:
     dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
     layer_k_lens: "PARCIAL, no confirmado desde la propia skill. ALIMENTA el conocimiento (produce .nexus/captures/*.yaml que fix/debug leen), pero en su propia ejecucion NO consulta flows.yaml/registry — el xref es una etiqueta de texto libre, no una verificacion cruzada."
     findings:
+      resolved:
+        - {id: S10, status: resolved, resolved_at: "2026-08-18", desc: "nexus-capture ya declara la frontera con engram por DESTINATARIO: lo que otra skill va a leer como insumo -> capture (viaja con el repo); lo que el architect necesita para retomar -> engram"}
       open:
-        - {id: S10, severity: high, desc: "nexus-capture/SKILL.md (grep completo, 0 matches 'engram') no declara cuando usar /nexus-capture en vez de engram. skills.yaml (2026-08-17) ya resolvio la frontera en prosa ('capture=proyecto, engram=sesion') pero esa resolucion nunca se propago al SKILL.md (ultima edicion 2026-05-26) — la decision de cual usar queda 100% a criterio ad-hoc"}
         - {ref: "P.6 (linea 154-156)", severity: low, desc: "--promote deriva la BR candidata solo del contenido del capture, sin cruzar contra registry/business_rules.yaml para detectar si ya existe una BR equivalente o contradictoria"}
 
   nexus-bugs:
@@ -539,8 +547,8 @@ skills:
     dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 2, integridad_tecnica: 3, valor_diferencial: 4}
     layer_k_lens: "No usa conocimiento persistido de NEXUS (es su universo excluyente) — construye el suyo propio (docs/atlas/*.md + engram). Coherente con su rol declarado."
     findings:
-      open:
-        - {severity: high, desc: "frontera .nexus/ no gateada — ninguna fase (D1/Pre-fase 1) chequea presencia de .nexus/ antes de correr; un architect puede invocarla sobre un repo NEXUS-activo sin freno (SKILL.md:5-6,31 vs ausencia de check en D1 L84-111; skills.yaml:563 si_falta=no_gateado). Sigue abierto: es H-10, dueno F-M3"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", desc: "frontera .nexus/ cerrada en F-M3 con un Paso 0 que la comprueba: detecta NEXUS activo, lo declara y espera confirmacion antes de producir una segunda fuente de verdad. Aviso, no bloqueo (sin las >=2 instancias que exige PROMOTION)"}
       resolved:
         - {resolved_at: "2026-08-18", desc: "atlas ya se versiona: .gitignore suma excepciones !skills/atlas/ y !skills/las-4/ (el patron skills/* + !skills/nexus-*/ las excluia por no llevar el prefijo). Decision del architect 2026-08-18"}
 
@@ -626,7 +634,7 @@ summary:
     - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Ver experiment_0.1"}
     - {id: "REDISEÑO-K-INCUMPLIDA", status: resolved, resolved_at: "2026-08-18", desc: "Fase 0 ejecutada en code-review (ver _decision_log#REDISENIO-K-FASE0), y corrección al propio hallazgo: rpe NUNCA estuvo incumplida — B3 (2026-06-07) la eximió explícitamente con un KEEP confirmado. Doble lección: (1) una Fase declarada 'segura y no condicionada' no debe quedar detrás de un gate que aplica a otra cosa — H-03 bloqueaba la contracción, no esto; (2) el agente auditor concluyó 'decisión no implementada' sin cotejar el registro de decisiones: afirmar que algo no se hizo exige verificar antes si una decisión posterior lo anuló."}
     - {id: "HEALTH-BLIND-SPOT", status: resolved, resolved_at: "2026-08-18", desc: "CERRADO con alcance declarado: Fase 2b + check_wiring.py (W1/W2/W3) verifican que el mecanismo declarado esté instalado, y check-encoding.py ya detecta la degradación a '?' que HEALTH creía indetectable. Lo que sigue sin cubrirse, y ahora está escrito en la propia fase en vez de ser un hueco tácito: que el evento DISPARE (el cableado es necesario, no suficiente). CORRECCIÓN 2026-08-18: el ejemplo que lo ilustraba (H-02, 'hook muerto 10 semanas') era un diagnóstico erróneo — ver H-02. La evidencia que SÍ sostiene el hilo, y es más fuerte porque está medida: check-encoding.py no detecta degradación a '?' ASCII y por eso 3 corrupciones reales en nexus-extract y nexus-validate sobrevivieron a dos auditorías completas. El patrón verdadero no es 'hooks muertos' sino 'el gate no cubre la clase de defecto que tiene enfrente'."}
-    - {id: "S3-S7-NO-RESUELTOS-EN-PRACTICA", status: open, severity: medium, desc: "las resoluciones de skills.yaml ('impact manda', 'trace manda') no se propagaron a los SKILL.md reales: nexus-entrypoint (Fase 2.6) y nexus-sentinel no mencionan a nexus-impact; nexus-design/nexus-entrypoint no mencionan a nexus-trace pese a re-ensamblar la misma vista BR<->código<->test"}
+    - {id: "S3-S7-NO-RESUELTOS-EN-PRACTICA", status: resolved, resolved_at: "2026-08-18", desc: "Las resoluciones que vivian solo en skills.yaml ya estan en los SKILL.md reales: entrypoint apunta a impact, impact declara la convivencia, trace declara los tres ensambladores, design remite a trace, capture declara la frontera con engram. Falta solo sentinel<->impact (Tanda 2)"}
     - {id: "MOJIBAKE-CORRECT", status: resolved, resolved_at: "2026-08-18", desc: "corrupción de encoding real en nexus-correct/SKILL.md líneas 148,186,249 — reparada con bordes ASCII (convención de nexus-fix/nexus-debug). Lección abierta: check-encoding.py no la atrapó porque su whitelist mira BOM/mojibake/U+FFFD, no degradación a '?' ASCII — un carácter perdido que ya no es inválido es invisible para el gate"}
     - {id: "SKILLS-YAML-CAPA-MISLABEL", status: resolved, resolved_at: "2026-08-18", desc: "6 filas (no 2: también anclaje, explorar, atlas, las-4) pasaron a capa: companion en nexus/skills.yaml. Los conteos ahora reconcilian exactos con CORE §16: 27 canonical + 6 companions = 33"}
     - {id: "ATLAS-LAS4-SIN-GIT", status: resolved, resolved_at: "2026-08-18", desc: "versionadas por decisión del architect: .gitignore suma !skills/atlas/ y !skills/las-4/. Lección: una lista blanca por prefijo ('!skills/nexus-*/') excluye en silencio a todo lo que no lo lleve — el mismo patrón puede repetirse con cualquier companion futura sin prefijo nexus-"}
@@ -636,7 +644,7 @@ summary:
   product_decisions_pending:   # del catálogo de mejoras — decisión del architect
     - {id: "0.1", status: resolved, desc: "RESPONDIDA por EXP-0.1: la premisa de amortización NO se sostiene como se enunció. Ver EXP-0.1-LEY."}
     - {id: "0.2", status: open, desc: "política architect_verified — gate 95% UNIVERSAL confirmado; falta aplicar a system_wide. Confirmado sin cambios (H11) en re-audit 2026-08-17."}
-    - {id: "1.1", status: "DECIDED_pero_no_implementada", decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 (segura, adoptar, NO condicionada al re-audit): verificado en re-audit 2026-08-17 que NO se ejecutó en code-review ni en rpe — 0 rastro textual, mismo conteo de líneas. Acción recomendada: ejecutar Fase 0 ahora, independiente de F-M3; Fase 1 (validar el [H] de cross-ref barato) sigue pendiente."}
+    - {id: "1.1", status: "Fase_0_ejecutada", decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 EJECUTADA el 2026-08-18 en code-review (deprecada la superficie de auto-activacion, no la capacidad; ver _decision_log#REDISENIO-K-FASE0). La parte de rpe NO correspondia: B3 (2026-06-07) la habia anulado con un KEEP confirmado. Fase 1 (validar el [H] del cross-ref barato) y Fase 2 (escalada progresiva, condicional) siguen pendientes"}
 
   next_actions:   # actualizado 2026-08-18 tras la ronda de correcciones acotadas
     - "PENDIENTE: ejecutar la Fase 0 de REDISEÑO-K (code-review/rpe) — ya autorizada sin condición desde 2026-06-05, no depende de F-M3"
