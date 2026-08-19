@@ -17,6 +17,25 @@ Output: JSON hookSpecificOutput.additionalContext si hay charter; si no, nada.
 """
 import sys, json, os, re
 
+_ACTOR = "proyecto_sessionstart"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def find_charter(cwd):
     d = os.path.abspath(cwd or os.getcwd())
     for _ in range(25):
@@ -73,6 +92,8 @@ def main():
     try:
         charter = find_charter(data.get("cwd"))
         if not charter:
+            _ev(data.get("cwd") or os.getcwd(), "charter_sessionstart",
+                "precondition_absent", motivo="sin PROYECTO.md en el arbol")
             sys.exit(0)
         text = open(charter, encoding="utf-8").read()
     except Exception:

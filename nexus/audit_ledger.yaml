@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: audit_ledger
-nexus_core_version: 1.19.0
-last_updated: "2026-06-05"
+nexus_core_version: 1.27.0
+last_updated: "2026-08-18"
 maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -23,6 +23,18 @@ maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo
 
 audit_methodology:
   framework: "6 fases (Comprensión·Hipótesis·Ataque·Defensa·Mejoras·Veredicto) + 4 métodos (M1 Divide·M2 Abogado del diablo·M3 Seis sombreros·M4 Teoría de hipótesis)"
+  regla_decision_no_implementada:   # agregada 2026-08-18 tras DOS falsos positivos en la misma ronda
+    enunciado: "Antes de reportar que una decisión 'no se implementó', es OBLIGATORIO cotejar nexus/_decision_log.yaml y responder dos preguntas: (a) ¿una decisión POSTERIOR la anuló o la reemplazó? (b) ¿se implementó SIN citar su ID?"
+    por_que: "El re-audit AUDIT-2026-08-17 concluyó 'DECIDED_no_implementada' para dos ítems usando como método el grep de rastros textuales de la decisión (palabras como 'REDISEÑO', 'lean', 'adelgazar'). El método es estructuralmente falible: una implementación cambia comportamiento, no se firma con el ID de la decisión que la motivó. Los dos casos se refutaron leyendo el registro de decisiones."
+    casos:
+      - "rpe: la 1.1 (2026-06-05) la marcaba para deprecar; B3 (2026-06-07) evaluó exactamente eso y resolvió KEEP. No era incumplimiento — era una decisión anulada."
+      - "code-first lean start (GAP-2): reportado como pendiente; M2 y M3 (2026-06-08) ya lo habían implementado en CORE §15.2 ('si el código la contradice, gana el código'), fix P.4.1/P.4.4 y debug (trato §15.2 M2 + anti-anclaje A-08). Ninguno nombra GAP-2, por eso el grep no lo vio."
+    corolario: "Un 'no se hizo' es una afirmación sobre el pasado y exige la misma evidencia que cualquier otra (§2.3 HVP). La ausencia de rastro textual es ausencia de evidencia, no evidencia de ausencia."
+  regla_sincronizar_el_instrumento:   # agregada 2026-08-18
+    enunciado: "Cerrar un hallazgo incluye actualizar ESTE archivo en el mismo movimiento. Sincronizar el ledger no es un paso opcional de higiene: es parte de la corrección."
+    por_que: "El 2026-08-18, al revisar pendientes, 5 hallazgos ya resueltos ese mismo día seguían listados como abiertos — se habían actualizado los hilos sistémicos pero no los findings por skill. Un plan armado sobre esa lista habría incluido trabajo ya hecho. Es la misma clase de defecto que el ledger documenta como GAP-6 en otro proyecto (el estado declara RESUELTO y la realidad dice otra cosa), esta vez dentro del propio instrumento de auditoría."
+    corolario: "El instrumento de medición también acumula drift, y nadie lo audita salvo que se lo audite a propósito. Si el ledger miente sobre lo cerrado, miente igual sobre lo abierto."
+    defecto_estructural_corregido: "Marcar 'status: resolved' sin MOVER la entrada fuera de la lista 'open:' deja una contradicción interna que el parse no ve (5 casos, corregidos el mismo día). Un hallazgo resuelto se mueve de lista, no se re-etiqueta en su lugar."
   sessions:
     - id: AUDIT-2026-06-05
       scope: "18 skills (encoding + diseño) + CORE 24 secciones (6 bloques)"
@@ -30,38 +42,52 @@ audit_methodology:
     - id: EXP-0.1-2026-06-05
       scope: "experimento empírico NEXUS vs Claude Code base — 4 celdas A/B headless en asistente-voz-miami (medición real de tokens vía transcripts + calidad)"
       detail: "ver experiment_0.1_token_amortization.yaml (protocolo, resultados, fix_scrutiny, derived_improvement_gaps). Respondió 0.1 con una ley precisa y destiló 6 gaps + un rediseño convergente. 1 fix-scrutiny mató mi propio fix (carga selectiva) y redirigió."
+    - id: F-M0-2026-08-17
+      scope: "barrido F-M0 del SPEC-NEXUS-MANIFIESTO: 34 SKILL.md completos + 13 hooks (código) + settings/instaladores + CORE 1.25.0 + guías/contratos/ledgers. NO es re-audit de calidad (dimensiones/veredictos siguen anclados a 1.19.0): es inventario de acoplamiento, solapes y enforcement."
+      detail: "producto: nexus/MANIFIESTO_F-M0.md + nexus/skills.yaml. Hallazgos F-M0 abajo (sección framework_sweep_f_m0), cada uno con dueño de fase."
+    - id: F-M2-2026-08-17
+      scope: "F-M2 del SPEC-NEXUS-MANIFIESTO: doctrina de puertas + parte de guardia + cierre de H-01/H-02/H-07/H-08/H-11. Enforcement real, no solo documentación (a diferencia de F-M1)."
+      detail: "producto: nexus/GUIA-PUERTAS.md (nuevo). hooks/nexus_map_sessionstart.py extendido (bugs/partes/shadow/nexus-check, probado con datos sintéticos en repo temporal). H-01 cableado, H-02 recableado (destapó y corrigió B16/B17, dos bugs latentes en los instaladores). H-07/H-08 corregidos. H-11 resuelto por doctrina. check-consistency.py verificado OK post-cambios a CORE.md."
+    - id: AUDIT-2026-08-17-CORE
+      scope: "re-audit completo de nexus/CORE.md (1952 líneas) contra AUDIT-2026-06-05. Cierra H-03 (ledger vencido) para la parte core:."
+      detail: "6 agentes en paralelo cubrieron CORE + las 33 skills (5 lotes temáticos). Metodología idéntica a AUDIT-2026-06-05 aplicada de cero, no repetida de memoria."
+    - id: AUDIT-2026-08-17-PIPELINE
+      scope: "re-audit de las 9 skills del pipeline (inventory/discover/map/extract/audit/registry/sentinel/entrypoint/prepare) + alias nexus"
+    - id: AUDIT-2026-08-17-CICLO-K
+      scope: "re-audit del ciclo de corrección Capa K (fix/debug/correct/validate/testing/code-review/rpe)"
+    - id: AUDIT-2026-08-17-CONSTRUCCION
+      scope: "re-audit de skills de construcción (design/build/refine-hu/rule-validator/bootstrap/charter/create-skills/create-agents)"
+    - id: AUDIT-2026-08-17-K-QUERY
+      scope: "re-audit de skills de consulta/registro (impact/trace/capture/bugs)"
+    - id: AUDIT-2026-08-17-GRUPO2
+      scope: "re-audit de standalone/companion/meta (anclaje/explorar/atlas/las-4/health)"
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CORE
 # ═══════════════════════════════════════════════════════════════════════════
 core:
-  version: 1.19.0
-  audited_at: AUDIT-2026-06-05
+  version: 1.25.0
+  audited_at: AUDIT-2026-08-17-CORE
   verdict: solida
-  verdict_note: "Sólido, epistémicamente Excelente, con deuda de mantenimiento. La base conceptual (§1, §2.3, §2.5, §2.6, §11, §12) es de las mejores; los problemas son de mantenimiento, no de diseño."
+  verdict_note: "Sin cambio de caracter vs 2026-06-05: base conceptual (UOM, HVP, Permanent Skepticism, Garantia Honesta) excelente; los problemas siguen siendo de mantenimiento. La deuda mecanica NO bajo pese a F-M2 (H-01/02/07/08/11 resueltos): aparecieron 2 items nuevos de la misma familia (conteo 15-vs-17 Capa K, tabla §16.3 rota) mientras el orden de subsecciones (§10.6/10.5, §15.2/15.3-4) sigue intacto desde AUDIT-2026-06-05. Cierra H-03 del ledger (re-audit vencido)."
   dimensions:
-    coherencia_interna: 3       # violaba 'una fuente de verdad' (§13 dup, 10-vs-18) — parcialmente corregido
-    honestidad_epistemica: 5    # §2.5/§2.6 son ejemplares — el modelo de garantía honesta es referencia
-    cumplimiento_contrato: 4    # define bien los contratos; rpe diverge de §16
-    integridad_tecnica: 3       # version-skew (4 versiones), blast_radius fantasma, §13-HE sin tildes — corregido
-    valor_diferencial: 5        # el UOM + honestidad epistémica son el diferencial real de NEXUS
+    coherencia_interna: 3    # 15-vs-17 en 4 lugares (L613/700/1109/1404) vs §16.2 real (17, L1444-1464); nexus-bugs canonical (§16.2 L1464) ausente de §24.1; orden §10.6/10.5 y §15.2/15.3-4 sin resolver desde AUDIT-2026-06-05
+    honestidad_epistemica: 5 # §2.5/§2.6 (L240-329) plenamente integrados con ADR-019/020; regla 5 "desanclaje propio no es valor" (L327) cierra el riesgo de auto-elogio; CORE no emite veredictos absolutos sobre si mismo
+    cumplimiento_contrato: 4 # §7/§7.1 (L646-724) completos y consistentes con §16.1/16.2 (verificado contra nexus-rpe/SKILL.md, H12 viejo RESUELTO); baja por el conteo stale dentro del propio §7.1 (L700) y nexus-bugs fuera de §24
+    integridad_tecnica: 3    # encoding limpio (check-consistency OK), ASCII enforced (§19); pero tabla §16.3 rota por blank-lines (L1495-1507, 6 cortes) + conteo 15/17 — deuda mecanica nueva reemplazando la vieja, no neta
+    valor_diferencial: 5     # UOM/HVP/Permanent Skepticism/Garantia Honesta siguen siendo mecanismo verificable, no ceremonia
   findings:
-    resolved:   # corregidos en AUDIT-2026-06-05, CORE.md v1.19.0 entregado
-      - {id: H28, desc: "version-skew interno (v1.3/1.6/1.7/1.16) → unificado a 1.19.0"}
-      - {id: H26, desc: "blast_radius fantasma §15.2 (flow_wide/feature_scoped) → valores canónicos §21.1"}
-      - {ref: "§5", desc: "'10 SKILL.md' → '18 SKILL.md'"}
-      - {ref: "§13-HE", desc: "tildes faltantes (ejecución/instrucción/única/está) → corregidas"}
-      - {ref: "§18.1", desc: "'Regla 2' duplicada (commit/push) → Regla 2 + Regla 3"}
-      - {ref: "encoding", desc: "BOM eliminado, UTF-8 limpio"}
-      - {id: "§13-dup", desc: "dos secciones '## 13' (Header + Concurrency) → consolidadas bajo §13 padre (§13.1 Header + §13.2 Concurrency); 0 citas rotas, sin renumeración en cascada"}
-      - {id: H27, desc: "template §24.3 → añadida 'Regla 0 — Confianza antes de actuar' con gate 95% universal que referencia §2.3/§4/§8/§2.5; se propaga a proyectos nuevos vía PREPARE"}
-    open:       # requieren protocolo (rompen citas) o decisión de diseño
-      - {id: "orden", severity: low, desc: "subsecciones fuera de orden: §10.6 antes de §10.5; §15.2 después de §15.3/15.4"}
-      - {id: H12, severity: medium, desc: "rpe en §16 declara requires que su SKILL.md no formaliza — divergencia CORE↔realidad"}
-      - {id: H24, severity: medium, desc: "declaración de 'núcleo irreducible' solo en testing; falta para code-review/debug/correct"}
-      - {id: "§10.3", severity: medium, desc: "'cambio trivial' ambiguo — debería anclarse a criterio objetivo (E/I/H + reversibilidad)"}
-      - {id: "§10.7", severity: high, desc: "CORRECT (Capa K) cierra reconciliations del pipeline sin verificación de cadena"}
-      - {id: "§11", severity: medium, desc: "'Capa K fuera de la cadena' no es estricto — toca reconciliations y _state.yaml"}
+    resolved:
+      - {ref: "§5/§16", desc: "version-skew v1.23.0 -> v1.25.0 confirmado corregido (L508, L1408); sin otras menciones stale de version vigente en el cuerpo"}
+      - {id: H12, desc: "rpe: CORE (L1455, requires: -) y nexus-rpe/SKILL.md (requires: []) ya coinciden — la divergencia CORE<->skill quedo resuelta por el rediseno de precondiciones de ADR-018"}
+      - {ref: "§10.3", desc: "'cambio trivial' ya no es ambiguo: definido por senales S1-S6 objetivas (L867-872), tal como pedia el hallazgo de AUDIT-2026-06-05"}
+      - {id: "capaK-conteo", resolved_at: "2026-08-18", desc: "4 citas decian 'las 15 de §16.2' cuando §16.2 lista 17 — corregidas las 4 (L613, L700, L1109, L1404); la lista nombrada de L1109 ahora incluye CHARTER y BUGS que faltaban"}
+      - {id: "bugs-sin-ruta", resolved_at: "2026-08-18", desc: "nexus-bugs ya tiene fila en §24.1 (puerta 'roto'), sincronizada con el template de nexus-prepare §4.1 (gate C3 verificado en verde) y con GUIA-PUERTAS.md"}
+      - {id: "tabla-16.3-rota", resolved_at: "2026-08-18", desc: "quitadas las lineas en blanco entre filas; la tabla de §16.3 vuelve a renderizar sus 7 companions como tabla en GFM"}
+    open:
+      - {id: "orden", severity: low, desc: "sin cambio desde AUDIT-2026-06-05: §10.6 antes de §10.5 (L880 vs L902); §15.2 despues de §15.3/§15.4 (L1309/L1330 vs L1365)"}
+      - {id: H24, severity: medium, desc: "sin cambio: 'nucleo irreducible' solo declarado explicito para testing (L1468-1479); code-review/debug/correct siguen sin el equivalente pese a que ADR-017 argumenta el mismo tipo de distincion para code-review y CORE no lo refleja"}
+      - {id: "§10.7-correct", severity: high, desc: "sin cambio: CORRECT (Capa K, fuera de los 5 mecanismos de §11 por diseno, L1109) cierra reconciliation entries del pipeline (regla 2 de §10.7, L973-977) sin pasar por handoff verification ni objective_check — sigue siendo el punto donde Capa K escribe directo sobre artefactos de gobernanza del pipeline"}
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SKILLS — Pipeline orquestado (Capa 1, 2, 2-rev, 3, meta)
@@ -70,269 +96,699 @@ skills:
 
   nexus-inventory:
     layer: 1
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida
-    verdict_note: "Diseño operacional de primer nivel (concurrencia, exclusiones, bootstrap). Rebajada de Excelente por la retórica de 'determinismo' sobre un ejecutor cognitivo."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 3, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 4}
+    verdict_note: "Mecanica de primer nivel madura; la transicion bootstrap->maintenance (P.4) delega correctamente en REGISTRY (evidence.file ausente en intent-BRs). La retorica de 'determinismo mecanico' (SKILL.md:16) sigue sin resolverse desde AUDIT-2026-06-05, texto identico."
+    dimensions:
+      coherencia_interna: 4      # "arbitro del determinismo" (L16-17) convive sin tension formal con P.4 (L125-130), que exige juicio semantico de una skill que se declara mecanica estricta (L13)
+      honestidad_epistemica: 3   # L16 "inventarios identicos" — reclamo de determinismo mecanico sobre ejecutor cognitivo, finding L16 de AUDIT-2026-06-05 textualmente identico hoy
+      cumplimiento_contrato: 5   # requires:[] correcto; produces calza 1:1 con skills.yaml; frontera con DISCOVER/MAP explicita (L349-353)
+      integridad_tecnica: 4      # Tarjeta usa check unicode, distinto del "OK" ascii de discover/map/extract/audit/registry/sentinel (hallazgo cross-cutting)
+      valor_diferencial: 4       # content_hash + 7 kinds + coverage_ledger INIT exhaustivo (L266-276)
+    layer_k_lens: "n/a: pipeline"
     findings:
-      open:
-        - {ref: "L16", severity: medium, desc: "'produce inventarios idénticos' = vocabulario mecánico sobre proceso cognitivo (viola §2.6 R1)"}
-        - {ref: "gate 1.00", severity: medium, desc: "exhaustividad 1.00-o-halt: gate binario sobre proceso probabilístico"}
-        - {ref: "Tarjeta", severity: low, desc: "caja ASCII corrupta (uniforme en 13 skills)"}
+      resolved:
+        - {ref: "SKILL.md:289-308", desc: "Tarjeta de Skill ya no muestra corrupcion de caja ASCII (finding previo de AUDIT-2026-06-05)"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "limite declarado: deterministas son las REGLAS, no el ejecutor", ref: "SKILL.md:16", severity: medium, desc: "vocabulario de determinismo mecanico sobre proceso cognitivo — sin resolver desde AUDIT-2026-06-05"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "limite declarado: mide cobertura del BARRIDO, no acierto de la clasificacion", ref: "SKILL.md:81", severity: medium, desc: "exhaustiveness_threshold 1.00 — gate binario sobre proceso probabilistico, sin cambios"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "declarado como la UNICA inferencia semantica, con regla de ante-duda-no-transicionar", ref: "SKILL.md:125-130", severity: medium, desc: "P.4 exige que INVENTORY (Capa 1, no razona arquitectura) juzgue si 'detecta codigo real del proyecto' para decidir bootstrap->maintenance — inferencia semantica en skill mecanica estricta"}
 
   nexus-discover:
     layer: 2
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida
-    verdict_note: "Cognición bien estructurada con herencia epistémica honesta. Rebajada por 'exhaustividad' que sobrevende su alcance y fricción de UX (paradas múltiples)."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    verdict_note: "Maduro bien: monorepo con 3 opciones sin halt ciego, soporta polyglot, y ahora justifica explicitamente por que leer entrypoints enteros no viola no_re_scan — defensa proactiva, no post-hoc."
+    dimensions:
+      coherencia_interna: 4      # SKILL.md:192-194 anticipa y resuelve la tension no_re_scan vs leer archivos completos en Brazo A
+      honestidad_epistemica: 4   # L216-218 ahora fundamenta el umbral 0.10 ("~1 de 10 es ruido tolerable"), mejora sobre "sin fundamento" previo, aunque sigue sin dato medido
+      cumplimiento_contrato: 4   # requires:[nexus-inventory] correcto; scope_exclusions requieren architect_confirmed (L267-277)
+      integridad_tecnica: 4      # Tarjeta "OK" ascii (L335-339), inconsistente con inventory/entrypoint/prepare
+      valor_diferencial: 4       # Brazo A+B verificacion exhaustiva del patron arquitectonico contra TODO el grafo (L190-223)
+    layer_k_lens: "n/a: pipeline"
     findings:
       open:
-        - {ref: "Brazo B", severity: medium, desc: "'verificación EXHAUSTIVA' sobre grafo que pudo construir incompleto (imports dinámicos)"}
-        - {ref: "0.10", severity: low, desc: "umbral de tolerancia sin fundamento empírico"}
+        - {ref: "SKILL.md:216-218", severity: low, desc: "umbral 0.10 ahora justificado en texto pero sigue sin base empirica medida"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "claim acotado: exhaustivo sobre el grafo TRAZADO; un match dice 'ninguna arista conocida viola'", ref: "SKILL.md:198-207", severity: medium, desc: "Brazo B verifica exhaustivamente un dependency_graph trazado cognitivamente, no AST real — puede ser exhaustivo sobre grafo incompleto si hay imports dinamicos (sin cambios)"}
 
   nexus-map:
     layer: 2
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida
-    verdict_note: "La reconciliación de endpoints (4.1b) es lo mejor de la tanda — único punto donde el error se CORTA en vez de etiquetarse. Patrón recurrente: vocabulario mecánico sobre proceso cognitivo."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    verdict_note: "Mejor evolucion del grupo: 4.1c (reconciliacion contra fuente EXTERNA) cierra un hueco auto-diagnosticado (L216-220: la garantia commands_enumerated==commands_total era autoconsistente y no detectaba deriva). Auto-correccion real, no cosmetica."
+    dimensions:
+      coherencia_interna: 4      # Fase 4.1b (ancla INVENTORY) y 4.1c (ancla fuente externa) conviven sin friccion
+      honestidad_epistemica: 4   # L248-249 sigue declarando pesos de criticidad "heuristica default NO validada empiricamente" — mismo finding previo, abierto
+      cumplimiento_contrato: 5   # L216-230 fuerza EJECUTAR la fuente externa en la corrida, endureciendo el objective_check commands_reconciled_against_source
+      integridad_tecnica: 4      # Tarjeta "OK" ascii (L291-296)
+      valor_diferencial: 5       # enumeracion exhaustiva + reconciliacion doble (interna y externa) de comandos
+    layer_k_lens: "n/a: pipeline"
     findings:
       open:
-        - {ref: "0.85", severity: medium, desc: "umbral skeleton sin denominador documentado en SKILL.md (vive en contract.md externo)"}
-        - {ref: "criticidad", severity: medium, desc: "pesos de ranking marcados 'no validados' pero dirigen atención del architect"}
-        - {ref: "objective_check", severity: low, desc: "checks 'critical' ejecutados por el mismo modelo cognitivo que trazó los paths"}
+        - {ref: "SKILL.md:255", severity: low, desc: "formula de operational_skeleton_coverage vive en operational_map.contract.md §11, no autocontenida en SKILL.md"}
+      resolved:
+        - {ref: "SKILL.md:216-230", desc: "4.1c command_reconciliation contra fuente externa cierra la autoconsistencia que 4.1b sola no detectaba"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "ya estaba declarado honestamente en el SKILL.md — sin edicion necesaria, verificado", ref: "SKILL.md:248-249", severity: medium, desc: "pesos de ranking de criticidad marcados no-validados pero dirigen la cola de EXTRACT — sin cambios"}
 
   nexus-extract:
     layer: 2
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida   # rozando excelente
-    verdict_note: "La mejor diseñada del pipeline. Mejor diseño anti-alucinación (evidence_excerpt_matches verificable). Grietas de borde, no de concepción."
-    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    verdict_note: "El defecto de integridad mas concreto auditado — flows.yaml no parseable por excerpts mal emitidos (memoria del proyecto) — esta corregido con regla dura y explicita (7.3b, block-scalar obligatorio). Sigue siendo la skill mejor disenada del pipeline."
+    dimensions:
+      coherencia_interna: 5      # 7.3b (L258-266) regla dura sin excepciones ambiguas, criterio explicito para caso de una sola linea
+      honestidad_epistemica: 5   # L245-248 explica el POR QUE de cada umbral (branches 1.00 duro a proposito; sources/ratio toleran ruido)
+      cumplimiento_contrato: 5   # precondition skeleton>=0.85 sin bypass (L130, invariante duro); frontera con MAP/REGISTRY explicita
+      integridad_tecnica: 5      # 7.3b (L258-266) corrige con regla verificable el defecto real de mojibake/YAML roto documentado en memoria del proyecto — sube de 4 a 5
+      valor_diferencial: 5       # evidence_excerpt_matches (L60-62) es el mejor anti-alucinacion del pipeline
+    layer_k_lens: "n/a: pipeline"
     findings:
       open:
-        - {ref: "excerpt", severity: low, desc: "rigor opcional: 'if excerpt provided' permite reglas EXPLICITA sin excerpt verificado"}
-        - {ref: "cap 30", severity: medium, desc: "flujos >30 archivos hacen halt → los flujos más complejos quedan sin modelar"}
-
-  nexus-registry:
-    layer: 2
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida
-    verdict_note: "Gobernanza madura (DORMANT default, pending unificado, bypass honesto). Rebajada por confiar ciegamente en confianza heredada — punto donde el error acumulativo se SOLIDIFICA en canon."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
-    findings:
-      open:
-        - {ref: "confianza heredada", severity: high, desc: "congela BRs confiando 100% en etiqueta E/I/H de EXTRACT sin re-verificar. Mitigado solo por architect_verified (opcional)"}
-        - {ref: "complejidad", severity: medium, desc: "628 líneas, 12 objective_checks — mayor superficie de deuda futura"}
+        - {ref: "SKILL.md:60-62", severity: low, desc: "evidence_excerpt_matches solo corre 'if excerpt provided' — una regla EXPLICITA puede quedar sin excerpt verificado (sin cambios)"}
+      resolved:
+        - {ref: "SKILL.md:258-266", desc: "7.3b excerpt como YAML block-scalar obligatorio corrige el defecto real 'flows.yaml no parseable' citado como motivacion en el propio SKILL.md"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "consecuencia declarada: el cap sesga el conocimiento hacia lo simple sin bajar el % de cobertura", ref: "SKILL.md:83,101-102", severity: medium, desc: "flow_too_complex halt a >30 archivos — flujos mas complejos quedan sin modelar salvo ampliar el cap"}
 
   nexus-audit:
     layer: 2-rev
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida
-    verdict_note: "Cumple su rol con honestidad ejemplar sobre sus límites ('LLM-sobre-LLM, no verificación independiente'). El false_positive_survival_rate es epistemología de alto nivel."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
+    verdict: solida   # rozando excelente
+    verdict_note: "Fase 7.5 (adversarial review, Gap-2) responde bien y acotado al problema de auto-certificacion que la propia skill reconoce (L16-17: LLM-sobre-LLM, no verificacion independiente). H6 de AUDIT-2026-06-05 (Phase C duplicada) no es identificable en la version actual — tratado como superado por el rediseno de fases, no verificado por diff directo."
+    dimensions:
+      coherencia_interna: 4      # Fase 7.5 acotada solo a modeled_confident (L262-264) con razon explicita para excluir partial/unknown
+      honestidad_epistemica: 5   # L60-62 false_positive_survival_rate es "METRICA INFORMACIONAL, no gate" con matiz fino
+      cumplimiento_contrato: 4   # requires:[nexus-extract]; produce audit.yaml como excepcion declarada al Shadow Mode (L29-30)
+      integridad_tecnica: 4      # Tarjeta "OK" ascii (L319-326)
+      valor_diferencial: 5       # 5 dimensiones excluyentes + six-hats + adversarial review dirigido a modeled_confident
+    layer_k_lens: "n/a: pipeline"
     findings:
-      open:
-        - {id: H6, severity: high, desc: "Phase C duplicada con divergencia entre §2.5 (canónico) y la implementación de la skill"}
+      resolved_or_superseded:
+        - {id: H6, desc: "'Phase C duplicada con divergencia §2.5 vs implementacion' no identificable en la estructura de fases actual (1-8, 5.5, 6.5, 7, 7.5) — tratado como superado por el rediseno, sin verificacion por diff de versiones intermedias"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "deuda asumida y declarada: no vencen a proposito, pero el reporte muestra su antiguedad", ref: "SKILL.md:131-134", severity: medium, desc: "audit_suppressions solo emite warning tras >5 corridas sin resolver — sin expiracion forzada ni escalamiento a bloqueante"}
+
+  nexus-registry:
+    layer: 2
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
+    verdict: solida
+    verdict_note: "Dos mejoras de fondo desde AUDIT-2026-06-05: (1) Fase 2.5 (Intent Reconciliation Pass) formaliza como CONTRATO -con verdictos tipados y anti-duplicacion- lo que la memoria del proyecto marcaba resuelto solo por Knowledge-First (heuristica). (2) doctrina DORMANT sigue siendo ejemplo de claridad."
+    dimensions:
+      coherencia_interna: 4      # Fase 2.5 (L216-249) se integra sin friccion con pending_reasons unificado (L199-213)
+      honestidad_epistemica: 5   # 9.4b (L348-355) declara explicito que 0 BRs sobre extract parcial es "esteril por cobertura parcial", nunca "sistema sin reglas" — sube de 4 a 5
+      cumplimiento_contrato: 5   # DORMANT declarado 3 veces con el mismo mensaje; frontera con bootstrap resuelta explicita en Fase 2.5 — sube de 4 a 5
+      integridad_tecnica: 4      # Tarjeta "OK" ascii (L377-384)
+      valor_diferencial: 5       # Intent Reconciliation Pass con verdictos tipados (confirmed/confirmed_partial/drift/not_implemented/no_intent, L234-241)
+    layer_k_lens: "n/a: pipeline"
+    findings:
+      resolved:
+        - {ref: "SKILL.md:216-249", desc: "Intent Reconciliation Pass formalizada como contrato con verdictos tipados y anti-duplicacion explicita"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "acoplamiento con CORE declarado deliberado; la deuda esta ahi, no en la cantidad", ref: "SKILL.md:58-94", severity: medium, desc: "12 objective_checks — mayor superficie de deuda futura si CORE cambia (linea real 424, no 628 como en AUDIT-2026-06-05, parece simplificado)"}
+        - {ref: "SKILL.md:192", status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — gate del ancla antes de congelar: file:line resuelve + excerpt coincide; ancla podrida va a pending con evidence_anchor_rotted en vez de congelarse con confianza heredada. No re-hace el juicio de EXTRACT, comprueba que el punto de apoyo no se movio", desc: "confianza heredada: EXPLICITA/INFERIDA se promueven a BR sin re-verificacion independiente del confidence de EXTRACT — mitigado solo por architect_verified opcional (sin cambios)"}
 
   nexus-sentinel:
     layer: 3
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida   # rozando excelente
-    verdict_note: "El órgano que hace que el conocimiento no se pudra. Detección de drift por content_hash es garantía MECÁNICA real (rara en NEXUS). Corta el error acumulativo y limpia architect_verified honestamente."
-    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    verdict_note: "Organo mas disciplinado del grupo: sesgo fail-safe declarado y aplicado en 3 puntos distintos. Pregunta especifica del encargo (sentinel vs impact): la resolucion declarada en skills.yaml sigue siendo correcta en principio, pero el SKILL.md no menciona a nexus-impact en ningun punto — la frontera es invisible para quien lea solo este archivo."
+    dimensions:
+      coherencia_interna: 5      # "ante incertidumbre, sobre-invalidar" aparece en Fase 2 (L154-159) y Fase 3 (L175-176) aplicado consistentemente
+      honestidad_epistemica: 5   # L206-209 gate anti-EP-3: honestidad sobre un modo de fallo propio ya ocurrido
+      cumplimiento_contrato: 4   # requires:[nexus-inventory] correcto pero lee registry/project_profile sin declararlos requires (coherente con skills.yaml si_falta:avisa); CERO mencion a nexus-impact pese a compartir motor §10.1
+      integridad_tecnica: 4      # Tarjeta "OK" ascii (L322-329)
+      valor_diferencial: 5       # tiering por proximidad de linea + propagacion logica + knowledge_debt_score
+    layer_k_lens: "n/a: pipeline"
     findings:
       open:
-        - {id: H18, severity: medium, desc: "propagación lógica profundidad 1 — cadenas >2 pueden quedar invalidadas en silencio"}
-        - {ref: "impact_explosion", severity: low, desc: "gate >50% units hace halt — puede paralizar refactors grandes legítimos"}
-
-  nexus-prepare:
-    layer: 3
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida
-    verdict_note: "Orquestador que cumple su mandato de integridad. MODO READY con comprehension check es honestidad estructural. Encoding reconstruido (lossy tipo 2) en AUDIT-2026-06-05."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
-    findings:
+        - {id: H18, severity: medium, desc: "propagacion logica de dependencias (§15.4) profundidad 1, no transitiva — cadenas mas largas invalidadas en silencio mas alla de un salto (sin cambios)"}
+        - {ref: "SKILL.md:180-182", severity: low, desc: "gate impact_explosion (>50% directly_impacted) puede paralizar refactors grandes legitimos (sin cambios)"}
       resolved:
-        - {ref: "encoding", desc: "corrupción lossy (? por ¿/—/acentos) reconstruida; UTF-8 sin BOM/CRLF"}
-        - {id: H27, desc: "template §24.3 ahora tiene gate 95% (Regla 0); PREPARE lo propaga a proyectos nuevos"}
-      open:
-        - {ref: "Capa K", severity: medium, desc: "no orquesta Capa K — el uso diario (fix/correct) corre sin los 5 mecanismos"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "sentinel declara la convivencia: misma §10.1, distinto tiempo verbal (reacciona vs planea)", severity: medium, desc: "SKILL.md completo no menciona a nexus-impact pese a compartir el motor CORE §10.1 (skills.yaml linea 167) — resolucion 'sentinel reacciona, impact planea' correcta en principio pero invisible para quien lea solo este archivo"}
 
   nexus-entrypoint:
     layer: 3
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
     verdict: solida
-    verdict_note: "Buen dashboard del pipeline. Tiene tabla de routing (Fase ROUTE) pero solo actúa si se entra por /nexus — no intercepta cada mensaje. Encoding reconstruido en AUDIT-2026-06-05."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    verdict_note: "Crecio mucho desde AUDIT-2026-06-05 (view=graph, --impact, decisions, debt, quality) sin dejar de ser read-only en sentido estricto. Pero el hallazgo mas serio del grupo vive aca: la vista --impact=<node> (Fase 2.6) es un segundo algoritmo de blast-radius completo, con logica de riesgo y Mermaid propios, y el SKILL.md no menciona en ningun punto que nexus-impact existe o que 'impact manda'. Es la brecha entre resolucion-declarada y disciplina-documental mas grande de las 9 skills del pipeline."
+    dimensions:
+      coherencia_interna: 3      # Fase 2.6 (L187-205) implementa blast-radius completo (6 pasos, scoring propio, Mermaid propio) dentro de una skill cuyo proposito declarado es "dashboard read-only" — el proposito de una linea ya no describe bien lo que hace
+      honestidad_epistemica: 4   # read_only_invariant gateado (L45-47) y respetado en la practica; falta la honestidad sobre la propia duplicacion
+      cumplimiento_contrato: 3   # Fase 2.6 (L187-205) contradice en la practica la frontera que skills.yaml declara resuelta ("impact manda; entrypoint deberia delegar, F-M3") — el SKILL.md actual no delega, no cita a nexus-impact, no marca la vista como provisional
+      integridad_tecnica: 4      # Tarjeta unicode (L269-274), consistente con prepare
+      valor_diferencial: 4       # dashboard map-centric con alertas contextuales y ROUTE derivado del estado real
+    layer_k_lens: "n/a: pipeline"
     findings:
       resolved:
-        - {ref: "encoding", desc: "corrupción lossy en description (?qu? sabe NEXUS) reconstruida — era causa del síntoma de activación"}
+        - {ref: "SKILL.md:187-205", status: resolved, resolved_at: "2026-08-18", desc: "Fase 2.6 reimplementaba el blast-radius sin mencionar a nexus-impact. Cerrado: la fase ahora se declara vista de EXPLORACION y apunta a /nexus-impact como fuente canonica cuando el resultado se usa para decidir"}
       open:
-        - {ref: "routing", severity: medium, desc: "tabla de routing opt-in (solo vía /nexus), no ambiental — síntoma 'no sugiere skill adecuada'"}
+        - {ref: "SKILL.md:222-246", severity: medium, desc: "tabla de routing sigue siendo opt-in (solo se activa invocando /nexus explicitamente); ahora remite a CORE §24.1 en vez de duplicar la tabla (mejora menor de integridad, no de alcance)"}
+      nota_positiva:
+        - {ref: "skills/nexus/SKILL.md:12-14", desc: "el alias nexus sigue siendo trivial y correcto — 15 lineas, cero logica propia, delega 100% a nexus-entrypoint"}
 
-  nexus-health:
-    layer: meta
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida   # rozando excelente
-    verdict_note: "La mejor pieza de gobernanza. Se diagnostica a sí mismo (detectó la Phase C rota antes que la auditoría). Límite irreducible: meta-validador cognitivo puede dar el mismo falso positivo que valida."
-    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+  nexus-prepare:
+    layer: 3
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-PIPELINE
+    verdict: solida
+    verdict_note: "Cumple su mandato de integridad de cadena con disciplina real (READY cualificado, nunca pelado). MODO CADENA y MODO CICLO son la MISMA competencia (orquestacion con verificacion de handoff) aplicada a disparadores distintos — no cuenta como segundo proposito genuino. La generacion de CLAUDE.md (Fase 4.1) SI es un tercer trabajo cualitativamente distinto (autoria de documento) — version mas leve del patron H-13 de nexus-fix, pero real. Correccion de dato: el encargo describia esta skill como '674+ lineas'; la cifra real es 414 (674 corresponde a nexus-fix, H-13)."
+    dimensions:
+      coherencia_interna: 4      # MODO CADENA/CICLO/READY (L97-105) bien delimitados por precondicion, sin ambiguedad
+      honestidad_epistemica: 5   # READY cualificado (L232-244): "Preparado aqui significa pipeline corrido, no sistema comprendido" — mejor ejemplo de honestidad estructural del grupo
+      cumplimiento_contrato: 4   # requires:[] correcto; produce CLAUDE.md#nexus_section, artefacto de naturaleza distinta a _state.yaml/decision_log
+      integridad_tecnica: 4      # Tarjeta unicode (L392-397), consistente con entrypoint
+      valor_diferencial: 5       # 5 mecanismos de chain integrity + resumibilidad completa via _state.yaml
+    layer_k_lens: "n/a: pipeline"
     findings:
       open:
-        - {ref: "Fase 8b", severity: medium, desc: "efficacy_probe (único punto que mide si el modelo es CORRECTO, no solo coherente) es opt-in"}
-        - {id: H25, severity: medium, desc: "no detectó divergencia §16↔SKILL.md (rpe) — el check puede tener huecos"}
-        - {id: "nuevo", severity: medium, desc: "no audita CORE contra sí mismo — nadie verificó CORE hasta esta auditoría"}
+        - {ref: "SKILL.md:269-365", severity: medium, desc: "Fase 4.1 embebe ~80 lineas de template canonico de CLAUDE.md dentro del orquestador — autoria de documento, competencia distinta de orquestar handoffs. Version mas leve del patron H-13; candidato a extraer o unificar con nexus-charter (ninguno de los dos SKILL.md menciona al otro)"}
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SKILLS — Capa K (interactivas, architect-in-the-loop)
+# SKILLS — Ciclo de correccion Capa K (interactivas, architect-in-the-loop)
 # Lente aplicada: ¿usa el conocimiento persistido o solo acompaña a Claude Code?
 # ═══════════════════════════════════════════════════════════════════════════
 
   nexus-fix:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: solida
-    verdict_note: "NÚCLEO-K legítimo. La que más justifica la Capa K — registry_load_strategy + cruce de BRs es imposible sin el conocimiento persistido. Es el diferenciador de NEXUS hecho producto."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
-    layer_k_lens: "USA el conocimiento intensamente (17 refs). Núcleo-K indiscutible."
+    verdict_note: "Sigue siendo el NUCLEO-K legitimo — cruce de BRs/captures/registry bajo HVP (P.4.1) es imposible sin conocimiento persistido. H-13 se resuelve asi: la separacion interna Modo 1 / Modo 2 / MODO RESOLUCION SI esta bien delimitada (numeracion P.x vs R.x, deteccion de modo explicita en P.0) — no es una skill confundida. El problema real no es de claridad interna sino de CONTRATO: MODO RESOLUCION invoca /nexus-debug y /nexus-correct por nombre (R.3, R.5) sin declararlo en requires."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "USA el conocimiento intensamente y sin cambios: BRs bajo HVP (SKILL.md:274-281), captures filtrados por xref (L284-286), kill-check condicional al gate §2.5 con honestidad de coste declarada (B2, L302-303: 'costo hasta 3x tokens... desvio hacia la respuesta incorrecta'). Nucleo-K indiscutible."
     findings:
       resolved:
-        - {id: H6, desc: "mojibake Phase C (â€—/Â§/hipÃ³tesis) corregido en AUDIT-2026-06-05"}
-      open:
-        - {ref: "Tarjeta", severity: low, desc: "caja ASCII corrupta"}
-
-  nexus-validate:
-    layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida
-    verdict_note: "NÚCLEO-K crítico. Único productor de architect_verified — la única tierra externa del sistema. Irreemplazable."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
-    layer_k_lens: "USA y PRODUCE el conocimiento (20 refs). Tierra externa. Núcleo-K crítico."
-    findings:
-      resolved:
-        - {id: H6, desc: "mojibake Phase C corregido en AUDIT-2026-06-05"}
-      open:
-        - {id: H11, severity: high, desc: "architect_verified es opcional/no-bloqueante (§4.2) — proyecto puede estar READY con 0 verificadas. DECISIÓN 0.2: hacer obligatorio para system_wide"}
+        - {ref: encoding, desc: "sin mojibake — verificado byte a byte, limpio"}
+        - {id: H-13, status: cerrado_no_se_hace, decidido_at: "2026-08-18", cierre: "NO se parte la skill (ver _decision_log#NO-SE-HACE-H12-H13). Accion alternativa pendiente si se quiere cerrar el defecto REAL: declarar la orquestacion en el contrato o legitimarla en CORE §11 — una linea, no una cirugia", desc: "MODO RESOLUCION invoca debug/correct por nombre (SKILL.md:176,184) sin declararlo en requires:[nexus-registry] — segundo orquestador de facto junto a prepare, sin decision de legitimacion (skills.yaml: 'pendiente de re-audit'). Matiz del re-audit: la separacion interna SI esta bien hecha; el defecto es de frontera de contrato, no de diseno interno."}
 
   nexus-debug:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: solida
-    verdict_note: "FRONTERA. Disciplina valiosa (4 gates de confianza, anti-anclaje) pero atada a fix, no al conocimiento directamente. 'NEXUS-flavored Claude Code'."
+    verdict_note: "Frontera metodologica limpia — 4 gates objetivos para [E] en modo live (L.4, L209-216), anti-drift a 5 ciclos, disciplina 'no teorizar antes de citar evidencia' (L192). Sigue siendo la skill que aporta METODO (E-I-A-C heredado de las-4), no uso directo del conocimiento — confirma el veredicto de junio sin cambios."
     dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
-    layer_k_lens: "Dependencia INDIRECTA del conocimiento (vía fix_log). Aporta método, no uso del conocimiento."
+    layer_k_lens: "Dependencia INDIRECTA (via fix_log + captures como contexto, L96-98). Aporta metodo, no consulta profunda del conocimiento persistido."
     findings:
-      resolved:
-        - {id: H6, desc: "mojibake Phase C corregido en AUDIT-2026-06-05"}
+      open:
+        - {id: "phase-c-shallow", severity: low, desc: "Phase C (L291-308) carece de la clasificacion ceremonial/substantive/not_applicable que fix y validate si adoptaron — solo registra confidence_level. Mejora de honestidad epistemica no propagada de forma pareja dentro del mismo ciclo"}
+        - {ref: "tarjeta-ascii", severity: low, desc: "Tarjeta usa caja ASCII (L351-361) en vez del box-drawing unicode que usan fix/testing/code-review/rpe"}
 
   nexus-correct:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: solida
-    verdict_note: "FRONTERA, la más riesgosa: única skill que ESCRIBE código, y opera fuera de los 5 mecanismos de integridad. Tiene check post-apply propio (lo reconoce como 'el extremo más riesgoso')."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
-    layer_k_lens: "Usa conocimiento de segunda mano (final_scope de fix). Escribe código sin verificación de cadena."
+    verdict_note: "Sigue siendo la frontera mas riesgosa del grupo por diseno (unica que escribe codigo), pero con el mejor contrapeso mecanico: A.6 re-deriva el diff aplicado y verifica contencion en final_scope.files antes de registrar (L274-279). H19/H20 siguen abiertos y sin mencion en F-M0/F-M1/F-M2. Hallazgo nuevo no visto en ninguna auditoria previa: corrupcion de encoding real en 3 lineas."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 3, valor_diferencial: 3}
+    layer_k_lens: "Usa conocimiento de segunda mano (final_scope de fix_log, L126-128). No produce ni consulta registry directamente — correcto por diseno (registry es de sentinel)."
+    findings:
+      resolved:
+        - {id: "mojibake-nuevo", resolved_at: "2026-08-18", desc: "bordes decorativos de L148/186/249 degradados a '?' literales (verificado a nivel de bytes: 0x3F, mientras el ó y el — de las mismas lineas seguian siendo UTF-8 valido). Reconstruidos en ASCII puro con la convencion que ya usan nexus-fix L487/493 y nexus-debug L322/332 ('--- Titulo ---' / '------'), que no puede volver a degradar."}
+        - {id: H19, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — CORRECT propone candidate_resolved, SENTINEL confirma y cierra", desc: "declaraba final_scope sin verificacion externa previa a A.6, y CORRECT cierra reconciliations del pipeline con el (§10.7) — sin cambios desde AUDIT-2026-06-05"}
+        - {id: H20, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — mismo mecanismo que H19: lo que CORRECT escribe en reconciliation ahora es una PROPUESTA que SENTINEL valida", desc: "modificaba artefactos del pipeline (reconciliation, P.4b) saltando los 5 mecanismos — sin cambios"}
+      open:
+        - {id: "correct-vs-build-sin-frontera", severity: low, desc: "grep de 'build' en SKILL.md completo: 0 resultados. Pese a que skills.yaml (S4) declara mecanica apply identica a nexus-build, nexus-correct no lo menciona en ningun punto"}
+        - {ref: "tarjeta-ascii", severity: low, desc: "misma caja ASCII que debug (L471-482)"}
+
+  nexus-validate:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
+    verdict: solida
+    verdict_note: "La mejor pieza epistemica del grupo, sin cambios de fondo desde junio pero con el estandar de honestidad mas alto observado: regla explicita anti-simulacion sobre Phase C ('nunca implicar que el anti-sesgo cambio el resultado', L585-588), delta computation conservador ante staleness, 'no auto-aprueba BRs en silencio' declarado explicito (L636). H11 sigue abierto."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "USA y PRODUCE conocimiento intensamente — verifica procedencia del registry por header (created_by: nexus-registry, L100-104), no solo presencia. Tierra externa (architect_verified) irreemplazable, sin cambios."
     findings:
       open:
-        - {id: H19, severity: high, desc: "declara final_scope sin verificación externa, y CORRECT cierra reconciliations del pipeline con él (§10.7)"}
-        - {id: H20, severity: medium, desc: "modifica artefactos del pipeline (reconciliation) saltando los 5 mecanismos"}
-
-  nexus-capture:
-    layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
-    verdict: solida
-    verdict_note: "NÚCLEO-K modesto pero legítimo. Alimenta el store de conocimiento que fix/debug consultan. Chica, enfocada, fronteras claras."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 4}
-    layer_k_lens: "USA y alimenta el conocimiento. Coherente y barata. Se queda."
-    findings: {open: []}
+        - {ref: "tarjeta-ascii", severity: low, desc: "tabla de flows usa caja ASCII (L264-271), misma inconsistencia de presentacion que debug/correct"}
+      resolved:
+        - {id: H11, status: resolved, resolved_at: "2026-08-18", cierre: "v1.27.0 — obligatorio para system_wide; Tier 0 propio en esta skill", desc: "architect_verified era opcional/no-bloqueante — decision 0.2 del ledger pendiente"}
 
   nexus-testing:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: prometedora_inmadura
-    verdict_note: "Honesta hasta declarar su propio solapamiento. Valor único = detección de false_fix (~80 líneas de 386). El resto es 'red de seguridad reactiva' que ella misma admite solapada."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 2}
-    layer_k_lens: "Solo el núcleo false_fix usa el conocimiento (vs BRs). El resto solapa con debug/sentinel/code-review."
+    verdict_note: "La seccion 'Nucleo irreducible vs overlap' (L57-84) SI declara con precision el nucleo (false_fix) y hasta admite que ni esa deteccion es descubrimiento independiente (B4, L71-79, autocritica notable). PERO esa honestidad de prosa no baja al artefacto operativo: el reporte (Fase 8, L337-360) y la Tarjeta (L372-386) presentan las 6 fases con el mismo peso visual. Sin cambios estructurales desde junio pese al track REDISEÑO-K propio (DECIDED 2026-06-05) — 0 menciones de la decision en el archivo."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "Matiz sobre el ledger previo: no es cierto que solo el nucleo false_fix usa el conocimiento — Fase 2 (conductual) y Fase 4 (contradiccion) SI consultan flows.yaml/BRs directamente (L146-233). El problema no es ausencia de uso, es ausencia de EXCLUSIVIDAD: ese territorio ya lo cubren debug/sentinel/code-review/audit, declarado honestamente por la propia skill."
     findings:
       open:
-        - {id: "1.1", severity: medium, desc: "candidata a adelgazar — valor único cabría en ~80 líneas; el resto es solapamiento declarado"}
+        - {id: "1.1", severity: medium, status: DECIDED_no_implementada, desc: "grep de 'redise|lean|adelgaz|deprecad|DECIDED' sobre el archivo: 0 resultados. La decision architect 2026-06-05 sigue sin ejecutarse."}
+        - {id: "requires-delgado", severity: low, desc: "requires:[nexus-inventory] pero P.3 (L104-111) carga 6 artefactos sin declarar sus condiciones de ausencia en el contrato"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "el reporte pone false_fix_candidates primero y marca el resto como territorio compartido", id: "reporte-sin-jerarquia", severity: medium, desc: "Fase 8 (L337-360) y Tarjeta (L372-386) presentan false_fix_candidates con el mismo peso que contradictions/regressions/runtime_risks/architectural_risks — la declaracion de nucleo en prosa no se refleja en la estructura del artefacto que consume el architect"}
 
   nexus-code-review:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: riesgosa
-    verdict_note: "Sobredimensión: 617 líneas, 12 fases, pero ~85% es linter-LLM genérico que Claude Code ya hace. Solo Fase 3.2 (contradicción BR) y Fase 10 usan el conocimiento NEXUS. Principal sospechosa de diluir el espacio de activación."
-    dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 2}
-    layer_k_lens: "~15% usa el conocimiento. ~85% reempaqueta Claude Code base. Candidata fuerte a adelgazar (decisión 1.1)."
+    verdict_note: "Sin cambios estructurales desde junio: 618 lineas (era 617), 12 fases intactas. La decision DECIDED REDISEÑO-K (2026-06-05) marco explicitamente esta skill para 'Fase 0 (segura, adoptar): deprecacion REVERSIBLE de lo redundante' — accion que el propio architect califico como NO condicionada al re-audit. Verificado por grep: 0 menciones de la decision. Evidencia mas concreta del re-audit: una decision ya tomada, marcada como segura de ejecutar sin esperar, simplemente no se ejecuto. Sigue siendo ~85% linter-LLM generico con solo Fase 3.2 y Fase 10 usando conocimiento NEXUS real."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "~15% usa conocimiento NEXUS (Fase 3.2 br_contradiction L216-230; Fase 10 inverse_comprehension cruzando flows.yaml L446-467). ~85% es analisis estatico generico que Claude Code base haria sin .nexus/. Sin cambios desde junio."
     findings:
+      resolved:
+        - {id: "1.1", resolved_at: "2026-08-18", desc: "Fase 0 EJECUTADA (ver _decision_log#REDISENIO-K-FASE0): deprecada la superficie de auto-activacion, NO la capacidad. La description ya no dispara con 'revisa este codigo'/'esta bien escrito' (donde competia contra el analisis nativo por 2-4x el costo); pasa a invocacion explicita + el disparador genuino (contrastar codigo contra BRs). Las 12 fases siguen completas. Protegido el cross-ref (3.2 br_contradiction + 10 comprension inversa). Sincronizados CORE §24.1, template de prepare §4.1 y la prohibicion §24.2-7 (que obligaba a correr la skill y habria anulado la deprecacion). NO se adopto el modo-lean-por-default: es Fase 2, condicional al [H] de Fase 1"}
       open:
-        - {id: "1.1", severity: high, desc: "adelgazar: absorber Fase 3.2 + Fase 10 en fix; el resto es ceremonia que compite por activación"}
+        - {id: "phase-c-shallow", severity: low, desc: "Phase C (L520-540) sin la clasificacion ceremonial/substantive/not_applicable de fix/validate — mismo gap que debug"}
 
   nexus-rpe:
     layer: K
-    version: 1.19.0
-    audited_at: AUDIT-2026-06-05
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CICLO-K
     verdict: prometedora_inmadura
-    verdict_note: "Intelectualmente elegante (Kahn, Critical Path) pero la que MENOS usa el conocimiento NEXUS — opera sobre artefactos de la propia Capa K. Sus gates dicen 'no me uses con <8 hallazgos'. Caso de uso estrechísimo."
-    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 2}
-    layer_k_lens: "3 refs. Capa sobre capa — planifica trabajo de otras skills K. Validada por dogfood sobre sí misma."
+    verdict_note: "Skill epistemicamente mas rigurosa del grupo en su dominio estrecho — gradua cada arista del FDG por E/I/H (Fase 2, L152-201), exige confirmacion del architect para promover H->I, declara sin rodeos que su propio dogfood 'es auto-validacion, NO validacion independiente' (L412). Sigue siendo la que MENOS usa conocimiento NEXUS profundo. Igual que code-review: 0 rastro de la decision DECIDED de junio pese a estar nombrada explicitamente en ella."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 2}
+    layer_k_lens: "3 refs — capa sobre capa, planifica trabajo de otras skills K sin tocar flows/BRs/registry directamente. Confirmado sin cambios desde junio."
     findings:
       open:
-        - {id: H12, severity: medium, desc: "§16 declara requires nexus-code-review que su SKILL.md no formaliza (requires: [])"}
-        - {id: "1.1", severity: medium, desc: "candidata a ser modo de 'fix --all' en vez de skill independiente"}
+        - {id: H12, severity: medium, status: open_unchanged, desc: "CORE §16 declaraba requires nexus-code-review que el SKILL.md formaliza como requires:[] — el finding de CORE ya se dio por resuelto en este mismo re-audit (ver core.findings.resolved), la skill lo justifica en P.1"}
+        - {id: "1.1", status: superseded_por_B3, corregido_at: "2026-08-18", desc: "CORRECCION al re-audit: la 1.1 (2026-06-05) nombro a rpe como candidata a 'modo de fix --all', pero la decision B3 (2026-06-07, dos dias posterior) evaluo exactamente esa conversion y el architect resolvio 'Opcion A — KEEP + afilar honestidad. NO convertir/deprecar', CONFIRMED y cerrada. El agente del re-audit reporto 'DECIDED_no_implementada' sin cotejar _decision_log: no es incumplimiento, es una decision anulada por otra posterior. Leccion de proceso: un hallazgo de 'decision no implementada' exige revisar si una decision mas nueva la reemplazo"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SKILLS — Construccion (Capa K: features nuevas + eje greenfield + derivacion)
+# ═══════════════════════════════════════════════════════════════════════════
+
+  nexus-design:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida   # rozando excelente
+    verdict_note: "El self-check de anclaje (P.5.1), nacido de un defecto empirico real (0/236 BRs citadas, IDs fabricados), es la mejor defensa anti-simulacion del grupo. Regla anti-fabricacion dura (P.1.3) y Phase C con declaracion honesta de '0 cambios'. Grieta unica: P.3 no redirige explicitamente a fix cuando 'ya existe pero distinto' podria ser un defecto, no un cambio."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "USA el conocimiento intensamente y por obligacion estructural: P.1 fuerza construir el andamiaje (flows/BR/AC/TC/audit/captures por ID real) ANTES de leer codigo crudo (SKILL.md:81-105). Nucleo-K genuino."
+    findings:
+      open:
+        - {ref: "S4-skills.yaml", severity: low, desc: "mecanica de apply solapa con nexus-correct; declarado y aceptado, no fusionar"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "P.3 distingue contradice-una-BR (defecto, a /nexus-fix) de nunca-especificado (cambio, sigue en design)", ref: "P.3", severity: medium, desc: "'existe pero distinto' no se etiqueta explicitamente como posible defecto a redirigir a nexus-fix (SKILL.md:141-142); la frontera con fix depende del ruteo R.1b upstream, no de un test propio"}
+
+  nexus-build:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida   # rozando excelente
+    verdict_note: "El check post-apply (diff subconjunto de scope, con revert automatico) es un gate mecanico duro real, raro en Capa K interactiva (SKILL.md:158-166). Frontera con fix repetida y explicita en 3 lugares; runtime_verified:false por default es honestidad estructural."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "Re-verifica el plan de design contra codigo real antes de construir (B2/M3) — no hereda el modelo sin confirmar; consumo indirecto pero disciplinado (SKILL.md:94-111)."
+    findings:
+      open:
+        - {ref: "P.1 supuestos H", severity: low, desc: "supuestos abiertos sin resolver solo 'avisan', no bloquean (SKILL.md:91-92), contrasta con el gate P.4 explicitamente 'duro, no soft'"}
+
+  nexus-refine-hu:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida
+    verdict_note: "Intake bien acotado, honesto (todo candidato HIPOTESIS, anti-fabricacion BR-cand-NNN). Valor unico declarado ('detectar ambiguedad y huecos') parcialmente duplicado por rule-validator sin declararlo en ninguno de los dos lados."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "Raiz greenfield — no consume conocimiento persistido (requires:[] correcto, es la puerta de entrada); su input es la HU, no .nexus/."
+    findings:
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "rule-validator PARTE de los flags de refine-hu en vez de re-derivarlos; declarado por que se juzga dos veces y obligacion de explicar si difieren", id: "eje-B-redundancia", severity: medium, desc: "Fase 4 ya produce flags ambiguity/untestable/conflict_with_existing (SKILL.md:76-78,103) que rule-validator recalcula desde cero en su sombrero Blanco sin declarar que los consume — juicio duplicado entre las dos skills del eje"}
+
+  nexus-rule-validator:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida
+    verdict_note: "Seis sombreros bien aplicado (secuencial, sin mezclar, azul integra no decide). Pero el documento que dice reusar (evaluation_protocol.md) no lo lista como consumidor — divergencia doctrina<->skill no menor para una skill que se autodenomina el hogar concreto del aparato adversarial."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "Consume el artefacto refined/ de refine-hu y opcionalmente registry (sparse-load §15.2) para conflict-check — uso real, aunque parcialmente redundante con lo que refine-hu ya flageo."
+    findings:
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "rule-validator agregado como consumidor en evaluation_protocol.md", id: "doctrina-desalineada", severity: high, desc: "nexus/evaluation_protocol.md lineas 17-23 lista como consumidores solo nexus-audit, Reviewer pass y nexus-forge; nexus-rule-validator NO aparece pese a SKILL.md:45-46 declarar 'su mecanismo anti-sesgo es el protocolo de seis sombreros (evaluation_protocol.md)'"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "idem: el sombrero Blanco parte de los flags previos", id: "eje-B-redundancia", severity: medium, desc: "el sombrero Blanco (SKILL.md:65-68) recalcula ambiguity/untestable que refine-hu ya habia flageado"}
+
+  nexus-bootstrap:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida   # rozando excelente
+    verdict_note: "Cierre de eje limpio y honesto: intent-BRs CONDICIONAL+pending+origin bootstrap_intent (SKILL.md:66-70), seccion Honestidad explicita ('NO es verdad — es intencion'). El paso 6.b (proteger el seed de git clean con propuesta de commit gated) es defensa concreta y poco comun contra perdida de conocimiento sin codigo."
+    dimensions: {coherencia_interna: 5, honestidad_epistemica: 5, cumplimiento_contrato: 5, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "Consume el VSET validado (registry-shaped) y siembra directamente en la superficie registry/ invertida — uso genuino y estructuralmente central del conocimiento en direccion inversa (ADR-021)."
+    findings: {open: []}
+
+  nexus-charter:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida
+    verdict_note: "Buen diseno anti-duplicacion (R-02: lee o delega, nunca re-deriva). El modo DERIVADO tiene criterio objetivo (existencia de project.yaml/architecture.yaml/operational_map.yaml); el limite greenfield/minimo no lo tiene — depende de lectura subjetiva de 'solo scaffolding' vs 'codigo real', sin invocar inventory ni ningun check mecanico."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "LEE project.yaml/architecture.yaml/operational_map.yaml/flows.yaml cuando existen (modo DERIVADO); en greenfield delega en vez de fabricar."
+    findings:
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "declarado que es JUICIO, con enumeracion por comando y confirmacion del architect", ref: "Fase 1", severity: medium, desc: "frontera greenfield vs avanzado-sin-conocimiento sin umbral operacional (SKILL.md:61-69) — a diferencia de DERIVADO, que si tiene criterio de existencia de archivo verificable"}
+
+  nexus-create-skills:
+    layer: companion   # CORE §16.3 canonico; skills.yaml alineado el 2026-08-18
+    version: n/a   # sin nexus_contract/nexus_core_version, consistente con exencion §16.3
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida
+    verdict_note: "GUIA-DERIVACION.md correctamente no se re-enuncia. Filtro a/b/c con condicion (c) explicitamente la que mas descarta — buen guardrail anti-inflacion."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 3}
+    layer_k_lens: "Uso delgado del conocimiento: solo requiere inventory.yaml (Capa 1) via check_precondicion.py; no toca operational_map/flows/registry/audit. Consistente con que CORE §16.3 NO la considera Capa K formal."
+    findings:
+      resolved:
+        - {id: "capa-mislabel", resolved_at: "2026-08-18", desc: "corregido en nexus/skills.yaml. El re-audit reporto 2 filas mal etiquetadas; al cotejar contra la lista completa de CORE §16.3 aparecieron 6 (tambien nexus-anclaje, nexus-explorar, atlas y las-4). Las 6 pasaron a capa: companion. Los conteos ahora reconcilian exactos con CORE: 27 canonical (10 pipeline incl. health + 17 Capa K) + 6 companions = 33 filas"}
+      open:
+        - {id: "S8-fusion-cuestionada", severity: low, desc: "skills.yaml resuelve S8 como candidata a fusion; la FASE 2 propia (ruteo de contenido estatico) difiere en TIPO de decision de la FASE 2 de create-agents (config de runtime autonomo) — fusion no tan trivial como sugiere S8"}
+
+  nexus-create-agents:
+    layer: companion   # ver mismo hallazgo capa-mislabel que create-skills
+    version: n/a
+    audited_at: AUDIT-2026-08-17-CONSTRUCCION
+    verdict: solida
+    verdict_note: "FASE 2 propia (tools/model/skills/mcpServers + criterios de parada + maxTurns) es sustantivamente distinta de la de create-skills — no es packaging, es configuracion de seguridad de un proceso autonomo. Misma inconsistencia capa:K vs CORE §16.3 que su hermana."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 4, valor_diferencial: 3}
+    layer_k_lens: "Mismo patron delgado que create-skills: solo inventory.yaml como precondicion dura; no consume operational_map/flows/registry."
+    findings:
+      resolved:
+        - {id: "capa-mislabel", resolved_at: "2026-08-18", desc: "corregido junto con create-skills y las otras 4 filas del mismo defecto"}
+      open:
+        - {id: "S8-fusion-cuestionada", severity: low, desc: "mismo hallazgo que create-skills, simetrico: FASE 2 configura seguridad de runtime, no empaqueta contenido — divergencia de tipo, no de detalle"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SKILLS — Consulta / registro (Capa K, read-mostly)
+# ═══════════════════════════════════════════════════════════════════════════
+
+  nexus-impact:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-K-QUERY
+    verdict: solida
+    verdict_note: "Motor §10.1 bien reusado (no reinventa), honestidad de granularidad file-level ejemplar. Rebajada por silencio total sobre S3: convive con un algoritmo competidor en el punto de entrada mas usado del framework (entrypoint --impact=) sin decirlo ni una vez."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "SI, consulta real. impact_set_physical/logical se derivan de flows.yaml (evidence file:line) y registry (depends_on/precondition_of, SKILL.md:60-66) — sin ese conocimiento persistido el calculo se reduce a grep manual."
+    findings:
+      resolved:
+        - {id: S3, status: resolved, resolved_at: "2026-08-18", desc: "nexus-impact ya declara la convivencia con la vista --impact= del dashboard y por que manda esta skill (motor CORE §10.1, tiering por rango de linea). La divergencia entre ambas se reporta como dato"}
+      open:
+        - {ref: "Tarjeta linea 5", severity: low, desc: "'decidir el cambio con el blast radius a la vista' no aclara que hacer si el arquitecto ya vio un blast radius distinto via /nexus --impact= (mismo cambio, dos respuestas posibles por S3)"}
+
+  nexus-trace:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-K-QUERY
+    verdict: solida
+    verdict_note: "La mas fuerte de las 4 en honestidad epistemica: el guard anti-fabricacion de tests (P.2, lineas 70-74 — 'ante duda, not_analyzed honesto gana a covered inventado') es el mejor mecanismo individual del grupo. Rebajada por el mismo patron que impact: cero reconocimiento de S7 pese a ser, segun skills.yaml, la skill que 'manda'."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "SI, la mas intensiva de las 4. Ensambla evidence file:line de registry, test_coverage_status de coverage_ledger y depends_on/precondition_of — con verificacion obligatoria de que cada test citado exista realmente."
+    findings:
+      resolved:
+        - {id: S7, status: resolved, resolved_at: "2026-08-18", desc: "nexus-trace ya declara que conviven tres ensambladores (trace, design P.1, entrypoint drill-into) y por que manda: es el unico que verifica que cada test citado exista antes de darlo por cubierto"}
+
+  nexus-capture:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-K-QUERY
+    verdict: prometedora_inmadura
+    verdict_note: "Downgrade respecto a AUDIT-2026-06-05 (solida). Motivo: S10 (capture vs engram) es un solape VIVO en cada sesion — engram corre ALWAYS ACTIVE en paralelo — y nexus-capture/SKILL.md no lo menciona ni una vez (grep completo: 0 matches de 'engram'). Ademas, el mecanismo propio de la skill es mayormente de ESCRITURA: no consulta flows/registry para validar o enriquecer el capture, ni siquiera en --promote."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 3, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 3}
+    layer_k_lens: "PARCIAL, no confirmado desde la propia skill. ALIMENTA el conocimiento (produce .nexus/captures/*.yaml que fix/debug leen), pero en su propia ejecucion NO consulta flows.yaml/registry — el xref es una etiqueta de texto libre, no una verificacion cruzada."
+    findings:
+      resolved:
+        - {id: S10, status: resolved, resolved_at: "2026-08-18", desc: "nexus-capture ya declara la frontera con engram por DESTINATARIO: lo que otra skill va a leer como insumo -> capture (viaja con el repo); lo que el architect necesita para retomar -> engram"}
+      open:
+        - {ref: "P.6 (linea 154-156)", severity: low, desc: "--promote deriva la BR candidata solo del contenido del capture, sin cruzar contra registry/business_rules.yaml para detectar si ya existe una BR equivalente o contradictoria"}
+
+  nexus-bugs:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-K-QUERY
+    verdict: solida
+    verdict_note: "La mas dispar de las 4: honestidad epistemica ejemplar (R3, 'Descartado' como conocimiento negativo, distincion en-rama/desplegado-en-runtime) y el UNICO mecanismo de gate verdaderamente MECANICO del grupo (exit 2 = archivo intacto, no depende de disciplina del modelo). Pero D1 cae por una clausula de contrato fantasma, y D3 por criterios de transicion que exigen leer el script."
+    dimensions: {coherencia_interna: 2, honestidad_epistemica: 5, cumplimiento_contrato: 3, integridad_tecnica: 3, valor_diferencial: 5}
+    layer_k_lens: "NO en sentido estricto — no consulta flows.yaml/registry/coverage_ledger, opera sobre docs/bugs/*.md (fuera de .nexus/ a proposito). Su acoplamiento con NEXUS es por CONVENCION textual (fix/debug/correct la invocan por prosa, S5), no por lectura de conocimiento. Es un bug tracker generico con excelente disciplina de ingenieria, no un consumidor del conocimiento NEXUS."
+    findings:
+      open:
+        - {severity: low, desc: "P.0 (linea 47-54) vs impact/trace/capture (todas con P.1 CORE-check explicito) — nexus-bugs solo tiene banner de cumplimiento sin paso equivalente en su Procedimiento"}
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "no_architect_verified_self_assignment (ajeno al dominio, sin enforcement) reemplazado por no_state_write_without_resolver, que si esta enforced", id: "contrato-fantasma", severity: high, desc: "SKILL.md:44 (no_architect_verified_self_assignment:true) vs bugs_resolver.py completo (0 referencias a architect_verified) — scope_limit declarado que no se enforce en ningun lugar; architect_verified ademas no es concepto del dominio de esta skill (pertenece a validate/registry) — parece clausula copiada de otra plantilla sin adaptar"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "la asimetria desplegado(UN entorno)/cerrado(TODOS) ya esta documentada con su file:line", severity: medium, desc: "SKILL.md:74-76 vs bugs_resolver.py:178-188 — el criterio de transicion se resume generico sin explicitar la asimetria real: 'desplegado' exige fix_sha ancestro de UN entorno, 'cerrado' exige TODOS los entornos. Sin leer el script, Claude no puede predecir el resultado"}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SKILLS — Standalone / companion / meta
+# ═══════════════════════════════════════════════════════════════════════════
+
+  atlas:
+    layer: standalone
+    version: n/a
+    audited_at: AUDIT-2026-08-17-GRUPO2
+    verdict: prometedora_inmadura
+    verdict_note: "Excelente disciplina epistemica (HR7 silencio>error, HR11 verificacion de hipotesis estructural) pero su propiedad mas cargada — la frontera 'solo repos sin NEXUS' que la exime de colisionar con el pipeline — es puramente declarativa. Nada en el procedimiento la verifica. Ademas, es la unica de las 5 sin historial git."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 2, integridad_tecnica: 3, valor_diferencial: 4}
+    layer_k_lens: "No usa conocimiento persistido de NEXUS (es su universo excluyente) — construye el suyo propio (docs/atlas/*.md + engram). Coherente con su rol declarado."
+    findings:
+      resolved:
+        - {status: resolved, resolved_at: "2026-08-18", desc: "frontera .nexus/ cerrada en F-M3 con un Paso 0 que la comprueba: detecta NEXUS activo, lo declara y espera confirmacion antes de producir una segunda fuente de verdad. Aviso, no bloqueo (sin las >=2 instancias que exige PROMOTION)"}
+        - {resolved_at: "2026-08-18", desc: "atlas ya se versiona: .gitignore suma excepciones !skills/atlas/ y !skills/las-4/ (el patron skills/* + !skills/nexus-*/ las excluia por no llevar el prefijo). Decision del architect 2026-08-18"}
+
+  las-4:
+    layer: standalone
+    version: n/a
+    audited_at: AUDIT-2026-08-17-GRUPO2
+    verdict: prometedora_inmadura
+    verdict_note: "Protocolo mejor escrito del grupo (voz, 8 hard rules, gate de confianza con 4 checks objetivos, manejo de contenido-como-datos ante prompt injection). Pero la exclusion 'proyecto NEXUS-activo -> prefer nexus-debug' vive SOLO en el frontmatter; el cuerpo, donde realmente se ejecuta la disciplina, nunca la repite en su propia seccion 'Cuando NO usar esta skill'."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 2, integridad_tecnica: 3, valor_diferencial: 5}
+    layer_k_lens: "No usa conocimiento persistido de NEXUS (standalone por diseno); engram search bidireccional es su unica forma de memoria entre sesiones."
+    findings:
+      resolved:
+        - {resolved_at: "2026-08-18", desc: "las-4 ya se versiona (incl. su carpeta evals/) — misma excepcion de .gitignore que atlas"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "la exclusion ya vive en la seccion 'Cuando NO usar esta skill' del cuerpo, donde se lee al ejecutar", severity: high, desc: "exclusion NEXUS-activo declarada solo en frontmatter (SKILL.md:3), ausente de la seccion propia 'Cuando NO usar' del cuerpo (L442-447: solo lista sin handle, fix sin repro, greenfield, waiver explicito); sin gate en Pre-fase 1. Sigue abierto: es H-10, dueno F-M3"}
+
+  nexus-anclaje:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-GRUPO2
+    verdict: solida
+    verdict_note: "Mecanismo ENFORCE real (scope_guard fail-closed, track_touched deterministico, handoff en PreCompact) y honestidad explicita sobre lo que no ejecuta. El fix de hoy (H-02) corrigio un enforcement-fantasma real (reanchor.py muerto ~10 semanas) con buena higiene de purga (B16/B17). Pero el SKILL.md nunca describio reanchor.py, y el propio script quedo con un docstring stale post-fix."
+    dimensions: {coherencia_interna: 2, honestidad_epistemica: 4, cumplimiento_contrato: 3, integridad_tecnica: 3, valor_diferencial: 5}
+    layer_k_lens: "Usa conocimiento persistido por REFERENCIA, no por copia (Knowledge-First explicito): lee blast_radius/_state.yaml y CLAUDE.md en vez de duplicar invariantes."
+    findings:
+      open: []
+      resolved:
+        - {id: H-02, desc: "reanchor.py recableado de PostToolBatch a PostToolUse; bugs de purga B16/B17 corregidos y verificados contra settings.json real"}
+        - {resolved_at: "2026-08-18", desc: "la tabla de hooks (SKILL.md:29) ya documenta reanchor.py y su umbral de >=8 tools — antes listaba 4 de 5 scripts"}
+        - {resolved_at: "2026-08-18", desc: "docstring de reanchor.py actualizado: ya no presenta PostToolBatch como evento preferido, y declara explicitamente que ese evento no es estandar (H-02) para que nadie lo recablee ahi"}
+
+  nexus-explorar:
+    layer: K
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-GRUPO2
+    verdict: prometedora_inmadura
+    verdict_note: "Autodeclarada F-A en sombra — cero hooks, gate F-B condicionado a metricas medidas desde la tarea 1, no a impresion. Es la unica del grupo que documenta su propia frontera no-gateada como hallazgo abierto (H-10) en vez de callarla, mas honesta que atlas/las-4 en el mismo tipo de gap."
+    dimensions: {coherencia_interna: 4, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 4}
+    layer_k_lens: "Usa conocimiento persistido activamente y en ambas direcciones: consulta docs/nexus/familias.yaml para el barrido L2, y DEPOSITA hallazgos en artefactos versionados antes de cerrar."
+    findings:
+      open:
+        - {severity: low, desc: "requiere nexus_dir con si_falta=no_gateado — frontera declarada pero sin gate real, igual que atlas, aunque aqui esta explicitamente reconocido como H-10 abierto en el propio artefacto"}
+
+  nexus-health:
+    layer: meta
+    version: 1.25.0
+    audited_at: AUDIT-2026-08-17-GRUPO2
+    verdict: solida
+    verdict_note: "Sigue siendo la pieza de gobernanza mas rigurosa del framework: checks mecanicos reales (BOM, firma de hash, verdict derivado de reglas), Fase 8b con verdad externa. Pero esta re-auditoria encontro un punto ciego estructural concreto y con evidencia viva: el contrato exime a las companion skills (que incluyen a nexus-anclaje, dueña de los hooks reales) de CUALQUIER verificacion de mecanismo mas alla de encoding/isolation. El bug que F-M2 corrigio hoy mismo (H-02: hook muerto 10 semanas) es una clase de defecto que HEALTH no puede detectar por diseno, no por descuido puntual — pudo haber dicho HEALTHY todos los dias de esas 10 semanas."
+    dimensions: {coherencia_interna: 3, honestidad_epistemica: 5, cumplimiento_contrato: 4, integridad_tecnica: 4, valor_diferencial: 5}
+    layer_k_lens: "No aplica lente de conocimiento persistido (es meta). Sesgo de auto-complacencia: NO se detecto favoritismo deliberado (verdict_rules son umbrales mecanicos uniformes). El riesgo es estructural, no de intencion: (1) companion_skills_recognized excluye por contrato la verificacion de mecanismo/wiring de hooks; (2) la mayoria de sus checks son juicio del mismo tipo de modelo que redacta lo auditado — el unico contrapeso real (Fase 8b, verdad externa) es opt-in y el menos usado; (3) 'quien audita al auditor' no tiene respuesta automatica: una corrida de HEALTH sobre si misma verifica su ESTRUCTURA, nunca la CORRECCION de su propia logica de severidad/veredicto — eso solo lo hace un re-audit externo como este."
+    findings:
+      resolved:
+        - {resolved_at: "2026-08-18", desc: "PUNTO CIEGO CERRADO (parcialmente, con alcance declarado). Fase 2b nueva + regla declared_mechanism_is_installed: HEALTH ahora ejecuta nexus/tools/check_wiring.py (W1 el script existe · W2 esta cableado en settings.json · W3 sin residuos huerfanos bajo eventos que el WIRING ya no declara). La exencion de companion_skills se acoto: cubre el contrato de skill, NO el cableado del mecanismo que la companion promete enforcar. Verificado con pruebas negativas: W1/W2/W3 disparan sobre casos sinteticos, incluido el residuo huerfano exacto que producia B16. LIMITE DECLARADO en la propia fase: el check NO prueba que el evento dispare — el cableado es necesario, no suficiente"}
+        - {resolved_at: "2026-08-18", desc: "Corregida la creencia que causaba el otro medio del punto ciego: esta skill declaraba que 'el ?-lossy NO es detectable de forma fiable (ambiguo con signos de pregunta)'. Medido hoy: con umbral de 3+ '?' consecutivos hay CERO falsos positivos en todo el repo, y habia 3 corrupciones reales vivas (nexus-correct, nexus-extract, nexus-validate) que sobrevivieron a dos auditorias. Implementado en hooks/check-encoding.py, escaneando el texto COMPLETO en vez de strip_code() — la corrupcion vive dentro de code fences, justo lo que el escaneo descartaba"}
+        - {status: resolved, resolved_at: "2026-08-18", cierre: "reemplazada por derivar de CORE §16.3 en runtime, + advertencia de que el glob nexus-* deja fuera a atlas y las-4", severity: medium, desc: "lista hardcodeada de companion_skills dentro del propio SKILL.md ('A la fecha, CORE §16.3 declara: - nexus-anclaje', L241-244) ya esta desactualizada respecto a CORE.md real (L1493-1507 lista tambien atlas/las-4/nexus-explorar/create-skills/create-agents/alias) — riesgo de que un corredor futuro trate el ejemplo hardcodeado como fuente en vez de re-derivar de CORE en runtime"}
 
 # ═══════════════════════════════════════════════════════════════════════════
 # RESUMEN EJECUTIVO
 # ═══════════════════════════════════════════════════════════════════════════
 summary:
-  total_skills: 18
+  total_skills: 33
   by_verdict:
     excelente: 0
-    solida: 14          # 4 rozando excelente: extract, sentinel, health, (map alto)
-    prometedora_inmadura: 3   # testing, rpe + (ninguna más)
-    riesgosa: 1         # code-review
+    solida: 26            # 9 pipeline + 4 ciclo-K (fix/debug/correct/validate) + 8 construccion + 3 consulta (impact/trace/bugs) + 2 standalone (anclaje/health)
+    prometedora_inmadura: 6   # testing, rpe, capture, atlas, las-4, explorar
+    riesgosa: 1           # code-review
     deficiente: 0
   core_verdict: solida
-  highest_rated: [nexus-extract, nexus-sentinel, nexus-health]   # núcleo del diferenciador
-  most_at_risk: [nexus-code-review, nexus-rpe, nexus-testing]    # candidatas de la decisión 1.1 (adelgazar Capa K)
+  highest_rated: [nexus-extract, nexus-validate, nexus-bootstrap, nexus-build]   # los 4 con dimensiones mas altas y parejas del re-audit completo
+  most_at_risk: [nexus-code-review, nexus-rpe, nexus-testing, nexus-capture]     # code-review/rpe/testing = REDISEÑO-K sin implementar; capture = downgrade nuevo (S10)
+  fronteras_no_gateadas: [atlas, "las-4", nexus-explorar]   # H-10: mismo patron (frontera declarada, sin check mecanico), honestidad dispar sobre el propio gap
 
   key_systemic_threads:    # los hilos que cruzan múltiples componentes
-    - {id: H6,  status: resolved,  desc: "Phase C mojibake en fix/debug/validate — corregido"}
-    - {id: H11, status: open,      desc: "architect_verified opcional — decisión 0.2 pendiente"}
-    - {id: H18, status: open,      desc: "propagación lógica profundidad 1"}
-    - {id: H19, status: open,      desc: "Capa K cierra reconciliations sin verificación de cadena"}
+    - {id: H6,  status: resolved,  desc: "Phase C mojibake en fix/debug/validate — corregido (AUDIT-2026-06-05)"}
+    - {id: H11, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.27.0: architect_verified pasa a OBLIGATORIO para BRs con blast_radius: system_wide (acotado a proposito — universal frenaria cualquier registry grande, y §15.2 carga las system_wide SIEMPRE en toda skill de Capa K, asi que una mal inferida contamina todo analisis posterior). NO bloquea el pipeline: califica el READY de PREPARE y VALIDATE las separa en un Tier 0 propio"}
+    - {id: H18, status: open,      desc: "propagación lógica profundidad 1 — confirmado sin cambios en re-audit 2026-08-17"}
+    - {id: H19, status: resolved, resolved_at: "2026-08-18", desc: "CERRADO en v1.27.0 separando proponer de confirmar: CORRECT marca candidate_resolved con evidencia, SENTINEL confirma o devuelve a pending y es quien cierra. No se le quito capacidad practica a CORRECT (sigue siendo quien mejor conoce el alcance de su fix), se le quito la ultima palabra sobre su propio trabajo. Un rechazo de SENTINEL no es error del fix: es la senal de que no cubria lo que se creyo"}
     - {id: H27, status: resolved,  desc: "gate 95% (UNIVERSAL) añadido al template §24.3 (Regla 0)"}
-    - {id: H28, status: resolved,  desc: "version-skew de CORE — unificado a 1.19.0"}
-    - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Drift/violación de BR → NEXUS gana (cross-ref atrapa lo invisible al análisis fresco, confirmado en CELL_BR_VIOLATION). Problema novedoso → empata o pierde (ancla mal, CELL_BUG_CLEAN). SIEMPRE 2-4× costo (turn-driven). Ver experiment_0.1"}
-    - {id: "REDISEÑO-K", status: proposed, desc: "GAP-1/2/3/4 convergen en 'ceremonia progresiva ganada por señal + code-first': lean por defecto, cross-ref barato de BRs, escalar al aparato pesado solo con hit de contrato documentado. Veredicto prometedora_inmadura ([H]: ¿cross-ref barato atrapa hits sin cargar todo?)"}
-    - {id: GAP-6, status: open, desc: "mojibake en business_rules.yaml de miami (157 líneas) + acceptance_criteria (2), PERO _state declara RESUELTO (DEC-043). Drift creencia-vs-realidad; accionable ya. SENTINEL/HEALTH deberían detectar mojibake"}
+    - {id: H28, status: resolved,  desc: "version-skew de CORE — unificado a 1.19.0, y re-confirmado limpio en 1.25.0 (re-audit 2026-08-17)"}
+    - {id: "EXP-0.1-LEY", status: finding, desc: "LEY empírica (4 celdas, [H] K=1): el valor per-task de NEXUS es función de si el problema mapea a CONOCIMIENTO DOCUMENTADO. Ver experiment_0.1"}
+    - {id: "REDISEÑO-K-INCUMPLIDA", status: resolved, resolved_at: "2026-08-18", desc: "Fase 0 ejecutada en code-review (ver _decision_log#REDISENIO-K-FASE0), y corrección al propio hallazgo: rpe NUNCA estuvo incumplida — B3 (2026-06-07) la eximió explícitamente con un KEEP confirmado. Doble lección: (1) una Fase declarada 'segura y no condicionada' no debe quedar detrás de un gate que aplica a otra cosa — H-03 bloqueaba la contracción, no esto; (2) el agente auditor concluyó 'decisión no implementada' sin cotejar el registro de decisiones: afirmar que algo no se hizo exige verificar antes si una decisión posterior lo anuló."}
+    - {id: "HEALTH-BLIND-SPOT", status: resolved, resolved_at: "2026-08-18", desc: "CERRADO con alcance declarado: Fase 2b + check_wiring.py (W1/W2/W3) verifican que el mecanismo declarado esté instalado, y check-encoding.py ya detecta la degradación a '?' que HEALTH creía indetectable. Lo que sigue sin cubrirse, y ahora está escrito en la propia fase en vez de ser un hueco tácito: que el evento DISPARE (el cableado es necesario, no suficiente). CORRECCIÓN 2026-08-18: el ejemplo que lo ilustraba (H-02, 'hook muerto 10 semanas') era un diagnóstico erróneo — ver H-02. La evidencia que SÍ sostiene el hilo, y es más fuerte porque está medida: check-encoding.py no detecta degradación a '?' ASCII y por eso 3 corrupciones reales en nexus-extract y nexus-validate sobrevivieron a dos auditorías completas. El patrón verdadero no es 'hooks muertos' sino 'el gate no cubre la clase de defecto que tiene enfrente'."}
+    - {id: "S3-S7-NO-RESUELTOS-EN-PRACTICA", status: resolved, resolved_at: "2026-08-18", desc: "Las resoluciones que vivian solo en skills.yaml ya estan en los SKILL.md reales: entrypoint apunta a impact, impact declara la convivencia, trace declara los tres ensambladores, design remite a trace, capture declara la frontera con engram. Falta solo sentinel<->impact (Tanda 2)"}
+    - {id: "MOJIBAKE-CORRECT", status: resolved, resolved_at: "2026-08-18", desc: "corrupción de encoding real en nexus-correct/SKILL.md líneas 148,186,249 — reparada con bordes ASCII (convención de nexus-fix/nexus-debug). Lección abierta: check-encoding.py no la atrapó porque su whitelist mira BOM/mojibake/U+FFFD, no degradación a '?' ASCII — un carácter perdido que ya no es inválido es invisible para el gate"}
+    - {id: "SKILLS-YAML-CAPA-MISLABEL", status: resolved, resolved_at: "2026-08-18", desc: "6 filas (no 2: también anclaje, explorar, atlas, las-4) pasaron a capa: companion en nexus/skills.yaml. Los conteos ahora reconcilian exactos con CORE §16: 27 canonical + 6 companions = 33"}
+    - {id: "ATLAS-LAS4-SIN-GIT", status: resolved, resolved_at: "2026-08-18", desc: "versionadas por decisión del architect: .gitignore suma !skills/atlas/ y !skills/las-4/. Lección: una lista blanca por prefijo ('!skills/nexus-*/') excluye en silencio a todo lo que no lo lleve — el mismo patrón puede repetirse con cualquier companion futura sin prefijo nexus-"}
+    - {id: "EJE-B-JUICIO-DUPLICADO", status: resolved, resolved_at: "2026-08-18", desc: "CERRADO declarando la intencion en vez de eliminar la doble pasada: rule-validator ahora PARTE de los flags que refine-hu ya marco (no los re-deriva), y el texto explica por que el juicio ocurre dos veces — refine-hu detecta ambiguedad PARA REPORTARLA al architect, rule-validator juzga si esa ambiguedad DESCALIFICA la regla como contrato. Regla nueva: coincidir no es confirmar; si los veredictos difieren hay que decir por que. Ademas rule-validator quedo listado como consumidor en evaluation_protocol.md, que no lo incluia pese a que la skill declaraba usarlo. ORIGINAL: nexus-refine-hu y nexus-rule-validator recalculan independientemente el mismo juicio de ambigüedad/testeabilidad de un candidato — evaluation_protocol.md tampoco lista a rule-validator como consumidor pese a que éste dice usarlo"}
+    - {id: GAP-6, status: open, desc: "mojibake en business_rules.yaml de miami (157 líneas) + acceptance_criteria (2), PERO _state declara RESUELTO (DEC-043). Fuera del alcance de este re-audit (proyecto cliente, no framework) — no verificado en esta ronda"}
 
   product_decisions_pending:   # del catálogo de mejoras — decisión del architect
-    - {id: "0.1", status: resolved, desc: "RESPONDIDA por EXP-0.1: la premisa de amortización NO se sostiene como se enunció. NEXUS cuesta 2-4× y solo aporta valor único en detección de drift/violación de BR documentada (ver EXP-0.1-LEY). Direccional [H] (K=1, miami chico subestima NEXUS en repos grandes)"}
-    - {id: "0.2", desc: "política architect_verified — gate 95% UNIVERSAL confirmado; falta aplicar a system_wide"}
-    - {id: "1.1", status: DECIDED, decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 (segura, adoptar): code-first lean start + deprecación REVERSIBLE de lo redundante (code-review linter-genérico, rpe), proteger cross-ref de BRs. Fase 1: VALIDAR el [H] (¿cross-ref barato atrapa hits estilo-b2 sin cargar todo?). Fase 2 (condicional al [H]): escalada progresiva. NO comprometer lo no-probado. Implementación = cada cambio su propio protocolo + gate"}
+    - {id: "0.1", status: resolved, desc: "RESPONDIDA por EXP-0.1: la premisa de amortización NO se sostiene como se enunció. Ver EXP-0.1-LEY."}
+    - {id: "0.2", status: resolved, resolved_at: "2026-08-18", desc: "RESUELTA: architect_verified obligatorio para system_wide, implementado en v1.27.0 (CORE §4.2 + validate Tier 0 + cualificacion del READY en prepare). Era exactamente lo que la decision anotaba como pendiente"}
+    - {id: "1.1", status: "Fase_0_ejecutada", decision: "REDISEÑO-K por fases (architect 2026-06-05)", desc: "Fase 0 EJECUTADA el 2026-08-18 en code-review (deprecada la superficie de auto-activacion, no la capacidad; ver _decision_log#REDISENIO-K-FASE0). La parte de rpe NO correspondia: B3 (2026-06-07) la habia anulado con un KEEP confirmado. Fase 1 (validar el [H] del cross-ref barato) y Fase 2 (escalada progresiva, condicional) siguen pendientes"}
 
-  next_actions:
-    - "Decidir 1.1 (REDISEÑO-K) — evidencia lista en experiment_0.1"
-    - "GAP-6: re-aplicar fix de encoding a miami (accionable ya, independiente)"
-    - "GAP-5 + pieza (2): extender HEALTH para auto-medir overhead de tokens y generar/versionar este ledger (tool token_accounting.mjs ya existe)"
-    - "Aplicar cambios estructurales de CORE (§13 ya consolidado, §24.3+gate ya hecho — quedan §10.6/§15.2 orden, §10.3 'cambio trivial')"
-    - "Validar el [H] del REDISEÑO-K antes de implementarlo (¿cross-ref barato atrapa hits estilo-b2?)"
-    - "Re-auditar tras correcciones y comparar dimensiones vs línea base AUDIT-2026-06-05"
+  next_actions:   # actualizado 2026-08-18 tras la ronda de correcciones acotadas
+    - "PENDIENTE: ejecutar la Fase 0 de REDISEÑO-K (code-review/rpe) — ya autorizada sin condición desde 2026-06-05, no depende de F-M3"
+    - "PENDIENTE: diseñar un check mínimo de HEALTH para mecanismo/wiring de companion skills (¿el evento del hook existe en la lista estándar del harness?) — cierra el punto ciego que dejó pasar H-02"
+    - "PENDIENTE: propagar a los SKILL.md reales las resoluciones de solapes que hoy solo viven en skills.yaml (S3 impact/entrypoint, S7 trace/design/entrypoint, S10 capture/engram)"
+    - "PENDIENTE (fuera del framework): GAP-6, re-aplicar fix de encoding a miami"
+    - "PENDIENTE: F-M3 — con el re-audit cerrado ya puede evaluarse contracción de code-review/rpe/testing; el resto de solapes (S1 atlas, S2 las-4, S8 create-*) siguen en 'documenta, no contrae' hasta decisión explícita del architect"
+    - "HECHO 2026-08-18: mojibake de nexus-correct reparado"
+    - "HECHO 2026-08-18: capa companion corregida en skills.yaml (6 filas, no 2)"
+    - "HECHO 2026-08-18: atlas/ y las-4/ versionadas"
+    - "HECHO 2026-08-18: conteo 15->17 de Capa K y tabla §16.3 reparados en CORE; nexus-bugs con fila en §24.1 + template de prepare + GUIA-PUERTAS (gate C3 verde)"
+    - "HECHO 2026-08-18: residuos de H-02 cerrados (reanchor.py documentado en el SKILL.md de anclaje; docstring del script al día)"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# F-M0 — barrido del framework (SPEC-NEXUS-MANIFIESTO), 2026-08-17
+# Hallazgos con dueño de fase. Regla del architect: F-M1 documenta, no contrae;
+# toda decisión de contracción espera el re-audit (H-03, CERRADO por este archivo).
+# Evidencia [D] en nexus/MANIFIESTO_F-M0.md.
+# ═══════════════════════════════════════════════════════════════════════════
+instrumentacion_c2:
+  # Condicion C2 del architect: presupuesto declarado y MEDIDO, no estimado.
+  # Criterio de exito BIDIRECCIONAL: si a las N sesiones el log no cambio ningun diagnostico
+  # ni alimento ninguna promocion, eso TAMBIEN se reporta — un instrumento que solo confirma
+  # lo que ya se sabia es candidato a adelgazarse, no a celebrarse.
+  fecha_inicio: "2026-08-19"
+  N: 10
+  unidad: sesiones
+  por_que_10: "El gate de PROMOCION exige >=2 violaciones; con menos de ~10 sesiones una sola violacion no distingue senal de casualidad. Y 10 supera la VENTANA_MINIMA de 5 que usa W4, asi que al cerrar N los avisos de 'sin eventos todavia' ya seran hallazgos o ya se habran resuelto."
+  costo_medido:   # medido, no estimado — 200 appends reales el 2026-08-19
+    ms_por_append: {mediana: 0.378, p95: 0.463, max: 0.680}
+    lineas_de_contexto_por_sesion: 1   # la linea de enforcement en el parte de guardia; presupuesto declarado <=2
+    bytes_log_tras_69_eventos: 11391   # ~165 B/evento; MAX_BYTES 512 KB => ~3100 eventos antes de rotar
+    lectura_en_contexto: "solo el resumen agregado (1 linea). El log crudo NUNCA entra al contexto."
+  que_se_mide_al_cerrar_N:
+    - "diagnosticos_cambiados: casos donde el log corrigio o refuto una conclusion a la que se habria llegado sin el (linea base: 1 — H-02 ya lo hizo antes de cerrar N)"
+    - "promociones_alimentadas: avisos que llegaron a >=2 violaciones documentadas GRACIAS al log y no al juicio del architect"
+    - "falsos positivos evitados: veces que la ventana o el outcome cuaternario impidieron acusar un mecanismo sano (linea base: 8 — los 8 hooks que W4 habria marcado fantasmas el primer dia)"
+    - "costo real acumulado: ms totales y lineas de contexto x sesiones"
+  criterio_de_retiro: "Si al cerrar N los tres primeros dan ~0, el instrumento no gana su costo: se recorta a los hooks que bloquean (scope_guard, proyecto_gate) y se declara el resultado negativo en este mismo ledger. Mismo mecanismo por el que B2 degrado el aparato adversarial de obligatorio a condicional."
+
+candidatos_backlog:
+  # Registrados, SIN accion. Se atienden cuando toque la revision del artefacto que los contiene.
+  - id: CONTEOS-EN-PROSA
+    fecha: "2026-08-19"
+    severity: medium
+    desc: "Todo conteo escrito a mano en prosa de CORE es una fuente que diverge de la realidad sin que ningun gate lo vea. CUARTA ocurrencia registrada: '4 companion' cuando §16.3 lista 7 (corregido 2026-08-19). Las tres anteriores: '10 SKILL.md' cuando eran 18 (AUDIT-2026-06-05), conteo de Capa K '15' cuando eran 17 (re-audit 2026-08-17), y el propio §5 declarando v1.23.0 con header 1.25.0."
+    accion_cuando_toque: "En la proxima revision de CORE: todo conteo en prosa se computa o se cubre por check. Misma clase que check_manifest ya atrapa dentro del manifiesto (P1 cobertura) — la tecnica existe, falta aplicarla a los conteos que viven en el texto de CORE."
+    por_que_no_ahora: "No hay defecto vivo (los 4 estan corregidos); es prevencion estructural y merece hacerse junto con la revision de CORE, no como parche suelto."
+
+decisiones_cerradas_con_candado:
+  # No se reabren sin evidencia NUEVA y de clase distinta a la que ya las cerro.
+  # Reabrir sin eso es re-litigar, y consume el recurso mas escaso: la atencion del architect.
+  - id: ROUTER
+    veredicto: "NO se construye un agente-dispatcher / core-router"
+    evaluaciones: 3
+    historial:
+      - {fecha: "2026-06-16", instancia: "propuesta Core-Router + mapa de nodos", veredicto: "descartado por redundante — los ordenes ya son visibles al matching nativo via descripciones + orchestrators"}
+      - {fecha: "2026-08-17", instancia: "barrido F-M0 del SPEC-NEXUS-MANIFIESTO", veredicto: "el cerebro YA existe distribuido en 4 piezas: CORE §24.1 (ruteo intencion->skill) + entrypoint + prepare + hooks. Lo que faltaba era des-fragmentar, no agregar"}
+      - {fecha: "2026-08-18", instancia: "revision post-sesion de uso real", veredicto: "confirmado por ausencia: en una sesion completa de trabajo intensivo, NI UNA VEZ el fallo fue 'no saber que skill correr'. Todos los fallos observados fueron de autoconocimiento operacional, no de ruteo"}
+    condicion_de_reapertura: "evidencia nueva de CLASE DISTINTA a las tres anteriores. Un cuarto argumento del mismo tipo (redundancia, fragmentacion, comodidad) no reabre."
+    que_si_haria_falta: "ver track PROPIOCEPCION — el problema real no es decidir que hacer, es saber que paso cuando se hizo. Un router no aporta eso."
+
+hallazgos_de_uso_real:
+  # Hallazgos reportados por el architect usando el framework, no por auditoria interna.
+  # Categoria distinta a proposito: la auditoria mira el artefacto; el uso mira el comportamiento.
+  - id: USO-001
+    fecha: "2026-08-18"
+    severity: high
+    status: resolved
+    reporte: "nexus-fix se desvia; el propio Claude se autodiagnostico: 'me quede auditando el instrumento y nunca formule la hipotesis; medir sin hipotesis es divagar'"
+    causa_raiz: "[E] estructural, no de esa corrida: la hipotesis nacia en P.5 tras 112 lineas de investigacion instruida (P.4 L267 -> P.5 L379); P.4.1 pedia 'contexto completo', que sin hipotesis no tiene borde; y el kill-check adversarial estaba ANTES de la hipotesis que debia matar. Un esceptico sin objeto se vuelve sobre el unico disponible: el instrumento."
+    accion: "P.4.0 hipotesis cero + P.4.0b ciclo de refutacion con tope de 3 + P.4.1 investigacion dirigida (cada lectura declara que hipotesis ataca) + kill-check con objeto declarado + P.4.5 movida a P.5b + cuadro 'que se mide' con las 4 preguntas y su dueño. Ver _decision_log#FIX-HIPOTESIS-PRIMERO"
+    huecos_cerrados_en_el_camino:
+      - "[E] El tope de 3 habria producido un escalado SIN hipotesis y DEBUG hace halt si falta el schema. Cerrado en ambas puntas: needs_reproduction:true + MODO EXPLORATORIO en debug."
+      - "[E] Campo duplicado auto-inducido: cree hypotheses_discarded cuando ya existia hypothesis.alternatives_discarded que DEBUG leia. Unificado y subido a nivel de entry (las descartadas existen aunque ninguna sobreviva)."
+      - "[E] Dos vias mas permitian saltear el runtime obligatorio: R.3 de MODO RESOLUCION (decide por root_cause_confidence, que no existe sin hipotesis) y --skip-debug. Ambas cerradas. Misma leccion que la deprecacion de code-review: al cambiar una regla hay que buscar TODAS las vias por las que el framework la permite o la fuerza."
+    leccion_general: "Un paso adversarial SIEMPRE va despues de lo que va a atacar; si va antes, ataca al proceso. Y una fase de recoleccion sin hipotesis que la acote no termina: se abandona."
+
+framework_sweep_f_m0:
+  session: F-M0-2026-08-17
+  findings:
+    - {id: H-01, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "hooks/knowledge_first.py huérfano: escrito para reemplazar el bash inline de UserPromptSubmit (F5 #24), no está en ningún WIRING; el slot no tiene dueño en los instaladores",
+       accion: "cableado en hooks/install/install.py (fila UserPromptSubmit->knowledge_first.py); el bash inline se purga por firma de texto (LEGACY_SIGNATURES) al re-correr el instalador. Verificado en settings.json real."}
+    - id: H-02
+      severity: medium
+      status: resolved
+      fase: F-M2
+      categoria: DIAGNOSTICO-CORREGIDO
+      resolved_at: "2026-08-17"
+      corregido_at: "2026-08-19"
+      desc: "DIAGNOSTICO ORIGINAL ERRONEO, corregido el 2026-08-18. Se reporto como ENFORCEMENT-FANTASMA ('reanchor.py cableado a PostToolBatch, evento no estandar, cero ejecuciones en ~10 semanas'). La evidencia usada — _anchor_counter.json congelado en {count:3}/2026-06-08 — NO discriminaba entre las dos causas posibles: (a) el evento no dispara, o (b) el hook sale temprano porque el contrato de tarea esta inactivo (reanchor.py L72-73: 'if not c.get(active): sys.exit(0)'), y el contrato estaba active:false desde junio. EXPERIMENTO 2026-08-18: con un contrato activo y permisivo, el contador subio 3->6 en 3 tool calls (+1 por tool, mtime nuevo) — el hook SI dispara. La causa real del congelamiento era (b). Sobre PostToolBatch: su validez/comportamiento NUNCA se establecio (la doc sugiere que existe pero que solo dispara con N>=2 tools en paralelo); afirmar que 'no es estandar' fue inferencia presentada como medicion."
+      accion: "recableado a PostToolUse en skills/nexus-anclaje/install/install.py. El recableado SE SOSTIENE pese al diagnostico erroneo, pero por otra razon: PostToolUse esta MEDIDO disparando (+1 por tool, 2026-08-18), mientras que el comportamiento de PostToolBatch nunca se establecio — se elige por evidencia, no por descarte. Los 2 bugs de instalador hallados en el camino son independientes del diagnostico y quedan verificados por prueba directa sobre settings.json: B17 (purga dentro del loop se comia entries del mismo evento con 2+ scripts) y B16 (la purga no cubria eventos fuera del WIRING vigente, dejando huerfana la entry vieja). Residuos documentales cerrados el 2026-08-18: el SKILL.md de anclaje ya describe reanchor.py y el docstring del script ya no afirma lo no verificado."
+      trayecto:   # append-only: el diagnostico evoluciono, no se reescribio
+        - fecha: "2026-08-17"
+          estado: "ENFORCEMENT-FANTASMA confirmado (severity high)"
+          base: "[I] presentada como [D]: contador congelado desde 2026-06-08"
+          instrumento: "lectura manual de _anchor_counter.json"
+        - fecha: "2026-08-18"
+          estado: "diagnostico REFUTADO por experimento"
+          base: "[E] con contrato activo el contador subio 3->6 en 3 tool calls — el hook SI dispara; el congelamiento se explicaba por la precondicion apagada"
+          instrumento: "experimento manual (activar contrato permisivo y medir)"
+        - fecha: "2026-08-19"
+          estado: "VIVO CON PRECONDICION MUERTA"
+          base: "[E] el INSTRUMENTO lo confirma sin intervencion humana: check_wiring W4 reporta 'reanchor evaluado 7 veces, disparo 0 (precondition_absent: 7)'. Primera vez que el framework diagnostica correctamente esta clase de defecto por si mismo"
+          instrumento: "invocations.log + check_wiring W4 (track PROPIOCEPCION)"
+      accion_agendada_actualizada:
+        obsoleta: "F-M2: 'recablear a evento real o retirar el hook' — el hook no necesita ni recableo ni retiro"
+        vigente: "Investigar por que el contrato de anclaje NUNCA esta activo en sesiones reales"
+        hipotesis_a_discriminar_con_el_log:
+          h1: "las sesiones legitimamente no eran de tarea anclada (uso correcto, nada que arreglar)"
+          h2: "el architect no invoca /nexus-anclaje aunque corresponderia (problema de disciplina/trigger)"
+          h3: "el mecanismo de anclaje es OTRO declarado-sin-uso — y entonces el defecto no es reanchor sino la disciplina que deberia alimentarlo"
+        metrica_que_las_separa: "proporcion de sesiones con contrato activo sobre total de sesiones. Medible en unas sesiones mas con el propio log — NO por juicio."
+        reclasificacion: "HALLAZGO DE USO (categoria del track PROPIOCEPCION), no defecto de hook"
+    - {id: H-03, severity: high, status: resolved, fase: "re-audit (pre-F-M3)", resolved_at: "2026-08-17",
+       desc: "este ledger congelado en 1.19.0 con CORE en 1.25.0 — el instrumento de decisión de contracción está vencido; re-audit es prerequisito de toda fusión/retiro",
+       accion: "re-audit completo ejecutado 2026-08-17 (6 sesiones AUDIT-2026-08-17-*): CORE + 33 skills re-evaluados con evidencia fresca. Ver secciones core:/skills:/summary: arriba. F-M3 ya puede evaluar contracciones sobre esta base — el gate queda satisfecho."}
+    - {id: H-04, severity: low, status: parcialmente_resuelto, fase: F-M3,
+       desc: "_skill_graph.json: cobertura 26/33, consumes vacío, requires por skill-ref. skills.yaml (F-M1) lo supersede como fuente; queda reconciliar el tool de regen"}
+    - {id: H-05, severity: high, status: vigilado, fase: F-M3, resuelto_parcial_at: "2026-08-18",
+       desc: "enforcement CERO sobre flows.yaml, registry/, audit.yaml, coverage_ledger, inventory.yaml, fix_log, validation, designs/ — la frescura del conocimiento profundo depende 100% de correr sentinel a mano",
+       veredicto_f_m3: "NO se endurece hoy, y la razon es el propio gate de la spec: 0 instancias documentadas de aviso-ignorado-que-dolio. La causa de fondo que F-M3 SI corrigio: estas precondiciones no estaban en ninguna tabla de conteo, asi que su contador no podia subir nunca y el gate era insatisfacible por construccion. Las 9 quedaron registradas en hooks/PROMOTION.md (seccion 'Precondiciones del manifiesto') con criterio explicito de que cuenta como violacion. La mas fuerte para el futuro: sentinel_freshness<=48h, repetida en fix/correct/validate"}
+    - {id: H-06, severity: low, status: resolved, fase: F-M1,
+       desc: "16 backups SKILL.md.bak-* en 8 dirs de skills — borrados 2026-08-17 (no estaban trackeados en git)"}
+    - {id: H-07, severity: low, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "CORE §5 comenta 'esta especificación (v1.23.0)' con header 1.25.0",
+       accion: "corregido en CORE.md §5 y también §16 (mismo defecto, 'Skill Set v1.23.0'). Verificado con check-consistency.py: OK. Re-audit 2026-08-17 confirmó: sin otras menciones stale de versión vigente en el cuerpo."}
+    - {id: H-08, severity: low, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "hooks/install/README.md lista 2 filas de WIRING cuando install.py cablea 4",
+       accion: "tabla actualizada a las 5 filas reales (incl. knowledge_first.py de H-01 y nexus_map_sessionstart.py con su rol de parte de guardia)."}
+    - {id: H-09, severity: low, status: open, fase: "track grafo-keystone",
+       desc: "project_graph.contract.md en DRAFT sin tool (gen_project_graph.py no existe) ni cableo en CORE §5"}
+    - {id: H-10, severity: medium, status: resolved, fase: F-M3, resolved_at: "2026-08-18",
+       accion: "Cerrado en su forma PROPORCIONADA: atlas gana un Paso 0 que detecta .nexus/ activo, lo declara y espera confirmacion antes de producir una segunda fuente de verdad; nexus-explorar gana un Paso 0 simetrico que detecta la ausencia de .nexus/ y ofrece /atlas. Son AVISOS, no bloqueos: bloquear sin las >=2 instancias que exige PROMOTION violaria el mismo gate que F-M3 respeta, y el propio PROMOTION.md advierte que un guard con falsos positivos se desactiva por frustracion (0% de enforcement en vez del 70% de la prosa). Ambas pasaron de no_gateado a avisa en skills.yaml.",
+       desc: "fronteras atlas/explorar no gateadas: atlas puede correr sobre repo con .nexus/ sin halt; explorar no verifica NEXUS presente. Re-audit 2026-08-17 confirmó y amplió: las-4 tiene el mismo problema (exclusión NEXUS-activo solo en frontmatter, ausente del cuerpo); explorar es la única de las 3 que reconoce el gap explícitamente en su propio artefacto."}
+    - {id: H-11, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
+       desc: "template de prepare §4.1 materializa el routing de CORE §24.1 — fuente única declarada pero duplicada por construcción (el gate C3 fuerza sync, no unicidad)",
+       accion: "resuelto por documentación, no por cambio estructural: nexus/GUIA-PUERTAS.md aclara explícitamente que §4.1 es una copia sincronizada (gate C3), no una segunda fuente. No había hueco de gobernanza, faltaba la aclaración."}
+    - {id: H-12, status: cerrado_no_se_hace, decidido_at: "2026-08-18", ver: "_decision_log#NO-SE-HACE-H12-H13", fase: F-M3,
+       desc: "acoplamiento por invocación dominante: 14 skills con requires:[nexus-X] + bloques 'QUE SIGUE' en ~30 skills + prepare invoca 6 con Skill tool",
+       veredicto_f_m3: "La exigencia de la SPEC (P2: 'una fila que requiera que haya corrido X skill es invalida por construccion') YA esta satisfecha: skills.yaml declara sus 'requiere' como artefacto+condicion desde F-M1, y check_manifest lo verifica (P3/P4 en verde). Lo que queda es la capa CORE §7 — los requires:[nexus-X] del frontmatter de cada skill — que la spec no gobierna y que CORE §7.1 defiende como intencionalmente distinta de preconditions (validado caso por caso el 2026-06-16). Reescribir 14 skills es churn alto sobre codigo que funciona, sin beneficio medido y con riesgo de romper el gate C2b. NO se ejecuta por iniciativa propia: es decision de diseno del architect."}
+    - {id: H-13, status: cerrado_no_se_hace, decidido_at: "2026-08-18", ver: "_decision_log#NO-SE-HACE-H12-H13", fase: F-M3,
+       desc: "nexus-fix: 674 líneas, 3 propósitos (análisis, confirmación, orquestador MODO RESOLUCIÓN), hub ~21 aristas — contiene una skill de orquestación incrustada; decisión de diseño para el re-audit",
+       accion: "matizado por el re-audit 2026-08-17: la separación interna (Modo 1/Modo 2/MODO RESOLUCIÓN) está bien delimitada, NO es una skill confundida. El defecto real es de contrato: invoca debug/correct por nombre (R.3, R.5) sin declararlo en requires. Hallazgo hermano más leve en nexus-prepare (Fase 4.1 genera CLAUDE.md, una tercera responsabilidad de autoría de documento). Decisión de si esto amerita reestructurar sigue siendo de F-M3."}
+    - {id: H-14, severity: medium, status: open, fase: "F-M2/F-M3", categoria: HUECO-GATE-F-M1,
+       desc: "métricas de disparo (spec §4.5) sin fuente computable: invocations.log definido en CORE §5 pero solo 2/33 skills lo mencionan, no existe en este repo, los hooks no registran invocaciones. Las métricas de skills.yaml nacen no_computable — instrumentar requiere diseño, no se improvisa"}

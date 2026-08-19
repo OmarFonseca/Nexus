@@ -26,7 +26,7 @@ NEXUS-DEBUG somete la hipótesis de nexus-fix a evidencia real:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-debug
 layer: K
 runtime_mode: interactive
@@ -73,7 +73,7 @@ applied / verified    -> fix ya aplicado. Sin acción de debug necesaria.
 
 ```
 ====================================================
-  NEXUS-DEBUG  v1.25.0  |  Capa K - confirmacion de runtime
+  NEXUS-DEBUG  v1.27.0  |  Capa K - confirmacion de runtime
   proyecto : <basename(repo_root)>  |  fix: <fix_id>  |  modo: <modo>
 ====================================================
 ```
@@ -81,6 +81,15 @@ applied / verified    -> fix ya aplicado. Sin acción de debug necesaria.
 1. Leer `fix_log.yaml#<fix_id>`. **Schema validation:**
    - Verificar que existe `hypothesis.root_cause`, `hypothesis.evidence`, `hypothesis.proposed_change`
    - Si alguno falta -> halt: "fix_log.yaml#<fix_id> incompleto — ¿nexus-fix Modo 1 completó su ejecución?"
+   - **Excepción — MODO EXPLORATORIO (v1.27.0).** Si el entry trae `needs_reproduction: true`
+     con `alternatives_discarded` no vacío, el schema incompleto es LEGÍTIMO: significa que FIX
+     agotó su tope de hipótesis (3 muertas) y escaló acá **precisamente porque no hay hipótesis
+     que confirmar**. No hacer halt. Correr en modo exploratorio: el objetivo pasa a ser
+     **reproducir el síntoma**, no confirmar una causa. Reproducir no exige hipótesis previa —
+     y es lo único que puede desbloquear un análisis estático que no converge.
+     Las `alternatives_discarded` se cargan como territorio YA descartado: no volver a
+     proponerlas sin evidencia de runtime que las reabra. Al obtener la reproducción, la
+     causa candidata que emerja vuelve a FIX por `--confirm` como cualquier otra.
 2. Mostrar resumen de la hipótesis a confirmar:
 
 ```
@@ -159,7 +168,8 @@ Si la hipótesis ya tiene síntoma documentado, reformularlo en una línea y con
 con el architect.
 
 **Alternativas en juego (A-08 — anti-anclaje).** Cargar
-`fix_log#hypothesis.alternatives_discarded` — las hipótesis que FIX descartó en su
+`fix_log#alternatives_discarded` (a nivel de entry desde v1.27.0 — antes anidado bajo
+`hypothesis`, que no existe cuando FIX agota su tope) — las hipótesis que FIX descartó en su
 sombrero verde — y presentarlas al architect en la apertura: *"FIX descartó estas
 alternativas con razonamiento estático: `<lista>`. La evidencia de runtime puede reabrir
 cualquiera — la hipótesis de FIX es la guía, no la verdad."* El modo live **investiga,

@@ -23,6 +23,7 @@ no pasa — pero saberlo antes evita el rebote.
 | # | Si cambiás… | Sincronizá… | Gate |
 |---|---|---|---|
 | A1 | La **versión de CORE** (`version:` en CORE.md) | `nexus_core_version` + título `# NEXUS-X vA.B.C` + "Comply with NEXUS-CORE vA.B.C" en **TODAS las skills canónicas** | C1 |
+| A1b | La **versión de CORE** (sigue de A1) | los artefactos de gobernanza que declaran su propia `nexus_core_version` y que C1 **NO mira**: `audit_ledger.yaml` (+ su `last_updated`), `error_templates.yaml`, `INSTALL.md`, los `*.contract.md`, `framework_invariants.yaml`, `RULES.md`. **Solo la versión DECLARADA del artefacto** — las referencias históricas (qué versión tenía una skill cuando se la auditó, qué versión menciona un hallazgo viejo) NO se re-estampan: falsearían el registro | ninguno — se detecta midiendo, no por gate |
 | A2 | **Agregás/quitás una skill canónica** | conteo de `CORE §5` (`# N SKILL.md`) + fila en `CORE §16.1/16.2` | C2, C2b |
 | A3 | **Agregás/quitás cualquier dir `nexus-*`** (incl. companion/alias) | conteo de `CORE §5` | C2 |
 | A4 | Una skill que va en **routing** | `CORE §24.1` (tabla) **Y** el template de `nexus-prepare §4.1` — deben tener el mismo set de `/nexus-*` | C3 |
@@ -53,6 +54,15 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | B12 | Agregás una **garantía de reconciliación** en un `*.contract.md` (p.ej. `operational_map` §12 / §12b) | el `objective_check` + el `failure_gate` + **la fase que la produce** en la skill productora | una garantía sin check es prosa. Y ojo con la forma: una garantía que compara el artefacto **consigo mismo** (`X_enumerated == X_total`) es autoconsistente y **no detecta deriva** — necesita un ancla EXTERNA (INVENTORY, el catálogo, el registry) |
 | B13 | Escribís un **campo de identidad** en cualquier artefacto (`repo_hash_at_update`, `last_updated`, `run_id`) | que lleve un valor **resuelto** — nunca un placeholder | un literal `<git-head>` / `TODO` / vacío vuelve **insatisfacible** todo gate que lo compare contra un valor real: el gate deja de bloquear y **falla ABIERTO**, sin una sola señal (ADV: `<git-head>` neutralizó el gate P.3 de EXTRACT ~3 meses) |
 | B14 | Agregás o cambiás un **mecanismo de enforcement** (guard de pre-commit, hook, gate) | preguntá **cómo se activa en una máquina que no es la tuya** y cerrá esa vía: doc de instalación (`INSTALL.md` §9) + red del lado del servidor (`.github/workflows/consistencia.yml`) | mecanismo versionado NO implica mecanismo activo. `core.hooksPath` vive en `.git/config` (local, no viaja); `settings.json` es local/gitignored; un archivo de raíz sin lista blanca en `.gitignore` ni siquiera se commitea. Tres ocurrencias en 2 días: quien clona commitea sin gate y sin enterarse. **El gate no puede detectar su propia ausencia** — ningún check lo atrapa, por definición |
+| B15 | **`nexus/skills.yaml`** (el manifiesto de skills, F-M1) o el **inventario real de skills** | ambos entre sí: agregar/quitar/retirar una skill exige su fila (append-only; `estado: retirada` conserva la fila) **y** correr `nexus/tools/check_manifest.py` (cobertura disco↔manifiesto, solapes declarados, grafo de artefactos cerrado, aciclicidad). Si cambia qué artefacto produce/requiere una skill, actualizá su fila (y B1/B8 siguen aplicando) | el manifiesto describe el comportamiento ACTUAL; una fila desactualizada convierte el dispatcher/parte-de-guardia futuros en mapa que miente. `check-consistency` (C2/C2b) NO valida skills.yaml todavía — hasta F-M3 el check es a demanda, no gate |
+| B16 | Un script en el `WIRING` de un instalador **cambia de evento** (p.ej. H-02: `reanchor.py` de `PostToolBatch` a `PostToolUse`) | verificá que la purga del instalador recorra **todos los eventos ya presentes en `settings.json`**, no solo los del `WIRING` vigente — si no, la entry vieja del evento anterior queda huérfana para siempre (nadie la vuelve a purgar porque ya no está en la lista que se itera) | medido en `hooks/install/install.py` y `skills/nexus-anclaje/install/install.py`: ambos purgaban `for event in {e for e,_,_,_ in WIRING}`, que solo cubre eventos VIGENTES. Fix: `for event in set(hooks) \| {e for e,_,_,_ in WIRING}` |
+| B20 | Agregás un **artefacto nuevo dentro de `.nexus/`** | clasificalo: ¿responde *"qué sabemos del sistema"* (→ se versiona) o *"qué está haciendo esta persona ahora"* (→ al bloque de ignore de `nexus-inventory` P.5)? Y sincronizá los cuatro lugares donde vive esa lista: `NEXUS-INV-004`, `CORE §5`, `inventory` P.5 y la regla de `CLAUDE.md` | Ignorar de más es peor que de menos: el conocimiento que no se commitea no viaja, `git clean -fd` lo borra, y quien clona arranca de cero. Es el defecto que INV-004 tuvo hasta v1.27.0 — el invariante de "inocuidad" impedía el beneficio central del framework |
+| B23 | Tocás **`hook_command` / el intérprete** en un instalador de cableado | hacelo en **los DOS**: `hooks/install/install.py` y `skills/nexus-anclaje/install/install.py` son gemelos (mismo `hook_command`, `is_ours`, `entry_for`, `atomic_write`), distinto scope | El literal `python` estuvo en ambos: era una apuesta sobre el PATH que tendría Claude Code al disparar la hook, no sobre el que corrió el instalador. Cambiar uno solo deja la mitad de las hooks cableadas contra un comando que puede no existir. Ojo con lo que NO hay que tocar: `is_ours()` y el W2 de `check_wiring` matchean por **ruta del script**, no por el prefijo — por eso cambiar el intérprete no rompe idempotencia ni el check |
+| B21 | Tocás **`install.ps1` / `install.sh`** o agregás un mecanismo de enforcement que el instalador deba encender | que el instalador lo **ejecute**, no que lo imprima como sugerencia; y que declare el **intérprete** que ese mecanismo necesita (hoy Python 3, abortando si falta) + `INSTALL.md` §7 | Un instalador que sugiere no instala. Hasta v1.27.0 los dos `install.py` de cableado se imprimían con `Write-Host`/`echo`: quien no los corría quedaba con las skills andando y las 10 hooks apagadas, sin una sola señal. Es B14 ocurriendo dentro del propio instalador |
+| B22 | Escribís o editás **cualquier `.ps1`** del framework | dejarlo en **ASCII puro** — sin caracteres de caja, flechas, guiones largos ni acentos | Windows PowerShell 5.1 lee los `.ps1` sin BOM como ANSI, así que todo no-ASCII rompe el parseo. `install.ps1` estuvo **publicado y sin poder ejecutarse en Windows** por 598 caracteres no-ASCII: fallaba con "falta el paréntesis de cierre". Y no se arregla con BOM — `check-encoding.py` lo prohíbe. La única salida que satisface a ambos es ASCII. Verificar con `[Parser]::ParseFile(...)`, no a ojo |
+| B19 | Agregás un **hook nuevo** o tocás uno existente | instrumentalo con `evlog.log(repo, actor, event, outcome, detail)` — `outcome` es uno de `fired`/`passed`/`precondition_absent`/`error`, **nunca un booleano**. Sin instrumentar, `check_wiring` W4 no puede medir su actividad y el hook queda fuera del radar de enforcement-vivo | La distinción de tres estados es la lección de H-02 hecha código: "no disparó" NO implica "no corre" — puede ser precondición nunca dada. Un log que solo registre disparos reconstruye el diagnóstico falso, ahora automatizado. Y **solo hechos, nunca autoevaluaciones**: un LLM que registra sus propios éxitos reintroduce el punto ciego por la puerta del logging |
+| B18 | Agregás, quitás o **cambiás de evento** cualquier fila de un `WIRING` | corré `python nexus/tools/check_wiring.py` (W1 el script existe · W2 está cableado en tu `settings.json` · W3 no quedaron residuos huérfanos del evento viejo). Es la contraparte mecánica de B14, y la Fase 2b de `nexus-health` lo ejecuta | B14 dice "mecanismo versionado NO implica mecanismo activo" pero nadie lo verificaba: HEALTH no miraba `settings.json` en ninguna de sus 9 fases. **Ojo con lo que el check NO prueba:** que el evento *dispare*. Un contador quieto no prueba un evento muerto — H-02 diagnosticó un hook como "muerto 10 semanas" cuando en realidad salía temprano por su precondición (contrato inactivo); al activarla, disparó. Para ese grado de garantía: activar la precondición y medir |
+| B17 | Un evento del `WIRING` pasa a tener **más de un script** (p.ej. H-02: `PostToolUse` ahora tiene `track_touched.py` Y `reanchor.py`) | confirmá que la purga sea **por evento, una sola vez, ANTES de anexar** — nunca dentro del mismo bucle que agrega filas | si la purga ocurre fila-por-fila del `WIRING` (patrón viejo), la segunda fila del mismo evento purga —y pierde— la primera que ya se había anexado. Ya corregido una vez en `hooks/install/install.py` (comentario propio lo documenta) pero `nexus-anclaje/install/install.py` todavía tenía el patrón viejo hasta F-M2 |
 
 ---
 
@@ -63,6 +73,40 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | C1 | Tomás una **decisión de diseño / arreglás un bug / descubrís un gotcha** del framework | `mem_save` (engram) + si es durable, línea en `MEMORY.md` |
 | C2 | Escribís un **artefacto estructurado** (YAML/JSON) | validá el parse **post-write** (CORE §17) — un artefacto malformado deja a NEXUS no confiable |
 | C3 | Agregás **un acoplamiento nuevo** que no está acá | agregalo a este manifiesto (Parte A o B) |
+
+---
+
+## Doctrina — el ciclo de vida de todo mecanismo de NEXUS
+
+Un mecanismo del framework no está terminado cuando funciona. Atraviesa cuatro estados, y
+**cada salto revela defectos que el anterior no podía ver**:
+
+**declarado → implementado → instrumentado → auto-diagnosticado.**
+
+*Declarado* es una promesa en prosa; *implementado*, código que existe; *instrumentado*, código
+que registra qué hace cuando corre; *auto-diagnosticado*, un check que lee ese registro y
+concluye por sí mismo. La distancia entre el primero y el segundo la cubre el gate mecánico
+(A1–A8). La distancia entre el segundo y el cuarto es la que el framework ignoró durante meses,
+y donde vivieron sus peores defectos: los que nadie podía ver porque nadie miraba.
+
+Tres casos propios, cada uno del salto siguiente:
+
+- **H-02 — implementado no basta.** Un hook se declaró muerto diez semanas leyendo su contador
+  congelado. Estaba vivo: salía temprano porque su precondición estaba apagada. El diagnóstico
+  se corrigió recién al instrumentarlo — y lo confirmó el instrumento, no una persona.
+  *Lección: sin registro, la ausencia de señal se lee como ausencia de mecanismo.*
+- **W4 / `resumen()` — una política nueva alcanza a sus consumidores.** Al adoptar rotación
+  con rollup, el check seguía leyendo solo el crudo: habría perdido toda la historia en cada
+  rotación. *Lección: cambiar una política sin alinear a quienes la consumen deja la coherencia
+  a medias, y el hueco aparece recién cuando el caso ocurre.*
+- **W4 / ventana — todo detector necesita dimensión tiempo.** El check acusó de fantasmas a
+  ocho hooks cuyo evento del harness aún no había ocurrido: la versión automatizada del error
+  que existía para impedir. *Lección: "todavía no ocurrió" y "no corre" solo se distinguen con
+  una ventana de observación declarada.*
+
+**Regla operativa:** al agregar un mecanismo, preguntá en qué estado lo estás dejando. Dejarlo
+en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
+en *implementado* es cómo se llega a un enforcement que se cree activo y no corre.
 
 ---
 

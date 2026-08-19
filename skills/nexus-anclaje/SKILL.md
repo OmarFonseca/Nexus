@@ -26,7 +26,7 @@ La skill **no** vigila cada edición — eso lo hacen los hooks de forma determi
 
 | Categoría | Quién | Qué |
 |---|---|---|
-| **ENFORCE** | hooks (`~/.claude/skills/nexus-anclaje/hooks/`) | `PreToolUse` deniega ediciones fuera de scope · `PostToolUse` mantiene `archivos_tocados` · `PreCompact` vuelca el estado al handoff · `SessionStart` (matcher `compact\|resume`) lo re-inyecta tras compactar/reanudar |
+| **ENFORCE** | hooks (`~/.claude/skills/nexus-anclaje/hooks/`) | `PreToolUse` deniega ediciones fuera de scope · `PostToolUse` mantiene `archivos_tocados` y re-ancla cada >=8 tools (`reanchor.py`, contra el rot de corridas largas sin intervención del usuario) · `PreCompact` vuelca el estado al handoff · `SessionStart` (matcher `compact\|resume`) lo re-inyecta tras compactar/reanudar |
 | **EXECUTE** | esta skill (vos, Claude) | escribir el contrato · auto-chequearte · re-anclar · escribir el handoff |
 | **RECOMMEND** | esta skill → el usuario tipea | `/compact <instrucción>`, `/clear`, `Esc Esc`/`/rewind` (son comandos de la TUI; **el modelo NO los ejecuta**) |
 

@@ -9,7 +9,7 @@
 
 schema_version: 1
 artifact_type: error_templates
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 
 templates:
 
@@ -19,7 +19,7 @@ templates:
     summary: "NEXUS-CORE v1 no encontrado o no parseable"
     body: |
       La skill {skill} no puede operar sin la spec compartida.
-      Esperado: ~/.claude/nexus/CORE.md (nexus_core_version 1.25.0).
+      Esperado: ~/.claude/nexus/CORE.md (nexus_core_version 1.27.0).
     architect_options:
       - {key: reinstall, label: "Reinstalar el framework (ver INSTALL.md)"}
       - {key: halt, label: "Detener — intervención manual"}

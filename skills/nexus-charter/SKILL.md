@@ -3,9 +3,9 @@ name: nexus-charter
 description: NEXUS Capa K — detecta el contexto del proyecto y siembra el PROYECTO.md (el charter del nivel PROYECTO, protocolo NEXUS-ciclo-de-proyecto). Responde "¿cómo aplico el ciclo de proyecto a ESTE repo?" detectando el modo (greenfield · avanzado con .nexus/ · avanzado sin .nexus/) y generando un PROYECTO.md en BORRADOR pre-llenado con lo que NEXUS YA sabe (tecnologías de discover, arquitectura de map, flujos de extract), dejando lo que solo el architect sabe (necesidad, éxito, opciones, riesgos, actores) como [OQ]/[PROPUESTA]. Arma el gate proyecto_gate (aparece con el archivo) y verifica que los hooks estén cableados. NO duplica discover/map/extract/bootstrap: los LEE o DELEGA. Trigger con "/nexus-charter", "sembrá el PROYECTO.md", "aplicá el ciclo de proyecto acá", "armá el charter", "detectá y aplicá el protocolo de proyecto". Escribe SOLO PROYECTO.md en la raíz (no código, no .nexus/). NO aprueba el charter — eso es el architect (Estado: APROBADO).
 ---
 
-# NEXUS-CHARTER v1.25.0 · Capa K — Siembra del charter PROYECTO.md
+# NEXUS-CHARTER v1.27.0 · Capa K — Siembra del charter PROYECTO.md
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CHARTER responde: *"¿cómo aplico el nivel PROYECTO (protocolo `NEXUS-ciclo-de-proyecto`) a
 ESTE repo, sea nuevo o ya avanzado?"* — detectando el contexto y sembrando un `PROYECTO.md`
@@ -21,7 +21,7 @@ en el eje bootstrap (`refine-hu`→`rule-validator`→`bootstrap`). El charter e
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-charter
 layer: K
 runtime_mode: interactive          # detecta + siembra el charter; architect aprueba
@@ -50,7 +50,7 @@ modo + verificación del architect + Tarjeta §22.
 
 ```
 ====================================================
-  NEXUS-CHARTER  v1.25.0  |  Capa K - siembra del charter
+  NEXUS-CHARTER  v1.27.0  |  Capa K - siembra del charter
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -63,6 +63,11 @@ Determinar UNO, en este orden:
 1. **`PROYECTO.md` ya existe** en la raíz → NO pisar. Mostrar su Estado + P6 y ofrecer:
    actualizar P6/contadores, o re-sembrar con `overwrite:true`. Fin.
 2. **Greenfield** (sin código de producto, o solo scaffolding) → modo **BOOTSTRAP-DELEGADO**.
+   *"Solo scaffolding" es JUICIO, no umbral —* a diferencia del modo DERIVADO, que se decide
+   por existencia de archivos. Enumerar por comando qué hay (no de memoria), declarar la
+   lectura y **confirmarla con el architect antes de seguir**: elegir mal acá manda el
+   proyecto por el eje greenfield completo (refine-hu→rule-validator→bootstrap) cuando
+   quizá solo hacía falta el modo MÍNIMO.
 3. **Avanzado CON conocimiento** (`.nexus/` con `discover`+`map` hechos: existen
    `project.yaml`/`architecture.yaml`/`operational_map.yaml`) → modo **DERIVADO**.
 4. **Avanzado SIN conocimiento** (hay código pero no `.nexus/` o pipeline incompleto) → modo
@@ -122,7 +127,7 @@ Toda sección queda respondida, `[PROPUESTA]` con fuente, o `[OQ]` — **prohibi
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.25.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.27.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] NO duplica discover/map/extract/bootstrap — los LEE o DELEGA (§2.6, R-02).
 - [x] Escribe SOLO `PROYECTO.md` en la raíz; NO código, NO `.nexus/` (§3, §18.1).
 - [x] NO aprueba el charter — `Estado: APROBADO` es autoridad del architect (§3 authority).

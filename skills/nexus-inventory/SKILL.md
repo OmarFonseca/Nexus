@@ -3,9 +3,9 @@ name: nexus-inventory
 description: NEXUS Capa 1 — inventario mecánico exhaustivo. Responde "¿qué existe en este proyecto y dónde?" escaneando el repo con reglas de detección deterministas, sin razonar comportamiento. Detecta los 7 kinds estructurales (file, module, endpoint, handler, validator, plugin, feature_flag), calcula content_hash por archivo, e inicializa el coverage_ledger. Absorbe el bootstrap — crea .nexus/ si no existe. Trigger con "/nexus-inventory", "inventaria el proyecto", "qué hay en este repo". NO razona arquitectura (DISCOVER), NO construye topología (MAP). Agnóstico de stack: las reglas de detección vienen de perfiles de stack (CORE §20, NEXUS-INV-006), no hardcodeadas.
 ---
 
-# NEXUS-INVENTORY v1.25.0 (Capa 1 — mecánica)
+# NEXUS-INVENTORY v1.27.0 (Capa 1 — mecánica)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt:
 > *"NEXUS-CORE v1 no encontrado. Esta skill no puede operar sin la spec compartida."*
 
 INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y dónde?"*
@@ -13,12 +13,18 @@ INVENTORY responde **una sola pregunta**: *"¿qué existe en este proyecto, y d�
 Mandato **mecánico estricto**: ejecuta reglas de detección deterministas (find + grep
 con patrones literales). NO lee archivos para comprenderlos, NO razona arquitectura, NO
 infiere reglas de negocio. Mejor `unclassified` honesto que clasificación inventada.
-Es el árbitro del determinismo: dos corridas idénticas producen inventarios idénticos.
+Es el árbitro del determinismo: **las REGLAS de detección son deterministas** — mismo repo y
+mismo perfil de stack producen las mismas decisiones de clasificación, porque los criterios
+son mecánicos y están escritos, no inferidos caso por caso. Lo que NO se promete es que dos
+corridas den artefactos byte-idénticos: el ejecutor es cognitivo, y prometer determinismo del
+ejecutor sería vocabulario mecánico sobre un proceso que no lo es (§2.6). Si dos corridas
+difieren en una clasificación, eso es un defecto de la regla —está mal escrita o no cubre el
+caso— y se corrige en la regla, no re-corriendo hasta que coincida.
 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-inventory
 layer: 1
 runtime_mode: mechanical
@@ -78,7 +84,12 @@ failure_gates:
   - file_unreadable                            # archivo del árbol que no se puede leer/hashear
   - atomic_write_failed
   - registry_of_projects_corrupted
-exhaustiveness_threshold: 1.00                 # cobertura debe ser total (§2.4)
+exhaustiveness_threshold: 1.00                 # objetivo declarado, no garantia medida: exige
+                                               # que TODO archivo elegible quede clasificado o
+                                               # excluido con razon — es cobertura del BARRIDO,
+                                               # no prueba de que la clasificacion sea correcta
+                                               # (§2.4 + §2.6: un gate binario sobre proceso
+                                               # cognitivo mide completitud, no acierto)
 retry_policy:
   enabled: true
   max_retries: 1
@@ -103,7 +114,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-INVENTORY  v1.25.0  |  Capa 1 - mecanica
+  NEXUS-INVENTORY  v1.27.0  |  Capa 1 - mecanica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -129,15 +140,66 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
   alimentado por las candidatas de EXTRACT — **NO SENTINEL** (su impact_set keyea por `evidence.file`,
   que un intent-BR no tiene). El seed deja de ser solo-intención.
 
-**P.5 — Inocuidad (NEXUS-INV-004).**
+  **Límite declarado (§2.6).** "Código real del proyecto" —frente a scaffolding o plantilla—
+  es la ÚNICA inferencia semántica de esta skill, que por lo demás es mecánica. No hay umbral
+  objetivo que la resuelva. Por eso: declarar en el reporte qué se leyó y con qué criterio, y
+  **ante duda NO transicionar** — quedarse en `bootstrap` es reversible; pasar a `maintenance`
+  dispara la reconciliación de intent-BRs y no lo es.
+
+**P.5 — Inocuidad (NEXUS-INV-004, reformulado en v1.27.0).**
+
+**El conocimiento SE VERSIONA; solo el estado de sesión se ignora.** Hasta v1.27.0 esta fase
+ignoraba `.nexus/` entero, y eso dejaba el conocimiento en la máquina de quien corría el
+pipeline: `git clean -fd` lo borraba y quien clonaba el repo arrancaba de cero — lo contrario
+del propósito del framework. Un equipo no puede compartir lo que está en `.gitignore`.
+
 - `.gitignore`: leer/crear. Verificar dos bloques comentados, **aditivo**:
-  (1) `# NEXUS — generated artifacts` con `.nexus/`, `.nexus_preview/`;
+
+  (1) `# NEXUS — estado de sesion (efimero, de una persona: NO se versiona)`
+  ```gitignore
+  .nexus/.lock
+  .nexus/_task_contract.json
+  .nexus/_anchor_counter.json
+  .nexus/_handoff.md
+  .nexus/_plan-*.md
+  .nexus/_parte-*.yaml
+  .nexus/invocations.log
+  .nexus/*.backup
+  .nexus/*.bak*
+  .nexus/*.pre_*
+  .nexus/*.prepromo
+  .nexus/*.orig
+  .nexus/*.tmp
+  ```
+  Los cinco últimos patrones son respaldos de edición, no conocimiento: `audit.yaml.bak020`,
+  `architecture.yaml.pre_seal`, `coverage_ledger.yaml.bak019b`. Cubrir sólo `*.backup`
+  dejaba 62 de esos archivos entrando a git en un proyecto real medido (`adv`), que es
+  buena parte de sus 19 MB de `.nexus/`. La versión vigente de cada artefacto es la que
+  se versiona; sus respaldos intermedios no.
+  Y en el mismo bloque, como comentario para quien lea el archivo:
+  `# el resto de .nexus/ (flows, registry, mapa, validation...) SE VERSIONA a proposito:`
+  `# es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)`
+
   (2) `# NEXUS — scratch workspace (analisis/experimentos, no versionado)` con
   `solo_temporal/` — el mismo dir que el scan excluye (§1.1): fuera del modelo Y fuera
-  de los commits, coherente. Faltantes → agregar. Atomic write. Registrar en `decisions[]`.
-  Solo entradas gestionadas por NEXUS; nunca se quitan entradas ajenas.
-- `.dockerignore`: si existe → mismo tratamiento. Si hay `Dockerfile`/`docker-compose`
-  pero no `.dockerignore` → warning, no halt.
+  de los commits, coherente.
+
+  Faltantes → agregar. Atomic write. Registrar en `decisions[]`. Solo entradas gestionadas
+  por NEXUS; nunca se quitan entradas ajenas. **Si el `.gitignore` trae un `.nexus/` a secas
+  de una instalación previa: NO borrarlo en silencio** — es una entrada existente del repo.
+  Reportarlo como decisión pendiente del architect ("`.nexus/` ignorado en bloque: el
+  conocimiento no se está versionando; ¿migrar al esquema de v1.27.0?") y explicar la
+  consecuencia. Migrar el ignore es su decisión, no de esta skill.
+
+- `.dockerignore`: si existe → excluir `.nexus/` **COMPLETO** (y `.nexus_preview/`,
+  `solo_temporal/`). La asimetría con git es deliberada: el conocimiento viaja con el repo,
+  nunca dentro de la imagen. Si hay `Dockerfile`/`docker-compose` pero no `.dockerignore` →
+  warning, no halt.
+
+- **Aviso al architect la primera vez (una sola vez, en el reporte):** los artefactos de
+  conocimiento citan código con `file:line` y llevan excerpts. Van a git — en un repo privado
+  es lo esperado; si el repo es público, decirlo antes del primer commit. El scrubbing de
+  secretos (NEXUS-INV-005) sigue aplicando y es ahora más importante, no menos.
 
 **P.6 — Registrar proyecto (write GLOBAL — lock global propio).** `project_id` =
 `sanitize(basename(repo_root))` regex `^[a-z0-9_]{3,50}$` o `pending_discover`.
@@ -315,7 +377,7 @@ opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO out
 ```yaml
 schema_version: 1
 artifact_type: inventory
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 totals:
@@ -355,7 +417,7 @@ language_distribution: {<language>: <fraction>…}        # distribución multi-
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] Declara `nexus_core_version: 1.25.0` + cumple RULES.md primera instrucción.
+- [x] Declara `nexus_core_version: 1.27.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.
 - [x] Lock adquirido en pre-fase (CORE §13).
 - [x] NEXUS-INV-004 — gitignore/dockerignore enforced.

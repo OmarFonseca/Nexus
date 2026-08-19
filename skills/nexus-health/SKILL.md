@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.25.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.27.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -77,7 +77,10 @@ objective_check:
     check: "every Capa K SKILL.md (layer: K) declara el contrato §7.1: runtime_mode interactive + preconditions auto-enforced; NO se le exige objective_check"
     severity_if_fail: important
   - rule: companion_skills_recognized
-    check: "las companion_skills (declaradas en CORE §16.3 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion de §16.3 debe EXISTIR en ~/.claude/skills/ (ausente → important); y ninguna skill instalada sin nexus_contract debe quedar fuera de §16.3 (sin clasificar → important)."
+    check: "las companion_skills (declaradas en CORE §16.3 — skills de Claude Code standalone NEXUS-aware; frontmatter sólo name+description, SIN nexus_contract; p.ej. nexus-anclaje) se RECONOCEN como legítimas: NO se reportan como `extra` rogue ni gatillan missing_skills/version_mismatch. Se les aplica SÓLO higiene universal: encoding limpio (§19) + Project Isolation (§4, sin paths hardcoded). Quedan EXENTAS por diseño de: nexus_core_version/layer/runtime_mode, header P.0 §13-HE, Tarjeta §22, objective_check, contrato §7/§7.1 — no son skills de fase ni del pipeline; exigírselos sería falso negativo (§2.6). Cada companion de §16.3 debe EXISTIR en ~/.claude/skills/ (ausente → important); y ninguna skill instalada sin nexus_contract debe quedar fuera de §16.3 (sin clasificar → important). **Excepción a la exención (2026-08-18):** si una companion PROVEE UN MECANISMO EJECUTABLE (hooks propios con su instalador — hoy sólo `nexus-anclaje`), ese mecanismo SÍ se verifica vía Fase 2b: la exención cubre el contrato de skill, no el cableado de lo que la companion promete enforcar."
+    severity_if_fail: important
+  - rule: declared_mechanism_is_installed
+    check: "todo hook declarado en un WIRING de instalador existe en disco, está cableado en settings.json de esta máquina, y no quedan residuos huérfanos bajo eventos que su WIRING ya no declara. Verificado mecánicamente por `nexus/tools/check_wiring.py` (W1/W2/W3). NO verifica que el evento dispare — eso exige observación con las precondiciones del hook satisfechas (ver Fase 2b)."
     severity_if_fail: important
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene fase de Report conforme a la Tarjeta de Skill (CORE §22). Las companion_skills no rinden Tarjeta §22 (no son skills de fase) -> exentas."
@@ -164,7 +167,7 @@ excepción — renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-HEALTH  v1.25.0  |  meta - reviewer del framework
+  NEXUS-HEALTH  v1.27.0  |  meta - reviewer del framework
   proyecto : <basename(repo_root)> o [framework]  |  run: iniciando
 ====================================================
 ```
@@ -237,13 +240,15 @@ que cooperan con NEXUS pero NO son del pipeline ni de la Capa K formal: frontmat
 `name`+`description`, sin `nexus_contract`. Se reconocen como legítimas y se eximen del
 contrato (ver regla `companion_skills_recognized`). **La fuente canónica de esta lista es
 CORE §16.3** (Knowledge-First §2.2) — HEALTH la lee de ahí y la audita contra el filesystem,
-NO la define unilateralmente. A la fecha, CORE §16.3 declara:
-```
-companion_skills (de CORE §16.3):
-  - nexus-anclaje      # disciplina de contexto anti-drift (hooks + contrato de tarea)
-```
+NO la define unilateralmente. **Leer la tabla de CORE §16.3 en la corrida y derivar la lista
+de ahí — no de este archivo.** Acá había un ejemplo con una sola entrada (`nexus-anclaje`) que
+quedó desactualizado en silencio mientras §16.3 crecía a siete companions; un corredor que lo
+tomara por fuente clasificaría seis skills legítimas como rogue. Un ejemplo hardcodeado de algo
+que se declara "leído de otra fuente" es una segunda fuente de verdad esperando divergir.
 
-`ls ~/.claude/skills/nexus-*/SKILL.md` → `found_skills` (set de nombres encontrados).
+`ls ~/.claude/skills/*/SKILL.md` → `found_skills`. **Ojo con el glob:** `nexus-*` deja fuera a
+`atlas` y `las-4`, que son companions declaradas en §16.3 sin ese prefijo — el mismo patrón
+que las excluía del `.gitignore` hasta 2026-08-18.
 
 Comparar contra `canonical_skills` **y** `companion_skills`:
 - `missing = canonical_skills - found_skills` → si no vacío → halt `missing_skills`
@@ -303,8 +308,44 @@ nexus-*/SKILL.md, además del frontmatter:
 - **Encoding (contrato CORE §19):** el SKILL.md no contiene U+FFFD, BOM ni firmas mojibake
   (`Ã`/`Â`/`â`+caracter no-ASCII (cubre `â€`, `â‰`, `â†` — F5/T1: la firma corta dejaba vivo el mayor-igual corrompido)) → finding `encoding_corrupted` (**important** — el encoding roto es deuda que
   se arrastra, no cosmético; subió de informational tras A1/A1-bis). Las firmas dentro de backticks
-  son ejemplos del patrón (p.ej. nexus-health) → no cuentan. El `?`-lossy NO es detectable
-  de forma fiable (ambiguo con signos de pregunta) → lo cubre el contrato + disciplina de herramienta.
+  son ejemplos del patrón (p.ej. nexus-health) → no cuentan. **El `?`-lossy SÍ es detectable
+  (corregido 2026-08-18):** esta skill declaraba que no lo era "por ambiguo con signos de
+  pregunta", y esa creencia dejó vivir 3 corrupciones reales (nexus-correct 148/186/249,
+  nexus-extract 159/169, nexus-validate 302) a través de dos auditorías completas. Medido:
+  con umbral de **3 o más `?` consecutivos** hay CERO falsos positivos en todo el repo — la
+  prosa no encadena tres signos de pregunta, las cajas degradadas sí. Lo implementa
+  `hooks/check-encoding.py`, que además escanea el texto COMPLETO y no `strip_code()`:
+  esta corrupción vive dentro de code fences (plantillas de salida), justo lo que el
+  escaneo descartaba. Lección general: "no es detectable de forma fiable" es una hipótesis
+  medible, no un axioma — medirla costó una corrida de grep.
+
+### Fase 2b — Mecanismo declarado vs mecanismo instalado
+
+Cierra el punto ciego que el re-audit 2026-08-17 marcó como el más serio de esta skill:
+ninguna de sus fases miraba `settings.json`, cableado ni ejecución, de modo que HEALTH
+podía reportar HEALTHY con el enforcement desenchufado. `framework_coupling` B14 ya lo
+enuncia — *mecanismo versionado NO implica mecanismo activo* — pero nadie lo verificaba.
+
+Ejecutar `python nexus/tools/check_wiring.py` y absorber su salida:
+
+- **W1** todo script declarado en un `WIRING` existe en disco → finding
+  `wiring_script_missing` (**important**: el instalador cablearía a la nada).
+- **W2** todo `(evento, script)` declarado está presente en `settings.json` de esta
+  máquina → finding `wiring_not_installed` (**informational**: `settings.json` es local y
+  gitignored, así que su ausencia describe el estado de ESTA máquina, no un defecto del
+  framework; la acción es correr el instalador).
+- **W3** ningún script propio quedó cableado bajo un evento que su `WIRING` ya no declara
+  → finding `wiring_orphan_residue` (**important**: residuo de migración de evento, el
+  defecto real que dejaba el bug de purga B16).
+
+**Lo que esta fase NO puede afirmar, y debe decirlo en el reporte (§2.6):** que el evento
+*dispare*. El cableado es condición necesaria, no suficiente. Probar el disparo exige
+observación con las precondiciones del hook satisfechas — y confundir ambas cosas ya
+produjo un diagnóstico falso: H-02 declaró un hook "muerto 10 semanas" leyendo su contador
+congelado, cuando el hook salía temprano porque su contrato de tarea estaba inactivo; al
+activarlo, el contador se movió +1 por tool. **Un contador quieto no prueba un evento
+muerto.** Si hace falta ese grado de garantía, el método es activar la precondición y medir,
+no inferirlo del cableado.
 
 ### Fase 3 — Vocabulary consistency
 
@@ -347,7 +388,7 @@ de nexus-fix. Este check mide **correctitud, no presencia**.
 
 Verificar los 7 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
 `requires: map` + precondition skeleton >= 0.85 + gate en prepare), INV-003 (HVP en CORE
-§2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory enforces gitignore/dockerignore),
+§2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory escribe el bloque de ignore. Desde v1.27.0 el check es BIDIRECCIONAL: (a) el estado de sesion esta ignorado, y (b) el CONOCIMIENTO **no** lo esta — un `.nexus/` a secas en el .gitignore del proyecto es un HALLAZGO, no un cumplimiento: significa que el conocimiento no viaja y quien clone arranca de cero),
 INV-005 (scrubbing en extract/audit + exclusiones en inventory), INV-006 (Agnosticismo
 de Stack — reglas de detección en perfiles, no hardcodeadas: escanear cada SKILL.md por
 patrones de sintaxis de un lenguaje — `@app.get`, `__init__.py`, `BaseModel` y similares
@@ -443,7 +484,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
   + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.

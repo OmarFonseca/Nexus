@@ -17,14 +17,14 @@ description: >
 # y reproducción que YA NO falle — ejecutados por el resolver, no supuestos.
 # El resolver GATEA (exit 2, archivo intacto); no adviertas por encima de él.
 
-# NEXUS-BUGS v1.25.0 · Capa K — Control de estado de defectos
+# NEXUS-BUGS v1.27.0 · Capa K — Control de estado de defectos
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-bugs
 layer: K
 runtime_mode: interactive
@@ -41,14 +41,21 @@ scope_limits:
   no_nexus_write: true                    # el estado de bugs NO vive en .nexus/ (borrable con git clean)
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
-  no_architect_verified_self_assignment: true
+  no_state_write_without_resolver: true    # toda transicion pasa por bugs_resolver.py; editar
+                                           # el frontmatter a mano saltea el gate (exit 2)
 ```
+
+*(Hasta 2026-08-18 acá figuraba `no_architect_verified_self_assignment`, un limite sobre un
+concepto que no pertenece a esta skill —`architect_verified` es de validate/registry— y que
+ningun codigo del resolver referenciaba: una clausula copiada de otra plantilla. El checklist
+de Compliance §18 la citaba como evidencia de cumplimiento sin mecanismo detras. Se reemplazo
+por el limite real del dominio, que si esta enforced.)*
 
 ## P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool call.
 
 ```
 ====================================================
-  NEXUS-BUGS  v1.25.0  |  Capa K - control de estado de defectos
+  NEXUS-BUGS  v1.27.0  |  Capa K - control de estado de defectos
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -72,7 +79,11 @@ regla citada al architect — no reintentar variando el mensaje.
 - **Registrar**: `crear <ID> "titulo"` + completar `## Reporte` y `## Actual vs esperado` con
   grados `[D]/[I]/[H]`. Rellenar `componente` (queda `sin-determinar`).
 - **Transicionar**: `avanzar <ID>` (el resolver ejecuta el criterio de la tabla 3.4 del REQ:
-  reproducción que falla, causa raíz `[D]`, verificador que pasa) · `retroceder <ID> --motivo`
+  reproducción que falla, causa raíz `[D]`, verificador que pasa). **Asimetría que hay que
+  conocer para no confundir un rechazo con un bug del resolver:** pasar a `desplegado` exige
+  que `fix_sha` sea ancestro de **UN** entorno declarado; `cerrado` exige que lo sea de
+  **TODOS** (`bugs_resolver.py:178-188`). Por eso un `avanzar` puede pasar y un `cerrar`
+  fallar sobre exactamente los mismos datos — es la regla, no un defecto · `retroceder <ID> --motivo`
   (R4: queda en Pendiente) · `cerrar <ID>` (R2: exige `familia` declarada — `aislado` o una
   familia; obliga a preguntarse UNA vez por bug si tiene hermanos) · `terminar <ID> --como
   descartado|diferido --motivo`.
@@ -112,7 +123,7 @@ Cuando fix/debug/correct trabajan sobre un defecto registrado en `docs/bugs/`:
 
 ## Compliance (CORE §18)
 
-- [x] `nexus_core_version: 1.25.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.27.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22). Grados `[D]/[I]/[H]` en los cuerpos.
 - [x] `deletion: propose_only` · `git_actions: {commit: gated, push: forbidden}` (INV-007).
 - [x] Project Isolation: resuelve el repo vía `git rev-parse` — sin paths hardcodeados.

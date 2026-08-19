@@ -3,9 +3,9 @@ name: nexus-prepare
 description: NEXUS Capa 3 — el orquestador. Responde "¿cómo dejo este proyecto con el terreno preparado?" ejecutando la cadena de skills en orden enforced (inventory→discover→map→extract→audit→registry), verificando cada handoff, y pausándose solo en las decisiones reales del architect. Garantiza la integridad de la cadena: handoff verification, objective checks, halt recovery, retry. Trigger con "/nexus-prepare", "prepara el terreno", "corre el pipeline". NO produce conocimiento, NO modifica código, NO saltea gates.
 ---
 
-# NEXUS-PREPARE v1.25.0 (Capa 3 — planner)
+# NEXUS-PREPARE v1.27.0 (Capa 3 — planner)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 PREPARE responde **una sola pregunta**: *"¿cómo dejo este proyecto con el terreno
 preparado para desarrollar / mantener / corregir bugs sin trabajar a ciegas?"*
@@ -18,7 +18,7 @@ la atención del architect se enfoca solo donde es irreducible.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-prepare
 layer: 3
 runtime_mode: governance                       # + capacidad `promote` (CORE §7, §9)
@@ -114,7 +114,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-PREPARE  v1.25.0  |  Capa 3 - planner
+  NEXUS-PREPARE  v1.27.0  |  Capa 3 - planner
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -239,9 +239,24 @@ El reporte de READY muestra, de forma prominente:
   sobre esa zona es trabajar a ciegas.
 ```
 
-Solo con `operational_modeling` alto y sin overrides `accept_partial` se rinde un
-`→ READY` limpio. PREPARE nunca esconde la diferencia entre "ejecutó el pipeline" y
-"el sistema está comprendido".
+**Segunda cualificación — BRs `system_wide` sin verificar (CORE §4.2, v1.27.0).** Contar las
+BRs con `blast_radius: system_wide` que no tienen `architect_verified` (índice en
+`_state.yaml#knowledge_layer.validate.architect_verified_brs`). Si hay alguna:
+
+```
+→ READY (sin tierra externa) → el pipeline corrió, pero <N> BR(s) system_wide
+  siguen sin verificación humana. Son las que §15.2 carga SIEMPRE en toda skill
+  de Capa K: si alguna está mal inferida, contamina cada análisis que la use
+  como ancla. Verificarlas: /nexus-validate (van primero, Tier 0).
+```
+
+NO bloquea: PREPARE no puede asignar el flag (es exclusivamente humano) y frenar el pipeline
+por algo que solo el architect puede destrabar sería un gate insatisfacible desde adentro.
+Lo que sí hace es que la ausencia deje de ser invisible.
+
+Solo con `operational_modeling` alto, sin overrides `accept_partial` **y sin BRs
+`system_wide` pendientes** se rinde un `→ READY` limpio. PREPARE nunca esconde la diferencia
+entre "ejecutó el pipeline" y "el sistema está comprendido".
 
 ### Fase 3 — Chain integrity (CORE §11)
 
@@ -303,6 +318,12 @@ Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
 
 Para ver el estado completo del proyecto: `/nexus-entrypoint`
 
+**El conocimiento de `.nexus/` se versiona** (NEXUS-INV-004): flows, registry, mapa
+operacional y validaciones viajan con el repo, así que quien clona hereda lo que el equipo
+ya entendió en vez de arrancar de cero. Se revisan en el PR como cualquier archivo. Lo único
+ignorado es el estado de sesión (`.lock`, `_task_contract.json`, `_plan-*.md`, `_handoff.md`,
+`invocations.log`) — eso es de una persona, no del proyecto.
+
 ### Regla de arranque — construcción nueva: charter primero
 
 Si la tarea es construir algo que hoy no existe y vivirá más de una sesión (proyecto,
@@ -326,13 +347,14 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 | "debug", "trazá la ejecución de X" | `/nexus-debug` |
 | "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| "revisá este código", "¿está bien escrito?", pre-PR, deuda técnica | `/nexus-code-review` |
+| "contrastá el código contra las BRs", contradicción con reglas documentadas, barrido pre-PR explícito | `/nexus-code-review` |
 | "¿en qué orden aplico los fixes?", planning pre-sprint, >=8 hallazgos | `/nexus-rpe` |
 | "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
 | "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
 | "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
 | "armá el charter", "sembrá el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
+| "bugs pendientes", "estado de los bugs", registrar o avanzar un defecto conocido | `/nexus-bugs` |
 
 ### Regla 3 — Prohibido en este proyecto
 
@@ -343,7 +365,7 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 - **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
 - **No escribas** conocimiento directo a `.nexus/` — Shadow Mode (`.nexus_preview/`) y promoción (CORE §2 R8)
 - **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
-- **No declares** código como revisado, libre de deuda o listo para PR sin `/nexus-code-review`
+- **No declares** código libre de contradicción con las BRs/flows documentados sin `/nexus-code-review` (decir "revisado" tras análisis nativo es legítimo — REDISEÑO-K Fase 0)
 - **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invocá `/nexus-rpe`
 - **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
 - **No introduzcas** variación por ambiente en ramas ni en condicionales sobre el
@@ -404,7 +426,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Pipeline lock (CORE §13).
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.
 - [x] Los 5 mecanismos de chain integrity (CORE §11) ejecutados.

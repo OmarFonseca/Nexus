@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-NEXUS · SessionStart — inyector del NUCLEO OPERACIONAL (operational_map)
+NEXUS · SessionStart — inyector del NUCLEO OPERACIONAL (operational_map) + parte de guardia
 
-Al abrir/reanudar sesion en un repo con `.nexus/operational_map.yaml`, inyecta al contexto
-como se conecta el sistema (el turno, los handlers, los comandos) y CUAN FRESCO esta ese
-conocimiento. Razon de existir: un mapa desactualizado no se siente desactualizado — se
-razona sobre el como si fuera cierto y se producen bugs.
+Al abrir/reanudar sesion en un repo con `.nexus/`, inyecta al contexto como se conecta
+el sistema (el turno, los handlers, los comandos) y CUAN FRESCO esta ese conocimiento.
+Razon de existir: un mapa desactualizado no se siente desactualizado — se razona sobre
+el como si fuera cierto y se producen bugs.
 
 Origen (hooks/PROMOTION.md, 2 violaciones registradas en `asistente-voz`):
   1. `repo_hash_at_update: '<git-head>'` sin resolver ~3 meses. Todo gate que lo comparaba
@@ -13,15 +13,21 @@ Origen (hooks/PROMOTION.md, 2 violaciones registradas en `asistente-voz`):
   2. El mapa declaraba 55 comandos cuando las hojas ejecutables reales eran 143, porque
      guardaba un resumen contado en vez de la enumeracion (contrato 12b).
 
+Parte de guardia (SPEC-NEXUS-MANIFIESTO §3, F-M2): bugs abiertos, partes de exploracion
+sin depositar, conocimiento en sombra sin promover, y el resultado de `nexus check`
+(check_manifest.py) cuando el repo es el framework mismo. Corre AUNQUE no exista
+operational_map.yaml — el framework no corre su propio pipeline sobre si mismo.
+
 POR QUE SessionStart: el harness acepta `additionalContext` desde SessionStart (a diferencia
 de PostCompact, que lo rechaza) — mismo hallazgo que usa `proyecto_sessionstart.py`.
 
-Self-contained y fail-safe: cualquier excepcion -> exit 0 sin salida. Sin `.nexus/` -> silencio.
-Sin PyYAML -> emite solo la seccion de frescura (degradar, no callar).
+Self-contained y fail-safe: cualquier excepcion -> exit 0 sin salida. Sin `.nexus/` ni
+`nexus/skills.yaml` -> silencio. Sin PyYAML -> degrada, no calla.
 
 Input : JSON por stdin (SessionStart): {cwd, source: startup|resume|clear|compact, ...}
 Output: JSON hookSpecificOutput.additionalContext; si no aplica, nada.
 """
+import glob
 import json
 import os
 import re
@@ -31,19 +37,43 @@ from datetime import datetime, timezone
 
 MAX_LINEAS = 30
 PLACEHOLDER_RE = re.compile(r"^\s*(<[^>]*>|TODO|PENDING|\?+)\s*$", re.IGNORECASE)
+BUG_ESTADO_RE = re.compile(r"^estado:\s*(\S+)", re.MULTILINE)
 
 
-def find_nexus(cwd):
+_ACTOR = "map_sessionstart"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
+def find_root(cwd):
+    """Repo con .nexus/ (proyecto NEXUS-activo) O nexus/skills.yaml (el framework
+    mismo, que no corre su propio pipeline sobre si y por eso no tiene
+    operational_map.yaml). El parte de guardia corre en cualquiera de los dos;
+    la seccion de mapa operacional se gatea aparte, por si falta el mapa."""
     d = os.path.abspath(cwd or os.getcwd())
     for _ in range(25):
-        p = os.path.join(d, ".nexus", "operational_map.yaml")
-        if os.path.isfile(p):
-            return d, p
+        if os.path.isdir(os.path.join(d, ".nexus")) or \
+           os.path.isfile(os.path.join(d, "nexus", "skills.yaml")):
+            return d
         nd = os.path.dirname(d)
         if nd == d:
             break
         d = nd
-    return None, None
+    return None
 
 
 def git_head(repo):
@@ -80,6 +110,303 @@ def hash_por_regex(texto):
     return m.group(1).strip() if m else None
 
 
+def seccion_mapa_operacional(repo, L, alertas):
+    """Frescura + nucleo operacional. Requiere operational_map.yaml; si no existe,
+    no agrega nada (el llamador decide si el resto del parte de guardia continua)."""
+    mapa_path = os.path.join(repo, ".nexus", "operational_map.yaml")
+    if not os.path.isfile(mapa_path):
+        return
+
+    texto = open(mapa_path, encoding="utf-8", errors="replace").read()
+    head = git_head(repo)
+
+    M = None
+    try:
+        import yaml
+        M = yaml.safe_load(texto)
+    except Exception:
+        M = None
+
+    declarado = (M or {}).get("repo_hash_at_update") if isinstance(M, dict) else None
+    if not declarado:
+        declarado = hash_por_regex(texto)
+
+    # ── frescura ─────────────────────────────────────────────────────
+    if declarado and PLACEHOLDER_RE.match(str(declarado)):
+        alertas.append(
+            f"MAPA CON PLACEHOLDER SIN RESOLVER (repo_hash_at_update: {declarado!r}). "
+            "Todo gate que lo compare contra un hash real es insatisfacible y falla "
+            "ABIERTO. Corre /nexus-map antes de confiar en este mapa.")
+    elif declarado and head and declarado != head:
+        n = commits_desde(repo, declarado)
+        det = f"{n} commits atras" if n is not None else "desfasado"
+        alertas.append(f"MAPA DESACTUALIZADO: se genero en {declarado}, HEAD es {head} ({det}). "
+                       "Corre /nexus-sentinel para medir el drift real.")
+
+    # ── nucleo operacional ───────────────────────────────────────────
+    if not isinstance(M, dict):
+        return
+
+    cmds = ((M.get("commands") or {}).get("catalog_commands") or {})
+    eps = ((M.get("commands") or {}).get("http_endpoints") or {})
+    hs = ((M.get("handlers") or {}).get("response_handlers") or {})
+    rec = M.get("command_reconciliation") or {}
+
+    L.append("[NEXUS·MAPA] Nucleo operacional del proyecto (no lo re-derives leyendo codigo):")
+    seq = ((M.get("paths") or {}).get("pipeline_principal") or {}).get("sequence") or []
+    if seq:
+        nodos = [str(s.get("node", "")).split(" (")[0] for s in seq if isinstance(s, dict)]
+        L.append("  turno : " + " -> ".join(nodos[:8]))
+    if hs.get("count"):
+        L.append(f"  handlers: {hs['count']} por response_code — " +
+                 ", ".join(hs.get("members") or [])[:150])
+    if cmds.get("count"):
+        bp = cmds.get("by_plugin") or {}
+        resumen = " ".join(f"{k}:{v}" for k, v in list(bp.items())[:8])
+        L.append(f"  comandos: {cmds['count']} hojas ejecutables"
+                 f" ({cmds.get('executable', '?')} ejecutables, {cmds.get('active', '?')} activas)")
+        if resumen:
+            L.append(f"            {resumen}")
+    if eps.get("count"):
+        L.append(f"  endpoints HTTP: {eps['count']}")
+
+    if rec.get("unaccounted") not in (None, 0):
+        alertas.append(f"command_reconciliation con {rec['unaccounted']} comandos sin "
+                       "contabilizar contra su fuente externa.")
+
+    # ── contratos de ambiente (capture derivado; opcional) ───────
+    env_path = os.path.join(repo, ".nexus", "captures", "environment_contracts.yaml")
+    try:
+        import yaml as _ye
+        EC = _ye.safe_load(open(env_path, encoding="utf-8", errors="replace").read())
+        ambs = (EC or {}).get("ambientes") or {}
+        if ambs:
+            L.append(f"  ambientes: {len(ambs)} contratos — cada uno enciende un SUBCONJUNTO "
+                     "del catalogo, no los " + str(cmds.get("count", "?")) + ":")
+            for nombre in sorted(ambs)[:4]:
+                a = ambs[nombre] or {}
+                d = a.get("distintivos") or {}
+                L.append(f"    {nombre:11s} {a.get('comandos_habilitados', '?'):>3} cmds"
+                         f" · {d.get('ADV_MODEL_PROFILE', '?')}"
+                         f" · backend={d.get('ADV_EXTERNAL_BACKEND_TYPE', '?')}"
+                         f" · subcentro={d.get('ADV_SUBCENTRO_SCOPE') or '(sin)'}")
+            if len(ambs) > 4:
+                L.append(f"    (+{len(ambs)-4} ambientes mas en el capture)")
+            dif = (EC or {}).get("distintivos_que_difieren") or {}
+            if dif:
+                L.append("    difieren entre ambientes: " + ", ".join(sorted(dif))[:110])
+
+        # Flags: con trunk unico, la flag ES la diferencia entre ambientes.
+        fl = (EC or {}).get("flags") or {}
+        if fl.get("canonicas"):
+            difn = len(fl.get("diferencian_ambientes") or {})
+            off = len(fl.get("apagadas_en_todos") or [])
+            on = len(fl.get("encendidas_en_todos") or [])
+            L.append(f"  flags: {fl['canonicas']} canonicas — solo {difn} diferencian "
+                     f"ambientes ({off} apagadas en todos, {on} encendidas en todos)")
+            dd = fl.get("diferencian_ambientes") or {}
+            if dd:
+                L.append("    las que separan: " + ", ".join(sorted(dd))[:140])
+            if fl.get("no_canonicas_en_contrato"):
+                alertas.append("Hay ADV_ENABLE_* en contratos que NO estan en "
+                               f"CANONICAL_FLAGS: {fl['no_canonicas_en_contrato']}. "
+                               "El codigo no las conoce — no hacen nada.")
+            if fl.get("ausentes_por_ambiente"):
+                alertas.append("Flags canonicas AUSENTES de algun contrato: "
+                               f"{fl['ausentes_por_ambiente']} — toman su default, "
+                               "no lo que el contrato deberia declarar.")
+    except Exception:
+        pass
+
+    # ── que es un comando VALIDO (capture derivado; opcional) ────
+    # "Valido" no es una sola cosa, y confundir dos de sus sentidos ya mato un
+    # mecanismo entero en silencio. Sin esto en el arranque, cada sesion vuelve
+    # a descubrirlo — o peor, no lo descubre.
+    val_path = os.path.join(repo, ".nexus", "captures", "command_validity.yaml")
+    try:
+        import yaml as _yv
+        CV = _yv.safe_load(open(val_path, encoding="utf-8", errors="replace").read())
+        capas = (CV or {}).get("capas") or {}
+        if capas:
+            L.append("  validez de comandos — NO son sinonimos:")
+            L.append("    " + " · ".join(
+                f"{k}={capas[k].get('n')}" for k in
+                ("universo", "plantillas", "hojas", "ejecutable", "activo")
+                if k in capas))
+            L.append("    exists()/as_routing_view() ven SOLO plantillas; el operador "
+                     "ejecuta HOJAS. Para '¿existe?' usa id_universe().")
+        cont = (CV or {}).get("contradicciones") or {}
+        ciegos = cont.get("ejecutable_pero_exists_false") or []
+        if ciegos:
+            alertas.append(
+                f"{len(ciegos)} comandos son ejecutables pero exists() dice False "
+                "(es hoja, no plantilla). Varios get_*/is_* del CommandCatalog son "
+                "CIEGOS a las hojas y devuelven vacio o el default: antes de usar uno "
+                "para decidir, comprobalo contra una hoja real. Las variantes que si "
+                "funcionan son get_smart_*.")
+    except Exception:
+        pass
+
+    # ── que FORMAS de pedir acepta el ADV (autorado + derivado) ──
+    tax_path = os.path.join(repo, ".nexus", "captures", "command_taxonomy.yaml")
+    try:
+        import yaml as _yt
+        CT = _yt.safe_load(open(tax_path, encoding="utf-8", errors="replace").read())
+        tipos = (CT or {}).get("tipos_operativos") or {}
+        if tipos:
+            multi = [k for k, v in tipos.items()
+                     if isinstance(v, dict) and v.get("multi_turno")]
+            L.append(f"  formas de pedir: {len(tipos)} tipos operativos + "
+                     f"{len((CT.get('tipos_dispatcher') or {}))} intents del dispatcher"
+                     f" — {len(multi)} son MULTI-TURNO: " + ", ".join(multi))
+            L.append("    el multi-turno que pierde el hilo es el dolor #1: ver "
+                     "captures/command_taxonomy.yaml (con ejemplos del architect).")
+    except Exception:
+        pass
+
+    # ── que corre desplegado (capture derivado; opcional) ────────
+    # El repo no es el sistema: build-once/deploy-many significa que lo desplegado
+    # puede ser una imagen vieja. Leer codigo de HEAD y razonar sobre prod como si
+    # fueran lo mismo es como confiar en un mapa desactualizado.
+    dep_path = os.path.join(repo, ".nexus", "captures", "deployed_state.yaml")
+    try:
+        import yaml as _yd
+        DS = _yd.safe_load(open(dep_path, encoding="utf-8", errors="replace").read())
+        deps = (DS or {}).get("despliegues") or {}
+        piezas, atrasados, edades = [], [], []
+        for nombre in sorted(deps):
+            d = deps[nombre] or {}
+            ed = dias_desde(d.get("probed_at") or d.get("ultimo_intento"))
+            if ed is not None:
+                edades.append(ed)
+            if d.get("sin_endpoint_version"):
+                piezas.append(f"{nombre}=? (previo a /version)")
+                atrasados.append(f"{nombre} corre una imagen ANTERIOR al endpoint "
+                                 "/version — mas atras que cualquier SHA medible")
+                continue
+            sha = d.get("sha")
+            if not sha:
+                piezas.append(f"{nombre}=sin dato")
+                continue
+            n = commits_desde(repo, sha)
+            if n is None:
+                piezas.append(f"{nombre}={sha} (SHA ajeno a este repo)")
+            elif n == 0:
+                piezas.append(f"{nombre}={sha} (al dia)")
+            else:
+                piezas.append(f"{nombre}={sha} ({n} atras)")
+                atrasados.append(f"{nombre} corre {sha}, {n} commits atras de HEAD")
+        if piezas:
+            vieja = max(edades) if edades else None
+            suf = f" — registro de hace {vieja}d" if vieja is not None else ""
+            L.append("  desplegado: " + " · ".join(piezas) + suf)
+            if atrasados:
+                alertas.append("Lo desplegado NO es HEAD: " + " ; ".join(atrasados) +
+                               ". Al hablar de un bug de produccion, razona sobre el "
+                               "codigo de ESE SHA, no el del working tree.")
+            if vieja is not None and vieja > 14:
+                alertas.append(f"El registro de despliegues tiene {vieja} dias — no "
+                               "prueba que hoy siga corriendo ese SHA. Re-sondear: "
+                               "python scripts/probe_deployed_state.py --probe")
+    except Exception:
+        pass
+
+
+def seccion_parte_de_guardia(repo, L, alertas):
+    """SPEC-NEXUS-MANIFIESTO §3: bugs abiertos, partes sin depositar, conocimiento en
+    sombra sin promover, nexus check (si el repo es el framework), reconciliaciones
+    abiertas. Corre SIEMPRE que haya repo (con o sin operational_map.yaml)."""
+
+    # bugs abiertos del ledger local (docs/bugs/, nexus-bugs)
+    try:
+        bugs_glob = glob.glob(os.path.join(repo, "docs", "bugs", "BUG-*.md"))
+        abiertos_bugs = []
+        for bp in bugs_glob:
+            txt = open(bp, encoding="utf-8", errors="replace").read(2000)
+            m = BUG_ESTADO_RE.search(txt)
+            estado = m.group(1) if m else "?"
+            if estado not in ("cerrado",):
+                abiertos_bugs.append((os.path.basename(bp), estado))
+        if abiertos_bugs:
+            L.append(f"  bugs abiertos: {len(abiertos_bugs)}/{len(bugs_glob)} "
+                     "(" + ", ".join(f"{n}:{e}" for n, e in abiertos_bugs[:5]) + ")")
+    except Exception:
+        pass
+
+    # partes de exploracion pendientes (efimeros que sobrevivieron a la tarea)
+    try:
+        partes = glob.glob(os.path.join(repo, ".nexus", "_parte-*.yaml"))
+        if partes:
+            L.append(f"  partes de exploracion sin depositar: {len(partes)} "
+                     "(" + ", ".join(os.path.basename(p) for p in partes[:5]) + ")")
+    except Exception:
+        pass
+
+    # conocimiento en sombra pendiente de promocion (Shadow Mode, CORE §9)
+    try:
+        preview = os.path.join(repo, ".nexus_preview")
+        if os.path.isdir(preview):
+            n = sum(len(fs) for _, _, fs in os.walk(preview))
+            if n:
+                L.append(f"  conocimiento en sombra sin promover: {n} archivos en "
+                         ".nexus_preview/ — corre /nexus-prepare o /nexus-audit "
+                         "(reviewer_pass) para promoverlo o descartarlo")
+    except Exception:
+        pass
+
+    # nexus check (solo si ESTE repo es el framework NEXUS mismo, no un proyecto
+    # cliente): nexus/skills.yaml es un artefacto exclusivo del propio framework.
+    try:
+        check_script = os.path.join(repo, "nexus", "tools", "check_manifest.py")
+        manifest = os.path.join(repo, "nexus", "skills.yaml")
+        if os.path.isfile(check_script) and os.path.isfile(manifest):
+            r = subprocess.run([sys.executable, check_script], cwd=repo,
+                               capture_output=True, text=True, timeout=15)
+            ultima = (r.stdout or "").strip().splitlines()
+            resumen = ultima[-1] if ultima else "sin salida"
+            L.append(f"  nexus check (skills.yaml): {resumen}")
+            if "ROJO" in resumen:
+                alertas.append("nexus check en ROJO — ver salida completa de "
+                               "python nexus/tools/check_manifest.py")
+    except Exception:
+        pass
+
+    # propiocepcion: 1 linea con la actividad del enforcement (presupuesto declarado: <=2)
+    try:
+        sys.path.insert(0, os.path.join(repo, "nexus", "tools"))
+        from evlog import resumen as _res, sesiones_observadas as _ses
+        agg = _res(repo)
+        if agg:
+            fired = sum(n for (_a, _e, o), n in agg.items() if o == "fired")
+            total = sum(agg.values())
+            actores = len({a for (a, _e, _o) in agg})
+            L.append(f"  enforcement: {total} evaluaciones de {actores} hooks · {fired} disparos "
+                     f"· {_ses(repo)} sesiones observadas")
+    except Exception:
+        pass
+
+    # reconciliaciones abiertas
+    st_path = os.path.join(repo, ".nexus", "_state.yaml")
+    try:
+        import yaml as _y
+        S = _y.safe_load(open(st_path, encoding="utf-8", errors="replace").read())
+        abiertas = [r for r in ((S or {}).get("reconciliation") or [])
+                    if isinstance(r, dict) and r.get("status") == "open"]
+        if abiertas:
+            edades = [d for d in (dias_desde(r.get("opened_at")) for r in abiertas)
+                      if d is not None]
+            vieja = max(edades) if edades else None
+            txt = f"  reconciliaciones abiertas: {len(abiertas)}"
+            if vieja is not None:
+                txt += f" (la mas vieja, {vieja} dias)"
+            L.append(txt)
+            if vieja is not None and vieja > 14:
+                alertas.append(f"Hay una reconciliacion abierta hace {vieja} dias. "
+                               "El conocimiento que declara stale sigue stale.")
+    except Exception:
+        pass
+
+
 def main():
     try:
         raw = sys.stdin.read()
@@ -88,227 +415,19 @@ def main():
         data = {}
 
     try:
-        repo, mapa_path = find_nexus(data.get("cwd") or os.getcwd())
-        if not mapa_path:
+        repo = find_root(data.get("cwd") or os.getcwd())
+        if not repo:
             sys.exit(0)
-
-        texto = open(mapa_path, encoding="utf-8", errors="replace").read()
-        head = git_head(repo)
-
-        M = None
-        try:
-            import yaml
-            M = yaml.safe_load(texto)
-        except Exception:
-            M = None
-
-        declarado = (M or {}).get("repo_hash_at_update") if isinstance(M, dict) else None
-        if not declarado:
-            declarado = hash_por_regex(texto)
 
         L = []
         alertas = []
 
-        # ── frescura ─────────────────────────────────────────────────────
-        if declarado and PLACEHOLDER_RE.match(str(declarado)):
-            alertas.append(
-                f"MAPA CON PLACEHOLDER SIN RESOLVER (repo_hash_at_update: {declarado!r}). "
-                "Todo gate que lo compare contra un hash real es insatisfacible y falla "
-                "ABIERTO. Corre /nexus-map antes de confiar en este mapa.")
-        elif declarado and head and declarado != head:
-            n = commits_desde(repo, declarado)
-            det = f"{n} commits atras" if n is not None else "desfasado"
-            alertas.append(f"MAPA DESACTUALIZADO: se genero en {declarado}, HEAD es {head} ({det}). "
-                           "Corre /nexus-sentinel para medir el drift real.")
+        seccion_mapa_operacional(repo, L, alertas)
+        seccion_parte_de_guardia(repo, L, alertas)
 
-        # ── nucleo operacional ───────────────────────────────────────────
-        if isinstance(M, dict):
-            cmds = ((M.get("commands") or {}).get("catalog_commands") or {})
-            eps = ((M.get("commands") or {}).get("http_endpoints") or {})
-            hs = ((M.get("handlers") or {}).get("response_handlers") or {})
-            rec = M.get("command_reconciliation") or {}
-
-            L.append("[NEXUS·MAPA] Nucleo operacional del proyecto (no lo re-derives leyendo codigo):")
-            seq = ((M.get("paths") or {}).get("pipeline_principal") or {}).get("sequence") or []
-            if seq:
-                nodos = [str(s.get("node", "")).split(" (")[0] for s in seq if isinstance(s, dict)]
-                L.append("  turno : " + " -> ".join(nodos[:8]))
-            if hs.get("count"):
-                L.append(f"  handlers: {hs['count']} por response_code — " +
-                         ", ".join(hs.get("members") or [])[:150])
-            if cmds.get("count"):
-                bp = cmds.get("by_plugin") or {}
-                resumen = " ".join(f"{k}:{v}" for k, v in list(bp.items())[:8])
-                L.append(f"  comandos: {cmds['count']} hojas ejecutables"
-                         f" ({cmds.get('executable', '?')} ejecutables, {cmds.get('active', '?')} activas)")
-                if resumen:
-                    L.append(f"            {resumen}")
-            if eps.get("count"):
-                L.append(f"  endpoints HTTP: {eps['count']}")
-
-            if rec.get("unaccounted") not in (None, 0):
-                alertas.append(f"command_reconciliation con {rec['unaccounted']} comandos sin "
-                               "contabilizar contra su fuente externa.")
-
-            # ── contratos de ambiente (capture derivado; opcional) ───────
-            env_path = os.path.join(repo, ".nexus", "captures", "environment_contracts.yaml")
-            try:
-                import yaml as _ye
-                EC = _ye.safe_load(open(env_path, encoding="utf-8", errors="replace").read())
-                ambs = (EC or {}).get("ambientes") or {}
-                if ambs:
-                    L.append(f"  ambientes: {len(ambs)} contratos — cada uno enciende un SUBCONJUNTO "
-                             "del catalogo, no los " + str(cmds.get("count", "?")) + ":")
-                    for nombre in sorted(ambs)[:4]:
-                        a = ambs[nombre] or {}
-                        d = a.get("distintivos") or {}
-                        L.append(f"    {nombre:11s} {a.get('comandos_habilitados', '?'):>3} cmds"
-                                 f" · {d.get('ADV_MODEL_PROFILE', '?')}"
-                                 f" · backend={d.get('ADV_EXTERNAL_BACKEND_TYPE', '?')}"
-                                 f" · subcentro={d.get('ADV_SUBCENTRO_SCOPE') or '(sin)'}")
-                    if len(ambs) > 4:
-                        L.append(f"    (+{len(ambs)-4} ambientes mas en el capture)")
-                    dif = (EC or {}).get("distintivos_que_difieren") or {}
-                    if dif:
-                        L.append("    difieren entre ambientes: " + ", ".join(sorted(dif))[:110])
-
-                # Flags: con trunk unico, la flag ES la diferencia entre ambientes.
-                fl = (EC or {}).get("flags") or {}
-                if fl.get("canonicas"):
-                    difn = len(fl.get("diferencian_ambientes") or {})
-                    off = len(fl.get("apagadas_en_todos") or [])
-                    on = len(fl.get("encendidas_en_todos") or [])
-                    L.append(f"  flags: {fl['canonicas']} canonicas — solo {difn} diferencian "
-                             f"ambientes ({off} apagadas en todos, {on} encendidas en todos)")
-                    dd = fl.get("diferencian_ambientes") or {}
-                    if dd:
-                        L.append("    las que separan: " + ", ".join(sorted(dd))[:140])
-                    if fl.get("no_canonicas_en_contrato"):
-                        alertas.append("Hay ADV_ENABLE_* en contratos que NO estan en "
-                                       f"CANONICAL_FLAGS: {fl['no_canonicas_en_contrato']}. "
-                                       "El codigo no las conoce — no hacen nada.")
-                    if fl.get("ausentes_por_ambiente"):
-                        alertas.append("Flags canonicas AUSENTES de algun contrato: "
-                                       f"{fl['ausentes_por_ambiente']} — toman su default, "
-                                       "no lo que el contrato deberia declarar.")
-            except Exception:
-                pass
-
-            # ── que es un comando VALIDO (capture derivado; opcional) ────
-            # "Valido" no es una sola cosa, y confundir dos de sus sentidos ya mato un
-            # mecanismo entero en silencio. Sin esto en el arranque, cada sesion vuelve
-            # a descubrirlo — o peor, no lo descubre.
-            val_path = os.path.join(repo, ".nexus", "captures", "command_validity.yaml")
-            try:
-                import yaml as _yv
-                CV = _yv.safe_load(open(val_path, encoding="utf-8", errors="replace").read())
-                capas = (CV or {}).get("capas") or {}
-                if capas:
-                    L.append("  validez de comandos — NO son sinonimos:")
-                    L.append("    " + " · ".join(
-                        f"{k}={capas[k].get('n')}" for k in
-                        ("universo", "plantillas", "hojas", "ejecutable", "activo")
-                        if k in capas))
-                    L.append("    exists()/as_routing_view() ven SOLO plantillas; el operador "
-                             "ejecuta HOJAS. Para '¿existe?' usa id_universe().")
-                cont = (CV or {}).get("contradicciones") or {}
-                ciegos = cont.get("ejecutable_pero_exists_false") or []
-                if ciegos:
-                    alertas.append(
-                        f"{len(ciegos)} comandos son ejecutables pero exists() dice False "
-                        "(es hoja, no plantilla). Varios get_*/is_* del CommandCatalog son "
-                        "CIEGOS a las hojas y devuelven vacio o el default: antes de usar uno "
-                        "para decidir, comprobalo contra una hoja real. Las variantes que si "
-                        "funcionan son get_smart_*.")
-            except Exception:
-                pass
-
-            # ── que FORMAS de pedir acepta el ADV (autorado + derivado) ──
-            tax_path = os.path.join(repo, ".nexus", "captures", "command_taxonomy.yaml")
-            try:
-                import yaml as _yt
-                CT = _yt.safe_load(open(tax_path, encoding="utf-8", errors="replace").read())
-                tipos = (CT or {}).get("tipos_operativos") or {}
-                if tipos:
-                    multi = [k for k, v in tipos.items()
-                             if isinstance(v, dict) and v.get("multi_turno")]
-                    L.append(f"  formas de pedir: {len(tipos)} tipos operativos + "
-                             f"{len((CT.get('tipos_dispatcher') or {}))} intents del dispatcher"
-                             f" — {len(multi)} son MULTI-TURNO: " + ", ".join(multi))
-                    L.append("    el multi-turno que pierde el hilo es el dolor #1: ver "
-                             "captures/command_taxonomy.yaml (con ejemplos del architect).")
-            except Exception:
-                pass
-
-            # ── que corre desplegado (capture derivado; opcional) ────────
-            # El repo no es el sistema: build-once/deploy-many significa que lo desplegado
-            # puede ser una imagen vieja. Leer codigo de HEAD y razonar sobre prod como si
-            # fueran lo mismo es como confiar en un mapa desactualizado.
-            dep_path = os.path.join(repo, ".nexus", "captures", "deployed_state.yaml")
-            try:
-                import yaml as _yd
-                DS = _yd.safe_load(open(dep_path, encoding="utf-8", errors="replace").read())
-                deps = (DS or {}).get("despliegues") or {}
-                piezas, atrasados, edades = [], [], []
-                for nombre in sorted(deps):
-                    d = deps[nombre] or {}
-                    ed = dias_desde(d.get("probed_at") or d.get("ultimo_intento"))
-                    if ed is not None:
-                        edades.append(ed)
-                    if d.get("sin_endpoint_version"):
-                        piezas.append(f"{nombre}=? (previo a /version)")
-                        atrasados.append(f"{nombre} corre una imagen ANTERIOR al endpoint "
-                                         "/version — mas atras que cualquier SHA medible")
-                        continue
-                    sha = d.get("sha")
-                    if not sha:
-                        piezas.append(f"{nombre}=sin dato")
-                        continue
-                    n = commits_desde(repo, sha)
-                    if n is None:
-                        piezas.append(f"{nombre}={sha} (SHA ajeno a este repo)")
-                    elif n == 0:
-                        piezas.append(f"{nombre}={sha} (al dia)")
-                    else:
-                        piezas.append(f"{nombre}={sha} ({n} atras)")
-                        atrasados.append(f"{nombre} corre {sha}, {n} commits atras de HEAD")
-                if piezas:
-                    vieja = max(edades) if edades else None
-                    suf = f" — registro de hace {vieja}d" if vieja is not None else ""
-                    L.append("  desplegado: " + " · ".join(piezas) + suf)
-                    if atrasados:
-                        alertas.append("Lo desplegado NO es HEAD: " + " ; ".join(atrasados) +
-                                       ". Al hablar de un bug de produccion, razona sobre el "
-                                       "codigo de ESE SHA, no el del working tree.")
-                    if vieja is not None and vieja > 14:
-                        alertas.append(f"El registro de despliegues tiene {vieja} dias — no "
-                                       "prueba que hoy siga corriendo ese SHA. Re-sondear: "
-                                       "python scripts/probe_deployed_state.py --probe")
-            except Exception:
-                pass
-
-            # reconciliaciones abiertas
-            st_path = os.path.join(repo, ".nexus", "_state.yaml")
-            try:
-                import yaml as _y
-                S = _y.safe_load(open(st_path, encoding="utf-8", errors="replace").read())
-                abiertas = [r for r in (S.get("reconciliation") or [])
-                            if isinstance(r, dict) and r.get("status") == "open"]
-                if abiertas:
-                    edades = [d for d in (dias_desde(r.get("opened_at")) for r in abiertas)
-                              if d is not None]
-                    vieja = max(edades) if edades else None
-                    txt = f"  reconciliaciones abiertas: {len(abiertas)}"
-                    if vieja is not None:
-                        txt += f" (la mas vieja, {vieja} dias)"
-                    L.append(txt)
-                    if vieja is not None and vieja > 14:
-                        alertas.append(f"Hay una reconciliacion abierta hace {vieja} dias. "
-                                       "El conocimiento que declara stale sigue stale.")
-            except Exception:
-                pass
-        elif not alertas:
-            sys.exit(0)     # sin yaml y sin nada que alertar: no ensuciar la sesion
+        if not L and not alertas:
+            _ev(repo, "parte_de_guardia", "passed", lineas=0, alertas=0)
+            sys.exit(0)     # nada que decir: no ensuciar la sesion
 
         if alertas:
             L.append("")
@@ -325,6 +444,8 @@ def main():
     except Exception:
         sys.exit(0)
 
+    _ev(repo, "parte_de_guardia", "fired" if alertas else "passed",
+        lineas=ctx.count("\n") + 1, alertas=len(alertas))
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": ctx}}))

@@ -1,17 +1,28 @@
 ---
 name: nexus-code-review
-description: NEXUS Capa K — revisor técnico adversarial de código. Analiza calidad real del código fuente en 12 dimensiones (correctitud, código muerto, duplicación, OOP risks, SOLID, arquitectura, rendimiento, concurrencia, seguridad, complejidad, mantenibilidad, comprensión inversa). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix (CORRECT solo recibe fixes confirmados). Trigger: "revisá este código", "hacé un code review", "¿está bien escrito?", "¿tiene deuda técnica?", pre-PR. Actúa como enemigo del código: código que funciona no implica código correcto.
+description: NEXUS Capa K — revisión técnica adversarial de código CONTRA EL CONOCIMIENTO NEXUS. Su aporte que ninguna revisión genérica da: detectar código que CONTRADICE las BRs y flows documentados del proyecto (Fase 3.2) y comprensión inversa contra el registry (Fase 10). Requiere INVOCACIÓN EXPLÍCITA: "/nexus-code-review", "contrastá el código contra las BRs", "¿esto contradice alguna regla documentada?", o un barrido completo de 12 dimensiones pre-PR pedido a propósito. NO se auto-activa con "revisá este código" ni "¿está bien escrito?" — para revisión genérica de calidad el análisis nativo alcanza y es mucho más barato (REDISEÑO-K Fase 0). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix.
 ---
 
-# NEXUS-CODE-REVIEW v1.25.0 (Capa K — revisión técnica adversarial)
+# NEXUS-CODE-REVIEW v1.27.0 (Capa K — revisión técnica adversarial)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CODE-REVIEW responde **una sola pregunta**: *"¿está bien escrito este código?"*
 
 Actúa como **enemigo del código** — intenta demostrar que está mal diseñado, que tiene
 deuda oculta, que va a romperse mañana. Solo si falla en encontrar problemas puede elevar
 la confianza en la calidad.
+
+> **Fase 0 de REDISEÑO-K (decisión 1.1, ejecutada 2026-08-18).** Lo medido en EXP-0.1:
+> ~85% de estas 12 fases es análisis estático que Claude Code hace igual sin NEXUS, y
+> auto-activarse ante cualquier "revisá este código" competía por activación contra esa
+> capacidad nativa por 2-4x el costo. **Lo deprecado es la superficie de activación
+> automática, no la capacidad**: las 12 fases siguen completas y corren igual cuando se
+> invoca a propósito. **Lo protegido es el cross-ref**: la Fase 3.2 (código que contradice
+> BRs documentadas) y la Fase 10 (comprensión inversa contra el registry) son el aporte
+> que ninguna revisión genérica da — no se adelgazan ni se saltean. Deprecación
+> REVERSIBLE: revertir el commit restituye el trigger amplio. Pasar al modo-lean por
+> default es Fase 2, condicional a validar antes el [H] de Fase 1.
 
 **Distinción crítica con nexus-testing:**
 
@@ -27,7 +38,7 @@ Secuencia natural: `/nexus-code-review` → `/nexus-fix` o `/nexus-correct` → 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-code-review
 layer: K
 runtime_mode: interactive
@@ -105,7 +116,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-CODE-REVIEW  v1.25.0  |  Capa K - revision tecnica
+  NEXUS-CODE-REVIEW  v1.27.0  |  Capa K - revision tecnica
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -607,7 +618,7 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.27.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).

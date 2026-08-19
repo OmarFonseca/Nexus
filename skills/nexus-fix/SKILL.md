@@ -2,9 +2,12 @@
 name: nexus-fix
 description: >
   NEXUS Capa K — análisis y confirmación de bugs, y ejecutor del ciclo cerrado
-  de corrección (MODO RESOLUCIÓN). Primera pasada: investiga estáticamente,
-  formula hipótesis con [E]/[I]/[H], aplica un kill-check adversarial (seis
-  sombreros condicional al gate §2.5), recomienda modo de debug. Segunda pasada (post-debug): absorbe evidencia de runtime,
+  de corrección (MODO RESOLUCIÓN). Primera pasada: CONJETURA PRIMERO (hipótesis
+  cero, barata y falsable) y usa la investigación para MATARLA — no recolecta
+  contexto sin blanco; cada lectura declara qué hipótesis ataca. Máximo 3
+  hipótesis muertas antes de escalar a /nexus-debug. Cierra con hipótesis
+  graduada [E]/[I]/[H], ejemplo antes/después falsable y kill-check adversarial
+  (seis sombreros condicional al gate §2.5). Segunda pasada (post-debug): absorbe evidencia de runtime,
   confirma o expande o corrige la hipótesis, determina alcance real. NO genera
   instrucción de implementación — eso es nexus-correct. Trigger con "/nexus-fix",
   "/nexus-fix BR-XXX", "/nexus-fix --confirm FIX-XXX", "/nexus-fix --all", con un
@@ -33,7 +36,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -76,7 +79,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.25.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.27.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
@@ -107,6 +110,11 @@ Si `--update <fix_id> <status>`:
 
 Si `--skip-debug <fix_id>`:
 1. Verificar que `fix_log.yaml#<fix_id>.status == proposed`. Si no → halt con diagnóstico.
+1b. **Si el entry trae `needs_reproduction: true` → halt, no es saltéable (v1.27.0).** Ese
+   flag significa que el análisis estático agotó sus 3 hipótesis y ninguna sobrevivió: no hay
+   nada que confirmar sin debug, y saltearlo dejaría un FIX sin causa raíz y sin vía de
+   obtenerla. Mensaje: *"este FIX escaló por falta de convergencia estática, no por tener una
+   hipótesis sin confirmar. `/nexus-debug` en modo exploratorio es el único camino."*
 2. Advertir explícitamente:
 
 ```
@@ -174,6 +182,12 @@ Para `defecto`: ejecutar **MODO 1** (P.1–P.5) — la investigación estática 
 ### R.3 — Confirmación
 
 Decisión de runtime, según `debug_recommendation` y `root_cause_confidence`: invocar `/nexus-debug` para confirmar la hipótesis, o `skip_debug` (registrado). El architect decide.
+
+**Caso sin hipótesis (v1.27.0).** Si R.2 terminó con `needs_reproduction: true` —el tope de 3
+hipótesis muertas de P.4.0b— no hay `root_cause_confidence` que evaluar y esta decisión no
+aplica: **`/nexus-debug` en modo exploratorio es obligatorio, y `skip_debug` queda prohibido**.
+Saltear el runtime acá dejaría el lazo sin ninguna vía de resolución: el estático ya declaró
+que no converge. Presentar las tres descartadas y pasar a DEBUG.
 
 ### R.4 — Sello
 
@@ -266,9 +280,88 @@ FIX-XXX para BR-<ID> ya está en ciclo — status: <proposed|debug_done>.
 
 ### P.4 — Investigación estática
 
-Para el bug seleccionado:
+Para el bug seleccionado.
 
-**P.4.1 — Contexto completo**
+> **Qué se mide acá — y qué NO se mide acá.** Esta fase responde **una sola** de las cuatro
+> preguntas del ciclo: *¿la causa raíz propuesta es real?* Las otras tres tienen dueño y
+> momento propios, y adelantarlas es una de las formas de divagar:
+>
+> | Pregunta | Quién la responde | Con qué |
+> |---|---|---|
+> | ¿La causa raíz es real? | **esta fase**, y DEBUG la confirma | evidencia `file:line` + reproducción en runtime |
+> | ¿El fix corrige? | CORRECT / TESTING | el ejemplo ANTES/DESPUÉS de P.5 — la única aserción falsable |
+> | ¿No rompe lo que funciona? | TESTING + BRs en riesgo | regresión y contradicción con reglas congeladas |
+> | ¿Cuánta confianza hay? | P.5 la declara | dos grados: causa raíz y global (el piso honesto) |
+>
+> Una causa **runtime-dependiente no puede declararse probada leyendo código**, por
+> convincente que suene el razonamiento. Por eso existe DEBUG: no es un trámite, es el único
+> lugar donde la hipótesis se contrasta contra el sistema corriendo.
+
+**P.4.0 — Hipótesis cero (PRIMERO — antes de leer de más)**
+
+Con el síntoma y una lectura mínima del punto de falla, formular **la explicación más simple
+que produciría ese síntoma**. Barata, concreta, marcada `[H]`, y escrita para ser matada — no
+para ser defendida:
+
+```
+HIPÓTESIS CERO  [H]
+  Causa candidata : <una oración: qué estaría pasando>
+  Predice         : <qué debería verse en el código o en runtime si es cierta>
+  La mataría      : <qué observación concreta la descarta>
+```
+
+- **Si no se puede formular ninguna**, decirlo explícitamente y parar: significa que el
+  síntoma no está caracterizado (no hay entrada concreta, no hay salida observada). Eso es
+  información, no un fracaso — se pide la caracterización que falta.
+- La hipótesis cero **casi nunca sobrevive**, y está bien: su función es darle blanco a la
+  investigación, no acertar.
+
+**Por qué esto va primero (anti-divagación).** Hasta v1.27.0 esta fase pedía "contexto
+completo" ANTES de que existiera hipótesis alguna — 112 líneas de recolección sin objetivo — y
+el kill-check adversarial quedaba antes de la hipótesis que debía matar. Un escéptico sin
+objeto se vuelve sobre lo único disponible: el propio instrumento. Síntoma reportado en uso
+real: *"me quedé auditando el instrumento y nunca formulé la hipótesis; medir sin hipótesis es
+divagar"*. **Medir sin hipótesis no es rigor, es ruido caro.**
+
+**P.4.0b — Ciclo de hipótesis (matar rápido, registrar siempre)**
+
+La investigación es un lazo, no una recolección lineal:
+
+1. Hipótesis viva → buscar **lo que la mata**, no lo que la confirma (sesgo de confirmación).
+2. **Muere** → registrarla en `alternatives_discarded` (**a nivel de entry**, no dentro de
+   `hypothesis`: las descartadas existen aunque ninguna sobreviva) con la evidencia que la
+   mató, y volver
+   al paso 1 con la siguiente. Ese registro es conocimiento negativo: lo más caro de
+   regenerar y lo primero que se pierde.
+3. **Sobrevive a su propio kill-check** (P.4.4) → pasa a P.5 como hipótesis formal.
+
+**Tope duro: 3 hipótesis muertas.** Al cuarto intento fallido, PARAR. Seguir conjeturando
+después de tres refutaciones no converge — significa que falta información que el análisis
+estático no puede dar, y casi siempre es la misma: reproducción.
+
+Al llegar al tope, escribir el entry y escalar (NO seguir):
+
+```yaml
+status: proposed
+hypothesis: null                # legítimo: no sobrevivió ninguna
+needs_reproduction: true        # DEBUG lo lee y corre en modo exploratorio
+alternatives_discarded:         # MISMO campo que usa DEBUG (A-08), a nivel de entry
+  - {causa: "<...>", murio_por: "<la observación que la mató>", evidencia: "<file:line>"}
+```
+
+Presentarlo al architect así: *"tres hipótesis descartadas con evidencia; el análisis estático
+no alcanza. Lo que falta es reproducir — `/nexus-debug FIX-<ID>` corre exploratorio."* DEBUG
+acepta este caso explícitamente (schema incompleto legítimo) y busca la reproducción sin
+exigir una causa previa. **Escalar con tres refutaciones documentadas no es fracasar: es el
+resultado correcto.** Fracasar sería el cuarto intento.
+
+**P.4.1 — Investigación DIRIGIDA (no "contexto completo")**
+
+**Regla dura:** cada lectura declara **qué hipótesis intenta confirmar o matar**. Si no podés
+nombrarla, no hagas la lectura. Sin hipótesis que acote, "completo" no tiene borde — y una
+investigación sin borde no termina, se abandona.
+
+Fuentes disponibles, a consultar **solo cuando la hipótesis viva lo pida**:
 - Archivo completo donde ocurre (o sección relevante)
 - Archivos que dependen del componente afectado (upstream/downstream)
 - BRs del mismo flow en el registry — cargar bajo **§15.2 (tratamiento M2): input bajo HVP,
@@ -296,6 +389,10 @@ Identificar BRs impactadas por el fix potencial:
 - `bajo` — impacto improbable pero posible
 
 **P.4.4 — Kill-check adversarial (siempre) + seis sombreros (condicional §2.5)**
+
+> **Tiene objeto: la hipótesis viva de P.4.0.** No se corre en el vacío. Si llegaste acá sin
+> una hipótesis formulada, volvé a P.4.0 — un kill-check sin conclusión que matar se convierte
+> en auditoría del propio proceso, que es puro costo.
 
 B2 (decision_log M1): correr el aparato adversarial completo por default no mejoró ningún
 fix vs Claude base, costó hasta 3× tokens, y en un caso desvió hacia la respuesta incorrecta.
@@ -357,6 +454,19 @@ COMPORTAMIENTO ACTUAL:
 
 COMPORTAMIENTO ESPERADO:
   <qué debería hacer>
+
+EJEMPLO CONCRETO — ANTES vs DESPUÉS (obligatorio, no es opcional):
+  Entrada:  <un caso concreto y reproducible: input, request, estado o comando exacto —
+             no "un usuario con datos inválidos" sino el dato que dispara el defecto>
+  ANTES:    <la salida/efecto observable HOY con esa entrada>   [E|I|H] + evidencia
+  DESPUÉS:  <la salida/efecto observable con el fix aplicado>    [H] hasta validarse
+  <Por qué obligatorio: una causa raíz correcta puede convivir con un fix que no cambia
+   nada observable. El ejemplo es lo que hace la hipótesis FALSABLE — y es el criterio
+   que /nexus-testing va a verificar y el que /nexus-correct usa para saber si terminó.
+   Honestidad §2.6: el ANTES se cita con evidencia (o se marca [I] si es inferido del
+   código sin ejecutar); el DESPUÉS es PREDICCIÓN — nunca se escribe como [E] antes de
+   que exista la corrección validada. Si no podés construir el ejemplo, decilo: es señal
+   de que no entendés el defecto todavía, no un trámite a completar.>
 
 CAUSA RAÍZ:
   <por qué ocurre — cada afirmación con su nivel [E/I/H]>
@@ -434,6 +544,45 @@ Si una sola fuente de evidencia sostiene la causa raíz → `confidence_level` m
 Si >=2 Cognitive Risk Indicators activos → segunda pasada adversarial obligatoria (sombrero negro).
 
 ---
+
+### P.5b — Mejoras adyacentes (obligatorio declarar, aunque sea para decir que no hay)
+
+> **Va DESPUÉS de la hipótesis a propósito** (movido de P.4.5 en v1.27.0). Buscar mejoras
+> antes de tener una causa raíz es otra tarea exploratoria sin blanco compitiendo con el
+> diagnóstico — exactamente el patrón que P.4.0 corrige. Primero se entiende el defecto;
+> recién después se mira alrededor.
+
+Al investigar el defecto se lee código que nadie más va a mirar con esta atención. Lo que
+se ve ahí y no se registra, se pierde. Esta fase lo captura **sin arreglarlo** — es el
+patrón registrar-no-arreglar que el framework ya usa para los hallazgos fuera de alcance.
+
+Responder explícitamente, incluso en negativo:
+
+```
+MEJORAS DETECTADAS: <N>   |   ninguna
+  [tipo] <qué mejorar>  ·  <file>:<line>
+    Por qué:  <qué problema real evita — no "es más limpio">
+    Antes:    <cómo se comporta o se lee hoy>
+    Después:  <cómo quedaría>   [H] — propuesta, no medida
+    Clase:    defecto latente | cambio | deuda estructural
+```
+
+Reglas que la acotan (sin esto, FIX se convierte en un motor de refactor):
+
+- **No se aplican acá.** FIX analiza; aplicar es de CORRECT (si es `defecto`) o de
+  DESIGN→BUILD (si es `cambio`). Una mejora aplicada de contrabando junto al fix rompe la
+  contención del `final_scope` que A.6 de CORRECT verifica.
+- **Clasificar es obligatorio**, porque decide el destino: `defecto latente` → candidato a
+  su propio FIX-ID; `cambio` → `/nexus-design`; `deuda estructural` → queda registrada.
+- **"Ninguna" es una respuesta legítima y frecuente.** Inventar mejoras para llenar la
+  sección es ruido que compite con el defecto real (§2.6: no inflar el aporte). Si el área
+  está sana, decilo.
+- **Nada de estilo sin consecuencia.** Si no podés nombrar qué falla concreta evita, no es
+  una mejora: es una preferencia.
+
+Persistir en `.nexus/structural_debts.yaml` (append-only, con `fix_id` de origen, fecha y
+clase). Este archivo ya estaba declarado en `produces` pero ninguna fase lo escribía —
+P.4.5 es su productor.
 
 ### P.6 — Registro en fix_log.yaml (Modo 1)
 

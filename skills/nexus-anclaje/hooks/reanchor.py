@@ -8,13 +8,38 @@ CONDICIONALMENTE (re-inyectar incondicional cada lote infla tokens y se vuelve p
 dispara sólo cuando, desde el último anclaje, pasaron >= THRESHOLD tools O el lote tocó un
 archivo. Mantiene su propio contador persistente (estado del hook, separado del contrato).
 
-Evento: PostToolBatch (preferido, 1×/lote) — o PostToolUse (1×/tool); el contador se adapta.
+Evento: PostToolUse (1x/tool), MEDIDO disparando (2026-08-18: el contador subio +1 por
+tool call con contrato activo). Antes se cableaba a PostToolBatch; su comportamiento real
+nunca se establecio (segun la doc existe, pero solo dispararia con N>=2 tools en paralelo).
+Se prefiere PostToolUse por evidencia directa de que corre. El contador se adapta a
+cualquiera de los dos; THRESHOLD=8 acota la frecuencia.
+
+OJO al diagnosticar este hook: sale temprano si el contrato NO esta activo (linea ~72), asi
+que un contador congelado NO prueba que el evento no dispare — prueba que no hubo tarea
+anclada. Distinguir exige activar un contrato y medir (H-02: esa confusion produjo un
+diagnostico erroneo de "enforcement fantasma").
 Input : JSON por stdin. Output: additionalContext (payload mínimo) cuando dispara, o nada.
 """
 import sys, json, os, tempfile
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 THRESHOLD = 8  # tools desde el último anclaje (default tuneable — Q2)
+
+def _evlog():
+    """Escritor de eventos del framework (PROPIOCEPCION). Fail-safe: si no esta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return lambda *a, **k: False
 
 def find_root(cwd):
     d = os.path.abspath(cwd or os.getcwd())
@@ -66,8 +91,13 @@ def main():
     root = find_root(data.get("cwd"))
     if not root:
         sys.exit(0)
+    ev = _evlog()
     c = load(os.path.join(root, ".nexus", "_task_contract.json"), {})
     if not c.get("active"):
+        # H-02: ESTA es la rama que hacia parecer muerto al hook. Se registra explicitamente
+        # para que "no disparo" nunca vuelva a confundirse con "no corre".
+        ev(root, actor="reanchor", event="reanchor_tick", outcome="precondition_absent",
+           detail={"motivo": "contrato de tarea inactivo"})
         sys.exit(0)
 
     names = tool_names(data)
@@ -90,6 +120,11 @@ def main():
             "hookEventName": data.get("hook_event_name", "PostToolBatch"),
             "additionalContext": ctx}}))
         count = 0  # reset tras anclar
+        ev(root, actor="reanchor", event="reanchor_tick", outcome="fired",
+           detail={"threshold": THRESHOLD, "tools_en_lote": n})
+    else:
+        ev(root, actor="reanchor", event="reanchor_tick", outcome="passed",
+           detail={"count": count, "threshold": THRESHOLD})
     atomic_dump(cpath, {"count": count})
     sys.exit(0)
 

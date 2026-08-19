@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.25.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.27.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -94,7 +94,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-SENTINEL  v1.25.0  |  Capa 3 - governance
+  NEXUS-SENTINEL  v1.27.0  |  Capa 3 - governance
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -258,6 +258,31 @@ es una vista regenerable, `project_graph.contract.md` -- recordar
 `gen_project_graph.py --project <repo_root> --write`). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
+### Fase 5b — Confirmar los steps propuestos por CORRECT (CORE §10.7, v1.27.0)
+
+Recorrer `_state.yaml#reconciliation[]` buscando `pending_steps` con
+`status: candidate_resolved`. Cada uno es una propuesta de CORRECT, no un hecho: la skill que
+escribió el código dijo que su fix cubría ese step. Confirmarlo o rechazarlo es de SENTINEL,
+que es quien tiene autoridad exclusiva sobre el ledger y acaba de derivar el impact_set real.
+
+Por cada step propuesto, contrastar su `scope` y su `candidate_evidence` contra lo que esta
+corrida acaba de medir:
+
+- **Confirmado** → `status: resolved`, `resolved_at`, `resolved_by: nexus-sentinel`.
+  Criterio: el scope del step no aparece en el impact_set de esta corrida como pendiente de
+  re-trabajo, o el re-run que el step pedía ya está reflejado en el ledger.
+- **Rechazado** → vuelve a `status: pending`, se limpia `candidate_by`/`candidate_evidence` y
+  se registra la razón en el drift_event. **Esto no es un error del fix: es información.**
+  Significa que el fix no cubría lo que se creyó, y esa discrepancia vale reportarla
+  explícitamente en el Report (§22) — es exactamente el tipo de auto-certificación que la
+  separación propone/confirma existe para atrapar (H19).
+
+Si tras confirmar todos los steps de una entrada quedan en `resolved`: cerrarla con
+`status: completed`, `closed_at`, `closed_by: nexus-sentinel`, `resolution_summary`.
+
+`knowledge_debt_score` (§15.3) cuenta `candidate_resolved` como deuda **abierta** — proponer
+no es saldar, y una propuesta que nadie confirmó no debe verse como progreso.
+
 ### Fase 6 — Manual drift + Write + Report
 
 **6.1 — Manual drift (M5):** `--declare-drift "<desc>"` -> drift_event `detected_by:
@@ -313,6 +338,12 @@ el schema canónico completo (CORE §10.7):
 - No congela reglas (REGISTRY). No modifica código. No ejecuta git.
 - En `detect_only`: NO invalida.
 - No INVALIDATE units fuera del impact_set derivado. No clasifica sin evidencia.
+- **No responde "¿qué tocaría este cambio?" antes de hacerlo** — eso es `/nexus-impact`,
+  que corre el MISMO motor de CORE §10.1 en modo consulta y sin invalidar nada. La frontera
+  es el tiempo verbal, no el algoritmo: SENTINEL reacciona a lo que YA cambió (y por eso
+  tiene autoridad para bajar units a stale); IMPACT planea sobre un cambio hipotético.
+  Compartir motor es deliberado: si dieran respuestas distintas sobre el mismo diff, el
+  defecto está en §10.1, no en una de las dos.
 
 ## Tarjeta de Skill (CORE §22)
 
@@ -336,7 +367,7 @@ Al terminar — en cualquier outcome — SENTINEL rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
 - [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.
 - [x] Impact derivation 100% de citas `evidence` (CORE §10.1) — sin índice inverso.

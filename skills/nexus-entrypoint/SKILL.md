@@ -3,9 +3,9 @@ name: nexus-entrypoint
 description: NEXUS Capa 3 — la puerta de entrada. Responde "¿qué sabe NEXUS de este proyecto, y cuál es la siguiente acción razonable?" mostrando un dashboard map-centric del estado, verificando integridad, y proponiendo acciones contextuales. No es un menú de skills — es un explorador del mapa operacional. Trigger con "/nexus", "/nexus-entrypoint", "estado del proyecto", "qué sabe NEXUS". Read-only — NO produce conocimiento, NO modifica código.
 ---
 
-# NEXUS-ENTRYPOINT v1.25.0 (Capa 3 — gateway)
+# NEXUS-ENTRYPOINT v1.27.0 (Capa 3 — gateway)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble — halt.
 
 ENTRYPOINT responde **dos preguntas**: *"¿qué sabe NEXUS de este proyecto?"* + *"¿cuál
 es la siguiente acción razonable?"*
@@ -18,7 +18,7 @@ hacer, llega aquí; si ENTRYPOINT funciona bien, sale sabiendo qué hacer.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-entrypoint
 layer: 3
 runtime_mode: read_only
@@ -96,7 +96,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-ENTRYPOINT  v1.25.0  |  Capa 3 - gateway
+  NEXUS-ENTRYPOINT  v1.27.0  |  Capa 3 - gateway
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -184,7 +184,10 @@ por ese contrato**. ENTRYPOINT permanece read-only — corre `gen_project_graph.
 `.nexus/project_graph.html` resultante. Comparte el límite de <=50 nodos del objective_check
 (filtro de criticidad / scope), igual que el Mermaid inline.
 
-**2.6 — Impact view (`--impact=<node_id>`).** Si `impact` provisto:
+**2.6 — Impact view (`--impact=<node_id>`).** Vista de EXPLORACIÓN sobre el mapa, no la
+fuente canónica de blast radius: para decidir un cambio manda `/nexus-impact`, que aplica el
+motor de CORE §10.1 (tiering por rango de línea, propagación lógica declarada). Ofrecer ese
+puntero cuando el resultado se vaya a usar para decidir, no solo para mirar. Si `impact` provisto:
 
 1. **Normalizar** `node_id`: quitar prefijos de tipo (`HND:`, `PLG:`, `EP:`) para
    comparar contra ambos formatos presentes en el mapa.
@@ -279,7 +282,7 @@ Al terminar — en cualquier outcome — ENTRYPOINT rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — solo tracking metadata + registry_of_projects.
 - [x] `drift_critical_blocks_menu` + `baseline_integrity` gates.
 - [x] Dashboard map-centric — el mapa es la cara, no un menú de skills.

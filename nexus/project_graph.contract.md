@@ -2,7 +2,7 @@
 
 ```yaml
 doc: project_graph
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 status: draft            # propuesta — el tool gen_project_graph.py aún no existe; NO wired en CORE §5 hasta construirlo
 schema_version: 0
 artifact_type: project_graph_view

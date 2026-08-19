@@ -1,0 +1,21 @@
+# Parte de exploracion — efimero de tarea (.nexus/, borrable con git clean).
+# Perdida declarada: lo que descubre se DEPOSITA en artefactos versionados antes de
+# cerrar la tarea; el parte no se conserva. Formato: nexus/GUIA-EXPLORACION.md.
+parte_exploracion:
+  tarea: ""
+  nivel: ""                        # L1 | L2 | L3 — con trayecto si hubo re-clasificacion
+  testimonio:
+    simbolos_nombrados: []
+    archivos_nombrados: []
+    supuestos_del_pedido: []
+  territorio:
+    - pregunta: ""
+      comando: ""                  # el comando REAL ejecutado
+      resultado: []                # la salida, no un resumen de memoria
+  estudios: []                     # solo preguntas de comportamiento: ejecutar, no leer
+  alcance:
+    toco: []
+    no_toco_deliberadamente: []    # con razon, o no cuenta
+    hallazgos_fuera_de_alcance: []
+  divergencias_con_nexus: []
+  aprobacion_architect: null       # L3: obligatoria ANTES de editar

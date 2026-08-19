@@ -3,9 +3,9 @@ name: nexus-discover
 description: NEXUS Capa 2 — descubre la IDENTIDAD de un proyecto. Consume el inventory.yaml y razona (sin re-escanear) qué proyecto es: stack, frameworks, módulos, patrón arquitectónico verificado, y perfil universal. Resuelve los unclassified del inventario. Produce project.yaml, architecture.yaml, project_profile.yaml. Trigger con "/nexus-discover", "qué proyecto es este", "identifica la arquitectura". NO escanea (eso fue INVENTORY), NO construye topología operacional (MAP), NO traza flujos (EXTRACT). Agnóstico de stack (CORE §20): confirma perfiles, soporta polyglot, degrada a comprensión cognitiva ante stacks sin perfil.
 ---
 
-# NEXUS-DISCOVER v1.25.0 (Capa 2 — cognitiva)
+# NEXUS-DISCOVER v1.27.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 DISCOVER responde **una sola pregunta**: *"¿qué proyecto tengo enfrente?"*
 
@@ -16,7 +16,7 @@ proyecto un auto-entendimiento coherente sobre el cual MAP y EXTRACT operan.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-discover
 layer: 2
 runtime_mode: cognitive
@@ -101,7 +101,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-DISCOVER  v1.25.0  |  Capa 2 - cognitiva
+  NEXUS-DISCOVER  v1.27.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -205,6 +205,13 @@ arista que la viola es un `mismatch`. Para patrones sin regla de dirección
 (`independent`, `event_driven`, `custom_pattern`): el Brazo B no aplica — anotarlo así
 en `verification`, con la razón. El Brazo B es análisis del grafo ya construido en
 3.1 — no re-lee código ni re-escanea el árbol.
+
+**Límite del claim (§2.6).** "Exhaustivo" acá significa *toda arista del grafo trazado*, no
+*toda dependencia real del sistema*: el `dependency_graph` de 3.1 se construye leyendo imports,
+así que lo resuelto en runtime (imports dinámicos, factories por string, inyección por
+configuración) no está en el grafo y por lo tanto tampoco en la verificación. Un `match` del
+Brazo B dice "ninguna arista **conocida** viola el patrón", no "el patrón se cumple".
+Declararlo así en `verification`, con el método de construcción del grafo.
 
 Registrar match/mismatch con evidencia. `total` = entrypoints verificados (A) +
 aristas evaluadas (B). Confianza:
@@ -346,7 +353,7 @@ Al terminar — en cualquier outcome — DISCOVER rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md.
 - [x] `runtime_mode: cognitive` — Shadow Mode, escribe a `.nexus_preview/`.
 - [x] Lock (CORE §13). Verificación de hipótesis estructural EXHAUSTIVA (CORE §2.1).
 - [x] `architectural_pattern` usa exactamente el enum de CORE §21.2.

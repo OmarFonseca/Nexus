@@ -15,6 +15,7 @@ Comandos:
          [--sin-descartado] [--json]
   abrir <ID> · avanzar <ID> · retroceder <ID> --motivo "..." · cerrar <ID>
   terminar <ID> --como descartado|diferido --motivo "..." · crear <ID> "titulo"
+  reabrir <ID> --motivo "..." [--a <estado>]  (saca de descartado|diferido)
 """
 import datetime
 import json
@@ -34,6 +35,14 @@ REQUERIDOS = ["id", "titulo", "estado", "severidad", "origen", "componente",
               "familia", "descubierto"]
 LISTAS = {"ref_fix", "fix_sha", "entornos"}
 FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# Windows entrega una consola en codepage ANSI: imprimir una ficha con acentos
+# reventaba con UnicodeEncodeError y se reportaba como error interno (exit 4).
+for _flujo in (sys.stdout, sys.stderr):
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 
 def repo_root():
@@ -101,31 +110,59 @@ def cargar(root):
     return bugs, invalidos, d
 
 
+# Un criterio honesto puede ser lento: si mide un sistema estocastico necesita N
+# muestras, y recortarlas para caber en el timeout es colar el gate. Medido en el ADV:
+# un verificador de reparto multivalor tarda 139s (~60 llamadas al LLM) y con 120s se
+# reportaba como fallo. 600s deja margen sin volver el gate inutilizable.
+TIMEOUT_CRITERIO = 600
+
+
 def correr(cmd, root):
     """Ejecuta un criterio (reproduccion/verificador). Devuelve exit code real."""
     try:
-        return subprocess.run(cmd, shell=True, cwd=root, timeout=120,
+        return subprocess.run(cmd, shell=True, cwd=root, timeout=TIMEOUT_CRITERIO,
                               capture_output=True).returncode
     except subprocess.TimeoutExpired:
+        print("[nexus-bugs] el criterio supero %ds y se corto: %s"
+              % (TIMEOUT_CRITERIO, cmd), file=sys.stderr)
         return 124
 
 
+def _ref_existe(root, ref):
+    return subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", ref],
+                          capture_output=True).returncode == 0
+
+
+def rama_del_entorno(root, entorno):
+    """La ref contra la que se mide ese entorno, y si es la propia o el trunk.
+
+    Un repo trunk-based no tiene una rama por ambiente: la diferencia vive en el
+    contrato, no en git. Ahí `origin/<entorno>` no existe y medir contra ella da
+    siempre False — un entorno sin rama quedaba imposible de cerrar para siempre.
+    """
+    for ref in ("origin/" + entorno, entorno):
+        if _ref_existe(root, ref):
+            return ref, False
+    for ref in ("origin/HEAD", "origin/main", "main", "origin/master", "master"):
+        if _ref_existe(root, ref):
+            return ref, True
+    return None, False
+
+
 def en_rama(root, shas, entorno):
-    """Decisión A: TODOS los fix_sha ancestros de origin/<entorno> (fallback <entorno>).
+    """Decisión A: TODOS los fix_sha ancestros de la rama del entorno.
     Esto prueba 'en rama' — no despliegue en runtime."""
     if not shas:
         return False
-    for ref in ("origin/" + entorno, entorno):
-        ok = True
-        for sha in shas:
-            r = subprocess.run(["git", "-C", root, "merge-base", "--is-ancestor", sha, ref],
-                               capture_output=True)
-            if r.returncode != 0:
-                ok = False
-                break
-        if ok:
-            return True
-    return False
+    ref, _ = rama_del_entorno(root, entorno)
+    if ref is None:
+        return False
+    for sha in shas:
+        r = subprocess.run(["git", "-C", root, "merge-base", "--is-ancestor", sha, ref],
+                           capture_output=True)
+        if r.returncode != 0:
+            return False
+    return True
 
 
 def escribir_estado(bug, nuevo, apendice_pendiente=None):
@@ -178,15 +215,30 @@ def criterio_entrada(bug, destino, root):
     elif destino == "desplegado":
         envs = fm.get("entornos") or []
         if not any(en_rama(root, fm.get("fix_sha") or [], e) for e in envs):
-            return "desplegado exige el fix en rama de al menos un entorno (fix_sha ausente o no es ancestro)"
+            return ("desplegado exige el fix en rama de al menos un entorno "
+                    "(fix_sha ausente o no es ancestro)%s" % _nota_trunk(root, envs))
     elif destino == "cerrado":
         if fm.get("familia") in (None, "sin-evaluar"):
             return "R2: no se cierra con familia sin-evaluar — declara 'aislado' o la familia"
         envs = fm.get("entornos") or []
         faltan = [e for e in envs if not en_rama(root, fm.get("fix_sha") or [], e)]
         if faltan:
-            return "cerrado exige el fix en rama de TODOS los entornos; faltan: %s" % ", ".join(faltan)
+            return ("cerrado exige el fix en rama de TODOS los entornos; faltan: %s%s"
+                    % (", ".join(faltan), _nota_trunk(root, envs)))
     return None
+
+
+def _nota_trunk(root, envs):
+    """Deja dicho contra qué ref se midió cuando el entorno no tiene rama propia."""
+    caidos = []
+    for e in envs:
+        ref, fallback = rama_del_entorno(root, e)
+        if fallback:
+            caidos.append("%s->%s" % (e, ref))
+    if not caidos:
+        return ""
+    return ("\n   (sin rama propia, medido contra el trunk: %s — modelo trunk-based)"
+            % ", ".join(caidos))
 
 
 def buscar(bugs, bid):
@@ -263,7 +315,7 @@ def main(argv):
                 print("[INVALIDO] %s: %s" % (archivo, e), file=sys.stderr)
         return 0
 
-    if cmd in ("abrir", "avanzar", "retroceder", "cerrar", "terminar"):
+    if cmd in ("abrir", "avanzar", "retroceder", "cerrar", "terminar", "reabrir"):
         if len(args) < 2:
             print("[nexus-bugs] falta <ID>", file=sys.stderr)
             return 3
@@ -307,6 +359,19 @@ def main(argv):
             destino = CADENA[CADENA.index(actual) - 1]
             escribir_estado(bug, destino,
                             "- [retroceso %s→%s] %s" % (actual, destino, motivo))
+            print("%s: %s -> %s" % (bug["fm"]["id"], actual, destino))
+            return 0
+        if cmd == "reabrir":
+            if actual not in TERMINALES:
+                return regla("reabrir es solo desde %s (este esta en %r)"
+                             % ("|".join(TERMINALES), actual))
+            if not motivo:
+                return regla("reabrir exige --motivo (por que deja de ser terminal)")
+            destino = args[args.index("--a") + 1] if "--a" in args else "diagnosticado"
+            if destino not in CADENA:
+                return regla("--a debe ser uno de: %s" % "|".join(CADENA))
+            escribir_estado(bug, destino,
+                            "- [reapertura %s->%s] %s" % (actual, destino, motivo))
             print("%s: %s -> %s" % (bug["fm"]["id"], actual, destino))
             return 0
         if cmd == "terminar":

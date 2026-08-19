@@ -24,6 +24,22 @@ if ! command -v git &>/dev/null; then
   exit 1
 fi
 
+# Las 10 hooks de enforcement y los checks del framework son Python. Sin intérprete
+# la instalación queda con skills que responden y cero gates — el modo de fallo que
+# no avisa. Se aborta acá en vez de instalar algo que sólo parece funcionar.
+PY=""
+for cand in python3 python py; do
+  if command -v "$cand" &>/dev/null && "$cand" -c "print(1)" &>/dev/null; then
+    PY="$cand"; break
+  fi
+done
+if [ -z "$PY" ]; then
+  echo "ERROR: Python no está disponible (probé: python3, python, py)." >&2
+  echo "NEXUS lo necesita para el enforcement: los 10 hooks y los checks del framework son Python." >&2
+  echo "Instalá Python 3 y volvé a correr este instalador." >&2
+  exit 1
+fi
+
 # ─── Banner ───────────────────────────────────────────────────────────────────
 echo ""
 echo "╔══════════════════════════════════════╗"
@@ -111,6 +127,25 @@ find "$REPO/hooks" -type f | while read -r file; do
   esac
 done
 
+# ─── Cablear el enforcement ───────────────────────────────────────────────────
+# Antes esto se IMPRIMIA como sugerencia: quien no corría los dos comandos quedaba
+# con las skills andando y los hooks apagados, sin una sola señal. Ambos instaladores
+# son idempotentes, así que re-correr el install no duplica entries.
+echo "→ Cableando hooks de enforcement..."
+WIRING_FAILED=0
+for installer in "$CLAUDE_DIR/hooks/install/install.py" \
+                 "$CLAUDE_DIR/skills/nexus-anclaje/install/install.py"; do
+  if [ ! -f "$installer" ]; then
+    echo "  AVISO: no encontrado: $installer" >&2
+    WIRING_FAILED=1
+    continue
+  fi
+  if ! "$PY" "$installer"; then
+    echo "  AVISO: falló: $installer" >&2
+    WIRING_FAILED=1
+  fi
+done
+
 # ─── Resultado ────────────────────────────────────────────────────────────────
 VERSION=$(grep 'version:' "$CLAUDE_DIR/nexus/CORE.md" 2>/dev/null | head -1 | sed 's/.*version: *//' | tr -d '"' || echo "desconocida")
 SKILLS_COUNT=$(find "$CLAUDE_DIR/skills" -maxdepth 1 -name "nexus*" -type d 2>/dev/null | wc -l | tr -d ' ')
@@ -130,7 +165,13 @@ echo ""
 echo "  Primer uso en un proyecto:"
 echo "    /nexus-entrypoint"
 echo ""
-echo "  Activar el enforcement de hooks (una vez; luego reiniciá Claude Code):"
-echo "    python \"$CLAUDE_DIR/hooks/install/install.py\""
-echo "    python \"$CLAUDE_DIR/skills/nexus-anclaje/install/install.py\""
-echo ""
+if [ "$WIRING_FAILED" -ne 0 ]; then
+  echo "  ATENCIÓN: el cableado de hooks no quedó completo (ver avisos arriba)."
+  echo "  Sin eso NEXUS responde pero no aplica ningún gate. Corregí y re-corré este instalador."
+  echo ""
+else
+  echo "  Enforcement : hooks cableados en settings.json"
+  echo ""
+  echo "  REINICIÁ Claude Code para que los hooks tomen efecto."
+  echo ""
+fi

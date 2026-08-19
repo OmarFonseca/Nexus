@@ -3,9 +3,9 @@ name: nexus-extract
 description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
-# NEXUS-EXTRACT v1.25.0 (Capa 2 — cognitiva)
+# NEXUS-EXTRACT v1.27.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 EXTRACT responde **una sola pregunta**: *"¿cómo funciona este flujo end-to-end?"*
 
@@ -18,7 +18,7 @@ trazable que REGISTRY congelará.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-extract
 layer: 2
 runtime_mode: cognitive
@@ -100,6 +100,12 @@ retry_policy:
 scope_limits:
   max_call_depth: 8          # cap de seguridad anti-explosión (no precisión); override en extract_config; >cap → truncated_at_depth ruidoso
   max_files_per_flow: 30     # cap de seguridad por flujo; override en extract_config; superarlo escala, no rompe en silencio
+                             # CONSECUENCIA DECLARADA (§2.6): el cap muerde justo en los flujos
+                             # MAS complejos, que son los que mas valdria modelar. Si se deja sin
+                             # override, el conocimiento del proyecto queda sesgado hacia lo simple
+                             # y esa ausencia no se ve en las metricas de cobertura (un flujo no
+                             # modelado no baja el % de los que si lo estan). Al halt: decir que
+                             # flujo quedo afuera, no solo que se corto.
   no_code_modification: true
   no_topology_construction: true               # el grafo lo construye MAP
   deletion: propose_only
@@ -116,7 +122,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 
 ```
 ====================================================
-  NEXUS-EXTRACT  v1.25.0  |  Capa 2 - cognitiva
+  NEXUS-EXTRACT  v1.27.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -156,7 +162,7 @@ en el tramo alto del rango. El estimado es orientativo — no es un contrato.
 Renderizar obligatoriamente:
 
 ```
-??? NEXUS-EXTRACT · Iniciando ???????????????????????????????
+--- NEXUS-EXTRACT · Iniciando -------------------------------
   Flow       : <slug>  (<CMD-XXX-001>  ·  <método> <path>)
   Por qué    : <si M1: "seleccionado por criticidad · score X · posición N/M pendientes"
                si flow_name: "solicitado explícitamente por el architect">
@@ -166,7 +172,7 @@ Renderizar obligatoriamente:
   Progreso   : [ ] F1 resolución   [ ] F2 behavioral trace
                [ ] F3 reglas       [ ] F4 states/flags
                [ ] F5 branch cov.  [ ] F6 self-audit   [ ] F7 write
-?????????????????????????????????????????????????????????????
+-------------------------------------------------------------
 ```
 
 Si hay flows pendientes después de este: indicar también cuántos quedan en la cola
@@ -383,7 +389,7 @@ ya indica las opciones: `approve · reject_with_feedback · request_changes`.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `requires: [nexus-map]` + precondition skeleton >= 0.85 (NEXUS-INV-002).
 - [x] 4 niveles de confianza (CORE §4). Evidence Traceability (CORE §8).
 - [x] `rule_origin`, `flow_kind`, `side_effect_kind` exactamente como CORE §21.2.

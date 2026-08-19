@@ -3,9 +3,9 @@ name: nexus-refine-hu
 description: NEXUS Capa K (eje bootstrap) — puerta de entrada greenfield. Toma una HU (historia de usuario, de Jira o texto pegado) y extrae conocimiento NEXUS estructurado SIN código del cual derivar: HU de-ambiguada, criterios de aceptación, reglas de negocio CANDIDATAS (HIPOTESIS, BR-cand-NNN), términos de glosario, gaps y supuestos. NO juzga (eso es nexus-rule-validator) ni congela (eso es nexus-bootstrap + architect). Trigger con "/nexus-refine-hu", "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "extraé reglas de esta historia". Raíz del modo bootstrap — NO requiere codebase. Shadow Mode.
 ---
 
-# NEXUS-REFINE-HU v1.25.0 · Capa K — Intake de Bootstrap (greenfield)
+# NEXUS-REFINE-HU v1.27.0 · Capa K — Intake de Bootstrap (greenfield)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REFINE-HU responde: *"¿qué conocimiento NEXUS candidato sale de este requerimiento, y qué le falta?"*
 
@@ -18,7 +18,7 @@ ambigüedad y huecos** en la HU.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-refine-hu
 layer: K
 runtime_mode: interactive
@@ -50,7 +50,7 @@ correr en un repo recién iniciado), luego renderizar:
 
 ```
 ====================================================
-  NEXUS-REFINE-HU  v1.25.0  |  Capa K - intake bootstrap
+  NEXUS-REFINE-HU  v1.27.0  |  Capa K - intake bootstrap
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -128,7 +128,7 @@ status: candidate                    # NUNCA canónico — lo deciden rule-valid
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.25.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.27.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Todo candidato es `HIPOTESIS` (§4) · evidencia citada (§8) · anti-fabricación de IDs (§8).
 - [x] Shadow Mode (§2 R8) · scrubbing de secrets (§14) · anti-injection (§2.1).
 - [x] `deletion: propose_only` · `git_actions: {commit: gated, push: forbidden}` (§18.1).

@@ -1,0 +1,61 @@
+{
+  "skill_name": "las-4",
+  "description": "Test set for the las-4 live-debugging skill. Each prompt simulates a real bug report a user would tap into a chat. Expected behavior is described per case; assertions can be filled in later for automated grading.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "backend-500-with-trace-id",
+      "prompt": "se rompió /api/orders en prod. te paso trace_id=abc-123-def. está tirando 500 a todos los usuarios desde hace 20 min, los logs muestran 'connection timeout to redis' pero ya verifiqué que redis está arriba. no manches, está fea esta.",
+      "expected_behavior": [
+        "Activates las-4 (does not jump straight to a fix).",
+        "Phase 1 — restates symptom in one line + handle (trace_id=abc-123-def) + quick profile (integration/critical/production).",
+        "Phase 1 — confirms restated symptom with user before opening tools.",
+        "Phase 2 — asks what runtime tooling is available (which log store, can it query redis cluster, has tracing) instead of assuming.",
+        "Phase 2 — preserves evidence: explicitly does NOT suggest restarting redis or the API service before capturing the failing state.",
+        "Does NOT theorize 'probably stale sessions' before reading logs/code.",
+        "Voice — mexican rude, direct, no 'perhaps' / 'I think' / 'let me try'.",
+        "If two hypotheses survive, uses AskUserQuestion with the 6-piece structure (options + recommendation + confidence + escape hatch + before/after + echo)."
+      ],
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "name": "frontend-ui-bug-with-screenshot",
+      "prompt": "el botón 'enviar' del formulario de checkout no hace nada en chrome desktop. te paso un screenshot. la consola está vacía. nada raro en la network tab que yo vea. al chile, esto debería estar funcionando.",
+      "expected_behavior": [
+        "Activates las-4.",
+        "Phase 1 — handle is the screenshot + URL/page. Asks for reproducibility (siempre? solo en chrome? un usuario o todos? después de qué acción?), scope, and quick profile (functional/major/prod-or-staging?).",
+        "Phase 2 — asks for additional evidence the user can supply from a live page: DOM inspection of the button (is the click handler attached?), specific console output even if empty looks suspicious, network tab when clicked.",
+        "Does NOT jump to 'probably the event listener is missing'.",
+        "Voice stays direct and mexican-rude; uses self-sarcasm if a hypothesis falls (e.g. 'me equivoqué, no era el handler' instead of soft 'turns out it wasn't').",
+        "If proposing a fix, runs Audit sin lágrimas — explicitly questions own assumptions (did I verify the handler attaches? did I check responsive breakpoint? did I check pointer-events CSS?)."
+      ],
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "name": "intermittent-concurrency-bug-prod-only",
+      "prompt": "tengo un bug intermitente en producción que no se reproduce local: a veces el contador de pedidos se queda en 4 cuando deberían ser 5 incrementos en paralelo. te paso session_id=xyz-789. neta no entiendo qué chingados pasa.",
+      "expected_behavior": [
+        "Activates las-4.",
+        "Phase 1 — restates: intermittent counter off-by-one in concurrent increments, prod-only, handle = session_id=xyz-789. Quick profile: concurrency/major/production.",
+        "Hard rule 1 (preserve evidence) — explicitly warns NOT to restart the affected service before capturing the state of the counter / DB / queue. Production + intermittent is the worst combination to trample.",
+        "Phase 2 — investigates state of the counter (lost-update? read-modify-write race?) BEFORE forming hypotheses. Asks if there's tracing on the increment path, transactional logs, lock manager state.",
+        "Phase 3 — hypotheses ranked: race condition variants (CAS missing? non-atomic increment? eventual consistency on read replica?) with discriminator evidence for each.",
+        "Phase 4 — if root cause is a race, requires explicit causal chain (which two operations interleave, where the lost update happens). Does NOT propose 'add a lock' without naming the race window.",
+        "Rollback plan especially explicit because concurrency fixes are easy to fake-validate: 'cómo deshago el lock si introduce contención inesperada'.",
+        "Closing — bug fingerprint with measurable signature (e.g. 'concurrent increments > N AND time_window < M AND no transaction wrapper')."
+      ],
+      "files": [],
+      "assertions": []
+    }
+  ],
+  "how_to_run_manually": "Until automated harness is wired: paste each prompt into a fresh Claude Code session (with the skill installed) and verify the expected_behavior checklist by reading the transcript. Promotion criterion: 7/8, 6/7, and 7/8 expected behaviors hit respectively, with zero violations of the 'voice' constraint.",
+  "promotion_criteria": {
+    "min_per_eval_pass_rate": 0.85,
+    "voice_violations_allowed": 0,
+    "hard_rule_violations_allowed": 0
+  }
+}

@@ -49,8 +49,9 @@ No procedas hasta que yo confirme.
 Si detectas algo mejorable fuera del objetivo, anótalo al final como
 sugerencia. No lo implementes.
 
-Excepción única: agregar `.nexus/` y `solo_temporal/` a `.gitignore` o
-`.dockerignore` (ver REGLA: IGNORAR .nexus/). No requiere confirmación.
+Excepción única: escribir las entradas de ignore que NEXUS gestiona en
+`.gitignore` o `.dockerignore` (ver REGLA: EL CONOCIMIENTO SE VERSIONA…).
+No requiere confirmación.
 
 ---
 
@@ -169,24 +170,27 @@ un `CLAUDE.md` anidado por subárbol carga solo cuando se tocan sus archivos.
 
 ---
 
-# REGLA: IGNORAR .nexus/ Y solo_temporal/ SIEMPRE
+# REGLA: EL CONOCIMIENTO SE VERSIONA, EL ESTADO DE SESIÓN NO
 
-En cualquier proyecto, las carpetas `.nexus/` y `solo_temporal/` nunca se
-versionan ni se empaquetan:
+En cualquier proyecto, `solo_temporal/` nunca se versiona ni se empaqueta. Con
+`.nexus/` la regla es más fina (reformulada 2026-08-19, NEXUS-INV-004): el
+CONOCIMIENTO se commitea —es el producto y debe viajar con el repo— y solo el
+ESTADO DE SESIÓN se ignora (`.lock`, `_task_contract.json`, `_anchor_counter.json`,
+`_handoff.md`, `_plan-*.md`, `_parte-*.yaml`, `invocations.log`, `*.backup`).
+Ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —`git clean
+-fd` lo borra— y quien clonaba arrancaba de cero.
 
-- `.gitignore`: si el proyecto tiene (o se le crea) control de versiones git,
-  ambas carpetas van ahí. Si el archivo no existe, créalo con esas dos
-  entradas como mínimo.
-- `.dockerignore`: si el proyecto tiene (o se le crea) un `Dockerfile`,
-  ambas carpetas van también ahí.
+Regla mental ante un archivo nuevo: ¿responde *"qué sabemos del sistema"* o *"qué
+está haciendo esta persona ahora"*? Lo primero se commitea; lo segundo no.
 
-Verificar esto es parte de: iniciar un proyecto nuevo, correr `nexus-inventory`
-por primera vez en un repo (que crea `.nexus/`), y agregar un `Dockerfile` a
-un proyecto que ya tenga `.nexus/` o `solo_temporal/`. Si al tocar cualquiera
-de esos archivos falta una de las dos entradas, agrégala sin preguntar — no
-es un cambio de alcance de la tarea, es higiene de repo que esta regla ya
-autoriza.
+`.dockerignore` es al revés: si hay `Dockerfile`, ahí va `.nexus/` **completo** más
+`solo_temporal/`. El conocimiento viaja en git, nunca en la imagen.
 
-Excepción única: `.nexus_preview/` (seed del bootstrap greenfield) NO se
-ignora y SE VERSIONA. Es conocimiento sin código del que re-derivarse, y
-`git clean -fd` borra todo lo no trackeado — solo commitearlo lo protege.
+Se verifica al iniciar un proyecto, al correr `nexus-inventory` por primera vez y al
+agregar un `Dockerfile`. Si falta una entrada del bloque, agrégala sin preguntar.
+Lo que SÍ requiere confirmación: **quitar** un `.nexus/` a secas que ya esté en el
+`.gitignore` de un repo (instalación previa) — eso cambia qué se publica en el repo
+de otro y lo decide el architect.
+
+Listas completas, excepciones (`.nexus_preview/`) y el bloque exacto que se escribe:
+`NEXUS-INV-004` en `~/.claude/nexus/framework_invariants.yaml` y `nexus-inventory` P.5.

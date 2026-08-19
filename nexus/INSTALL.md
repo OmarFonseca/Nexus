@@ -2,7 +2,7 @@
 
 ```yaml
 doc: INSTALL
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 ```
 
 NEXUS es un framework de conocimiento de proyecto para IAs. Vive en el directorio
@@ -105,8 +105,19 @@ En Claude Code, verificar que el framework quedó sano:
 /nexus-health
 ```
 
-Debe retornar `verdict: HEALTHY` — 25/25 skills canonical, 7/7 invariantes, 0 findings.
+Debe retornar `verdict: HEALTHY` — 27/27 skills canonical, 7/7 invariantes, 0 findings.
 Si retorna `DEGRADED` o `UNHEALTHY` → el reporte incluye `fix_suggestions`.
+
+Y verificar que el enforcement quedó ACTIVO — el instalador ya cablea los hooks, pero
+el cableado sólo toma efecto tras reiniciar Claude Code:
+
+```
+python ~/.claude/nexus/tools/check_wiring.py
+```
+
+Debe retornar `VERDE`. Si marca hooks declarados pero no cableados, re-corré el
+instalador. Una instalación con skills sanas y hooks apagados **parece** funcionar:
+es el modo de fallo que no avisa.
 
 ---
 
@@ -176,6 +187,11 @@ El architect decide si archivarlos por repo.
 ## 7. Requisitos
 
 - `git` instalado (NEXUS usa `git rev-parse --show-toplevel` internamente)
+- **Python 3** en el PATH (`python`, `py` o `python3`) — **no es opcional**: los 10 hooks
+  de enforcement y todos los checks del framework son Python. Sin intérprete, las skills
+  responden pero no se aplica ningún gate, y nada avisa. Los instaladores abortan si no
+  lo encuentran. En Windows, si `python` abre la Microsoft Store, desactivá el alias en
+  *Configuración > Aplicaciones > Alias de ejecución de aplicaciones*.
 - Claude Code CLI instalado (`claude` disponible en terminal)
 - Repos bajo control git (NEXUS no opera en directorios sin git)
 

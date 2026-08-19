@@ -598,3 +598,90 @@ CORE sync: §1.1 (puntero en fila Configuracion del UOM), §2.7 (nuevo), §24.2 
 ### Re-stamp universal
 - Actualizar nexus_core_version: 1.25.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
   archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
+
+## v1.26.0 — la cadena de confianza deja de apoyarse en promesas opcionales
+
+Tres decisiones del architect (2026-08-18) sobre hallazgos abiertos desde AUDIT-2026-06-05.
+Las tres son aditivas y backward compatible: los artefactos existentes siguen parseando y las
+obligaciones aplican de aca en adelante.
+
+### 1. architect_verified obligatorio para blast_radius: system_wide (H11 / decision 0.2)
+CORE §4.2 declaraba este flag "la unica tierra externa" del sistema — lo unico que no es un
+LLM validando a otro LLM — pero era opcional: un proyecto podia llegar a READY con CERO reglas
+verificadas por un humano. Ahora es obligatorio para las `system_wide`, no para todas.
+Acotado a proposito: exigirlo en todas frenaria cualquier registry grande, y el costo de
+equivocarse no es parejo — §15.2 carga las `system_wide` SIEMPRE en toda skill de Capa K, asi
+que una mal inferida contamina cada analisis posterior que la use como ancla.
+NO bloquea el pipeline (REGISTRY no puede asignar el flag); CALIFICA el READY.
+CORE sync: §4.2. Skills: validate (Tier 0 nuevo, separado y primero), prepare (segunda
+cualificacion del READY).
+
+### 2. REGISTRY verifica el ancla antes de congelar (confianza heredada)
+REGISTRY promovia a contrato confiando en la etiqueta [E]/[I] de EXTRACT, y esa confianza
+estaba mitigada SOLO por architect_verified — el flag que era opcional. Las dos puntas del
+mismo hueco, por eso se cierran juntas. Ahora, antes de aplicar la tabla de promocion,
+verifica mecanicamente que la evidencia siga viva: el file:line resuelve y el excerpt
+coincide. No re-hace el juicio de EXTRACT (seria duplicar trabajo caro sin mejor informacion);
+comprueba que el punto de apoyo no se movio. Ancla podrida -> pending con
+`evidence_anchor_rotted`, no active.
+CORE sync: §21.2 (pending_reason nuevo). Skills: registry (gate del ancla).
+
+### 3. CORRECT propone, SENTINEL confirma (H19)
+CORRECT es Capa K y queda fuera de los cinco mecanismos de integridad de cadena (§11) por
+diseno, pero marcaba `resolved` los pending_steps y cerraba entradas de reconciliacion con
+`closed_by: nexus-correct`: la misma skill que escribe el codigo declaraba saldada la deuda de
+conocimiento que ese codigo genero. Juez y parte sobre un artefacto de gobernanza del pipeline.
+Ahora CORRECT marca `candidate_resolved` con `candidate_evidence`, y SENTINEL —que ya corre
+despues, ya tiene autoridad exclusiva sobre el ledger y ya derivo el impact_set— confirma o
+devuelve a pending. No agrega un paso al flujo; le quita a CORRECT la ultima palabra sobre su
+propio trabajo. Un rechazo NO es un error del fix: es informacion de que no cubria lo que se creyo.
+`knowledge_debt_score` cuenta `candidate_resolved` como deuda ABIERTA — proponer no es saldar.
+CORE sync: §10.7 (reglas 2 y 3). Contrato: reconciliation.contract.md (estado nuevo, closed_by
+sin nexus-correct, tabla de consumidores). Skills: correct (P.4b), sentinel (Fase 5b nueva).
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.26.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
+
+## v1.27.0 — el conocimiento sale del .gitignore
+
+INV-004 se REFORMULA (no se deroga). Pedido del architect al preparar la adopcion por el
+equipo: "si el objetivo es que el equipo lo adopte, como retomara alguien el proyecto si
+nexus esta en ignore?".
+
+El invariante obligaba a poner `.nexus/` COMPLETO en el .gitignore de todo repo cliente. El
+efecto medido contra el proposito del framework: el conocimiento se quedaba en la maquina de
+quien corrio el pipeline, `git clean -fd` lo borraba, y quien clonaba el repo arrancaba de
+cero — re-corriendo la corrida mas cara para producir una version potencialmente divergente.
+Un equipo no puede compartir lo que esta en .gitignore. La presentacion escrita para el
+equipo afirmaba "el conocimiento se revisa en un PR como cualquier archivo": era FALSO.
+
+Ahora son DOS reglas:
+- SE VERSIONA (el producto): flows, registry, operational_map, project/architecture/profile,
+  audit, validation (incl. architect_verified), coverage_ledger, captures, designs, builds,
+  fix_log, structural_debts, drift, _state.yaml, _decision_log.yaml, reportes,
+  invocations_archive/.
+- SE IGNORA (estado de una persona en una sesion): .lock, _task_contract.json,
+  _anchor_counter.json, _handoff.md, _plan-*.md, _parte-*.yaml, invocations.log, *.backup.
+
+Regla mental para clasificar cualquier artefacto futuro: ¿responde "que sabemos del sistema"
+o "que esta haciendo esta persona ahora"?
+
+Asimetria deliberada: `.dockerignore` sigue excluyendo `.nexus/` COMPLETO — el conocimiento
+viaja en git, nunca en la imagen. La inocuidad respecto del BUILD queda intacta.
+
+MIGRACION NO AUTOMATICA: un repo con `.nexus/` a secas en su .gitignore (instalacion previa)
+NO se migra en silencio. inventory lo reporta como decision pendiente del architect y explica
+la consecuencia — cambiar que se publica en el repo de otro no es decision de una skill.
+
+RIESGO DECLARADO: los artefactos citan codigo con file:line y llevan excerpts. En repo privado
+es lo esperado; en repo publico hay que decirlo antes del primer commit. INV-005 (secret
+scrubbing) pasa a ser MAS importante, no menos.
+
+Sync: framework_invariants (INV-004), CORE §5, inventory P.5, health (check bidireccional:
+un `.nexus/` a secas ahora es HALLAZGO, no cumplimiento), template de prepare §4.1,
+CLAUDE.md del architect, framework_coupling B20.
+
+### Re-stamp universal
+- Actualizar nexus_core_version: 1.27.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
+  archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).

@@ -14,13 +14,32 @@ import sys, json, os, tempfile
 
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 
+_ACTOR = "track_touched"
+
+def _ev(root, event, outcome, **detail):
+    """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(5):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                if cand not in sys.path:
+                    sys.path.insert(0, cand)
+                from evlog import log
+                return log(root, actor=_ACTOR, event=event, outcome=outcome,
+                           detail=detail or None)
+            base = os.path.dirname(base)
+    except Exception:
+        pass
+    return False
+
 def main():
     try:
         data = json.load(sys.stdin)
     except Exception:
         sys.exit(0)
     if data.get("tool_name") not in EDIT_TOOLS:
-        sys.exit(0)
+        sys.exit(0)   # no es una edicion: fuera del alcance de este hook, no se registra
     ti = data.get("tool_input", {}) or {}
     fp = ti.get("file_path") or ti.get("notebook_path")
     if not fp:

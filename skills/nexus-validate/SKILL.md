@@ -34,7 +34,7 @@ sabía que hacía esto" — es la señal real. Ahí viven los bugs.
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-validate
 layer: K
 runtime_mode: interactive
@@ -82,7 +82,7 @@ mostrar `proyecto: [no-git-repo]`. Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-VALIDATE  v1.25.0  |  Capa K — normativa
+  NEXUS-VALIDATE  v1.27.0  |  Capa K — normativa
   proyecto : <basename(repo_root)>  |  run: <run_id si disponible, sino 'iniciando'>
 ====================================================
 ```
@@ -183,6 +183,14 @@ Si `--resume` y no hay sesión previa -> informar y ofrecer iniciar desde cero.
 
 Después de computar el delta, clasificar cada BR que requiere validación
 (`delta_changed` + `never_validated`) en dos tiers:
+
+**Tier 0 — OBLIGATORIAS** (CORE §4.2, v1.27.0): BRs con `blast_radius: system_wide` que aún
+no tienen `architect_verified`. Van **separadas y primero**, no mezcladas en Tier 1: ahí son
+una señal de riesgo entre ocho, y acá son el único conjunto donde la verificación humana dejó
+de ser opcional. Razón: §15.2 las carga SIEMPRE en toda skill de Capa K, así que una
+`system_wide` mal inferida no daña un módulo — contamina todo análisis posterior que la use
+como ancla. Reportar su cuenta explícita aunque la sesión sea `--tier1-only` o incremental:
+que queden fuera del alcance elegido es legítimo; que no se vean, no.
 
 **Tier 1 — señales de riesgo** (cualquiera de estas condiciones):
 - Tiene audit flags en `audit_critical_by_flow` o `audit_critical_by_file`
@@ -299,7 +307,7 @@ cuál BR es la marcada hasta que la lee. Esto orienta sin crear framing effect
 pregunta a pregunta:
 
 ```
-??? Validando: <flow_slug> (<endpoint>) ???
+--- Validando: <flow_slug> (<endpoint>) ---
 <N> BRs · flow_kind: <kind>
 [Si hay Tier 1]: -> <N> BRs con señales de riesgo en este flow
 

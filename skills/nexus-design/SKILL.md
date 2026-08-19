@@ -9,9 +9,9 @@ description: >
   encajaria Y en el sistema?", "disena el feature Z". Requiere registry + operational_map.
 ---
 
-# NEXUS-DESIGN v1.25.0 · Capa K — Diseño de Función Nueva
+# NEXUS-DESIGN v1.27.0 · Capa K — Diseño de Función Nueva
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## Propósito
 
@@ -32,7 +32,7 @@ desactualizada y anclar el diseño en un supuesto falso (§15.2, tratamiento M2)
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-design
 layer: K
 runtime_mode: interactive
@@ -71,7 +71,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-DESIGN  v1.25.0  |  Capa K - diseno de funcion nueva
+  NEXUS-DESIGN  v1.27.0  |  Capa K - diseno de funcion nueva
   proyecto : <basename(repo_root)>  |  request: "<request>"
 ====================================================
 ```
@@ -99,6 +99,9 @@ BRs disponibles, falló su propósito (defecto observado: una corrida real citó
      architect ya registró — decisiones, escenarios, restricciones), como hacen fix/debug.
    Este andamiaje es el SPINE del diseño. El código crudo entra después, como **evidencia
    `file:line` bajo** una claim anclada en un flow/BR — nunca en su lugar.
+   *(Solape S7: esta agregación BR↔código↔test es la misma vista que ensambla `nexus-trace`,
+   que además verifica que cada test citado exista antes de darlo por cubierto. Si necesitás
+   la trazabilidad como respuesta —y no solo como insumo del diseño— usá `/nexus-trace`.)*
 3. **Regla anti-fabricación (dura).** Todo `BR-/AC/-TC/-INV-` citado DEBE existir en el registry
    (verificable por ID). Si no encontrás el ID, es un hallazgo de código, no una regla:
    etiquétalo como `[code-finding]`, no como un ID inventado. Fabricar un ID = halt y re-anclar.
@@ -139,6 +142,12 @@ Recorrer los **flows del andamiaje** y el **conjunto scoped de BRs** primero —
 expresa por **flow-slug y BR/AC/TC-ID real**, con `file:line` como evidencia de soporte. Reportar:
 - **Ya existe:** si un flow o una capacidad cubierta por una BR ya hace lo pedido → decirlo y
   parar (citar el flow-slug / BR-ID); quizá no hay nada que construir.
+- **Existe pero se comporta distinto a lo pedido:** el caso ambiguo, y hay que resolverlo acá.
+  Si el comportamiento actual **contradice** una BR/AC documentada, es `defecto` → **parar y
+  derivar a `/nexus-fix`**, no diseñar encima. Si el caso pedido simplemente **nunca estuvo
+  especificado**, es `cambio` legítimo y sigue por acá. Decir cuál de los dos es, con la
+  evidencia que lo sostiene: quien invoca DESIGN directamente no pasó por el ruteo de FIX, así
+  que ésta es la única barrera antes de construir sobre un defecto.
 - **Existe parcial:** qué flow/módulo/patrón ya documentado se reusa en vez de duplicar.
 - **No existe:** confirmado como función genuinamente nueva — y si el área SÍ tenía flows/BRs
   cargados pero ninguno aplica, decir por qué (no basta "no encontré nada").
@@ -285,7 +294,7 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 
 ## Compliance
 
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md.
 - [x] `layer: K`, `runtime_mode: interactive` — contrato §7.1 (requires/produces/inputs/preconditions).
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
 - [x] NO escribe código — invariante de frontera con nexus-build / nexus-fix.

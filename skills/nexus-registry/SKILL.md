@@ -3,9 +3,9 @@ name: nexus-registry
 description: NEXUS Capa 2 — congela las reglas del sistema como contrato vinculante. Responde "¿qué reglas son contrato?" promoviendo lo que EXTRACT documentó (descriptivo) a Business Rules, Acceptance Criteria, Invariants y Technical Contracts (prescriptivo). Estado DORMANT por default — solo corre con --activate explícito. Trigger con "/nexus-registry --activate", "congela las reglas". NO extrae comportamiento (EXTRACT), NO verifica runtime. Shadow Mode.
 ---
 
-# NEXUS-REGISTRY v1.25.0 (Capa 2 — cognitiva)
+# NEXUS-REGISTRY v1.27.0 (Capa 2 — cognitiva)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 REGISTRY responde **una sola pregunta**: *"¿qué reglas son contrato vinculante del
 sistema?"*
@@ -20,7 +20,7 @@ estructuralmente impedimos congelar antes de tener comprensión suficiente.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-registry
 layer: 2
 runtime_mode: cognitive
@@ -56,6 +56,13 @@ exit_gates:
   - secrets_scrubbed: true
   - atomic_write_succeeded: true
 objective_check:
+  # Acoplamiento declarado (§2.6): estos 12 checks son la mayor superficie de dependencia
+  # con CORE del framework — cada uno cita una seccion (§8 evidencia, §15.4 deps, §21.2
+  # enums, §10.9 intent). Es deliberado: REGISTRY convierte lo descriptivo en contrato, y
+  # un contrato sin verificacion es prosa. El costo asumido es que un cambio de esquema en
+  # CORE rompe aca primero — por eso framework_coupling B8 exige revisar esta skill al tocar
+  # cualquier *.contract.md, y por eso NO se reducen "para simplificar": la deuda esta en el
+  # acoplamiento con CORE, no en la cantidad de checks.
   - rule: br_evidence_chain_valid
     check: "every BR.evidence file:line resolvable"
     severity_if_fail: critical
@@ -131,7 +138,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-REGISTRY  v1.25.0  |  Capa 2 - cognitiva
+  NEXUS-REGISTRY  v1.27.0  |  Capa 2 - cognitiva
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -186,6 +193,24 @@ Reglas `business_logic[]` de los target flows + `inherited_brs[]` +
 `pending_reason: dispatch_unconfirmed` (modelo unificado, Fase 2).
 
 ### Fase 2 — Promotion classification
+
+**Gate del ancla (v1.27.0) — obligatorio ANTES de aplicar esta tabla.** Por cada regla a
+promover, verificar mecánicamente que su evidencia sigue viva: (a) el `file:line` **resuelve**
+en el árbol actual, y (b) el `excerpt` citado **sigue coincidiendo** con lo que hay en esa
+posición. No es re-hacer el juicio de EXTRACT —eso sería duplicar trabajo caro y REGISTRY no
+tiene mejor información para juzgar— es comprobar que el punto de apoyo del juicio no se
+movió.
+
+- Ancla íntegra → seguir con la tabla de abajo, con la confianza heredada tal cual.
+- Ancla podrida (no resuelve, o el excerpt ya no coincide) → **NO congelar con confianza
+  heredada**: promover a `verification_status: pending` con
+  `pending_reasons: [evidence_anchor_rotted]` y registrar qué se esperaba vs qué hay.
+
+*Por qué existe este gate:* REGISTRY convierte lo descriptivo en contrato confiando en la
+etiqueta `[E]/[I]` que puso EXTRACT, y esa confianza estaba mitigada **solo** por
+`architect_verified` — que hasta v1.27.0 era opcional para todo. Las dos puntas del mismo
+hueco. Congelar una BR cuya evidencia ya no existe es peor que no congelarla: le da estatus
+de contrato a una afirmación que nadie puede verificar contra el código.
 
 | Origen | Acción |
 |---|---|
@@ -416,7 +441,7 @@ este bloque — el Architect Review Session ya indica las opciones.
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.27.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `default_pipeline_status: dormant` — opt-in con `--activate`.
 - [x] `requires: [nexus-extract, nexus-audit]` — congelación post-revisión.
 - [x] `severity`, `blast_radius`, `lifecycle_status` exactamente como CORE §21.1.

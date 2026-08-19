@@ -30,19 +30,51 @@ from pathlib import Path
 HOOKS_DIR = Path(__file__).resolve().parent.parent
 # Definicion canonica del cableado de framework. Fuente unica. (evento, matcher, script, timeout)
 WIRING = [
-    ("PreToolUse",   "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
-    ("SessionStart", "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
-    ("SessionStart", "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
-    ("SessionEnd",   "",                                       "poe_close.py",             10),
+    ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
+    ("SessionStart",     "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
+    ("SessionStart",     "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
+    ("SessionEnd",       "",                                       "poe_close.py",             10),
+    ("UserPromptSubmit", "",                                       "knowledge_first.py",       10),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
 # robusta con >1 script — un MARKER unico duplicaria las entries de los demas al re-correr).
 OUR_SCRIPTS = {script for _, _, script, _ in WIRING}
 
+# Migracion puntual (H-01): el bash inline original de UserPromptSubmit no referencia
+# ningun script (es un comando literal), asi que is_ours() no lo detecta. Se purga por
+# firma de texto — SOLO esta, para no arrastrarse otros hooks ajenos del mismo evento.
+LEGACY_SIGNATURES = {
+    "UserPromptSubmit": ["Regla Knowledge-First activa"],
+}
+
+def is_legacy(event, entry):
+    sigs = LEGACY_SIGNATURES.get(event, [])
+    for h in entry.get("hooks", []):
+        cmd = h.get("command", "")
+        if any(sig in cmd for sig in sigs):
+            return True
+    return False
+
+def python_command():
+    """Interprete a escribir en settings.json.
+
+    El literal `python` era una apuesta sobre el PATH que tendra Claude Code al disparar
+    la hook — en una maquina donde el interprete es `py` o `python3`, o donde el PATH del
+    proceso difiere del de la terminal, las hooks quedaban cableadas contra un comando
+    inexistente y fallaban en runtime sin que el instalador lo notara. Se escribe la ruta
+    absoluta ya verificada. Los hooks solo usan stdlib, asi que cualquier Python 3 sirve.
+    """
+    exe = Path(sys.executable).as_posix()
+    return f'"{exe}"' if " " in exe else exe
+
+
+PYTHON = python_command()
+
+
 def hook_command(script):
     p = (HOOKS_DIR / script).as_posix()   # forward slashes — critico en Windows
-    return f'python "{p}"'
+    return f'{PYTHON} "{p}"'
 
 def entry_for(matcher, script, timeout):
     return {
@@ -105,10 +137,13 @@ def main():
     # La purga es POR EVENTO y ocurre UNA sola vez, antes de anexar. Hacerla dentro del bucle
     # de WIRING borraba las filas ya anexadas del mismo evento: con >1 script en un mismo
     # evento (p.ej. dos SessionStart), la ultima fila se comia a las anteriores.
-    for event in {e for e, _, _, _ in WIRING}:
+    # Recorre TODOS los eventos ya presentes, no solo los de WIRING: si un script
+    # migra de evento, su entry vieja no debe sobrevivir huerfana (ver el mismo
+    # fix en skills/nexus-anclaje/install/install.py, H-02).
+    for event in set(hooks) | {e for e, _, _, _ in WIRING}:
         arr = hooks.setdefault(event, [])
         before = len(arr)
-        arr[:] = [e for e in arr if not is_ours(e)]   # idempotencia: sin duplicar ni perder
+        arr[:] = [e for e in arr if not is_ours(e) and not is_legacy(event, e)]
         removed += before - len(arr)
 
     for event, matcher, script, timeout in WIRING:

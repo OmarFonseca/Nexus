@@ -8,9 +8,13 @@
 !.gitattributes
 !hooks/
 !.github/
+!docs/
 skills/*
 !skills/nexus-*/
 !skills/nexus/
+# companions §16.3 que no llevan prefijo nexus- (quedaban sin historial ni backup)
+!skills/atlas/
+!skills/las-4/
 
 # backups / temp / scratch — nunca commitear (cruft de ediciones manuales)
 *.bak

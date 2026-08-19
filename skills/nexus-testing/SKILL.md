@@ -3,9 +3,9 @@ name: nexus-testing
 description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "probá esto", "¿se rompió algo?", "validá el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
 ---
 
-# NEXUS-TESTING v1.25.0 (Capa K — validación adversarial)
+# NEXUS-TESTING v1.27.0 (Capa K — validación adversarial)
 
-> **Comply with NEXUS-CORE v1.25.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 TESTING responde **una sola pregunta**: *"¿este cambio de código es seguro o rompió algo?"*
 
@@ -16,7 +16,7 @@ correctitud.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.25.0
+nexus_core_version: 1.27.0
 skill_name: nexus-testing
 layer: K
 runtime_mode: interactive
@@ -68,6 +68,14 @@ el comportamiento (cosmético: renombre, whitespace), (b) silencia el error (`ex
 default sin manejo, logger suppress), o (c) contradice una BR del impact_set. Eso, bajo
 postura adversarial reactiva inmediatamente post-cambio, es el territorio propio de TESTING.
 
+**El test más barato de false_fix es el ejemplo ANTES/DESPUÉS de la hipótesis** (fix P.5,
+si existe en `fix_log#hypothesis`): entrada concreta con salida esperada antes y después.
+Ejecutarlo primero — si la salida sigue siendo la de ANTES, es false_fix del tipo (a) sin
+importar qué diga el resto de la suite; y si nunca fue la de ANTES, el defecto reportado no
+era el que se corrigió. Es la única aserción que el propio análisis se comprometió a que
+cambiara, así que refutarla es barato y concluyente. Ausencia del ejemplo NO es hallazgo de
+TESTING (es deuda del análisis) — se reporta como cobertura no disponible, sin inventarlo.
+
 **Salvedad de honestidad (B4 — §2.6 regla 5).** TESTING corre **reactivamente post-cambio**:
 conoce el fix y el contexto que el pipeline ya produjo. Por eso cazar un false_fix es
 **confirmación informada por el pipeline, NO descubrimiento independiente** — acreditar valor
@@ -93,7 +101,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-TESTING  v1.25.0  |  Capa K - validacion adversarial
+  NEXUS-TESTING  v1.27.0  |  Capa K - validacion adversarial
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -347,11 +355,14 @@ validation_scope      : <archivos, flows, BRs evaluados>
 successful_validations: N de N validaciones OK
 failed_validations    : [lista con severidad, tipo y evidencia [E/I/H]]
 ─────────────────────────────────────────────────────────
-contradictions_detected : [lista]
-regressions_detected    : [lista]
+false_fix_candidates    : [lista]   ← NÚCLEO: va primero a propósito. Es lo único que
+                                      esta skill cubre y ninguna otra; si hay uno, es
+                                      EL hallazgo, no un ítem más de la lista
+─────────────────────────────────────────────────────────
+contradictions_detected : [lista]   ← territorio compartido (sentinel)
+regressions_detected    : [lista]   ← territorio compartido (debug)
 runtime_risks           : [lista]
-architectural_risks     : [lista]
-false_fix_candidates    : [lista]
+architectural_risks     : [lista]   ← territorio compartido (code-review, audit)
 unresolved_hypotheses   : [lo que quedó como [H] sin verificar]
 ─────────────────────────────────────────────────────────
 rollback_recommendation : NONE | RECOMMENDED — <razón>
@@ -389,7 +400,7 @@ next_actions            : [acciones específicas — /nexus-fix con evidencia, e
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.25.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.27.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).
