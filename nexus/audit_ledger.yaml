@@ -699,9 +699,37 @@ framework_sweep_f_m0:
     - {id: H-01, severity: medium, status: resolved, fase: F-M2, resolved_at: "2026-08-17",
        desc: "hooks/knowledge_first.py huérfano: escrito para reemplazar el bash inline de UserPromptSubmit (F5 #24), no está en ningún WIRING; el slot no tiene dueño en los instaladores",
        accion: "cableado en hooks/install/install.py (fila UserPromptSubmit->knowledge_first.py); el bash inline se purga por firma de texto (LEGACY_SIGNATURES) al re-correr el instalador. Verificado en settings.json real."}
-    - {id: H-02, severity: medium, status: resolved, fase: F-M2, categoria: DIAGNOSTICO-CORREGIDO, resolved_at: "2026-08-17", corregido_at: "2026-08-18",
-       desc: "DIAGNOSTICO ORIGINAL ERRONEO, corregido el 2026-08-18. Se reporto como ENFORCEMENT-FANTASMA ('reanchor.py cableado a PostToolBatch, evento no estandar, cero ejecuciones en ~10 semanas'). La evidencia usada — _anchor_counter.json congelado en {count:3}/2026-06-08 — NO discriminaba entre las dos causas posibles: (a) el evento no dispara, o (b) el hook sale temprano porque el contrato de tarea esta inactivo (reanchor.py L72-73: 'if not c.get(active): sys.exit(0)'), y el contrato estaba active:false desde junio. EXPERIMENTO 2026-08-18: con un contrato activo y permisivo, el contador subio 3->6 en 3 tool calls (+1 por tool, mtime nuevo) — el hook SI dispara. La causa real del congelamiento era (b). Sobre PostToolBatch: su validez/comportamiento NUNCA se establecio (la doc sugiere que existe pero que solo dispara con N>=2 tools en paralelo); afirmar que 'no es estandar' fue inferencia presentada como medicion.",
-       accion: "recableado a PostToolUse en skills/nexus-anclaje/install/install.py. El recableado SE SOSTIENE pese al diagnostico erroneo, pero por otra razon: PostToolUse esta MEDIDO disparando (+1 por tool, 2026-08-18), mientras que el comportamiento de PostToolBatch nunca se establecio — se elige por evidencia, no por descarte. Los 2 bugs de instalador hallados en el camino son independientes del diagnostico y quedan verificados por prueba directa sobre settings.json: B17 (purga dentro del loop se comia entries del mismo evento con 2+ scripts) y B16 (la purga no cubria eventos fuera del WIRING vigente, dejando huerfana la entry vieja). Residuos documentales cerrados el 2026-08-18: el SKILL.md de anclaje ya describe reanchor.py y el docstring del script ya no afirma lo no verificado."}
+    - id: H-02
+      severity: medium
+      status: resolved
+      fase: F-M2
+      categoria: DIAGNOSTICO-CORREGIDO
+      resolved_at: "2026-08-17"
+      corregido_at: "2026-08-19"
+      desc: "DIAGNOSTICO ORIGINAL ERRONEO, corregido el 2026-08-18. Se reporto como ENFORCEMENT-FANTASMA ('reanchor.py cableado a PostToolBatch, evento no estandar, cero ejecuciones en ~10 semanas'). La evidencia usada — _anchor_counter.json congelado en {count:3}/2026-06-08 — NO discriminaba entre las dos causas posibles: (a) el evento no dispara, o (b) el hook sale temprano porque el contrato de tarea esta inactivo (reanchor.py L72-73: 'if not c.get(active): sys.exit(0)'), y el contrato estaba active:false desde junio. EXPERIMENTO 2026-08-18: con un contrato activo y permisivo, el contador subio 3->6 en 3 tool calls (+1 por tool, mtime nuevo) — el hook SI dispara. La causa real del congelamiento era (b). Sobre PostToolBatch: su validez/comportamiento NUNCA se establecio (la doc sugiere que existe pero que solo dispara con N>=2 tools en paralelo); afirmar que 'no es estandar' fue inferencia presentada como medicion."
+      accion: "recableado a PostToolUse en skills/nexus-anclaje/install/install.py. El recableado SE SOSTIENE pese al diagnostico erroneo, pero por otra razon: PostToolUse esta MEDIDO disparando (+1 por tool, 2026-08-18), mientras que el comportamiento de PostToolBatch nunca se establecio — se elige por evidencia, no por descarte. Los 2 bugs de instalador hallados en el camino son independientes del diagnostico y quedan verificados por prueba directa sobre settings.json: B17 (purga dentro del loop se comia entries del mismo evento con 2+ scripts) y B16 (la purga no cubria eventos fuera del WIRING vigente, dejando huerfana la entry vieja). Residuos documentales cerrados el 2026-08-18: el SKILL.md de anclaje ya describe reanchor.py y el docstring del script ya no afirma lo no verificado."
+      trayecto:   # append-only: el diagnostico evoluciono, no se reescribio
+        - fecha: "2026-08-17"
+          estado: "ENFORCEMENT-FANTASMA confirmado (severity high)"
+          base: "[I] presentada como [D]: contador congelado desde 2026-06-08"
+          instrumento: "lectura manual de _anchor_counter.json"
+        - fecha: "2026-08-18"
+          estado: "diagnostico REFUTADO por experimento"
+          base: "[E] con contrato activo el contador subio 3->6 en 3 tool calls — el hook SI dispara; el congelamiento se explicaba por la precondicion apagada"
+          instrumento: "experimento manual (activar contrato permisivo y medir)"
+        - fecha: "2026-08-19"
+          estado: "VIVO CON PRECONDICION MUERTA"
+          base: "[E] el INSTRUMENTO lo confirma sin intervencion humana: check_wiring W4 reporta 'reanchor evaluado 7 veces, disparo 0 (precondition_absent: 7)'. Primera vez que el framework diagnostica correctamente esta clase de defecto por si mismo"
+          instrumento: "invocations.log + check_wiring W4 (track PROPIOCEPCION)"
+      accion_agendada_actualizada:
+        obsoleta: "F-M2: 'recablear a evento real o retirar el hook' — el hook no necesita ni recableo ni retiro"
+        vigente: "Investigar por que el contrato de anclaje NUNCA esta activo en sesiones reales"
+        hipotesis_a_discriminar_con_el_log:
+          h1: "las sesiones legitimamente no eran de tarea anclada (uso correcto, nada que arreglar)"
+          h2: "el architect no invoca /nexus-anclaje aunque corresponderia (problema de disciplina/trigger)"
+          h3: "el mecanismo de anclaje es OTRO declarado-sin-uso — y entonces el defecto no es reanchor sino la disciplina que deberia alimentarlo"
+        metrica_que_las_separa: "proporcion de sesiones con contrato activo sobre total de sesiones. Medible en unas sesiones mas con el propio log — NO por juicio."
+        reclasificacion: "HALLAZGO DE USO (categoria del track PROPIOCEPCION), no defecto de hook"
     - {id: H-03, severity: high, status: resolved, fase: "re-audit (pre-F-M3)", resolved_at: "2026-08-17",
        desc: "este ledger congelado en 1.19.0 con CORE en 1.25.0 — el instrumento de decisión de contracción está vencido; re-audit es prerequisito de toda fusión/retiro",
        accion: "re-audit completo ejecutado 2026-08-17 (6 sesiones AUDIT-2026-08-17-*): CORE + 33 skills re-evaluados con evidencia fresca. Ver secciones core:/skills:/summary: arriba. F-M3 ya puede evaluar contracciones sobre esta base — el gate queda satisfecho."}

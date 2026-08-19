@@ -505,7 +505,15 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
                             # puede ser precondicion nunca dada (leccion H-02). Solo HECHOS
                             # verificables, nunca autoevaluaciones. Escritor: nexus/tools/
                             # evlog.py, invocado desde los hooks. Consumidor: check_wiring W4
-  invocations_archive/      # rotación de invocations.log
+  invocations_archive/      # rollup DURABLE de agregados (rollup.jsonl: dia|actor|event|
+                            # outcome|n). POLITICA DE RETENCION: los eventos crudos son
+                            # EFIMEROS (buffer de observacion reciente, se descartan al rotar);
+                            # los CONTEOS son durables. Razon: el gate de PROMOCION exige
+                            # ">=2 violaciones" acumulables en SEMANAS — una rotacion
+                            # destructiva borraria su base de evidencia justo cuando empieza
+                            # a servir. Se conservan los conteos, no los eventos: un agregado
+                            # de ~200 bytes/dia responde "¿cuantas veces disparo esto en 3
+                            # semanas?"; el evento individual, no. evlog.resumen() lee ambos.
   inventory.yaml            # Capa 1 — inventario estructural exhaustivo
   operational_map.yaml      # Capa 2 — topología operacional global
   operational_map_summary.md# view legible humano del map
@@ -552,7 +560,16 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 32 SKILL.md: 27 canonical (10 pipeline + 17 Capa K) + alias `nexus` + 4 companion (§16.3)
+~/.claude/skills/nexus-*/   # 32 SKILL.md bajo el prefijo `nexus-*`: 27 canonical (10 pipeline
+                            # + 17 Capa K) + alias `nexus` + 4 companion con prefijo (anclaje,
+                            # explorar, create-skills, create-agents).
+                            # DESGLOSE COMPLETO (los conteos difieren por SCOPE, no por drift):
+                            #   34 dirs en skills/ = 34 SKILL.md en disco
+                            #   -2 companions §16.3 SIN prefijo nexus- (atlas, las-4) = 32 ← este glob
+                            #   -1 alias `nexus` sin fila propia (vive en entrypoint.alias) = 33 filas
+                            #      en nexus/skills.yaml, que verifica check_manifest P1
+                            #   27 canonical = las que declaran nexus_core_version; las otras 7 son
+                            #      companions §16.3, exentas de contrato por diseño
 ```
 
 `.nexus/` y `.nexus_preview/` están siempre en `.gitignore` y `.dockerignore`

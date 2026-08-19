@@ -124,15 +124,21 @@ def main():
     # script todavia no esta instrumentado. Confundir cualquiera de las dos produce un
     # ENFORCEMENT-FANTASMA falso — peor que no medir: un guard acusado en falso se desactiva
     # por frustracion, y eso deja 0% de enforcement.
+    # resumen() y no leer(): incluye los agregados ya rotados a invocations_archive/. Con
+    # solo el crudo, W4 perderia toda la historia en cada rotacion — y el gate de promocion
+    # (>=2 violaciones, acumulables en semanas) quedaria sin base justo cuando empieza a servir.
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from evlog import leer
-        eventos = leer(str(ROOT))
+        from evlog import resumen
+        agg = resumen(str(ROOT))
     except Exception:
-        eventos = []
+        agg = {}
     por_actor = {}
-    for e in eventos:
-        por_actor.setdefault(e.get("actor", "?"), []).append(e.get("outcome"))
+    total_eventos = 0
+    for (actor, _ev, outcome), n in agg.items():
+        por_actor.setdefault(actor, []).extend([outcome] * n)
+        total_eventos += n
+    eventos = [1] * total_eventos   # solo se usa su cardinalidad en el reporte
 
     sin_instrumentar = []
     for inst in INSTALADORES:

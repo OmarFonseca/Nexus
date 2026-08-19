@@ -27,9 +27,21 @@ POR QUE `outcome` Y NO UN BOOLEANO "disparo" — la leccion cara de H-02:
   "evaluado 40 veces, disparo 0"  -> senal real, investigar el umbral o la regla.
   "nunca evaluado"                -> otra cosa: no esta cableado, o el evento no ocurre.
 
+POLITICA DE RETENCION — eventos crudos EFIMEROS + agregados DURABLES:
+  invocations.log         crudo, efimero. Rota por tamaño y lo viejo SE DESCARTA. Es un buffer
+                          de observacion reciente, no un archivo historico.
+  invocations_archive/    rollup DURABLE de agregados (conteos por actor/event/outcome y por
+                          dia). Lo produce `rollup()` antes de descartar, y es lo que sostiene
+                          el gate de PROMOCION: ">=2 violaciones" puede acumularse en semanas,
+                          asi que una rotacion puramente destructiva borraria la base de
+                          evidencia del gate justo cuando empieza a servir.
+  Se conservan los CONTEOS, no los eventos. Un agregado de 200 bytes por dia responde
+  "¿cuantas veces disparo este enforcement en 3 semanas?"; el evento crudo individual, no.
+  CORE §5 declara ambos artefactos y esta es la politica real que los explica.
+
 COSTO (condicion C2): un append por evaluacion de hook. NO se lee en contexto por default —
 solo el parte de guardia lee un resumen acotado. El costo de contexto por sesion es ~0; el de
-disco se acota por rotacion.
+disco se acota por rotacion + rollup.
 
 Uso desde un hook:
     import sys, os
@@ -45,7 +57,7 @@ import os
 import tempfile
 from datetime import datetime, timezone
 
-MAX_BYTES = 512 * 1024          # rota al superar; conserva un .1 y descarta lo anterior
+MAX_BYTES = 512 * 1024          # al superar: rollup de agregados + descarte del crudo
 OUTCOMES = {"fired", "passed", "precondition_absent", "error"}
 
 
@@ -53,14 +65,42 @@ def _ruta(repo):
     return os.path.join(repo, ".nexus", "invocations.log")
 
 
-def _rotar(path):
+def _rollup(repo, path):
+    """Antes de descartar eventos crudos, persiste sus AGREGADOS en invocations_archive/.
+    Sin esto la rotacion seria destructiva y borraria la base de evidencia del gate de
+    promocion (>=2 violaciones acumulables en semanas)."""
+    try:
+        arch = os.path.join(repo, ".nexus", "invocations_archive")
+        os.makedirs(arch, exist_ok=True)
+        agg = {}
+        with open(path, encoding="utf-8") as f:
+            for linea in f:
+                try:
+                    ev = json.loads(linea)
+                except Exception:
+                    continue
+                dia = str(ev.get("ts", ""))[:10]
+                k = f"{dia}|{ev.get('actor','?')}|{ev.get('event','?')}|{ev.get('outcome','?')}"
+                agg[k] = agg.get(k, 0) + 1
+        if not agg:
+            return
+        dest = os.path.join(arch, "rollup.jsonl")
+        with open(dest, "a", encoding="utf-8") as f:
+            for k, n in sorted(agg.items()):
+                dia, actor, event, outcome = k.split("|", 3)
+                fila = {"dia": dia, "actor": actor, "event": event,
+                        "outcome": outcome, "n": n}
+                f.write(json.dumps(fila, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def _rotar(repo, path):
     try:
         if os.path.getsize(path) < MAX_BYTES:
             return
-        prev = path + ".1"
-        if os.path.exists(prev):
-            os.unlink(prev)
-        os.replace(path, prev)
+        _rollup(repo, path)          # conservar los CONTEOS antes de perder los eventos
+        os.unlink(path)              # el crudo es efimero por politica, no por descuido
     except Exception:
         pass
 
@@ -80,7 +120,7 @@ def log(repo, actor, event, outcome, detail=None):
         if not os.path.isdir(d):
             return False
         path = _ruta(repo)
-        _rotar(path)
+        _rotar(repo, path)
         ev = {
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "actor": actor,
@@ -100,7 +140,7 @@ def leer(repo, limite=None):
     """Lee eventos (para los checks y el parte de guardia). Lista de dicts, tolerante a
     lineas corruptas — una linea rota no invalida el resto del log."""
     out = []
-    for p in (_ruta(repo) + ".1", _ruta(repo)):
+    for p in (_ruta(repo),):
         try:
             with open(p, encoding="utf-8") as f:
                 for linea in f:
@@ -117,9 +157,26 @@ def leer(repo, limite=None):
 
 
 def resumen(repo):
-    """Conteo por (actor, event, outcome). Base del meta-check W4 y del parte de guardia."""
+    """Conteo por (actor, event, outcome) sobre TODA la historia disponible: los eventos
+    crudos vivos MAS los agregados ya rotados a invocations_archive/.
+
+    Leer solo el crudo daria una ventana corta y haria que el gate de promocion perdiera
+    evidencia cada vez que el log rota — justamente lo que la politica de retencion evita.
+    Base del meta-check W4 y del parte de guardia."""
     agg = {}
     for ev in leer(repo):
         k = (ev.get("actor", "?"), ev.get("event", "?"), ev.get("outcome", "?"))
         agg[k] = agg.get(k, 0) + 1
+    try:
+        arch = os.path.join(repo, ".nexus", "invocations_archive", "rollup.jsonl")
+        with open(arch, encoding="utf-8") as f:
+            for linea in f:
+                try:
+                    r = json.loads(linea)
+                except Exception:
+                    continue
+                k = (r.get("actor", "?"), r.get("event", "?"), r.get("outcome", "?"))
+                agg[k] = agg.get(k, 0) + int(r.get("n", 0))
+    except Exception:
+        pass
     return agg
