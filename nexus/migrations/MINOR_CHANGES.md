@@ -685,3 +685,26 @@ CLAUDE.md del architect, framework_coupling B20.
 ### Re-stamp universal
 - Actualizar nexus_core_version: 1.27.0 en: _state.yaml, coverage_ledger.yaml, flows.yaml, todos los
   archivos en registry/ (lo ejecuta PREPARE P.4b al alcanzar READY en cada proyecto).
+
+## v1.28.0 -- INV-004 sin excepciones de caso por caso
+
+Mismo dia que v1.27.0. El architect, al migrar el primer proyecto real, corrigio dos
+excepciones que yo habia introducido en v1.27.0 por juicio propio: los respaldos de
+edicion (*.bak*, *.pre_*, *.prepromo, *.orig, *.tmp) y el .nexus_preview/ shadow-mode
+seguian ignorados "porque no eran señal". Instruccion literal: "todo nexus va a git,
+todo nexus se quita de ignore".
+
+Confirmado el alcance via pregunta explicita (la alternativa era revertir tambien el
+estado de sesion -- .lock, task_contract, handoff, planes -- lo cual el architect
+descarto: eso SIGUE ignorado, son 7 items cerrados, no una lista abierta a interpretacion).
+
+Ahora la lista de lo ignorado es CERRADA: los 7 items de estado de sesion, punto. Todo
+lo demas en .nexus/ se versiona sin excepcion, incluyendo CLAUDE.md del proyecto si
+un repo lo tenia ignorado por politica propia (ajena a NEXUS).
+
+Consecuencia practica: los 2 proyectos ya migrados bajo v1.27.0 (agents-template, adv)
+quedan con un .gitignore mas estricto de lo que la doctrina actual pide -- hay que
+re-aplicarles el esquema v1.28.0, no solo usarlo para los 6 restantes.
+
+Sync: framework_invariants (INV-004), CORE §5, inventory P.5, health, CLAUDE.md del
+architect, framework_coupling B25.

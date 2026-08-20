@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.27.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.28.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.27.0
+version: 1.28.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -12,6 +12,7 @@ minor_1_21_0: "Consolidacion post-auditoria F5 - Q6/Q7 delegados al gate S1-S6 d
 minor_1_22_0: "Eje B / modo bootstrap greenfield (ADR-021) — 3 skills Capa K nuevas: nexus-refine-hu (HU->reglas candidatas HIPOTESIS), nexus-rule-validator (gate adversarial six-hats, hogar de la Fase C del bootstrap), nexus-bootstrap (genesis del .nexus/ desde reglas validadas). Capa K 10->13, canonical 20->23 (familia 22->25 SKILL.md). Invierte la direccion (reglas->codigo): intent-BRs CONDICIONAL+pending+origin:bootstrap_intent con 2da excepcion a §8 (source: validated_rule); enum framework-wide project_mode (§6.4/§21.1: bootstrap|maintenance); inventory transiciona bootstrap->maintenance al hallar codigo; PREPARE promueve el SEED (§9: .nexus_preview/bootstrap/seed/ -> raiz .nexus/); §16.1 desambiguado (inventory crea el *directorio*, no el bootstrap semantico de ADR-004). + infra de sesion: diagrama de flujo estatico auto-generado desde el inventario (tools/gen_skill_diagram.py) que HEALTH audita (skill_diagram_current, detect-and-propose) y el pre-commit auto-regenera (check-consistency C6); tools/token_audit.py (medicion read-only de tokens sobre transcripts). Detalle: migrations/MINOR_CHANGES.md."
 minor_1_23_0: "nexus-impact + nexus-trace (Capa K, file-level) — queries read-only on-demand sobre conocimiento existente, NO agregan datos. impact: blast radius reusando el motor §10.1 (mismo que SENTINEL) sobre un cambio dado, SIN invalidar el ledger (planear vs reaccionar). trace: ensambla BR<->codigo<->test desde evidencia §8 + cobertura §21.2 + deps §15.4. Granularidad file-level DECLARADA (no call-level). Capa K 13->15, canonical 23->25 (familia 25->27 SKILL.md); §1/§5/§11/§15.2/§16.2 (2 filas) + §24.1 routing. Decision (a) skill propia vs (b) modo de SENTINEL: se eligio (a) tras analisis (b ensuciaba runtime_mode/role/layer de SENTINEL; su 'ahorro de duplicacion' era ilusorio — §10.1 es de CORE, ambas skills lo citan). CONTEXTO: el grafo call-level (CodeGraphContext) se EVALUO y ARCHIVO con evidencia (smoke-test: atribucion de call-edges incompleta, SCIP no engancha) -> impact/trace file-level es el pivot honesto. Sin enums ni cambios de contrato (aditivo puro). Detalle: migrations/MINOR_CHANGES.md."
 minor_1_24_0: "Reconciliación intent-BR <-> código (eje B, cierre de ADR-021 R5/R6) — formaliza el mecanismo que Wave 7 halló no-especificado. Dueño = REGISTRY: nueva fase 'Intent Reconciliation Pass' que, al transicionar un proyecto bootstrap->maintenance (inventory agenda RECONCILE-bootstrap-intent-001), matchea cada intent-BR (origin: bootstrap_intent, CONDICIONAL/pending, evidence source: validated_rule SIN file:line) contra las candidatas que EXTRACT deriva del código, por cobertura semántica, conservando el BR-NNN. Enum nuevo intent_reconciliation_verdict (confirmed|confirmed_partial|drift|not_implemented|no_intent): confirmed promueve in-place CONDICIONAL->EXPLICITA añadiendo evidencia file:line (exigida — fail-safe §2.6: nunca por la sola existencia del intent-BR); drift NO promueve (pending_reasons += intent_code_drift) y la regla real del código entra como candidata separada con conflicts_with; not_implemented mantiene CONDICIONAL/pending (pending_reasons += intent_unimplemented, deuda visible, no se borra Regla 7). Anti-duplicación garantizada por contrato: confirmed actualiza el ID existente, solo drift/no_intent crean IDs nuevos. SENTINEL se aclara fuera de scope de la reconciliación inicial (su impact_set keyea por evidence.file; los intent-BRs no lo tienen) — retoma tracking recién post-promoción. flows.yaml gana sección canónica intent_flows (lista, verbatim del seed) + flows.<slug>.reconciles_intent_flow + reconciliation_status: EXTRACT mueve los flujos-lista del seed ahí en la primera corrida maintenance, en vez de chocar con su mapping keyed-by-slug (formaliza la extensión ad-hoc de Wave 7). reconciliation_step += reconcile_intent_brs; pending_reason += intent_code_drift, intent_unimplemented. Sin skill nueva (REGISTRY es el dueño natural del ciclo de vida del BR) -> catálogo 25/27 intacto. §8/§2.6/§10.7/§21.2/§5 + registry/inventory/extract/sentinel/bootstrap SKILL.md. Detalle: migrations/MINOR_CHANGES.md."
+minor_1_28_0: "INV-004 sin excepciones de caso por caso (mismo dia que v1.27.0) — el architect corrigio dos juicios que la skill se habia atribuido: los respaldos de edicion (*.bak*, *.pre_*, *.prepromo, *.orig, *.tmp) y .nexus_preview/ shadow-mode seguian ignorados por criterio de \"ruido vs. señal\". Instruccion: todo NEXUS va a git salvo la lista cerrada de 7 items de estado de sesion (sin backups en esa lista). CLAUDE.md del proyecto, aunque no es de NEXUS, sigue la misma regla. Los 2 proyectos ya migrados bajo v1.27.0 requieren re-aplicacion, no solo los pendientes. Detalle: migrations/MINOR_CHANGES.md."
 supersedes: AEGIS v3.1.0 (archivado — no es continuación, es reset conceptual)
 ```
 
@@ -541,7 +542,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   bootstrap/seed/           # nexus-bootstrap — SEED del .nexus/ greenfield (registry intent, glosario, ADRs, arquitectura propuesta)
 
 ~/.claude/nexus/            # framework knowledge GLOBAL — viaja entre proyectos
-  CORE.md                   # esta especificación (v1.27.0)
+  CORE.md                   # esta especificación (v1.28.0)
   RULES.md                  # reglas operativas normativas — todas las skills cumplen (§18 + §18.1)
   coverage_ledger.contract.md
   operational_map.contract.md
@@ -572,18 +573,21 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
                             #      companions §16.3, exentas de contrato por diseño
 ```
 
-**Qué se versiona (NEXUS-INV-004, reformulado en v1.27.0).** El conocimiento del proyecto
+**Qué se versiona (NEXUS-INV-004, reformulado en v1.28.0).** El conocimiento del proyecto
 —flows, registry, mapa operacional, project/architecture, audit, validation, coverage_ledger,
 captures, designs, builds, fix_log, drift, `_state.yaml`, `_decision_log.yaml`, reportes,
-`invocations_archive/`— **SE VERSIONA**: es el producto del framework y su valor depende de
-que viaje con el repo. Solo el **estado de sesión** va a `.gitignore`: `.lock`,
-`_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`, `_parte-*.yaml`,
-`invocations.log`, `*.backup`.
+`invocations_archive/`, `.nexus_preview/` completo y los respaldos de edición (`*.backup`,
+`*.bak*`, `*.pre_*`, etc.)— **SE VERSIONA**: es el producto del framework y su valor depende
+de que viaje con el repo. Solo el **estado de sesión** va a `.gitignore` — lista corta y
+cerrada de 7 items: `.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
+`_plan-*.md`, `_parte-*.yaml`, `invocations.log`.
 
 *Por qué cambió:* ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —
 `git clean -fd` lo borraba y quien clonaba el repo arrancaba de cero, corriendo otra vez el
 pipeline más caro para producir una versión potencialmente divergente. Un equipo no puede
-compartir lo que está en `.gitignore`.
+compartir lo que está en `.gitignore`. v1.28.0 retira además la excepción de v1.27.0 sobre
+respaldos y `.nexus_preview/` shadow: el architect decidió que "ruido vs. señal" no es un
+juicio que le toque hacer a una skill — la lista de lo ignorado es corta y cerrada, sin casos.
 
 *Asimetría deliberada con Docker:* `.dockerignore` excluye `.nexus/` **completo**. El
 conocimiento viaja en git, nunca dentro de la imagen.
@@ -597,7 +601,7 @@ viajar entre proyectos, lo hace compartible dentro del suyo.
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.27.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.28.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -709,7 +713,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.27.0
+nexus_core_version: 1.28.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -762,7 +766,7 @@ Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.27.0
+nexus_core_version: 1.28.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive
@@ -1482,7 +1486,7 @@ estar persistido.
 
 ---
 
-## 16. Skill Set v1.27.0
+## 16. Skill Set v1.28.0
 
 NEXUS es una **sociedad de 27 skills canonical**: 10 del pipeline orquestado + 17 de la
 Capa K interactiva. Además reconoce **companion skills** (§16.3): skills de Claude Code

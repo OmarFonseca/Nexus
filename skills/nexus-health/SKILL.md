@@ -3,9 +3,9 @@ name: nexus-health
 description: NEXUS meta — valida el framework mismo. Responde "¿está sano NEXUS, y opera consistente cross-stack?" verificando archivos del framework, inventario de skills, consistencia de vocabulario, Project Isolation, contratos de skills y cumplimiento de los 7 invariantes. Opera local (salud del framework instalado) o cross_project (detecta sobreajuste al piloto). Trigger con "/nexus-health", "está sano nexus", "valida el framework". Read-only — NO modifica el framework, NO escribe en proyectos.
 ---
 
-# NEXUS-HEALTH v1.27.0 (meta — reviewer del framework)
+# NEXUS-HEALTH v1.28.0 (meta — reviewer del framework)
 
-> **Comply with NEXUS-CORE v1.27.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"*
 
@@ -17,7 +17,7 @@ checks. Su read-only-ness es lo que la hace confiable.
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.27.0
+nexus_core_version: 1.28.0
 skill_name: nexus-health
 layer: meta
 runtime_mode: read_only
@@ -167,7 +167,7 @@ excepción — renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-HEALTH  v1.27.0  |  meta - reviewer del framework
+  NEXUS-HEALTH  v1.28.0  |  meta - reviewer del framework
   proyecto : <basename(repo_root)> o [framework]  |  run: iniciando
 ====================================================
 ```
@@ -388,7 +388,7 @@ de nexus-fix. Este check mide **correctitud, no presencia**.
 
 Verificar los 7 NEXUS-INVs: INV-001 (Project Isolation — Fase 4), INV-002 (extract
 `requires: map` + precondition skeleton >= 0.85 + gate en prepare), INV-003 (HVP en CORE
-§2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory escribe el bloque de ignore. Desde v1.27.0 el check es BIDIRECCIONAL: (a) el estado de sesion esta ignorado, y (b) el CONOCIMIENTO **no** lo esta — un `.nexus/` a secas en el .gitignore del proyecto es un HALLAZGO, no un cumplimiento: significa que el conocimiento no viaja y quien clone arranca de cero),
+§2.3 + confidence en todas las skills que producen afirmaciones — pipeline + Capa K), INV-004 (inventory escribe el bloque de ignore. Desde v1.27.0 el check es BIDIRECCIONAL: (a) el estado de sesion esta ignorado, y (b) el CONOCIMIENTO **no** lo esta — un `.nexus/` a secas en el .gitignore del proyecto es un HALLAZGO, no un cumplimiento: significa que el conocimiento no viaja y quien clone arranca de cero. Desde v1.28.0 la lista de lo ignorado es cerrada a 7 items de sesion: si el .gitignore excluye ademas respaldos (`*.bak*`, `*.pre_*`, etc.) o `.nexus_preview/`, tambien es HALLAZGO — ese conocimiento tampoco esta viajando),
 INV-005 (scrubbing en extract/audit + exclusiones en inventory), INV-006 (Agnosticismo
 de Stack — reglas de detección en perfiles, no hardcodeadas: escanear cada SKILL.md por
 patrones de sintaxis de un lenguaje — `@app.get`, `__init__.py`, `BaseModel` y similares
@@ -484,7 +484,7 @@ Al terminar — en cualquier outcome — HEALTH rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.27.0` + cumple RULES.md.
+- [x] `nexus_core_version: 1.28.0` + cumple RULES.md.
 - [x] `runtime_mode: read_only`, `role: meta`, `layer: meta`.
 - [x] Verifica los 7 NEXUS-INVs (incl. INV-006 — sin hardcoding de stack · INV-007 — no autonomous destruction)
   + vocabulario §21 + RULES.md R-10/R-11 + anti-acreción §19.
