@@ -12,7 +12,7 @@
 
 schema_version: 1
 artifact_type: framework_invariants
-nexus_core_version: 1.27.0
+nexus_core_version: 1.28.0
 last_updated: 2026-05-26T00:00:00Z
 last_updated_by: architect
 
@@ -108,21 +108,24 @@ invariants:
     name: "Inocuidad para el Repo Cliente — ruido fuera, conocimiento dentro"
     status: active
     lifecycle_status: active
-    version_reformulado: "1.27.0"
+    version_reformulado: "1.28.0"
     description: >-
-      DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA — `.lock`,
+      DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA — únicamente `.lock`,
       `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`,
-      `_parte-*.yaml`, `invocations.log` — más los RESPALDOS DE EDICIÓN —
-      `*.backup`, `*.bak*`, `*.pre_*`, `*.prepromo`, `*.orig`, `*.tmp` — DEBEN
-      estar en `.gitignore`: son de una persona en una sesión, no del proyecto, y
-      contaminan cada diff. Se versiona la versión VIGENTE de cada artefacto,
-      nunca sus respaldos intermedios.
-      (2) El CONOCIMIENTO del proyecto — flows, registry, operational_map,
-      project/architecture/profile, audit, validation (incluido
+      `_parte-*.yaml`, `invocations.log` — DEBE estar en `.gitignore`: es de una
+      persona en una sesión, no del proyecto, y contamina cada diff.
+      (2) TODO LO DEMÁS de `.nexus/` SE VERSIONA, sin excepción: flows, registry,
+      operational_map, project/architecture/profile, audit, validation (incluido
       `architect_verified`), coverage_ledger, captures, designs, builds, fix_log,
-      structural_debts, drift, `_state.yaml`, `_decision_log.yaml`, reportes e
-      `invocations_archive/` — SE VERSIONA: es el producto del framework y debe
-      viajar con el repo.
+      structural_debts, drift, `_state.yaml`, `_decision_log.yaml`, reportes,
+      `invocations_archive/`, `.nexus_preview/` completo (sin distinguir shadow de
+      bootstrap-greenfield) y los RESPALDOS DE EDICIÓN (`*.backup`, `*.bak*`,
+      `*.pre_*`, `*.prepromo`, `*.orig`, `*.tmp`). `CLAUDE.md` del proyecto no es
+      de NEXUS pero sigue la misma regla: se versiona.
+      Reformulado v1.28.0 (2026-08-19): v1.27.0 excepcionaba respaldos y el
+      `.nexus_preview` no-greenfield por juicio de "ruido vs. señal" — el architect
+      decidió simplificar: `.nexus/` no lleva juicios de skill sobre qué respaldo
+      vale la pena, el criterio único es la lista corta de estado de sesión.
       Regla mental para clasificar cualquier archivo nuevo — ¿responde "qué
       sabemos del sistema" o "qué está haciendo esta persona ahora"? Lo primero se
       commitea; lo segundo se ignora.
@@ -132,11 +135,10 @@ invariants:
     scope: framework_wide
     defined_in: "CORE.md §5"
     enforced_by:
-      - "nexus-inventory pre-fase: escribe el bloque de ignore (solo efímeros) + .dockerignore (.nexus/ completo)"
-      - "nexus-health: valida que el bloque esté presente y que NO ignore conocimiento"
+      - "nexus-inventory pre-fase: escribe el bloque de ignore (solo los 7 items de sesion) + .dockerignore (.nexus/ completo)"
+      - "nexus-health: valida que el bloque esté presente y que NO ignore conocimiento, respaldos ni .nexus_preview"
     excepciones:
-      - "El conocimiento no es excepción: es la regla (2). Lo excepcional es lo que se ignora, y está enumerado."
-      - "`.nexus_preview/` se versiona cuando es el seed del bootstrap greenfield: conocimiento sin código del que re-derivarse, que `git clean -fd` borraría."
+      - "Ninguna. Lo excepcional es lo que se ignora, y es la lista corta de 7 items — todo lo demás se versiona sin juicio de caso por caso."
     severity:
       value: critical
       rationale: >-

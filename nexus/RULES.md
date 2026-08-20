@@ -2,7 +2,7 @@
 
 ```yaml
 doc: rules
-nexus_core_version: 1.27.0
+nexus_core_version: 1.28.0
 status: active
 scope: framework_wide
 ```

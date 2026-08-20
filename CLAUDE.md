@@ -173,10 +173,12 @@ un `CLAUDE.md` anidado por subárbol carga solo cuando se tocan sus archivos.
 # REGLA: EL CONOCIMIENTO SE VERSIONA, EL ESTADO DE SESIÓN NO
 
 En cualquier proyecto, `solo_temporal/` nunca se versiona ni se empaqueta. Con
-`.nexus/` la regla es más fina (reformulada 2026-08-19, NEXUS-INV-004): el
-CONOCIMIENTO se commitea —es el producto y debe viajar con el repo— y solo el
-ESTADO DE SESIÓN se ignora (`.lock`, `_task_contract.json`, `_anchor_counter.json`,
-`_handoff.md`, `_plan-*.md`, `_parte-*.yaml`, `invocations.log`, `*.backup`).
+`.nexus/` la regla es más fina (reformulada 2026-08-19, NEXUS-INV-004, revisada
+el mismo día a v1.28.0): el CONOCIMIENTO se commitea —es el producto y debe viajar
+con el repo, incluidos `.nexus_preview/` y los respaldos de edición, sin
+excepciones de caso por caso— y solo el ESTADO DE SESIÓN se ignora: lista corta y
+cerrada de 7 items (`.lock`, `_task_contract.json`, `_anchor_counter.json`,
+`_handoff.md`, `_plan-*.md`, `_parte-*.yaml`, `invocations.log`).
 Ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —`git clean
 -fd` lo borra— y quien clonaba arrancaba de cero.
 
@@ -192,5 +194,5 @@ Lo que SÍ requiere confirmación: **quitar** un `.nexus/` a secas que ya esté 
 `.gitignore` de un repo (instalación previa) — eso cambia qué se publica en el repo
 de otro y lo decide el architect.
 
-Listas completas, excepciones (`.nexus_preview/`) y el bloque exacto que se escribe:
-`NEXUS-INV-004` en `~/.claude/nexus/framework_invariants.yaml` y `nexus-inventory` P.5.
+Lista completa y el bloque exacto que se escribe: `NEXUS-INV-004` en
+`~/.claude/nexus/framework_invariants.yaml` y `nexus-inventory` P.5.
