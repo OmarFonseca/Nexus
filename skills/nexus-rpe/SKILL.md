@@ -267,7 +267,7 @@ número de nodos del resto. Algoritmo:
    — típico en grafos anchos-y-chatos: muchas raíces independientes, ningún nodo con 40%
    de descendientes — bajar el threshold al `|descendants|` del 3er nodo más conectado, de
    modo que el CP toma el top-3 por descendientes y **el camino primario siempre dispara**.
-   Calibrado en el dogfood retrospectivo (2026-06-01, `nexus/dogfood_rpe/`): con N=24 el
+   Calibrado en el dogfood retrospectivo (2026-06-01, `nexus/_historia/dogfood_rpe/`): con N=24 el
    40% fijo nunca disparaba y caía siempre al fallback.
 
 El CP es el primer elemento del plan. Si `--quickplan`, emitir solo el CP y terminar.
@@ -409,4 +409,4 @@ pending_proposals:
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}` (NEXUS-INV-007).
 - [x] Project Isolation — opera sobre `.nexus/` del proyecto activo (NEXUS-INV-001).
 - [x] D9 documentado: reconciliación completa requiere `finding_id` en fix_log entries; degradación a match fuzzy [H] si ausente.
-- [x] **El dogfood retrospectivo es auto-validación, NO validación independiente (§2.6 regla 5, B3).** Corrió rpe SOBRE rpe (2026-06-01, `nexus/dogfood_rpe/`): reprodujo el orden de remediación e identificó ADR-020 como Critical Path — pero acreditar valor exige un baseline independiente, no la propia salida. Tómese como **coherencia interna, no eficacia probada**. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness — el primer paso real, si es una decisión/bifurcación, queda invisible en el orden topológico; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.
+- [x] **El dogfood retrospectivo es auto-validación, NO validación independiente (§2.6 regla 5, B3).** Corrió rpe SOBRE rpe (2026-06-01, `nexus/_historia/dogfood_rpe/`): reprodujo el orden de remediación e identificó ADR-020 como Critical Path — pero acreditar valor exige un baseline independiente, no la propia salida. Tómese como **coherencia interna, no eficacia probada**. Limitaciones conocidas: (L1) modela fix→fix, no decisión→información readiness — el primer paso real, si es una decisión/bifurcación, queda invisible en el orden topológico; (L2) threshold de Critical Path (40%) muy alto para grafos anchos → revisar en Bucket 2.
