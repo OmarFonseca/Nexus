@@ -2,12 +2,12 @@
 # NEXUS Installer — bash (macOS / Linux / WSL)
 # Usage: bash install.sh [--claude-dir <path>]
 #
-# Instala o actualiza NEXUS desde https://github.com/OmarFonseca/Nexus.git
+# Instala o actualiza NEXUS desde https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git
 # Target por defecto: ~/.claude  (Claude Code global skills)
 
 set -euo pipefail
 
-NEXUS_REPO="https://github.com/OmarFonseca/Nexus.git"
+NEXUS_REPO="https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git"
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"
 
 # Parsear argumentos
@@ -54,7 +54,7 @@ echo ""
 TMPDIR_INSTALL=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_INSTALL"' EXIT
 
-echo "→ Clonando desde GitHub (depth=1)..."
+echo "→ Clonando el framework (depth=1)..."
 git clone --depth=1 --quiet "$NEXUS_REPO" "$TMPDIR_INSTALL/repo"
 
 REPO="$TMPDIR_INSTALL/repo"

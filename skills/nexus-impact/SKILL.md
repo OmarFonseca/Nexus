@@ -13,7 +13,7 @@ Es el hermano **on-demand y read-only** de la derivación de impacto que `nexus-
 **reactivamente** (al detectar drift). **Mismo motor: CORE §10.1.** Distinto uso: SENTINEL reacciona a
 lo que YA cambió e **invalida** el ledger; IMPACT responde sobre un cambio **hipotético o propuesto**,
 para **planear**, y **no invalida nada**. Granularidad **file-level declarada** (no call-level — el
-grafo call-level se evaluó y archivó por no confiable; ver `DESIGN_grafo-keystone.md`).
+grafo call-level se evaluó y archivó por no confiable; ver `nexus/_historia/DESIGN_grafo-keystone.md`).
 
 ## nexus_contract (Capa K — CORE §7.1)
 
