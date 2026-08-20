@@ -1,7 +1,7 @@
 # NEXUS Installer - PowerShell (Windows)
 # Uso: .\install.ps1 [-ClaudeDir <ruta>]
 #
-# Instala o actualiza NEXUS desde https://github.com/OmarFonseca/Nexus.git
+# Instala o actualiza NEXUS desde https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git
 # Destino por defecto: %USERPROFILE%\.claude  (Claude Code global skills)
 
 param(
@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$NexusRepo = "https://github.com/OmarFonseca/Nexus.git"
+$NexusRepo = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git"
 
 # --- Prerequisitos ---------------------------------------------------------
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -53,7 +53,7 @@ $TmpDir = Join-Path $env:TEMP "nexus_install_$(Get-Random)"
 New-Item -ItemType Directory -Path $TmpDir | Out-Null
 
 try {
-    Write-Host "-> Clonando desde GitHub (depth=1)..."
+    Write-Host "-> Clonando el framework (depth=1)..."
     git clone --depth=1 --quiet $NexusRepo "$TmpDir\repo"
     $Repo = "$TmpDir\repo"
 

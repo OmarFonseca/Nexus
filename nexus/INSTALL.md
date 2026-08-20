@@ -13,29 +13,21 @@ global de Claude Code (`~/.claude/`) y se activa en cualquier repo git mediante
 
 ## 1. Instalación rápida
 
+El repo es **privado**: las URLs crudas redirigen al login, asi que el one-liner
+`curl ... | bash` bajaria la pagina de login e intentaria ejecutarla. Se instala
+clonando, que usa tus credenciales de git normales.
+
 ### macOS / Linux / WSL
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.sh)
-```
-
-O clonar y ejecutar:
-
-```bash
-git clone https://github.com/OmarFonseca/Nexus.git /tmp/nexus_install
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git /tmp/nexus_install
 bash /tmp/nexus_install/install.sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.ps1 | iex
-```
-
-O clonar y ejecutar:
-
-```powershell
-git clone https://github.com/OmarFonseca/Nexus.git $env:TEMP\nexus_install
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git $env:TEMP\nexus_install
 & "$env:TEMP\nexus_install\install.ps1"
 ```
 
@@ -165,12 +157,14 @@ framework, conserva los datos de runtime del usuario.
 
 ```bash
 # macOS/Linux
-bash <(curl -fsSL https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.sh)
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git /tmp/nexus_update
+bash /tmp/nexus_update/install.sh
 ```
 
 ```powershell
 # Windows
-irm https://raw.githubusercontent.com/OmarFonseca/Nexus/main/install.ps1 | iex
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git $env:TEMP\nexus_update
+& "$env:TEMP\nexus_update\install.ps1"
 ```
 
 Para proyectos existentes: después de actualizar el framework, correr
@@ -246,7 +240,7 @@ Otros stacks operan con comprensión cognitiva degradada (CORE §20.5) — nunca
 
 Esta sección **no aplica si instalaste con `install.sh`/`install.ps1`**: esos scripts clonan a
 un temporal, copian y borran, así que tu `~/.claude` no es un repo git. Aplica solo si clonaste
-`OmarFonseca/Nexus` para modificar NEXUS.
+`bigdata-seguritech/skills-nexus` para modificar NEXUS.
 
 Los guards mecánicos del contrato del framework (`hooks/pre-commit` →
 `check-encoding.py` + `check-consistency.py` + diagrama de flujo al día) **están versionados,
