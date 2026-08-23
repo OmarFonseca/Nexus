@@ -1,20 +1,20 @@
 ---
 name: nexus-anclaje
 description: >
-  Disciplina de contexto anti-drift para sesiones largas — mantené a Claude fiel a la tarea, el
+  Disciplina de contexto anti-drift para sesiones largas — manten a Claude fiel a la tarea, el
   alcance y los invariantes. USALA PROACTIVAMENTE al iniciar cualquier tarea multi-paso o de
-  alcance amplio, y SIEMPRE que vos o el usuario detecten desvío. Gatillos: "te estás desviando",
-  "volvé a la tarea", "esto no es lo que pedí", "no era lo que pedí", "perdiste el contexto",
+  alcance amplio, y SIEMPRE que tú o el usuario detecten desvío. Gatillos: "te estás desviando",
+  "vuelve a la tarea", "esto no es lo que pedí", "no era lo que pedí", "perdiste el contexto",
   "céntrate", "te fuiste a otra cosa", "concentrate"; alcance ambiguo ("arreglá la auth" sin
-  delimitar archivos); o cuando notes que editás fuera de lo pedido, agregás cambios no
-  solicitados ("ya que estoy…"), repreguntás algo ya respondido, o das respuestas vagas a mitad
+  delimitar archivos); o cuando notes que editas fuera de lo pedido, agregas cambios no
+  solicitados ("ya que estoy…"), repreguntas algo ya respondido, o das respuestas vagas a mitad
   de sesión. Escribe el contrato de tarea que los hooks de scope ENFORCEAN, detecta drift por
   señales observables, re-ancla, y recomienda la intervención de contexto correcta. NEXUS-aware.
 ---
 
 # nexus-anclaje — disciplina de contexto anti-drift
 
-En sesiones largas la instrucción original queda atrás en la ventana y empezás a hacer
+En sesiones largas la instrucción original queda atrás en la ventana y empiezas a hacer
 pattern-matching contra el ruido reciente (logs, lecturas, intentos fallidos) en vez del
 objetivo. Esta skill ancla la tarea desde el inicio, detecta el desvío temprano, y elige la
 corrección — **sin acciones destructivas silenciosas**.
@@ -27,18 +27,18 @@ La skill **no** vigila cada edición — eso lo hacen los hooks de forma determi
 | Categoría | Quién | Qué |
 |---|---|---|
 | **ENFORCE** | hooks (`~/.claude/skills/nexus-anclaje/hooks/`) | `PreToolUse` deniega ediciones fuera de scope · `PostToolUse` mantiene `archivos_tocados` y re-ancla cada >=8 tools (`reanchor.py`, contra el rot de corridas largas sin intervención del usuario) · `PreCompact` vuelca el estado al handoff · `SessionStart` (matcher `compact\|resume`) lo re-inyecta tras compactar/reanudar |
-| **EXECUTE** | esta skill (vos, Claude) | escribir el contrato · auto-chequearte · re-anclar · escribir el handoff |
+| **EXECUTE** | esta skill (tú, Claude) | escribir el contrato · auto-chequearte · re-anclar · escribir el handoff |
 | **RECOMMEND** | esta skill → el usuario tipea | `/compact <instrucción>`, `/clear`, `Esc Esc`/`/rewind` (son comandos de la TUI; **el modelo NO los ejecuta**) |
 
-**Regla de honestidad (§2.6):** no digas que "compactaste" o "limpiaste" — vos no ejecutás esos
-comandos. Recomendá el comando exacto y esperá que el usuario lo tipee. Lo único que se bloquea
+**Regla de honestidad (§2.6):** no digas que "compactaste" o "limpiaste" — tú no ejecutas esos
+comandos. Recomienda el comando exacto y espera que el usuario lo tipee. Lo único que se bloquea
 de verdad es el scope, y lo bloquea el hook, no tu voluntad.
 
 ## P.A — Apertura: anclar la tarea (escribir el contrato)
 
 Al iniciar una tarea no trivial, ANTES de tocar nada:
 
-1. **Reformulá en una línea** y confirmá con el usuario si hay ambigüedad: **tarea**,
+1. **Reformulá en una línea** y confirma con el usuario si hay ambigüedad: **tarea**,
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
 2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`.
@@ -59,48 +59,48 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 
 3. **Acotá el scope al `blast_radius`** si el repo tiene `.nexus/` de NEXUS (el contrato es un
    subconjunto del blast_radius del trabajo, no más amplio). Si la petición es enorme
-   (`system_wide` o varios flujos no relacionados), **ofrecé dividirla en sub-tareas** — un
+   (`system_wide` o varios flujos no relacionados), **ofrece dividirla en sub-tareas** — un
    contrato monolítico mezcla decisiones independientes y es más difícil de cumplir.
-4. **Plan-first** en tareas no triviales: proponé el plan y confirmá antes de modificar código.
+4. **Plan-first** en tareas no triviales: propon el plan y confirma antes de modificar código.
 
 > **Incluí siempre `.nexus/*` en `scope_in`** para poder editar el propio contrato (la escotilla).
 > Si no, no podrás expandir scope ni desactivar el guard sin ayuda del usuario.
 
 ## P.B — Detección de drift (proxies OBSERVABLES, no el "%")
 
-No percibís el % de la ventana — no lo uses como señal. Revisá estos proxies tras cada milestone
+No percibes el % de la ventana — no lo uses como señal. Revisa estos proxies tras cada milestone
 o lote de herramientas:
 
 - una edición/`Bash` que apunta a un path fuera de `scope_in` (el hook ya la frena, pero
   registrala como señal de que te estás yendo);
 - >=8–10 tool calls desde el último anclaje sin avanzar hacia el criterio de éxito;
-- repetís una pregunta que ya te respondieron en la sesión;
+- repites una pregunta que ya te respondieron en la sesión;
 - el usuario te corrige >=2 veces seguidas (anti-patrón: corregir en vez de re-anclar);
-- no podés citar el contrato de tarea sin releerlo.
+- no puedes citar el contrato de tarea sin releerlo.
 
-Si dispara un proxy → **re-anclá (P.C)** antes de seguir. No acumules correcciones.
+Si dispara un proxy → **re-ancla (P.C)** antes de seguir. No acumules correcciones.
 
 ## P.C — Re-anclaje
 
 Reafirmá, en voz alta: **objetivo + estado actual + scope**, con restricciones negativas
 explícitas ("solo `src/loader.py`; no toques el resto"). Releé `.nexus/_handoff.md` si te falta
 contexto. **Si fue el usuario quien reportó el desvío**, nombrá la divergencia ("me fui a X,
-volviendo a Y") y **confirmá antes de reanudar**.
+volviendo a Y") y **confirma antes de reanudar**.
 
 ## P.D — Intervención de contexto (RECOMENDAR — el usuario decide)
 
 Elegí según si el contexto previo suma o estorba. Detalle en
 `references/arbol-de-decision.md`. Resumen:
 
-| Situación | Recomendá |
+| Situación | Recomienda |
 |---|---|
 | Contexto envenenado (supuesto incorrecto recurrente) **o** pivote total de tarea | `/clear` — **solo tras** confirmar que el handoff está escrito (es irreversible) |
-| Continuidad útil pero ventana con ruido | `/compact <instrucción dirigida>` (p.ej. `/compact preservá el contrato de tarea y los cambios de la API`) |
+| Continuidad útil pero ventana con ruido | `/compact <instrucción dirigida>` (p.ej. `/compact preserva el contrato de tarea y los cambios de la API`) |
 | Solo un tramo se desvió | `Esc Esc` / `/rewind` a un checkpoint |
-| Prevención | recomendá compactar cuando dispare un proxy de P.B, sin esperar al auto-compact |
+| Prevención | recomienda compactar cuando dispare un proxy de P.B, sin esperar al auto-compact |
 
 **`/clear` jamás se recomienda sin que el handoff esté escrito** — es irreversible, sin
-recuperación. Pivote total = primero `PreCompact`/handoff o escribilo vos, después `/clear`.
+recuperación. Pivote total = primero `PreCompact`/handoff o escribilo tú, después `/clear`.
 
 ## Invariantes — leídos de la fuente única (no los hardcodees)
 
@@ -113,7 +113,7 @@ Ver `references/invariantes-nexus.md`.
 
 ## Handoff (estado durable entre sesiones)
 
-Para trabajo largo, mantené `.nexus/_handoff.md` (lo arranca `PreCompact`; plantilla en
+Para trabajo largo, manten `.nexus/_handoff.md` (lo arranca `PreCompact`; plantilla en
 `assets/handoff-template.md`). Para empezar una sesión fresca, apuntá a él en vez de dejar
 correr una sesión indefinida — `SessionStart` lo carga.
 

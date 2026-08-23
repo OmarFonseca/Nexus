@@ -107,7 +107,7 @@ el cableado sólo toma efecto tras reiniciar Claude Code:
 python ~/.claude/nexus/tools/check_wiring.py
 ```
 
-Debe retornar `VERDE`. Si marca hooks declarados pero no cableados, re-corré el
+Debe retornar `VERDE`. Si marca hooks declarados pero no cableados, re-corre el
 instalador. Una instalación con skills sanas y hooks apagados **parece** funcionar:
 es el modo de fallo que no avisa.
 
@@ -206,7 +206,7 @@ El architect decide si archivarlos por repo.
 - **Python 3** en el PATH (`python`, `py` o `python3`) — **no es opcional**: los 10 hooks
   de enforcement y todos los checks del framework son Python. Sin intérprete, las skills
   responden pero no se aplica ningún gate, y nada avisa. Los instaladores abortan si no
-  lo encuentran. En Windows, si `python` abre la Microsoft Store, desactivá el alias en
+  lo encuentran. En Windows, si `python` abre la Microsoft Store, desactiva el alias en
   *Configuración > Aplicaciones > Alias de ejecución de aplicaciones*.
 - Claude Code CLI instalado (`claude` disponible en terminal)
 - Repos bajo control git (NEXUS no opera en directorios sin git)
@@ -215,7 +215,7 @@ El architect decide si archivarlos por repo.
 registry, sentinel, capture) cierran con un paso "Log + engram" que persiste memoria entre
 sesiones vía MCP. Es un plugin aparte, no viaja con NEXUS y CORE no lo gobierna: sin él las
 skills funcionan igual y ese paso simplemente no hace nada. Se documenta acá porque leer
-"engram" en una SKILL.md sin tenerlo instalado confunde — si querés esa persistencia, se
+"engram" en una SKILL.md sin tenerlo instalado confunde — si quieres esa persistencia, se
 instala por separado; si no, no falta nada.
 
 Ninguna otra dependencia: los hooks y los checks usan **solo la stdlib** de Python. No hay

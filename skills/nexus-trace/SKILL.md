@@ -1,6 +1,6 @@
 ---
 name: nexus-trace
-description: NEXUS Capa K — trazabilidad BR ↔ código ↔ test, read-only. Responde "¿dónde está implementado BR-144 y qué tests lo cubren?" ensamblando una vista de la evidencia §8 (file:line), la cobertura de tests §21.2 (covered/partial/untested/not_analyzed) y las dependencias semánticas §15.4 (depends_on/precondition_of) que hoy están dispersas en registry/flows/coverage_ledger. NO crea datos — los hace consultables. Granularidad file-level. Trigger con "/nexus-trace", "¿dónde está BR-XXX?", "¿qué tests cubren este flujo?", "trazá esta regla al código". Requiere registry (para BRs) o flows. Read-only.
+description: NEXUS Capa K — trazabilidad BR ↔ código ↔ test, read-only. Responde "¿dónde está implementado BR-144 y qué tests lo cubren?" ensamblando una vista de la evidencia §8 (file:line), la cobertura de tests §21.2 (covered/partial/untested/not_analyzed) y las dependencias semánticas §15.4 (depends_on/precondition_of) que hoy están dispersas en registry/flows/coverage_ledger. NO crea datos — los hace consultables. Granularidad file-level. Trigger con "/nexus-trace", "¿dónde está BR-XXX?", "¿qué tests cubren este flujo?", "traza esta regla al código". Requiere registry (para BRs) o flows. Read-only.
 ---
 
 # NEXUS-TRACE v1.28.0 · Capa K — Trazabilidad BR ↔ Código ↔ Test
@@ -68,7 +68,7 @@ Cobertura del/los flow(s) o BR involucrados. **Fuentes, en orden de autoridad:**
 3. Sin ninguna de las dos fuentes → `not_analyzed`.
 
 **Guard anti-fabricación (§2.6 — OBLIGATORIO):** todo test que se reporte (nombre + file:line) debe
-**existir verificablemente** en ese file:line (leelo/grepéalo antes de afirmarlo). Si no podés confirmar que
+**existir verificablemente** en ese file:line (leelo/grepéalo antes de afirmarlo). Si no puedes confirmar que
 existe → **NO lo reportes**; degradá a `not_analyzed`/gap. Prohibido inferir un nombre de test "plausible"
 desde la narrativa del BR. `branch_coverage`/`understanding` del ledger es cobertura de **modelado**, NO de
 tests: no la presentes como cobertura de tests. Ante duda, `not_analyzed` honesto gana a `covered` inventado.

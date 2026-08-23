@@ -19,7 +19,7 @@ no se edita en paralelo (evita el problema que resuelve H-11, ver abajo).
 | **construir** | crear o cambiar capacidad | Función nueva/feature → design→build · Proyecto nuevo/greenfield → refine-hu→rule-validator→bootstrap · Charter de proyecto → charter |
 | **entender** | mapear, explorar, diagnosticar | Estado/overview → entrypoint · Modelar flujo → extract · Pipeline/terreno → prepare · Blast radius → impact · Trazabilidad → trace |
 | **revisar** | auditar, verificar, medir | Cambios/drift → sentinel · Validar → validate · Fix aplicado/cambio listo → testing · Calidad/deuda técnica → code-review · Planificación de remediación → rpe |
-| *(sin puerta — captura conocimiento, no rutea intención)* | "guardá esto", "recordá que" | Capturar decisión → capture |
+| *(sin puerta — captura conocimiento, no rutea intención)* | "guarda esto", "recuerda que" | Capturar decisión → capture |
 
 Las puertas son estables aunque el catálogo de skills crezca o se contraiga: una
 skill nueva cae en una de las 4 (o en la excepción de captura), nunca crea una

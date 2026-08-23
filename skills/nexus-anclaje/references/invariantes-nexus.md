@@ -2,7 +2,7 @@
 
 **Principio (Knowledge-First / anti-duplicación):** esta skill **no redefine ni copia** los
 invariantes — se desincronizarían del NEXUS real. Los **referencia** desde la fuente canónica del
-repo. Si necesitás el texto exacto, leelo de ahí, no de acá.
+repo. Si necesitas el texto exacto, leelo de ahí, no de acá.
 
 ## Dónde vive cada cosa
 

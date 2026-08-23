@@ -1,6 +1,6 @@
 ---
 name: nexus-testing
-description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "probá esto", "¿se rompió algo?", "validá el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
+description: NEXUS Capa K — motor de validación adversarial post-cambio. Se ejecuta siempre después de cambios de código para determinar si el cambio es seguro. NO corrige — intenta romper el sistema con 6 modos de validación (estructural, conductual, regresión, contradicción, runtime, arquitectónica) y genera evidencia para /nexus-fix o /nexus-correct. Trigger: "prueba esto", "¿se rompió algo?", "valida el cambio", fix aplicado, refactor terminado. Actúa como enemigo del cambio: un cambio no es seguro porque compile.
 ---
 
 # NEXUS-TESTING v1.28.0 (Capa K — validación adversarial)

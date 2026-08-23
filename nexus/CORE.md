@@ -1958,21 +1958,21 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Error · bug · falla · "no funciona" | `/nexus-fix` | "hay un bug", "esto falla", "error en X", "rompió" |
 | Cambios en código · drift · diff · PR | `/nexus-sentinel` | "qué cambió", "hubo cambios", "merguearon X" |
 | Validar · "¿es correcto?" · "¿está bien?" | `/nexus-validate` | "valida X", "¿debería funcionar así?" |
-| Capturar decisión · "recordá que" | `/nexus-capture` | "guardá esto", "recuerda que", "decido que" |
+| Capturar decisión · "recuerda que" | `/nexus-capture` | "guarda esto", "recuerda que", "decido que" |
 | Estado · "¿cómo vamos?" · overview | `/nexus-entrypoint` | "estado del proyecto", "¿qué sabe nexus?" |
 | Modelar flujo · "extrae X" | `/nexus-extract` | "extrae el flujo de X", "modela X" |
-| Implementar fix · "corregí" · "aplicá" | `/nexus-correct` | "implementá el fix", "corregí eso" |
-| Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "trazá", "¿por qué pasa X?" |
-| Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corré el pipeline" |
-| Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "probá esto", "¿se rompió algo?", "validá el cambio", "listo el fix" |
-| Código contra el conocimiento · contradicción con BRs · barrido pre-PR pedido a propósito | `/nexus-code-review` (explícito) | "contrastá el código contra las BRs", "¿esto contradice una regla documentada?", "/nexus-code-review". Revisión de calidad genérica ("revisá esto", "¿está bien escrito?") NO lo dispara — REDISEÑO-K Fase 0 |
-| Planificación de remediación · "¿en qué orden?" · >=8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planificá la remediación", "tengo muchos hallazgos" |
-| Función nueva · feature · "quiero agregar X" (`cambio`, no `defecto`) | `/nexus-design` → (aprobar) → `/nexus-build` | "quiero agregar X", "diseñá el feature Y", "¿cómo encajaría Z?", "construí lo nuevo" |
-| Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refiná este requerimiento", "validá estas reglas", "sembrá el .nexus/" |
+| Implementar fix · "corregí" · "aplica" | `/nexus-correct` | "implementa el fix", "corregí eso" |
+| Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "traza", "¿por qué pasa X?" |
+| Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corre el pipeline" |
+| Fix aplicado · refactor terminado · cambio listo | `/nexus-testing` | "prueba esto", "¿se rompió algo?", "valida el cambio", "listo el fix" |
+| Código contra el conocimiento · contradicción con BRs · barrido pre-PR pedido a propósito | `/nexus-code-review` (explícito) | "contrasta el código contra las BRs", "¿esto contradice una regla documentada?", "/nexus-code-review". Revisión de calidad genérica ("revisa esto", "¿está bien escrito?") NO lo dispara — REDISEÑO-K Fase 0 |
+| Planificación de remediación · "¿en qué orden?" · >=8 hallazgos · pre-sprint | `/nexus-rpe` | "¿en qué orden aplico los fixes?", "planifica la remediación", "tengo muchos hallazgos" |
+| Función nueva · feature · "quiero agregar X" (`cambio`, no `defecto`) | `/nexus-design` → (aprobar) → `/nexus-build` | "quiero agregar X", "diseña el feature Y", "¿cómo encajaría Z?", "construí lo nuevo" |
+| Proyecto nuevo · greenfield · HU · "arrancar de cero" (modo bootstrap, sin codebase) | `/nexus-refine-hu` → (juzgar) → `/nexus-rule-validator` → (sembrar) → `/nexus-bootstrap` | "tengo una HU", "arranco un proyecto nuevo", "refina este requerimiento", "valida estas reglas", "siembra el .nexus/" |
 | Blast radius · "¿qué toca este cambio?" · planear antes de tocar | `/nexus-impact` | "¿qué se rompe si cambio X?", "¿cuál es el impacto/blast radius?", "¿qué tocaría tocar Y?" |
-| Trazabilidad · "¿dónde está implementado?" · BR↔código↔test | `/nexus-trace` | "¿dónde está BR-144?", "¿qué tests cubren este flujo?", "trazá esta regla al código" |
-| Charter de proyecto · "sembrá el PROYECTO.md" · aplicar el ciclo de proyecto | `/nexus-charter` | "armá el charter", "aplicá el protocolo de proyecto acá", "detectá y sembrá el PROYECTO.md" |
-| Estado de un defecto conocido · registro/historial de bugs | `/nexus-bugs` | "bugs pendientes", "estado de los bugs", "registrá este bug", "qué falta del bug X", "qué está corregido pero no desplegado" |
+| Trazabilidad · "¿dónde está implementado?" · BR↔código↔test | `/nexus-trace` | "¿dónde está BR-144?", "¿qué tests cubren este flujo?", "traza esta regla al código" |
+| Charter de proyecto · "siembra el PROYECTO.md" · aplicar el ciclo de proyecto | `/nexus-charter` | "arma el charter", "aplica el protocolo de proyecto acá", "detecta y siembra el PROYECTO.md" |
+| Estado de un defecto conocido · registro/historial de bugs | `/nexus-bugs` | "bugs pendientes", "estado de los bugs", "registra este bug", "qué falta del bug X", "qué está corregido pero no desplegado" |
 
 ### 24.2 Regla universal
 

@@ -1,6 +1,6 @@
 ---
 name: nexus-bootstrap
-description: NEXUS Capa K (eje bootstrap) — genesis del .nexus/ greenfield. Toma un set de reglas validadas (de nexus-rule-validator, aprobadas por el architect) y siembra el conocimiento inicial del proyecto SIN código: registry de intent-BRs (CONDICIONAL, pending, origin bootstrap_intent), glosario, ADRs, arquitectura propuesta y flujos de dominio. INVIERTE la dirección de NEXUS (reglas→arquitectura→código). Escribe a .nexus_preview/ (Shadow); PREPARE promueve a .nexus/. Trigger con "/nexus-bootstrap", "armá el .nexus/ del proyecto nuevo", "sembrá el conocimiento inicial", tras aprobar el set de nexus-rule-validator. Requiere set validado. NO escribe código ni .nexus/ directo. Shadow Mode.
+description: NEXUS Capa K (eje bootstrap) — genesis del .nexus/ greenfield. Toma un set de reglas validadas (de nexus-rule-validator, aprobadas por el architect) y siembra el conocimiento inicial del proyecto SIN código: registry de intent-BRs (CONDICIONAL, pending, origin bootstrap_intent), glosario, ADRs, arquitectura propuesta y flujos de dominio. INVIERTE la dirección de NEXUS (reglas→arquitectura→código). Escribe a .nexus_preview/ (Shadow); PREPARE promueve a .nexus/. Trigger con "/nexus-bootstrap", "arma el .nexus/ del proyecto nuevo", "siembra el conocimiento inicial", tras aprobar el set de nexus-rule-validator. Requiere set validado. NO escribe código ni .nexus/ directo. Shadow Mode.
 ---
 
 # NEXUS-BOOTSTRAP v1.28.0 · Capa K — Genesis del `.nexus/` Greenfield

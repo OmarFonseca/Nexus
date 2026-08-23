@@ -239,7 +239,7 @@ decisions:
       falsador: "si algún skill pudiera operar sin repo_root (sin .nexus/), el halt universal sería discutible. Pero el knowledge base ES <repo_root>/.nexus/ → sin repo_root no hay base. Halt correcto."
     edits:
       - "CORE §12.1: '→ halt' ahora exige halt EN PRE-FASE con el template not_a_git_repo + comando git init; prohíbe el halt mudo y el fallo a media corrida"
-      - "error_templates.yaml not_a_git_repo.body: + 'ejecutá `git init` ... y reintentá' + nota de pre-fase"
+      - "error_templates.yaml not_a_git_repo.body: + 'ejecuta `git init` ... y reintenta' + nota de pre-fase"
     verification:
       core_a1_checks: "no_bom · version 1.19.0 · sections 4/4 PASS · 0 Fix N · LF puro"
       error_templates: "body con comando exacto + nota pre-fase; bloque del template intacto"
@@ -599,7 +599,7 @@ decisions:
       integrity: "18/18 skills · CORE 1.19.0 · BOM/fence/version ALL CLEAN · Phase C completa · HEALTH CRLF preservado"
       eol: "renormalize no-op (blobs ya LF); .gitattributes hace el contrato explícito"
     step5_hook: >
-      HECHO (architect aprobó 'hacé el hook versionado + instalador'). Hook versionado en hooks/:
+      HECHO (architect aprobó 'haz el hook versionado + instalador'). Hook versionado en hooks/:
       pre-commit (sh) + check-encoding.py (detección BOM/firmas Ã/â€/Â/U+FFFD en archivos
       operacionales staged, con exención de backticks y de meta-docs — mismo scope que el check de
       HEALTH) + install-hooks.{sh,ps1} (activan `git config core.hooksPath hooks`). Activado en este
@@ -664,7 +664,7 @@ decisions:
       encoding: "first3=2d2d2d (sin BOM) · fences pares (design 10 / build 8) · mojibake fuera-de-backtick=0 · skew=none"
       boundaries: "design no_code_modification · build code_modification working-tree-only desde DESIGN approved · sin solape rpe/registry/validate"
     final_state: "20 skills Capa-K-consistentes, refinadas tras dry-run sobre adv. HEALTH 056 = HEALTHY. Listo para commit."
-    final_approval: "APROBADO por architect 2026-06-08 — 'aplicá los dos refinamientos y commiteá las 20 skills'."
+    final_approval: "APROBADO por architect 2026-06-08 — 'aplica los dos refinamientos y commitea las 20 skills'."
 
   - id: DESIGN-ANCHORING-AND-MD
     title: "Fix defecto de nexus-design: ignoraba el knowledge base + salida .yaml→.md (evaluación basada en hechos)"
@@ -890,7 +890,7 @@ decisions:
   - id: HEALTH-RECOGNIZES-COMPANION-SKILLS
     title: "nexus-health reconoce companion_skills (nexus-anclaje) — categoría nueva: standalone NEXUS-aware exenta del contrato de pipeline/Capa K"
     target: skills/nexus-health/SKILL.md
-    trigger: "Architect: 'actualizá nexus-health para reconocer nexus-anclaje'. nexus-anclaje matchea ls nexus-*/SKILL.md → HEALTH la reportaba como `extra` rogue (ruido) y, si se la metía en canonical_skills, haría halt version_mismatch (no declara nexus_core_version)."
+    trigger: "Architect: 'actualiza nexus-health para reconocer nexus-anclaje'. nexus-anclaje matchea ls nexus-*/SKILL.md → HEALTH la reportaba como `extra` rogue (ruido) y, si se la metía en canonical_skills, haría halt version_mismatch (no declara nexus_core_version)."
     diagnostico: >
       nexus-anclaje es una skill de Claude Code STANDALONE NEXUS-aware (frontmatter sólo
       name+description, sin nexus_contract, sin layer, sin header P.0 ni Tarjeta §22). No es del
@@ -949,7 +949,7 @@ decisions:
     evidencia_base: "EXP-0.1 GAP-4 (el valor está en gobernanza, no en carga-por-tarea) + veredicto 'riesgosa' sostenido en dos auditorías: ~85% de las 12 fases es análisis estático que Claude Code hace igual sin NEXUS; solo Fase 3.2 (br_contradiction) y Fase 10 (comprensión inversa) usan conocimiento persistido."
     decision: "Opción 'acotar el trigger + marcar' (architect 2026-08-18). Se deprecia la SUPERFICIE DE ACTIVACIÓN AUTOMÁTICA, no la capacidad: las 12 fases quedan completas y corren igual bajo invocación explícita."
     edits:
-      - "description: deja de auto-activarse con 'revisá este código'/'¿está bien escrito?' (donde competía contra la capacidad nativa por 2-4x el costo); pasa a invocación explícita + el disparador genuino (contrastar código contra BRs documentadas)"
+      - "description: deja de auto-activarse con 'revisa este código'/'¿está bien escrito?' (donde competía contra la capacidad nativa por 2-4x el costo); pasa a invocación explícita + el disparador genuino (contrastar código contra BRs documentadas)"
       - "cuerpo: nota de Fase 0 declarando qué se deprecó y qué se protege (3.2 y 10 no se adelgazan ni se saltean)"
       - "CORE §24.1 + template de nexus-prepare §4.1: fila sincronizada con el trigger nuevo (gate C3 verificado)"
       - "CORE §24.2 ítem 7 + prohibiciones del template: la prohibición obligaba a correr code-review para decir 'revisado', lo que habría anulado la deprecación. Re-scopeada a lo único que la revisión genérica no puede afirmar: 'libre de contradicción con las BRs/flows documentados'"
@@ -1012,7 +1012,7 @@ decisions:
     cambios:
       - "P.4.0 Hipótesis cero: la explicación más simple del síntoma, barata, [H], escrita para ser matada. Si no se puede formular ninguna, el síntoma no está caracterizado — parar y pedir la caracterización."
       - "P.4.0b Ciclo de hipótesis: buscar lo que la MATA (no lo que la confirma); muerta -> se registra con su evidencia en alternatives_discarded; siguiente."
-      - "P.4.1 pasa de 'contexto completo' a INVESTIGACIÓN DIRIGIDA. Regla dura: cada lectura declara qué hipótesis intenta confirmar o matar; si no podés nombrarla, no la hagas."
+      - "P.4.1 pasa de 'contexto completo' a INVESTIGACIÓN DIRIGIDA. Regla dura: cada lectura declara qué hipótesis intenta confirmar o matar; si no puedes nombrarla, no la hagas."
       - "P.4.4 declara explícitamente que tiene objeto (la hipótesis viva) y manda volver a P.4.0 si se llegó sin ella."
       - "P.4.5 movida a P.5b, después de la hipótesis — corrige el error del mismo día."
       - "Cuadro 'qué se mide' al inicio de P.4: las 4 preguntas del ciclo con su dueño (causa real -> fix+debug · corrige -> el ejemplo antes/después verificado por correct/testing · no rompe -> testing+BRs en riesgo · confianza -> los dos grados)."

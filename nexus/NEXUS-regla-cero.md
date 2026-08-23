@@ -5,7 +5,7 @@
 Nivel TRANSVERSAL de la jerarquía NEXUS: aplica a PROYECTO, SESIÓN y TAREA por igual.
 Responde: **¿qué NO sabemos?**
 
-Se llama **Cero** porque precede a toda otra regla: antes de decidir, diseñar o codificar, la primera pregunta es qué no sabés con evidencia.
+Se llama **Cero** porque precede a toda otra regla: antes de decidir, diseñar o codificar, la primera pregunta es qué no sabes con evidencia.
 
 ---
 
@@ -24,7 +24,7 @@ NEXUS ya tiene un aparato de honestidad disperso. Regla Cero **no lo reemplaza**
 
 ## 1. La regla central
 
-> Cuando una decisión depende de algo que **no sabés con evidencia**, NO la tomes en silencio. Explicitá la incógnita como **Open Question (OQ)**. Luego, una de dos:
+> Cuando una decisión depende de algo que **no sabes con evidencia**, NO la tomes en silencio. Explicita la incógnita como **Open Question (OQ)**. Luego, una de dos:
 >
 > - **Decisión IRREVERSIBLE o de alto costo** → **detenerse y preguntar a Omar.** *(Esto es R-05.)*
 > - **Decisión REVERSIBLE** → registrar la OQ, marcar el supuesto `[SUPUESTO]` y seguir — dejando el supuesto **visible** para revisión posterior.

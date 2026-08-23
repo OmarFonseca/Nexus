@@ -41,7 +41,7 @@ otra cosa es peor que no tener check: tranquiliza. Caso real de este repo — va
 todas las celdas reventadas pasa igual (`hooks/PROMOTION.md`, nota de notebooks).
 
 **El script que se anula con otro paso del procedimiento.** Mismo caso: si el procedimiento
-manda limpiar outputs, `execution_count` queda en `null` y el check se vuelve un no-op. Verificá
+manda limpiar outputs, `execution_count` queda en `null` y el check se vuelve un no-op. Verifica
 que el script siga midiendo algo después de que corran los demás pasos.
 
 **El guard que frustra.** Un check que agrega minutos a cada iteración se desactiva, y

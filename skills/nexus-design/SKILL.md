@@ -87,7 +87,7 @@ BRs disponibles, falló su propósito (defecto observado: una corrida real citó
 0 de 20 flows, y fabricó IDs de registry que no existían).
 
 1. **Precondición.** Si no existe `.nexus/registry` y `.nexus/operational_map` → halt
-   `no_knowledge_base` ("corré /nexus-prepare primero; sin el modelo, diseñar sería a ciegas").
+   `no_knowledge_base` ("corre /nexus-prepare primero; sin el modelo, diseñar sería a ciegas").
 2. **Construir el andamiaje (obligatorio, ANTES de leer código crudo).** Del área indicada por
    `scope_hint` (o del sistema), materializar explícitamente:
    - **flows** del `operational_map` / `flows.yaml` que caen en el blast-radius estimado de la
@@ -100,8 +100,8 @@ BRs disponibles, falló su propósito (defecto observado: una corrida real citó
    Este andamiaje es el SPINE del diseño. El código crudo entra después, como **evidencia
    `file:line` bajo** una claim anclada en un flow/BR — nunca en su lugar.
    *(Solape S7: esta agregación BR↔código↔test es la misma vista que ensambla `nexus-trace`,
-   que además verifica que cada test citado exista antes de darlo por cubierto. Si necesitás
-   la trazabilidad como respuesta —y no solo como insumo del diseño— usá `/nexus-trace`.)*
+   que además verifica que cada test citado exista antes de darlo por cubierto. Si necesitas
+   la trazabilidad como respuesta —y no solo como insumo del diseño— usa `/nexus-trace`.)*
 3. **Regla anti-fabricación (dura).** Todo `BR-/AC/-TC/-INV-` citado DEBE existir en el registry
    (verificable por ID). Si no encontrás el ID, es un hallazgo de código, no una regla:
    etiquétalo como `[code-finding]`, no como un ID inventado. Fabricar un ID = halt y re-anclar.
@@ -279,7 +279,7 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 ```
 ┌─ NEXUS-DESIGN  ·  outcome: <status> ──────────────────────────────┐
 │ 1. ¿QUÉ HICE?   Mostré lo que NEXUS sabe, aclaré decisiones        │
-│    abiertas con vos, y produje un plan anclado.                    │
+│    abiertas con tú, y produje un plan anclado.                    │
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                         │
 │    ✓ anclado en flows + BRs reales del registry (no code-only)     │
 │    ✓ IDs verificados — 0 fabricados; file:line = evidencia         │

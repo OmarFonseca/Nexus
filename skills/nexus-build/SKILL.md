@@ -79,7 +79,7 @@ Luego leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 ## P.1 — Gate de plan aprobado (precondición auto-enforced)
 
 - Sin `design_id`, o el DESIGN no existe en `.nexus/designs/DESIGN-<id>.md` → halt `no_design`
-  ("nexus-build solo construye desde un plan de nexus-design aprobado; corré /nexus-design primero").
+  ("nexus-build solo construye desde un plan de nexus-design aprobado; corre /nexus-design primero").
 - **Lectura del documento.** El DESIGN es un `.md` con encabezados H2 fijos (§ Plantilla del
   DESIGN de nexus-design): `## Requerimientos`, `## Andamiaje`, `## Reuso`, `## Arquitectura y
   ubicación`, `## Alcance de archivos` (1.21.0), `## Conflictos`, `## Supuestos abiertos`, `## Preguntas para el architect`, más una

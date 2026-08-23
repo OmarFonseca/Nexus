@@ -24,7 +24,7 @@ Re-correr es seguro: es **idempotente** (detecta y reemplaza sus propias entries
 | `… --dry-run` | muestra qué haría, sin escribir |
 | `… --settings <path>` | apunta a otro `settings.json` (default: `~/.claude/settings.json`) |
 
-Tras instalar, **reiniciá la sesión** de Claude Code para que tome los hooks.
+Tras instalar, **reinicia la sesión** de Claude Code para que tome los hooks.
 
 ## Qué cablea (fuente única: `WIRING` en `install.py`)
 
