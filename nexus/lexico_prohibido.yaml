@@ -1,0 +1,428 @@
+# ============================================================================
+# NEXUS — Léxico prohibido por registro (FAMILIA-REGISTRO-RIOPLATENSE)
+# ----------------------------------------------------------------------------
+# Formas VOSEANTES cuya presencia en prosa generada es un defecto de registro.
+# El registro objetivo del framework es español mexicano neutro.
+#
+# AMPLIAR EL LEXICÓN = EDITAR ESTE YAML, NUNCA `check_lexico.py`.
+# Esa separación es el punto: el código es el mecanismo, esto es la política.
+#
+# TRAZABILIDAD: cada forma declara dónde se observó. Un lexicón sin procedencia
+# es una lista de opiniones; con procedencia es evidencia acumulada, igual que
+# todo lo demás en NEXUS.
+#
+# ALCANCE DECLARADO (lo mismo que dice el docstring del check): esto enumera
+# MORFOLOGÍA. El léxico rioplatense no-morfológico —"en vuelo", "pisarse",
+# "alta" como sustantivo— NO está acá ni puede estarlo: son palabras válidas
+# del español neutro cuyo carácter regional depende del sentido, y enumerarlas
+# produciría falsos positivos masivos. Ese lado queda del LLM, no del check.
+# ============================================================================
+
+schema_version: 1
+artifact_type: lexico_prohibido
+nexus_core_version: 1.28.0
+familia: FAMILIA-REGISTRO-RIOPLATENSE
+registro_objetivo: es-MX-neutro
+
+# ----------------------------------------------------------------------------
+# Cómo se comparan las formas
+#   - match por palabra completa, sensible a acentos, insensible a mayúsculas
+#   - Unicode-aware: `seguí` NO matchea dentro de `seguía` (imperfecto legítimo).
+#     Ese es exactamente el falso positivo que `grep -E` produce por trabajar a
+#     nivel de bytes, y la razón por la que el check está en Python.
+# ----------------------------------------------------------------------------
+
+formas:
+
+  # --- pronombre ------------------------------------------------------------
+  - forma: vos
+    tipo: pronombre
+    neutro: "tú"
+    observado_en: "agente de datos (2026-08) — 3 correcciones en conversacion"
+
+  # --- presente de indicativo (2a persona voseante) -------------------------
+  - forma: querés
+    tipo: presente
+    neutro: "quieres"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: tenés
+    tipo: presente
+    neutro: "tienes"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: podés
+    tipo: presente
+    neutro: "puedes"
+    observado_en: "prosa del framework NEXUS (2026-08, barrido inicial)"
+  - forma: sabés
+    tipo: presente
+    neutro: "sabes"
+    observado_en: "prosa del framework NEXUS (2026-08, barrido inicial)"
+  - forma: hacés
+    tipo: presente
+    neutro: "haces"
+    observado_en: "prosa del framework NEXUS (2026-08, barrido inicial)"
+  - forma: ponés
+    tipo: presente
+    neutro: "pones"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: tocás
+    tipo: presente
+    neutro: "tocas"
+    observado_en: "framework_coupling.md (2026-08, barrido inicial)"
+  - forma: cambiás
+    tipo: presente
+    neutro: "cambias"
+    observado_en: "framework_coupling.md (2026-08, barrido inicial)"
+  - forma: agregás
+    tipo: presente
+    neutro: "agregas"
+    observado_en: "framework_coupling.md (2026-08, barrido inicial)"
+  - forma: quitás
+    tipo: presente
+    neutro: "quitas"
+    observado_en: "framework_coupling.md (2026-08, barrido inicial)"
+
+  # --- imperativo (2a persona voseante) -------------------------------------
+  - forma: decime
+    tipo: imperativo
+    neutro: "dime"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: decilo
+    tipo: imperativo
+    neutro: "dilo"
+    observado_en: "nexus-fix/SKILL.md (2026-08, barrido inicial)"
+  - forma: fijate
+    tipo: imperativo
+    neutro: "fijate -> revisa / observa"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: hacé
+    tipo: imperativo
+    neutro: "haz"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: mirá
+    tipo: imperativo
+    neutro: "mira"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: revisá
+    tipo: imperativo
+    neutro: "revisa"
+    observado_en: "agente de datos (2026-08) — violacion fundadora"
+  - forma: agregá
+    tipo: imperativo
+    neutro: "agrega"
+    observado_en: "prosa del framework NEXUS (2026-08, barrido inicial)"
+  - forma: usá
+    tipo: imperativo
+    neutro: "usa"
+    observado_en: "prosa del framework NEXUS (2026-08, barrido inicial)"
+  - forma: explicitá
+    tipo: imperativo
+    neutro: "explicita"
+    observado_en: "NEXUS-regla-cero.md (2026-08, barrido inicial)"
+  - forma: corré
+    tipo: imperativo
+    neutro: "corre / ejecuta"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: verificá
+    tipo: imperativo
+    neutro: "verifica"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: dejá
+    tipo: imperativo
+    neutro: "deja"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: acordate
+    tipo: imperativo
+    neutro: "recuerda"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: anotá
+    tipo: imperativo
+    neutro: "anota"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: probá
+    tipo: imperativo
+    neutro: "prueba"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: andá
+    tipo: imperativo
+    neutro: "ve"
+    observado_en: "familia declarada por extension morfologica del patron"
+  - forma: tené
+    tipo: imperativo
+    neutro: "ten"
+    observado_en: "familia declarada por extension morfologica del patron"
+
+  # --- ampliacion por barrido del framework (2026-08-22) --------------------
+  - forma: aplicá
+    tipo: imperativo
+    neutro: "aplica"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: validá
+    tipo: imperativo
+    neutro: "valida"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: trazá
+    tipo: imperativo
+    neutro: "traza"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: armá
+    tipo: imperativo
+    neutro: "arma"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: confirmá
+    tipo: imperativo
+    neutro: "confirma"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: recordá
+    tipo: imperativo
+    neutro: "recuerda"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: actualizá
+    tipo: imperativo
+    neutro: "actualiza"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: guardá
+    tipo: imperativo
+    neutro: "guarda"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: recomendá
+    tipo: imperativo
+    neutro: "recomienda"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: implementá
+    tipo: imperativo
+    neutro: "implementa"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: contrastá
+    tipo: imperativo
+    neutro: "contrasta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: ejecutá
+    tipo: imperativo
+    neutro: "ejecuta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: sincronizá
+    tipo: imperativo
+    neutro: "sincroniza"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: invocá
+    tipo: imperativo
+    neutro: "invoca"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: desactivá
+    tipo: imperativo
+    neutro: "desactiva"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: reiniciá
+    tipo: imperativo
+    neutro: "reinicia"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: refiná
+    tipo: imperativo
+    neutro: "refina"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: detectá
+    tipo: imperativo
+    neutro: "detecta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: reintentá
+    tipo: imperativo
+    neutro: "reintenta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: preguntá
+    tipo: imperativo
+    neutro: "pregunta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: anclá
+    tipo: imperativo
+    neutro: "ancla"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: preservá
+    tipo: imperativo
+    neutro: "preserva"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: activá
+    tipo: imperativo
+    neutro: "activa"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: planificá
+    tipo: imperativo
+    neutro: "planifica"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: diseñá
+    tipo: imperativo
+    neutro: "diseña"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: registrá
+    tipo: imperativo
+    neutro: "registra"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: commiteá
+    tipo: imperativo
+    neutro: "commitea"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: consultá
+    tipo: imperativo
+    neutro: "consulta"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: cerrá
+    tipo: imperativo
+    neutro: "cierra"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: calculá
+    tipo: imperativo
+    neutro: "calcula"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: pará
+    tipo: imperativo
+    neutro: "detente"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: sembrá
+    tipo: imperativo
+    neutro: "siembra"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: esperá
+    tipo: imperativo
+    neutro: "espera"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: generá
+    tipo: imperativo
+    neutro: "genera"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: mostrá
+    tipo: imperativo
+    neutro: "muestra"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: entrá
+    tipo: imperativo
+    neutro: "entra"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: editás
+    tipo: presente
+    neutro: "editas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: necesitás
+    tipo: presente
+    neutro: "necesitas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: heredás
+    tipo: presente
+    neutro: "heredas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: olvidás
+    tipo: presente
+    neutro: "olvidas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: movés
+    tipo: presente
+    neutro: "mueves"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: copiás
+    tipo: presente
+    neutro: "copias"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: tomás
+    tipo: presente
+    neutro: "tomas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  - forma: arreglás
+    tipo: presente
+    neutro: "arreglas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, barrido FAMILIA-REGISTRO-RIOPLATENSE)"
+  # --- segunda pasada: -er imperativo y -ir presente (2026-08-22) -----------
+  # El sufijo -é NO decide solo: `mantené` es voseo (mantener es -er, su preterito
+  # 1a es `mantuve`) pero `intenté` es preterito neutro legitimo (intentar es -ar).
+  # Se enumera palabra por palabra, nunca por patron de sufijo.
+  - forma: mantené
+    tipo: imperativo
+    neutro: "manten"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: volvé
+    tipo: imperativo
+    neutro: "vuelve"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: ofrecé
+    tipo: imperativo
+    neutro: "ofrece"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: proponé
+    tipo: imperativo
+    neutro: "propon"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: escribís
+    tipo: presente
+    neutro: "escribes"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: percibís
+    tipo: presente
+    neutro: "percibes"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: descubrís
+    tipo: presente
+    neutro: "descubres"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: repetís
+    tipo: presente
+    neutro: "repites"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: repreguntás
+    tipo: presente
+    neutro: "repreguntas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: empezás
+    tipo: presente
+    neutro: "empiezas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+  - forma: ejecutás
+    tipo: presente
+    neutro: "ejecutas"
+    observado_en: "prosa del framework NEXUS (2026-08-22, segunda pasada)"
+# ----------------------------------------------------------------------------
+# NO ENUMERABLES — imperativo voseante de verbos -ir
+# ----------------------------------------------------------------------------
+# En los verbos -ir, el imperativo voseante es IDENTICO al preterito de primera
+# persona del espanol neutro. Son la misma cadena; solo la oracion las separa:
+#
+#     escribí   voseo "escribe tu"      ==  neutro "yo escribi"
+#     seguí     voseo "sigue tu"        ==  neutro "yo segui"
+#     pedí / elegí / decidí / subí / salí ... idem
+#
+# Contraste: en -ar y -er SI se distinguen, y por eso esas si estan arriba:
+#     hablá (imperativo)  vs  hablé (preterito)     -> distintas
+#     corré (imperativo)  vs  corrí (preterito)     -> distintas
+#
+# EVIDENCIA de que el falso positivo es real, no teorico: `_decision_log.yaml`
+# dice "escribí 'v1.19.0' como ref historica" — primera persona, neutro
+# correcto. Un lexicon que incluyera `escribí` marcaria esa linea como defecto.
+#
+# Estas formas quedan del lado NO-MECANIZABLE, junto al lexico no-morfologico:
+# distinguirlas exige entender la oracion. Las gobierna la regla en CLAUDE.md,
+# no el check. Agregarlas "por completitud" es re-introducir el falso positivo.
+
+# ----------------------------------------------------------------------------
+# EXCEPCIONES — se declaran, jamas se omiten
+# ----------------------------------------------------------------------------
+# Un proyecto con registro rioplatense LEGITIMO (cliente argentino/uruguayo)
+# declara en su `.nexus/familias.yaml` o en la config que el check lea:
+#
+#   lexico:
+#     registro: rioplatense
+#     justificacion: "Cliente <X>, usuarios finales en Buenos Aires. Confirmado
+#                     por el architect el <fecha>."
+#
+# El check entonces reporta 0 hits para ese proyecto y lo dice en su salida
+# (no calla: informa que corrio bajo excepcion declarada). La excepcion existe
+# POR ESCRITO — un proyecto no queda exento por olvido, ni el check por omision.
+#
+# ARCHIVOS EXENTOS del barrido dentro del propio framework: los que DEFINEN la
+# familia necesariamente citan las formas prohibidas. Es mencion, no uso.
+exentos_por_mencion:
+  - nexus/lexico_prohibido.yaml         # este archivo: es el lexicon
+  - nexus/tools/check_lexico.py         # el check: cita ejemplos en su docstring
+  - nexus/tools/fixtures/               # el fixture existe para TRONAR
+  - hooks/lexico_guard.py               # el hook: cita ejemplos en sus mensajes
+  # CLAUDE.md y GUIA-SKILLS.md NO van exentos por archivo: sus reglas citan las
+  # formas solo en lineas puntuales, y esas llevan `lexico:mencion` en la linea.
+  # Eximirlos enteros dejaria de vigilar el resto de dos archivos que se editan
+  # seguido — justo el modo en que una exencion comoda se vuelve un hueco.
+  - nexus/_historia/                    # historia congelada, no se reescribe
