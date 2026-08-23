@@ -35,6 +35,7 @@ WIRING = [
     ("SessionStart",     "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
     ("SessionEnd",       "",                                       "poe_close.py",             10),
     ("UserPromptSubmit", "",                                       "knowledge_first.py",       10),
+    ("PostToolUse",      "Write|Edit|MultiEdit|NotebookEdit",      "lexico_guard.py",          15),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia

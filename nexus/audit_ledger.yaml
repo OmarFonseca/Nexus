@@ -723,6 +723,32 @@ hallazgos_de_uso_real:
       - "[E] Dos vias mas permitian saltear el runtime obligatorio: R.3 de MODO RESOLUCION (decide por root_cause_confidence, que no existe sin hipotesis) y --skip-debug. Ambas cerradas. Misma leccion que la deprecacion de code-review: al cambiar una regla hay que buscar TODAS las vias por las que el framework la permite o la fuerza."
     leccion_general: "Un paso adversarial SIEMPRE va despues de lo que va a atacar; si va antes, ataca al proceso. Y una fase de recoleccion sin hipotesis que la acote no termina: se abandona."
 
+  - id: USO-002
+    fecha: "2026-08-22"
+    severity: medium
+    status: resolved
+    familia: FAMILIA-REGISTRO-RIOPLATENSE
+    reporte: "El architect: 'ningun proyecto futuro debe nacer o derivar a voseo'. Violacion fundadora en el proyecto de agente de datos: prosa generada en registro rioplatense, corregida 3 veces EN CONVERSACION sin que nada lo previniera la siguiente vez."
+    causa_raiz: "[E] La regla de espanol neutro existia en CLAUDE.md pero gobernaba la RESPUESTA de Claude, no los ARTEFACTOS que Claude redacta. Un system prompt o un ejemplo few-shot voseante pasaba el filtro: nadie lo leia como 'texto generado'. Y los modelos imitan los ejemplos por encima de las instrucciones, asi que el artefacto voseante de hoy es el generador del registro de manana."
+    mecanica_de_promocion: "Satisfecha ANTES de esta tarea: >=2 violaciones documentadas (fundadora + 3 correcciones). Por eso nace con enforcement bloqueante, no como aviso experimental — no habia que pagar la evidencia de nuevo."
+    resolucion_tres_capas:
+      capa_1_generador: "CLAUDE.md (registro extendido explicitamente a system prompts, plantillas, few-shot, UI, docs) + GUIA-SKILLS.md 'Reglas que aplican'. Nombra el defecto: un few-shot voseante es DEFECTO, no variacion de estilo."
+      capa_2_check: "nexus/tools/check_lexico.py + nexus/lexico_prohibido.yaml (83 formas con trazabilidad de donde se observo cada una) + fixture nexus/tools/fixtures/lexico_rojo.md. Ampliar el lexicon = editar YAML, nunca codigo."
+      capa_3_hook: "hooks/lexico_guard.py, PostToolUse sobre Write|Edit|MultiEdit|NotebookEdit, cableado en el WIRING del instalador. BLOQUEA archivo nuevo (exit 2), AVISA en preexistente. Instrumentado con evlog desde el nacimiento (actor=check_lexico)."
+    barrido_del_framework: "[E] 96 hits iniciales en 15 archivos de prosa trackeada -> 0. El framework predicaba neutro y escribia voseo; gate 1 del cierre lo exigia y era parte de la tarea, no colateral."
+    huecos_cerrados_en_el_camino:
+      - "[E] grep -E es INSERVIBLE para esto: su \b opera a nivel de bytes y marca TODO imperfecto espanol (seguia, escribia, tenia, podia) como voseo. Medido sobre el mismo fixture: grep 2 falsos positivos, check_lexico 0. Por eso el check esta en Python con re sobre str (Unicode-aware)."
+      - "[E] En verbos -ir el imperativo voseante es IDENTICO al preterito de 1a persona neutro: 'escribi' es voseo Y es 'yo escribi'. Evidencia real en el propio repo: _decision_log.yaml decia \"escribi 'v1.19.0' como ref historica\" — neutro correcto. Esas 4 formas se RETIRARON del lexicon y se declararon no-enumerables."
+      - "[E] El sufijo tampoco decide en -e: 'mantene' es voseo (mantener es -er, su preterito es 'mantuve') pero 'intente' es preterito neutro (intentar es -ar). Se enumera palabra por palabra, nunca por patron."
+      - "[E] Mencion vs uso: las reglas que PROHIBEN el voseo necesariamente lo citan. Se resolvio con marcador por LINEA (lexico:mencion), no exentando archivos: las-4/SKILL.md menciona en L17 y L425 pero tenia voseo real en L447 — una exencion de archivo lo habria ocultado."
+      - "[E] El hook reprodujo el bug 8.3 short-name de framework_coupling B24, en Python: git devuelve la ruta larga y la entrante venia corta, el relpath daba basura y TODO archivo se clasificaba como nuevo -> bloqueo indebido de legacy. Cerrado canonicalizando con realpath antes de comparar."
+    no_cubierto_declarado:
+      - "Lexico rioplatense NO-MORFOLOGICO ('en vuelo', 'pisarse', 'alta' como sustantivo, 'labura'): son palabras validas del neutro cuyo caracter regional depende del SENTIDO. Enumerarlas produce falsos positivos masivos. No-mecanizable: queda del lado del LLM."
+      - "Imperativo voseante de verbos -ir y las formas -e ambiguas: indistinguibles del preterito neutro sin entender la oracion."
+      - "Prosa generada en RUNTIME por productos ya desplegados: el check mira archivos en disco, no la salida de un servicio corriendo. Un agente ya en produccion puede emitir voseo y ninguna de las tres capas lo ve."
+      - "La enumeracion es incompleta por construccion: el espanol tiene miles de verbos -ar. El lexicon crece REACTIVAMENTE (se agrega la forma cuando se observa), igual que familias.yaml — no por enumeracion preventiva."
+    leccion_general: "Una regla que gobierna 'lo que respondes' no gobierna 'lo que redactas'. Y un lexicon de formas es dato con trazabilidad, no una lista de opiniones: cada forma declara donde se observo, y las que NO se pueden enumerar se declaran igual de explicitamente que las que si."
+
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:

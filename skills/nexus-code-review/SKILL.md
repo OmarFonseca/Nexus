@@ -1,6 +1,6 @@
 ---
 name: nexus-code-review
-description: NEXUS Capa K — revisión técnica adversarial de código CONTRA EL CONOCIMIENTO NEXUS. Su aporte que ninguna revisión genérica da: detectar código que CONTRADICE las BRs y flows documentados del proyecto (Fase 3.2) y comprensión inversa contra el registry (Fase 10). Requiere INVOCACIÓN EXPLÍCITA: "/nexus-code-review", "contrastá el código contra las BRs", "¿esto contradice alguna regla documentada?", o un barrido completo de 12 dimensiones pre-PR pedido a propósito. NO se auto-activa con "revisá este código" ni "¿está bien escrito?" — para revisión genérica de calidad el análisis nativo alcanza y es mucho más barato (REDISEÑO-K Fase 0). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix.
+description: NEXUS Capa K — revisión técnica adversarial de código CONTRA EL CONOCIMIENTO NEXUS. Su aporte que ninguna revisión genérica da: detectar código que CONTRADICE las BRs y flows documentados del proyecto (Fase 3.2) y comprensión inversa contra el registry (Fase 10). Requiere INVOCACIÓN EXPLÍCITA: "/nexus-code-review", "contrasta el código contra las BRs", "¿esto contradice alguna regla documentada?", o un barrido completo de 12 dimensiones pre-PR pedido a propósito. NO se auto-activa con "revisa este código" ni "¿está bien escrito?" — para revisión genérica de calidad el análisis nativo alcanza y es mucho más barato (REDISEÑO-K Fase 0). NO valida comportamiento — eso es /nexus-testing. Produce fix_packages accionables para /nexus-fix.
 ---
 
 # NEXUS-CODE-REVIEW v1.27.0 (Capa K — revisión técnica adversarial)
@@ -15,7 +15,7 @@ la confianza en la calidad.
 
 > **Fase 0 de REDISEÑO-K (decisión 1.1, ejecutada 2026-08-18).** Lo medido en EXP-0.1:
 > ~85% de estas 12 fases es análisis estático que Claude Code hace igual sin NEXUS, y
-> auto-activarse ante cualquier "revisá este código" competía por activación contra esa
+> auto-activarse ante cualquier "revisa este código" competía por activación contra esa
 > capacidad nativa por 2-4x el costo. **Lo deprecado es la superficie de activación
 > automática, no la capacidad**: las 12 fases siguen completas y corren igual cuando se
 > invoca a propósito. **Lo protegido es el cross-ref**: la Fase 3.2 (código que contradice

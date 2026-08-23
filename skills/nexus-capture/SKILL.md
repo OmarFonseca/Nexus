@@ -193,7 +193,7 @@ BR candidata para promoción:
 - No modifica código del proyecto.
 - No invoca nexus-registry automáticamente — `--promote` propone, el architect ejecuta.
 
-**Frontera con engram (memoria de sesión) — solape S10.** Ambos responden a "guardá esto",
+**Frontera con engram (memoria de sesión) — solape S10.** Ambos responden a "guarda esto",
 así que la regla es por DESTINATARIO: lo que debe consumir una skill NEXUS del proyecto
 (escenarios, decisiones y restricciones que fix/debug/design van a leer en `.nexus/captures/`)
 va acá y viaja con el repo; lo que es memoria de trabajo del architect entre sesiones

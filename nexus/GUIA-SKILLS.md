@@ -91,6 +91,13 @@ inflado.
   comentarios de los scripts, nombres descriptivos. La `description` usa
   los términos con los que el usuario formularía la petición, y esos
   términos van en español como todo lo demás.
+- REGISTRO EN ARTEFACTOS DE PROSA (FAMILIA-REGISTRO-RIOPLATENSE) — español
+  mexicano neutro, sin voseo ni léxico rioplatense (querés/tenés/decime/  <!-- lexico:mencion -->
+  fijate/vos), en TODO artefacto que la skill redacte o genere: system  <!-- lexico:mencion -->
+  prompts, plantillas, ejemplos few-shot, mensajes de UI, documentación.
+  Un ejemplo few-shot voseante es un DEFECTO, no una variación de estilo:
+  los modelos imitan los ejemplos por encima de las instrucciones.
+  Verificado por `check_lexico` — ver honestidad de garantía en su docstring.
 
 ## Convención local
 

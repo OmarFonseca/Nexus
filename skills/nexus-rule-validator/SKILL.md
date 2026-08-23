@@ -1,6 +1,6 @@
 ---
 name: nexus-rule-validator
-description: NEXUS Capa K (eje bootstrap) — el gate adversarial. Recibe reglas candidatas de nexus-refine-hu (HIPOTESIS de prosa, sin código-verdad) y las JUZGA con el método de los seis sombreros (evaluation_protocol.md): ambigüedad, no-testeabilidad, contradicción entre reglas, huecos, y conflicto con reglas ya canónicas. Produce un verdicto por regla (pass | reject | needs_architect). NO congela ni asigna BR-IDs (eso es nexus-bootstrap + architect). Es el hogar concreto del aparato adversarial siempre-activo del bootstrap (CORE §2.5). Trigger con "/nexus-rule-validator", "validá estas reglas", "¿estas reglas se contradicen?", o tras nexus-refine-hu. Requiere reglas candidatas. Shadow Mode.
+description: NEXUS Capa K (eje bootstrap) — el gate adversarial. Recibe reglas candidatas de nexus-refine-hu (HIPOTESIS de prosa, sin código-verdad) y las JUZGA con el método de los seis sombreros (evaluation_protocol.md): ambigüedad, no-testeabilidad, contradicción entre reglas, huecos, y conflicto con reglas ya canónicas. Produce un verdicto por regla (pass | reject | needs_architect). NO congela ni asigna BR-IDs (eso es nexus-bootstrap + architect). Es el hogar concreto del aparato adversarial siempre-activo del bootstrap (CORE §2.5). Trigger con "/nexus-rule-validator", "valida estas reglas", "¿estas reglas se contradicen?", o tras nexus-refine-hu. Requiere reglas candidatas. Shadow Mode.
 ---
 
 # NEXUS-RULE-VALIDATOR v1.27.0 · Capa K — Gate Adversarial del Bootstrap

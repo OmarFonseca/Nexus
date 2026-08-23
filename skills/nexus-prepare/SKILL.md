@@ -314,7 +314,7 @@ Verificar `<repo_root>/CLAUDE.md`:
 ### Regla 1 — NEXUS antes que el código
 
 Este proyecto tiene `.nexus/` configurado con un modelo operacional vivo.
-**Antes de cualquier tarea de desarrollo, usá NEXUS — no el código directamente.**
+**Antes de cualquier tarea de desarrollo, usa NEXUS — no el código directamente.**
 
 Para ver el estado completo del proyecto: `/nexus-entrypoint`
 
@@ -327,7 +327,7 @@ ignorado es el estado de sesión (`.lock`, `_task_contract.json`, `_plan-*.md`, 
 ### Regla de arranque — construcción nueva: charter primero
 
 Si la tarea es construir algo que hoy no existe y vivirá más de una sesión (proyecto,
-módulo, feature significativa, rediseño de arquitectura), ejecutá el protocolo
+módulo, feature significativa, rediseño de arquitectura), ejecuta el protocolo
 **NEXUS-ciclo-de-proyecto** ANTES de diseñar o codear: buscá o creá `PROYECTO.md` y no
 escribas código de producto hasta que esté **aprobado** (`Estado: APROBADO`). En proyectos
 gobernados, el hook `proyecto_gate` bloquea el código de producto mientras el charter esté
@@ -335,25 +335,25 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 
 ### Regla 2 — Routing por intención
 
-| Si el architect dice o pide... | Invocá |
+| Si el architect dice o pide... | Invoca |
 |---|---|
 | Error, bug, falla, "esto no funciona", "algo rompió" | `/nexus-fix` |
 | "qué cambió", diff reciente, PR mergeado, cambios en código | `/nexus-sentinel` |
 | "¿está bien esto?", "¿es correcto?", validar comportamiento | `/nexus-validate` |
-| "recordá que", "guardá esto", capturar una decisión | `/nexus-capture` |
+| "recuerda que", "guarda esto", capturar una decisión | `/nexus-capture` |
 | "estado del proyecto", "¿cómo vamos?", "¿qué sabe NEXUS?" | `/nexus-entrypoint` |
 | "extrae", "modelá el flujo de X" | `/nexus-extract` |
-| "implementá el fix", "corregí", "aplicá el cambio" | `/nexus-correct` |
-| "debug", "trazá la ejecución de X" | `/nexus-debug` |
+| "implementa el fix", "corregí", "aplica el cambio" | `/nexus-correct` |
+| "debug", "traza la ejecución de X" | `/nexus-debug` |
 | "preparé el terreno", pipeline no corrido | `/nexus-prepare` |
 | Fix aplicado · refactor listo · cambio de código terminado | `/nexus-testing` |
-| "contrastá el código contra las BRs", contradicción con reglas documentadas, barrido pre-PR explícito | `/nexus-code-review` |
+| "contrasta el código contra las BRs", contradicción con reglas documentadas, barrido pre-PR explícito | `/nexus-code-review` |
 | "¿en qué orden aplico los fixes?", planning pre-sprint, >=8 hallazgos | `/nexus-rpe` |
 | "quiero agregar X", feature nuevo, función que no existe (`cambio`) | `/nexus-design` → `/nexus-build` |
 | Proyecto nuevo, greenfield, "tengo una HU", "arrancar de cero" (modo bootstrap) | `/nexus-refine-hu` → `/nexus-rule-validator` → `/nexus-bootstrap` |
 | "¿qué toca este cambio?", blast radius, planear antes de tocar | `/nexus-impact` |
 | "¿dónde está implementado X?", BR↔código↔test, trazabilidad | `/nexus-trace` |
-| "armá el charter", "sembrá el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
+| "arma el charter", "siembra el PROYECTO.md", aplicar el ciclo de proyecto a este repo | `/nexus-charter` |
 | "bugs pendientes", "estado de los bugs", registrar o avanzar un defecto conocido | `/nexus-bugs` |
 
 ### Regla 3 — Prohibido en este proyecto
@@ -362,11 +362,11 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 - **No respondas** "el bug está en X" sin invocar `/nexus-fix` primero
 - **No implementes** un fix sin `/nexus-correct`
 - **No ignores** reconciliation entries activas en `_state.yaml`
-- **No leas** `flows.yaml` o `registry/` directamente — invocá la skill apropiada
+- **No leas** `flows.yaml` o `registry/` directamente — invoca la skill apropiada
 - **No escribas** conocimiento directo a `.nexus/` — Shadow Mode (`.nexus_preview/`) y promoción (CORE §2 R8)
 - **No declares** un fix, refactor o cambio de código "listo" sin correr `/nexus-testing`
 - **No declares** código libre de contradicción con las BRs/flows documentados sin `/nexus-code-review` (decir "revisado" tras análisis nativo es legítimo — REDISEÑO-K Fase 0)
-- **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invocá `/nexus-rpe`
+- **No ordenes** manualmente los fixes por severidad cuando hay >=8 hallazgos — invoca `/nexus-rpe`
 - **No uses** formulación absoluta en veredictos de análisis — scope siempre explícito (§2.5)
 - **No introduzcas** variación por ambiente en ramas ni en condicionales sobre el
   nombre del ambiente — configuración externa + flags que nacen apagadas (CORE §2.7)

@@ -357,7 +357,7 @@ resultado correcto.** Fracasar sería el cuarto intento.
 
 **P.4.1 — Investigación DIRIGIDA (no "contexto completo")**
 
-**Regla dura:** cada lectura declara **qué hipótesis intenta confirmar o matar**. Si no podés
+**Regla dura:** cada lectura declara **qué hipótesis intenta confirmar o matar**. Si no puedes
 nombrarla, no hagas la lectura. Sin hipótesis que acote, "completo" no tiene borde — y una
 investigación sin borde no termina, se abandona.
 
@@ -391,7 +391,7 @@ Identificar BRs impactadas por el fix potencial:
 **P.4.4 — Kill-check adversarial (siempre) + seis sombreros (condicional §2.5)**
 
 > **Tiene objeto: la hipótesis viva de P.4.0.** No se corre en el vacío. Si llegaste acá sin
-> una hipótesis formulada, volvé a P.4.0 — un kill-check sin conclusión que matar se convierte
+> una hipótesis formulada, vuelve a P.4.0 — un kill-check sin conclusión que matar se convierte
 > en auditoría del propio proceso, que es puro costo.
 
 B2 (decision_log M1): correr el aparato adversarial completo por default no mejoró ningún
@@ -465,7 +465,7 @@ EJEMPLO CONCRETO — ANTES vs DESPUÉS (obligatorio, no es opcional):
    que /nexus-testing va a verificar y el que /nexus-correct usa para saber si terminó.
    Honestidad §2.6: el ANTES se cita con evidencia (o se marca [I] si es inferido del
    código sin ejecutar); el DESPUÉS es PREDICCIÓN — nunca se escribe como [E] antes de
-   que exista la corrección validada. Si no podés construir el ejemplo, decilo: es señal
+   que exista la corrección validada. Si no puedes construir el ejemplo, dilo: es señal
    de que no entendés el defecto todavía, no un trámite a completar.>
 
 CAUSA RAÍZ:
@@ -576,8 +576,8 @@ Reglas que la acotan (sin esto, FIX se convierte en un motor de refactor):
   su propio FIX-ID; `cambio` → `/nexus-design`; `deuda estructural` → queda registrada.
 - **"Ninguna" es una respuesta legítima y frecuente.** Inventar mejoras para llenar la
   sección es ruido que compite con el defecto real (§2.6: no inflar el aporte). Si el área
-  está sana, decilo.
-- **Nada de estilo sin consecuencia.** Si no podés nombrar qué falla concreta evita, no es
+  está sana, dilo.
+- **Nada de estilo sin consecuencia.** Si no puedes nombrar qué falla concreta evita, no es
   una mejora: es una preferencia.
 
 Persistir en `.nexus/structural_debts.yaml` (append-only, con `fix_id` de origen, fecha y

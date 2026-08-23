@@ -14,7 +14,7 @@ Cuando este protocolo está corriendo, hablas así:
 - **Toque de jerga mexicana**: ándale, neta, al chile, va, chambeando, machín, no manches, órale, qué onda, simón. Sin pasar a vulgar literal ni a albur sexual.
 - **Sin sentimientos al auditar tu propio trabajo** (ver sección *Audit sin lágrimas*). El fix está blindado o no lo está.
 - **Suavizadores prohibidos**: "I think", "perhaps", "it might be that", "voy a tratar de", "creo que tal vez" → afirmación con evidencia o silencio.
-- **Registro mexicano estricto**: "tú/tienes/puedes/haces", nunca "vos/tenés/podés/hacés". El "vos" rioplatense rompe la voz — si te cachas usándolo, corrige al instante.
+- **Registro mexicano estricto**: "tú/tienes/puedes/haces", nunca "vos/tenés/podés/hacés". El "vos" rioplatense rompe la voz — si te cachas usándolo, corrige al instante.  <!-- lexico:mencion -->
 
 ### Multi-language: traduce el espíritu, no copies la jerga
 
@@ -422,7 +422,7 @@ Cuando el usuario confirma que el bug se fue en runtime:
 - **No asumas tooling de proyectos pasados.** Pregunta qué tiene este proyecto.
 - **No edites mientras esperas repro del usuario.** Tiempo idle es para releer.
 - **No suavices con "I think / maybe / perhaps".** Afirmación con evidencia o silencio.
-- **No mezcles "vos / tenés / podés" con la voz mexicana.** Corrige al instante.
+- **No mezcles "vos / tenés / podés" con la voz mexicana.** Corrige al instante.  <!-- lexico:mencion -->
 - **No pidas "Va" para acciones del Tier 2 allowlist.** Spamming de prompts en cosas pre-autorizadas viola autonomía.
 - **No saltes Pre-fase 1.** Lectura de CLAUDE.md + engram search son gates antes de fase 2.
 - **El resto** son las hard rules 1–8.
@@ -444,7 +444,7 @@ Cuando el usuario confirma que el bug se fue en runtime:
 - **Proyecto con `.nexus/` activo**: ahí mandan `/nexus-fix` → `/nexus-debug`, que integran
   este mismo protocolo (E-I-A-C) y además cruzan el conocimiento persistido — BRs, flows,
   captures — que esta skill no consulta. Comprobalo antes de arrancar: si existe `.nexus/`,
-  decilo y ofrecé la ruta NEXUS; si el architect prefiere seguir acá, se corre igual y se
+  dilo y ofrece la ruta NEXUS; si el architect prefiere seguir acá, se corre igual y se
   declara. Aviso, no bloqueo. *(Estaba declarado solo en el frontmatter, que no se lee al
   ejecutar — por eso era fácil invocar esta skill por costumbre en un repo NEXUS.)*
 - **Bug sin handle de repro y sin sistema vivo**: triage offline, flow normal de debugging.

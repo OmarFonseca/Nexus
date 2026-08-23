@@ -11,7 +11,7 @@ HEALTH responde **una sola pregunta**: *"¿está sano NEXUS — y es universal?"
 
 Es la única skill cuyo target es **el framework mismo**, no un proyecto. Fusiona lo que
 sería doctor (salud) + probe (universalidad). Es el contrato de honestidad del
-framework: si HEALTH dice HEALTHY, podés confiar que NEXUS no miente en sus propios
+framework: si HEALTH dice HEALTHY, puedes confiar que NEXUS no miente en sus propios
 checks. Su read-only-ness es lo que la hace confiable.
 
 ## nexus_contract

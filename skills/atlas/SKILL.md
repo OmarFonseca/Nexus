@@ -42,7 +42,7 @@ justamente lo que el framework existe para evitar.
 - **Con `.nexus/`** → **decirlo y esperar**, no seguir en silencio:
   > "Este repo tiene NEXUS activo. El pipeline (`/nexus-discover`, `/nexus-map`,
   > `/nexus-extract`) cubre esto y su conocimiento es el canónico; ATLAS produciría una
-  > segunda fuente en `docs/atlas/`. ¿Querés que use el pipeline, o hay una razón para
+  > segunda fuente en `docs/atlas/`. ¿Quieres que use el pipeline, o hay una razón para
   > documentar en paralelo?"
 
 Es un **aviso, no un bloqueo**: no hay evidencia registrada de que el solape haya causado
@@ -400,7 +400,7 @@ ATLAS no exige ser consultado.
 - User quiere proponer cambio (ATLAS describe, no propone).
 
 **Discover específicamente NO se usa**:
-- Si ya tenés `_inventory.md` reciente y el repo no cambió.
+- Si ya tienes `_inventory.md` reciente y el repo no cambió.
 - Si el repo es <10 archivos (es trivial mapearlo a mano).
 
 ---
