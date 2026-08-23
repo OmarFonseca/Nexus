@@ -124,8 +124,8 @@ terminar la edición.
 
 # REGLA: ESPAÑOL NEUTRO — sin voseo ni modismos regionales
 
-Responder siempre en español neutro: "tú" en vez de "vos", conjugaciones
-estándar ("puedes" no "podés", "haz" no "hacé", "revisa" no "revisá").
+Responder siempre en español neutro: "tú" en vez de "vos", conjugaciones  <!-- lexico:mencion -->
+estándar ("puedes" no "podés", "haz" no "hacé", "revisa" no "revisá").  <!-- lexico:mencion -->
 Esto aplica al chat, a commits, a comentarios de código y a cualquier texto
 generado — independientemente de que archivos del proyecto (como los de
 NEXUS) estén escritos en voseo. El voseo de esos archivos es contenido a
@@ -141,6 +141,21 @@ cuerpos de PR, descripciones— va en español neutro, **en cualquier proyecto
 y sin importar que el historial o el código del repo estén en inglés**. Los
 términos técnicos se mantienen en inglés cuando es lo estándar (commit,
 deploy, branch).
+
+**Artefactos de prosa (FAMILIA-REGISTRO-RIOPLATENSE).** El registro —español
+mexicano neutro, sin voseo ni léxico rioplatense: querés/tenés/decime/fijate/  <!-- lexico:mencion -->
+vos— aplica a TODO artefacto de prosa que redactes, no solo a tu respuesta:  <!-- lexico:mencion -->
+system prompts, plantillas, ejemplos few-shot, mensajes de UI, documentación.
+
+Un ejemplo few-shot voseante es un **DEFECTO, no una variación de estilo**:
+los modelos imitan los ejemplos por encima de las instrucciones, así que un
+prompt que pide "tú" y muestra "podés" enseña "podés". El artefacto que  <!-- lexico:mencion -->
+redactas hoy es el generador del registro de mañana.
+
+Verificado por `nexus/tools/check_lexico.py` (formas morfológicas enumeradas
+en `nexus/lexico_prohibido.yaml`) y por el hook `lexico_guard`. Ese check
+tiene un límite declarado — leer la honestidad de garantía en su docstring
+antes de confiar en su verde.
 
 ---
 
