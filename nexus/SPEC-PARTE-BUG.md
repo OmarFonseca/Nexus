@@ -126,7 +126,19 @@ que falta para el lazo cerrado completo es la tercera propiedad de la terna apli
 bloqueo: hoy **avisa** (su hallazgo se ve y se registra) pero **no muta el veredicto**. Eso es
 deliberado y tiene criterio de salida declarado, no es un hueco.
 
-## 6. Piloto — **1 de 3 corrido**, con el aviso activo
+## 6. Piloto — **2 de 3 corridos**, con el aviso activo
+
+> **Bug 2 (2026-08-24) — `bash_write_policy`, el miembro grave.** Primero en **citar** una
+> familia declarada en vez de reinventar el barrido: el piloto 1 pagó el depósito y el 2 cobró
+> el beneficio. El testimonio —que aquí ya era un **hallazgo registrado en el ledger**, no un
+> recuerdo— decía *"typo"*; la réplica encontró **cuatro** formas de apagar el bloqueo, y la
+> más engañosa era `BLOCK_IN_SCOPED`: el valor correcto en mayúsculas. **Familia cerrada 3/3**
+> en el mismo fix. La ronda de ajuste halló **un** falso positivo nuevo: el check exigía
+> `familias.yaml` cuando la regla es *depositar en un artefacto versionado*, y este repo no
+> tiene ese archivo. Detalle en `audit_ledger.yaml#SPEC-PARTE-BUG.piloto_bug_2_de_3`.
+>
+> **El lazo se verificó entero:** aviso → parte → aprobación → `feed_scope` enciende el
+> contrato con §8 → `scope_guard` deniega lo que queda fuera. Sin construir enforcement nuevo.
 
 > **Bug 1 (2026-08-24) — `CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR`.** El testimonio nombraba
 > **un** campo (`puerta`); §6 devolvió **tres**, y el más grave no era el reportado: un typo en

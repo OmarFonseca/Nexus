@@ -992,7 +992,14 @@ candidatos_backlog:
 
   - id: CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR
     fecha: "2026-08-24"
-    estado: abierto_familia_viva
+    estado: CERRADA_3_de_3
+    cerrada_at: "2026-08-24"
+    como_se_cerro: >-
+      En DOS tareas y con la familia declarada de por medio: `puerta` en el piloto 1, y
+      `bash_write_policy` + `active` en el piloto 2/3 — el fix del segundo cerro los dos
+      restantes porque §6 CITO la familia ya declarada en vez de re-descubrirla. Es la
+      primera vez que el formato consume una familia existente, que es el comportamiento
+      que la spec pide y que solo puede ejercerse cuando hay familia depositada.
     categoria: defecto_de_mecanismo
     origen: "primer bug real del piloto de SPEC-PARTE-BUG. Parte: .nexus/_parte-bug-contrato-sin-validacion.yaml"
     hallazgo_que_el_architect_pidio_reportar: >-
@@ -1013,13 +1020,31 @@ candidatos_backlog:
           estado: RESUELTO
           modo_de_fallo: "typo -> el guard que lo lee queda MUDO. Falla hacia NO enforcar."
         - campo: bash_write_policy
-          estado: VIVO
+          estado: RESUELTO
+          resolved_at: "2026-08-24"
+          parte: ".nexus/_parte-bug-bash-write-policy.yaml (piloto 2/3)"
           modo_de_fallo: >-
-            [D] scope_guard.py:136 evalua `!= "block_in_scoped"`, asi que CUALQUIER typo es
-            verdadero y cae en la rama permisiva: UN TYPO APAGA EL BLOQUEO DE BASH. Es el mas
-            grave de los tres y NADIE lo habia reportado.
+            [D] scope_guard evaluaba `!= "block_in_scoped"`, asi que CUALQUIER valor distinto
+            caia en la rama permisiva: UN TYPO APAGA EL BLOQUEO DE BASH. Es el mas grave de los
+            tres y NADIE lo habia reportado.
+          el_barrido_supero_al_testimonio: >-
+            [D] El ledger decia "typo". La replica encontro CUATRO formas de apagarlo por
+            accidente: typo, MAYUSCULAS, cadena vacia, y el default implicito de cualquier
+            valor no previsto — todas indistinguibles del `off` deliberado. La mas enganosa era
+            `BLOCK_IN_SCOPED`: el valor correcto, solo en mayusculas, invertia la politica de
+            seguridad.
+          fix: >-
+            Enum POLITICAS_BASH validado en escritura + normalizacion (.strip().lower(), que
+            `puerta` ya tenia y este campo no — asimetria interna del mismo artefacto) +
+            comparacion POSITIVA contra "off". Lo ultimo es la causa raiz: la rama insegura era
+            el DEFAULT de lo desconocido; ahora hay que pedir explicitamente que se apague.
         - campo: active
-          estado: VIVO
+          estado: RESUELTO
+          resolved_at: "2026-08-24"
+          fix: >-
+            Se exige booleano REAL en escritura. NO se unifico la semantica de los 7 lectores:
+            con el valor garantizado bool, truthy e `is not True` coinciden — el defecto estaba
+            en el valor que llegaba, no en como se leia.
           modo_de_fallo: >-
             [D] 7 lectores con DOS semanticas: 6 usan truthy y poe_close.py:34 usa
             `is not True`. Un `"active": "false"` (string) es truthy -> 6 hooks lo creen
@@ -1188,7 +1213,54 @@ candidatos_backlog:
           ocurrieron. El primer consumidor NO FABRICADO fue el que lo destapo.
         fix: 'clase "texto" para strings: se exige salida no vacia, nunca correspondencia literal — la operacion que falla se DESCRIBE, no se transcribe.'
         no_regresion: "[D] las 4 puntas de fixtures intactas: parte_bug_verde 0 · parte_bug_rojo 1 · parte_verde 0 · parte_rojo 1"
-    pendiente: "bugs 2 y 3 del piloto — idealmente en un repo con familias.yaml poblado (adv)"
+    piloto_bug_2_de_3:
+      fecha: "2026-08-24"
+      bug: BUG-BASH-WRITE-POLICY-SIN-VALIDAR
+      primero_en_citar_familia: >-
+        [D] §5/§6 CITARON la familia declarada y su resolver en vez de reinventar el barrido.
+        Es el comportamiento que la spec pide y que solo puede ejercerse con familia
+        depositada — o sea que el piloto 1 pago el costo y el 2 cobro el beneficio, que es
+        exactamente la tesis del deposito.
+      valor_medido_del_formato: >-
+        [D] El ledger (testimonio ya escrito) decia "typo". La replica encontro CUATRO formas
+        de apagar el bloqueo por accidente, y la mas enganosa era `BLOCK_IN_SCOPED` — el valor
+        correcto en mayusculas. El barrido supero a un testimonio que YA ERA un hallazgo
+        registrado: no solo gana contra la memoria, gana contra el registro previo.
+      familia_cerrada: "3 de 3 en el mismo fix"
+      lazo_completo_verificado:
+        # La cadena entera, con estimulo real y sin construir enforcement nuevo.
+        - "[D] aviso al editar sin parte -> parte_bug_guard fired"
+        - "[D] parte-bug escrito y validado por check_procedencia"
+        - "[D] aprobacion declarada en el parte"
+        - "[D] feed_scope enciende el contrato: §8 -> scope_in (2 archivos + escotilla)"
+        - "[D] scope_guard deniega audit_ledger.yaml por estar fuera de §8 — el diff quedo acotado"
+      ronda_de_ajuste_del_check:
+        falsos_positivos_hallados: 2
+        fp1:
+          clase: "string tratado como enumeracion de caracteres (heredado del piloto 1, ya corregido)"
+          estado: "no reaparecio"
+        fp2:
+          clase: >-
+            [D] El check exigia `declarada_en_familias_yaml: true` para cerrar CONFIRMADO con
+            familia >1. Pero la regla es "el descubrimiento se DEPOSITA en un artefacto
+            versionado", no "se escribe en familias.yaml": ese archivo es el destino en un
+            proyecto con .nexus/ poblado y NO EXISTE en todos — el framework mismo deposita en
+            audit_ledger.yaml. Exigir el archivo en vez del ACTO convertia una regla correcta
+            en un falso positivo para cualquier repo sin familias.yaml.
+          fix: "se acepta `depositada_en: <artefacto>` como alternativa. Campo agregado tambien a la plantilla."
+          relevancia_para_el_3_de_3: >-
+            Es justo el eje de la prueba de portabilidad: `adv` SI tiene familias.yaml, asi que
+            alli el camino original aplica. Este FP se hallo porque el primer repo era el caso
+            raro, no el comun — suerte de orden, no de diseno.
+        no_regresion: "[D] 4 puntas de fixtures + el parte del piloto 1, todos en su exit esperado"
+      defecto_de_atadura_hallado_y_resuelto:
+        clase: >-
+          [D] `parte_bug_guard` buscaba CUALQUIER `_parte-bug-*.yaml` valido: el parte del
+          piloto 1 satisfacia la tarea del piloto 2 sin tener nada que ver con ella. El guard
+          preguntaba "¿hay un parte?" cuando la pregunta es "¿hay un parte DE ESTO?".
+        observado_en_produccion: "el guard no aviso al escribir el plan del 2/3, porque el parte del 1/3 lo satisfacia"
+        fix: "el contrato gana `parte_bug` con la ruta; lo escribe feed_scope al alimentar. Sin el campo, se mantiene el glob (retrocompatible) y se marca `atado: false` en el evento."
+    pendiente: "bug 3 del piloto en adv — la prueba de PORTABILIDAD: hasta que un parte corra en un segundo repo, el formato es de nexus, no del framework"
 
   - id: PARTE-BUG-PLANTILLA-NO-ES-PARTE
     fecha: "2026-08-24"
