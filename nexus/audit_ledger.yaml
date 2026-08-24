@@ -1003,6 +1003,33 @@ candidatos_backlog:
       esta sesion nombro —detectar existencia no es detectar operacion— aplicada a la spec que
       existe para impedirla. Haberla verificado en vez de asumirla es lo que evito construir
       sobre tres piezas inexistentes.
+    trayecto_de_la_premisa:
+      # Append-only (patron H-02): el diagnostico evoluciono y NO se reescribe. Declarado por
+      # el architect en sus terminos, no parafraseado.
+      - estado: 1
+        quien: architect
+        que: >-
+          La spec entrego §5 como "Enforcement — todo con piezas que ya existen", con cinco
+          filas afirmativas. Formalmente es una afirmacion de COMPLETITUD sobre el repo.
+      - estado: 2
+        quien: claude
+        que: >-
+          [D] Barrido por comando antes de construir: procedencia_gate y evlog existen; el
+          hook pre-edicion, el post-diff y el `requires` de nexus-fix NO. Ademas nexus-fix
+          declara `no_code_modification: true`, asi que el gate que la spec colgaba de esa
+          skill no tenia donde engancharse.
+      - estado: 3
+        quien: architect
+        que: >-
+          Diagnostico propio, textual: **"[I] de diseno presentado como [D] de repo, por el
+          autor de la regla"**. SEGUNDA INSTANCIA del architect en este track; `familias.yaml`
+          fue la primera.
+    por_que_la_fila_importa_mas_que_el_error: >-
+      La regla anti-teatro la escribio el architect, el gate de procedencia se construyo para
+      hacerla mecanica, y la spec que formaliza el parte-bug incumplio la regla en su propia
+      §5. No es ironia: es la evidencia mas fuerte de que la disciplina no se sostiene con
+      autoria ni con conviccion. Quien escribio la regla la incumple igual — por eso el
+      framework la mecaniza en vez de confiarla. Contador de la clase para el architect: 2.
     construido:
       - "skills/nexus-explorar/assets/_parte-bug.yaml — 11 secciones, cada campo con su clase"
       - "check_procedencia.verificar_parte_bug() — estructura por nivel L2/L3, replica, familia"
@@ -1010,11 +1037,50 @@ candidatos_backlog:
       - "nexus/tools/render_parte_bug.py — YAML -> Markdown, con modo --diagnostico (§1-§7)"
     NO_construido_y_por_que:
       - id: PARTE-BUG-SIN-GATE-DE-ENTRADA
+        estado: resuelto_parcial
+        resolved_at: "2026-08-24"
         desc: >-
-          [D] No existe el hook que exija el parte-bug antes de implementar, ni el post-diff
+          [D] No existia el hook que exija el parte-bug antes de implementar, ni el post-diff
           que verifique diff ⊆ §8. La spec los daba por hechos. CONSECUENCIA HONESTA: el
-          formato se valida CUANDO SE ESCRIBE, pero NADA OBLIGA A ESCRIBIRLO. Es un artefacto
-          disponible y verificado, no un paso forzoso.
+          formato se validaba CUANDO SE ESCRIBIA, pero NADA OBLIGABA A ESCRIBIRLO.
+        correccion_del_architect: >-
+          "La omision honesta quedo en el PEOR ESTADO ESTABLE. Declararla en spec y ledger es
+          correcto y no alcanza: el sistema tiene formulario perfecto con puerta abierta —
+          ilusion de avance sin lazo cerrado, y el problema fundacional del arco (protocolo,
+          no virtud) sigue abierto para la puerta que mas importa."
+        de_donde_salio_el_diseno: >-
+          Del propio hallazgo que reportaba el hueco: se dijo que "bug en curso" no era un
+          estado que el framework representara. Lo es — es un campo de `_task_contract.json`,
+          que ya existe y que 6 hooks ya leen. El diseno estaba dentro de la queja.
+        fix_aplicado:
+          - "El contrato gana `puerta` (roto|construir|entender|revisar): residencia EJECUTABLE
+             para las 4 puertas de GUIA-PUERTAS.md, que se declaraban a si mismas 'doctrina, no
+             codigo... no motor que ejecuta'."
+          - "hooks/parte_bug_guard.py: puerta=roto + contrato activo + sin parte-bug valido ->
+             AVISA. Nunca bloquea."
+        por_que_avisa_y_no_bloquea: >-
+          hooks/PROMOTION.md exige >=2 avisos ignorados-y-dolidos antes de promover. Un guard
+          que estrena bloqueando lo primero que ve se desactiva por friccion antes de probar su
+          valor, y un guard desactivado enforza 0%. El aviso ES el instrumento que junta la
+          evidencia para decidir el bloqueo.
+        decision_de_evento: >-
+          Cableado en PreToolUse AUNQUE HOY SOLO AVISE. Si naciera en PostToolUse, promoverlo
+          exigiria MIGRAR DE EVENTO — y esa migracion es la que deja residuos huerfanos en
+          settings.json (B16, el bug que W3 tuvo que aprender a cazar). El evento se elige por
+          donde TERMINA el mecanismo, no por lo que hace en su primera version.
+        anti_ruido: >-
+          El EVENTO se emite siempre (es la metrica); el TEXTO se muestra una vez por tarea,
+          sellado contra el texto de `task`. Un aviso en cada Edit es la via mas rapida a que
+          se lo ignore, y "ignorado por ruidoso" contaminaria justo la evidencia que junta.
+        verificado_por: >-
+          [D] 5 caminos probados en repo aislado: puerta no vigilada -> precondition_absent sin
+          aviso · roto sin parte -> fired + aviso · segunda edicion misma tarea -> fired SIN
+          texto · parte valido -> passed · parte invalido -> fired con motivo distinto.
+        criterio_de_promocion_a_bloqueo: >-
+          >=2 avisos `fired` que hayan sido IGNORADOS y hayan DOLIDO (bug cerrado en la
+          instancia con la familia viva). La metrica sale del piloto: cuantas veces disparo y
+          QUE SE HIZO. Sin ese dato no se promueve.
+        pendiente: "el hook post-diff (diff ⊆ §8) sigue sin existir."
         costo_estimado: >-
           [I] Dos hooks nuevos + 2 filas de WIRING en los dos instaladores + su cableado. El
           pre-implementacion necesita ademas una definicion que la spec no tiene: "tarea
