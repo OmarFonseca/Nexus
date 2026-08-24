@@ -26,3 +26,13 @@ jobs:
       # --check, nunca --write: CI verifica, no reescribe el repo.
       - name: Diagrama de flujo al dia
         run: python nexus/tools/gen_skill_diagram.py --check
+
+      # Banco del ciclo de la puerta «roto» (nexus/EVAL_banco-ciclo-roto.md). Prueba las piezas
+      # JUNTAS: los fixtures individuales estaban todos verdes cuando aparecieron los 4 falsos
+      # positivos del piloto. Sin --quiet para que el reporte por clase quede en el log del CI.
+      - name: Banco del ciclo «roto» (A camino feliz · B gates · C falsos positivos)
+        run: python nexus/tools/test_ciclo_roto.py
+
+      # El manifiesto es el que cierra el grafo requiere/produce entre skills.
+      - name: Manifiesto de skills (cobertura, solapes, grafo cerrado, aciclico)
+        run: python nexus/tools/check_manifest.py
