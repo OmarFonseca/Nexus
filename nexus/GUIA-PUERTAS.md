@@ -1,9 +1,15 @@
 # NEXUS — GUIA-PUERTAS: las 4 puertas de intención (SPEC-NEXUS-MANIFIESTO §2)
 
-**Qué es esto:** doctrina, no código. El architect no tiene 33 skills en la cabeza;
-tiene cuatro intenciones. Esta guía las hace explícitas agrupando la tabla de
-routing existente — **no la reemplaza ni la duplica**. Implementación mínima según
-la spec: sección que Claude consulta como dato, no motor que ejecuta.
+**Qué es esto:** doctrina — con **una** residencia ejecutable, desde 2026-08-24. El architect
+no tiene 33 skills en la cabeza; tiene cuatro intenciones. Esta guía las hace explícitas
+agrupando la tabla de routing existente — **no la reemplaza ni la duplica**. Para el routing
+sigue siendo lo que era: sección que Claude consulta como dato, no motor que ejecuta.
+
+**Lo que cambió:** la puerta ya no es solo algo que se piensa. `_task_contract.json` declara
+`"puerta": "roto|construir|entender|revisar"`, y los guards la leen — ver §"La puerta como
+campo". Sin ese campo, las cuatro puertas eran doctrina que nada leía: nombrar bien una
+intención no la vuelve verificable, y este archivo no tenía forma de saber si alguien las
+estaba respetando.
 
 **Fuente única del routing:** `nexus/CORE.md §24.1`. Esta guía es una LECTURA de
 esa tabla agrupada en 4 categorías estables; si `§24.1` cambia, esta guía se relee,
@@ -25,6 +31,29 @@ Las puertas son estables aunque el catálogo de skills crezca o se contraiga: un
 skill nueva cae en una de las 4 (o en la excepción de captura), nunca crea una
 quinta. Si una skill no encaja en ninguna, es señal de que su propósito no está
 bien acotado (spec: "propósito de una línea").
+
+## La puerta como campo — residencia ejecutable
+
+`_task_contract.json` (lo escribe `nexus-anclaje` al anclar la tarea) declara:
+
+```json
+{ "active": true, "puerta": "roto", "task": "...", "scope_in": [...] }
+```
+
+Es el único campo del contrato que describe **la intención** y no el alcance. Existe para que
+los guards sepan **qué exigirle a la tarea**, que es algo que `scope_in` no puede decir: dos
+tareas con los mismos archivos no piden lo mismo si una arregla y la otra explora.
+
+| Puerta | Qué exige hoy |
+|---|---|
+| **roto** | `parte_bug_guard` **avisa** si se edita sin un `_parte-bug-*.yaml` válido (`nexus/SPEC-PARTE-BUG.md`). Avisa, no bloquea — la promoción espera sus ≥2 avisos ignorados |
+| **construir** · **entender** · **revisar** | nada todavía. **Declarado, no omitido:** cada una podría ganar su exigencia, y ninguna la tiene |
+
+Se empezó por `roto` porque es la puerta donde el protocolo más se salta —el bug urgente es
+la excusa perfecta para no barrer— y donde saltárselo cuesta más: se arregla la instancia
+nombrada y la clase queda viva. Las otras tres se agregan **cuando haya evidencia de que su
+ausencia duele**, no por simetría: un guard sin daño documentado detrás es fricción sin causa,
+y la fricción sin causa es cómo se desactivan los guards que sí importan.
 
 ## Cómo se usa
 

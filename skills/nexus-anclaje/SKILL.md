@@ -41,6 +41,11 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 1. **Reformulá en una línea** y confirma con el usuario si hay ambigüedad: **tarea**,
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
+   **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
+   (`nexus/GUIA-PUERTAS.md`). Es el único campo del contrato que describe la INTENCIÓN y no
+   el alcance, y existe para que los guards sepan qué exigirle a la tarea: con `roto`, la
+   puerta que más se salta el protocolo, `parte_bug_guard` avisa si se edita sin un
+   parte-bug válido. Sin este campo las cuatro puertas eran doctrina que nada leía.
 2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`.
    **Pérdida declarada:** este artefacto vive en `.nexus/` (ignorado, borrable con `git clean`). Es estado efímero de sesión/tarea: nada aquí debe asumirse persistente más allá de la sesión — lo que deba sobrevivir va a un artefacto versionado. Esto **enciende** el
    scope-guard (el hook empieza a denegar fuera de scope). Schema:
@@ -48,6 +53,7 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 ```json
 {
   "active": true,
+  "puerta": "roto",
   "task": "<una línea>",
   "criterio": "<condición verificable de 'listo'>",
   "scope_in":  ["src/loader.py", "tests/test_loader.py"],
