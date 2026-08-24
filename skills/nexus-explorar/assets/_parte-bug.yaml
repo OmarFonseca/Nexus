@@ -167,6 +167,7 @@ parte_bug:
     familia_depositada:            # el descubrimiento sobrevive a la sesion, o no ocurrio
       _clase: registro
       declarada_en_familias_yaml: false
+      depositada_en: ""            # alternativa: artefacto versionado donde SI se deposito
       familia_id: ""
       poblacion: null
 

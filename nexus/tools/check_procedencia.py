@@ -388,11 +388,18 @@ def verificar_parte_bug(datos, fallas, avisos):
             fallas.append("s11: CONFIRMADO sin re-correr el resolver de familia en §10. Un "
                           "bug se cierra cuando la FAMILIA esta verificada, no cuando la "
                           "instancia pasa su test")
-        if isinstance(n, int) and n > 1 and not (s10.get("familia_depositada") or {}).get(
-                "declarada_en_familias_yaml"):
-            fallas.append("s11: CONFIRMADO con familia de %d miembros sin depositar en "
-                          "familias.yaml. El descubrimiento que no se deposita muere con la "
-                          "sesion — y el proximo turno vuelve a barrer lo mismo" % n)
+        # La regla es "el descubrimiento se DEPOSITA en un artefacto versionado", no "se
+        # escribe en familias.yaml": ese archivo es el destino en un proyecto con .nexus/
+        # poblado, y no existe en todos (el framework mismo deposita en audit_ledger.yaml).
+        # Exigir el archivo en vez del acto convertia una regla correcta en un falso positivo
+        # para cualquier repo sin familias.yaml.
+        dep = s10.get("familia_depositada") or {}
+        if isinstance(n, int) and n > 1 and not (
+                dep.get("declarada_en_familias_yaml") or _no_vacio(dep, "depositada_en")):
+            fallas.append("s11: CONFIRMADO con familia de %d miembros sin depositar. Declarar "
+                          "`declarada_en_familias_yaml: true` o `depositada_en: <artefacto>`. "
+                          "El descubrimiento que no se deposita muere con la sesion — y el "
+                          "proximo turno vuelve a barrer lo mismo" % n)
 
 
 def partes_de(repo):
