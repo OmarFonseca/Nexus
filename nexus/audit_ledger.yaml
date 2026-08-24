@@ -1277,7 +1277,60 @@ candidatos_backlog:
           preguntaba "¿hay un parte?" cuando la pregunta es "¿hay un parte DE ESTO?".
         observado_en_produccion: "el guard no aviso al escribir el plan del 2/3, porque el parte del 1/3 lo satisfacia"
         fix: "el contrato gana `parte_bug` con la ruta; lo escribe feed_scope al alimentar. Sin el campo, se mantiene el glob (retrocompatible) y se marca `atado: false` en el evento."
-    pendiente: "bug 3 del piloto en adv — la prueba de PORTABILIDAD: hasta que un parte corra en un segundo repo, el formato es de nexus, no del framework"
+    piloto_bug_3_de_3:
+      fecha: "2026-08-24"
+      repo: "adv (C:/Proyectos_MOFV/asistente-voz) — REPO AJENO, prueba de portabilidad"
+      bug: "BUG-20260527-001 / FIX-20260527-002, status `proposed` en su fix_log"
+      parte: ".nexus/_parte-bug-final-interpreter-formato.yaml (en adv)"
+      resultado: NO_REPRODUCIBLE
+      hallazgo_principal: >-
+        [D] EL BUG YA NO EXISTE. La instruccion abierta que el fix cita como evidencia
+        (`Prompts.py:46`, "DECIDE el mejor formato") fue reemplazada por un template obligatorio
+        en los commits 88218d1 y d3812ee. El `proposed_change` del fix_log ESTA APLICADO y el
+        ledger sigue diciendo `proposed`. Es DERIVA entre el ledger y el codigo: el fix se hizo
+        a mano, fuera del pipeline, y el registro nunca se entero. El artefacto se actualizo
+        despues (last_updated 2026-08-18) sin corregir ese status.
+      por_que_lo_atrapo_el_formato: >-
+        §1 exige REPRODUCIR antes de teorizar. La replica fue un grep y fallo. Sin esa
+        exigencia se habria escrito un parte entero —arbol, matriz, familia, plan— de un
+        defecto arreglado hace meses. El costo del diagnostico completo se evito con UN comando.
+      falso_positivo_3_de_la_ronda:
+        clase: >-
+          [D] El formato NO MODELABA "intente reproducir y no se reproduce". El check exigia
+          `reproducida: true`, asi que el parte honesto de este caso era IMPOSIBLE de escribir —
+          el gate bloqueaba justo el resultado mas valioso y empujaba a diagnosticar un bug
+          inexistente.
+        fix: >-
+          `no_reproducible: true` como estado valido de §1, con la MISMA exigencia de evidencia
+          (el comando que se intento) y §11 declarando NO_REPRODUCIBLE. No reproducir y no haber
+          intentado se escriben igual; solo el comando los separa.
+      verdadero_positivo_del_gate_sobre_mi:
+        # El mas incomodo de reportar y el mas valioso de registrar.
+        que_paso: >-
+          [D] El gate BLOQUEO mi propio parte: declare `Prompts.py` en `nodos.elementos` y la
+          salida del comando que cite no lo contenia. Lo puse DE MEMORIA, sabiendolo por la
+          evidencia del bug. Es exactamente el defecto que el formato existe para impedir, y me
+          lo hizo a mi, escribiendo el piloto que mide el formato.
+        leccion: >-
+          Refuerza la tesis de CORE §2 desde el otro lado: no solo el autor de la regla la
+          incumple — la incumple MIENTRAS mide la regla. El gate no distingue autores.
+      hallazgo_de_portabilidad_del_ANCLAJE:
+        clase: >-
+          [D] `scope_guard` compara rutas RELATIVAS al root del contrato. Un patron absoluto a
+          otro repo (`C:/Proyectos_MOFV/.../.nexus/*`) NO matchea, porque el path llega como
+          `../../../Proyectos_MOFV/...`. El contrato de anclaje es POR-REPO y no modela
+          multi-repo.
+        estado: abierto
+        workaround_usado: "declarar tambien el patron relativo. Fragil: depende de la profundidad del cwd."
+        nota: >-
+          NO es un defecto del parte-bug sino del anclaje, y solo aparece trabajando entre
+          repos — que es exactamente lo que esta prueba hacia. Se registra sin arreglar.
+      veredicto_de_portabilidad: >-
+        El FORMATO es portable: el parte corrio en un repo ajeno, con sus barridos, su
+        familias.yaml y su fix_log, y produjo un resultado accionable a la primera. Lo que NO
+        es portable todavia es el ANCLAJE (ver arriba). La distincion importa: el artefacto
+        viaja, el contrato de scope no.
+    pendiente: "ninguno — piloto 3/3 completo"
 
   - id: PARTE-BUG-PLANTILLA-NO-ES-PARTE
     fecha: "2026-08-24"
