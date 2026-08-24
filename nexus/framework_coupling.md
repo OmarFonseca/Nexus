@@ -60,6 +60,7 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | B20 | Agregas un **artefacto nuevo dentro de `.nexus/`** | clasificalo: ¿responde *"qué sabemos del sistema"* (→ se versiona) o *"qué está haciendo esta persona ahora"* (→ al bloque de ignore de `nexus-inventory` P.5)? Y sincroniza los cuatro lugares donde vive esa lista: `NEXUS-INV-004`, `CORE §5`, `inventory` P.5 y la regla de `CLAUDE.md` | Ignorar de más es peor que de menos: el conocimiento que no se commitea no viaja, `git clean -fd` lo borra, y quien clona arranca de cero. Es el defecto que INV-004 tuvo hasta v1.27.0 — el invariante de "inocuidad" impedía el beneficio central del framework |
 | B25 | Cambias la lista de lo que INV-004 ignora (agregas/quitas una excepción de caso-por-caso) | los MISMOS 6 lugares que la definen: `framework_invariants.yaml`, `CORE.md §5`, `nexus-inventory` P.5, `nexus-health`, `CLAUDE.md` del architect, y el `.gitignore` de cualquier proyecto YA migrado bajo la version anterior | v1.27.0 excepcionaba respaldos y `.nexus_preview/` shadow por juicio "ruido vs señal"; v1.28.0 lo revirtio el mismo dia porque el architect decidio que ese juicio no le toca a una skill. Un invariante que cambia de criterio DEJA HUERFANOS los repos ya migrados con el criterio viejo — no alcanza con cambiar la definicion, hay que re-aplicarla a lo ya migrado |
 | B26 | Tocas **`nexus/lexico_prohibido.yaml`** (agregas/quitas una forma, o una excepción) | corre el fixture: `python nexus/tools/check_lexico.py nexus/tools/fixtures/lexico_rojo.md` debe seguir dando **exit 1**, y `python nexus/tools/check_lexico.py` sobre el framework debe seguir dando **exit 0**. Las dos puntas: si el fixture deja de tronar el check quedó ciego; si el framework se pone rojo, la forma nueva tiene falsos positivos o hay prosa sin barrer | El lexicón es DATO y el check es MECANISMO — por eso ampliarlo no toca código y no hay gate que lo mire. Una forma mal elegida rompe en silencio: `escribí`/`seguí` son voseo Y pretérito neutro de 1a persona a la vez, y `mira`/`será` comparten sufijo con el futuro. Agregar "por completitud" sin correr el fixture es exactamente cómo un check se vuelve ruido y deja de creerse |
+| B28 | Cambias la firma de `wiring_de`, `dir_de_hooks`, `actor_de` o `INSTALADORES` en `check_wiring.py` | **el parte de guardia los importa** (`hooks/nexus_map_sessionstart.py`, `_hooks_declarados`) para calcular el denominador del enforcement. Corre el hook y verifica que la línea siga diciendo "N de M declarados", no "denominador no legible" | El import es deliberado: reimplementar la resolución de actor en el hook dejaría dos lectores del `WIRING` que pueden divergir, y B27 sería cierto en uno y falso en el otro. El precio es este acoplamiento — declarado antes que descubierto. Falla en silencio hacia el formato degradado, nunca rompe la sesión: por eso hay que mirarlo, no esperar a que truene |
 | B27 | Renombras un hook, o cambias el `_ACTOR` con que firma sus eventos | son DOS identidades distintas y `check_wiring` W4 cruza una contra la otra: el `WIRING` lo nombra por **archivo**, el log lo registra por **`_ACTOR`**. W4 resuelve el actor leyendo `_ACTOR` del script (`actor_de()`), con fallback al nombre. Si cambias uno, verifica que el otro siga apuntando al mismo hook, y que el `_ACTOR` no colisione con el de otro emisor | Derivar el actor del nombre del archivo produjo acusaciones falsas contra hooks **vivos**: medido 2026-08-24, `nexus_map_sessionstart.py` firma `map_sessionstart` y `lexico_guard.py` firma `check_lexico`. Los dos tenían eventos y los dos fueron declarados ENFORCEMENT-FANTASMA. El fallback silencioso es lo que lo vuelve traicionero: no hay error, solo un actor que nunca aparece. Y un `_ACTOR` que coincide con el nombre de un check (el caso de `lexico_guard`) funciona hasta el día en que ese check se instrumenta: ahí las dos fuentes se mezclan sin forma de separarlas |
 | B24 | Copias archivos con `Get-ChildItem -Recurse` y `.Substring()` por longitud en un `.ps1` | calcula el prefijo con `(Get-Item $ruta).FullName`, nunca con la cadena interpolada (`"$Repo
 exus"`) — mismo patrón ya usado para `$HooksRoot` | `$env:TEMP` puede resolver en 8.3 short-name (`MIXTLI~1.FON`) mientras `Get-ChildItem` devuelve `.FullName` en forma larga (`mixtli.fonseca`): son la misma ruta con distinta LONGITUD de texto. El `Substring()` corta por conteo de caracteres, así que el desajuste dejaba basura al inicio de cada ruta relativa — `nexus/CORE.md` se instalaba en `nexusus/CORE.md`, la instalación *parecía* completarse (32 skills, versión correcta) y `nexus/` quedaba vacío salvo 4 subdirs. Encontrado recien porque nunca se habia corrido el instalador de punta a punta en un sandbox real — parsear no es instalar |
@@ -110,9 +111,36 @@ Tres casos propios, cada uno del salto siguiente:
   que existía para impedir. *Lección: "todavía no ocurrió" y "no corre" solo se distinguen con
   una ventana de observación declarada.*
 
+### Qué define el peldaño *auto-diagnosticado*: la terna del lazo cerrado
+
+El último peldaño no lo define la calidad del sensor sino **el lazo que lo rodea**. Un mecanismo
+está en *auto-diagnosticado* solo si cumple **las tres, juntas**:
+
+1. **Corre sin humano** — algo lo dispara: un hook, un gate, el parte de guardia. Si depende de
+   que alguien se acuerde de invocarlo, no corre.
+2. **Su hallazgo muta el veredicto o bloquea** — cambia un exit code, tiñe un check de rojo,
+   deniega una edición. Si solo imprime, no decide nada.
+3. **Deja rastro** — registra que corrió y qué concluyó. Sin rastro no se puede reconstruir
+   después si avisó, y *"¿avisó y nadie leyó?"* deja de ser una pregunta contestable.
+
+**Un sensor que falla cualquiera de las tres está en *instrumentado*, aunque sea correcto.**
+Declararlo más arriba es el mismo defecto que la escalera ya nombra, aplicado un peldaño después.
+
+- **W2 — el caso fundador, y el más incómodo: correcto en las tres detecciones, inútil por las
+  tres propiedades.** Detectó `lexico_guard` declarado y no cableado, lo dijo textual, y el
+  hallazgo murió ahí. No corría solo (`check_wiring` no estaba en pre-commit ni en CI, solo en
+  una fase manual de `nexus-health`); su hallazgo era `aviso` y no tocaba el exit code, así que
+  el caso cerraba en **VERDE** con el defecto adentro; y no dejaba rastro, porque el check no
+  está instrumentado — la pregunta *"¿el aviso salió y no se leyó?"* solo se pudo contestar
+  **reproduciendo** el estado desde un backup, nunca consultando un registro. El defecto se
+  descubrió construyendo, no midiendo. *Lección: un sensor correcto dentro de un lazo que no se
+  cierra produce exactamente el mismo resultado que no tenerlo.*
+
 **Regla operativa:** al agregar un mecanismo, pregunta en qué estado lo estás dejando. Dejarlo
 en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
-en *implementado* es cómo se llega a un enforcement que se cree activo y no corre.
+en *implementado* es cómo se llega a un enforcement que se cree activo y no corre. Para el último
+peldaño, la pregunta no es *"¿el sensor acierta?"* sino **las tres de la terna** — y basta que
+falle una para que el mecanismo esté un peldaño más abajo de donde se lo cree.
 
 ---
 
