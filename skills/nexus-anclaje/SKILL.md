@@ -42,7 +42,9 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
    **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
-   (`nexus/GUIA-PUERTAS.md`). Es el único campo del contrato que describe la INTENCIÓN y no
+   (`nexus/GUIA-PUERTAS.md`). **Enum cerrado y verificado**: `scope_guard` deniega si el valor
+   está fuera de la lista — un typo dejaba mudo al guard que lo lee, y un guard mudo parece
+   sano. Omitir el campo es válido (contratos previos); escribirlo mal, no. Es el único campo del contrato que describe la INTENCIÓN y no
    el alcance, y existe para que los guards sepan qué exigirle a la tarea: con `roto`, la
    puerta que más se salta el protocolo, `parte_bug_guard` avisa si se edita sin un
    parte-bug válido. Sin este campo las cuatro puertas eran doctrina que nada leía.

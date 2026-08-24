@@ -21,6 +21,9 @@ Output: exit 0 sin salida = no opinar (defer a permisos normales);
 import sys, json, os, fnmatch, re
 
 _ACTOR = "scope_guard"
+# Las 4 puertas de intencion (nexus/GUIA-PUERTAS.md). Enum cerrado: una quinta puerta seria
+# senal de que el proposito de la tarea no esta bien acotado, no de que falte una categoria.
+PUERTAS_VALIDAS = ("roto", "construir", "entender", "revisar")
 
 def _ev(root, event, outcome, **detail):
     """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
@@ -110,6 +113,24 @@ def main():
         out_deny("scope-guard: .nexus/_task_contract.json esta CORRUPTO (JSON invalido) - "
                  "no puedo evaluar el scope. Arregla el contrato (o desactivalo con "
                  "\"active\": false) y reintenta.")
+    # `puerta` fuera del enum: el typo muere donde nace. El schema del contrato vivia solo en
+    # prosa (SKILL.md) y NADIE lo validaba — scope_guard miraba sintaxis (CORRUPT) y nunca
+    # contenido, asi que `"puerta": "rotoo"` parseaba bien y dejaba a parte_bug_guard MUDO,
+    # con su silencio indistinguible del de un guard sano. Se valida solo si el campo esta
+    # PRESENTE: los contratos anteriores a 2026-08-24 no lo tienen y siguen siendo validos.
+    if isinstance(contract, dict) and contract.get("puerta") is not None:
+        p = str(contract.get("puerta")).strip().lower()
+        if p not in PUERTAS_VALIDAS:
+            ti0 = data.get("tool_input", {}) or {}
+            fp0 = (ti0.get("file_path") or ti0.get("notebook_path") or "").replace("\\", "/")
+            if (data.get("tool_name") in ("Edit", "Write", "MultiEdit")
+                    and fp0.endswith("_task_contract.json")):
+                out_allow()          # misma escotilla que CORRUPT: dejar reparar el contrato
+            out_deny("scope-guard: `puerta` invalida en .nexus/_task_contract.json: %r. "
+                     "Valores aceptados: %s (ver nexus/GUIA-PUERTAS.md). Un valor fuera del "
+                     "enum deja mudos a los guards que lo leen, y un guard mudo parece sano."
+                     % (contract.get("puerta"), " | ".join(PUERTAS_VALIDAS)), root)
+
     if not contract or not contract.get("active"):
         out_allow(root, "sin_contrato")  # sin tarea scoped activa -> el guard no opina
 
