@@ -347,9 +347,17 @@ def verificar_parte_bug(datos, fallas, avisos):
     obligatorias = list(SECCIONES_L3 if nivel == "L3" else SECCIONES_L2)
     s11 = pb.get("s11_conclusion") or {}
     aprobado = bool(pb.get("aprobacion_architect"))
-    cerrando = str(s11.get("estado_del_analisis") or "").strip().upper() in (
-        "CONFIRMADO", "NO_REPRODUCIBLE")
-    if not aprobado and not cerrando:
+    estado11 = str(s11.get("estado_del_analisis") or "").strip().upper()
+    # NO_REPRODUCIBLE es TERMINAL, no un cierre: lo que sigue es corregir el REGISTRO, jamas
+    # hacer un fix (tabla §2b). Un parte no-reproducible NO tiene plan ni regresion ni familia
+    # re-verificada que declarar — exigirselos empujaba a inventar sus secciones para poder
+    # decir que el bug no existe. Hallado por el banco del ciclo, caso A4.
+    terminal = estado11 == "NO_REPRODUCIBLE"
+    cerrando = estado11 == "CONFIRMADO"
+    if terminal:
+        obligatorias = [s for s in obligatorias if s not in (
+            "s8_puntos_modificacion", "s9_regresion", "s10_verificacion_propagacion")]
+    elif not aprobado and not cerrando:
         # Fase DIAGNOSTICO: el plan y el cierre todavia no tienen dueno que los haya llenado.
         obligatorias = [s for s in obligatorias if s not in (
             "s8_puntos_modificacion", "s9_regresion",
