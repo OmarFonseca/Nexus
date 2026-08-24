@@ -339,13 +339,28 @@ def verificar_parte_bug(datos, fallas, avisos):
                       "que secciones son obligatorias" % pb.get("nivel"))
         return
 
-    for sec in (SECCIONES_L3 if nivel == "L3" else SECCIONES_L2):
+    # Las secciones obligatorias dependen del NIVEL *y de la FASE*. La tabla seccion->fase->dueno
+    # (SPEC-PARTE-BUG §2b) reparte el parte entre skills: §1-§7 los cierra nexus-fix en MODO 1;
+    # §8 es MODO 2 y solo despues de la aprobacion; §9-§10 son de debug y correct. Exigirlas
+    # todas por nivel obligaba a escribir el PLAN antes de que el architect apruebe el
+    # DIAGNOSTICO — justo el orden que el formato existe para imponer al reves.
+    obligatorias = list(SECCIONES_L3 if nivel == "L3" else SECCIONES_L2)
+    s11 = pb.get("s11_conclusion") or {}
+    aprobado = bool(pb.get("aprobacion_architect"))
+    cerrando = str(s11.get("estado_del_analisis") or "").strip().upper() in (
+        "CONFIRMADO", "NO_REPRODUCIBLE")
+    if not aprobado and not cerrando:
+        # Fase DIAGNOSTICO: el plan y el cierre todavia no tienen dueno que los haya llenado.
+        obligatorias = [s for s in obligatorias if s not in (
+            "s8_puntos_modificacion", "s9_regresion",
+            "s10_verificacion_propagacion", "s11_conclusion")]
+    for sec in obligatorias:
         if not isinstance(pb.get(sec), dict):
-            fallas.append("%s: seccion obligatoria en %s y ausente o vacia" % (sec, nivel))
+            fallas.append("%s: seccion obligatoria en %s%s y ausente o vacia"
+                          % (sec, nivel, "" if aprobado or cerrando else " (fase diagnostico)"))
 
     # §1 — reproducir antes de teorizar. Es doctrina; aca es campo obligatorio.
     s1 = pb.get("s1_resumen") or {}
-    s11 = pb.get("s11_conclusion") or {}
     cond = s1.get("condicion_que_dispara") or {}
     # "Intente reproducir y NO se reproduce" es un RESULTADO, no un parte a medio hacer — y a
     # menudo el mas valioso: significa que el bug ya no existe y que el ledger que lo declara
