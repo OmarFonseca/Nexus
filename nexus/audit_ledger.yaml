@@ -840,7 +840,39 @@ candidatos_backlog:
           'map_sessionstart' y lexico_guard.py firma 'check_lexico'. Ambos CON eventos,
           ambos acusados de fantasma.
       - id: HOOK-FIRMA-CON-NOMBRE-DEL-CHECK
-        estado: abierto_con_medicion
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        por_que_ahora: >-
+          Argumento de DERIVADA, no de nivel: el costo de la discontinuidad estaba en su minimo
+          historico y crecia cada dia que el hook corria, mientras el riesgo era retroactivo e
+          irreversible. Esperar solo compraba riesgo con costo. La misma forma de argumento
+          sirve para cualquier renombre de identidad en un log append-only.
+        fix: >-
+          hooks/lexico_guard.py firma `_ACTOR = "lexico_guard"`. El log NO se reescribio —ese
+          precedente no se sienta: un log append-only que se edita deja de ser evidencia—.
+        costura_en_el_log: >-
+          [D] Evento `actor_renamed` (actor=lexico_guard, outcome=fired,
+          2026-08-24T16:40:50) con el conteo congelado ANTES del cambio: 16 huerfanos
+          (1 fired, 15 passed), rango 2026-08-23T05:21:54 .. 2026-08-24T16:40:22. Emitido
+          ANTES de renombrar, a proposito, para que sea el PRIMER evento del actor nuevo —
+          que es lo primero que se consulta al preguntar "¿por que este actor arranca despues
+          que su hook?".
+        consecuencia_esperada_que_NO_ocurrio: >-
+          [D] Se predijo ~5 avisos W4 ("lexico_guard sin eventos, ventana propia desde su
+          mtime") y se pidio pre-declararlos como consecuencia conocida. NO OCURRIERON:
+          check_wiring da VERDE y lexico_guard no aparece ni como aviso. Causa: el evento de
+          costura lleva outcome `fired`, asi que el actor nuevo tiene actividad desde el
+          instante cero y jamas entra en la rama "instrumentado y sin eventos".
+        regla_derivada: >-
+          **Todo renombre de actor emite su costura, y la costura no solo documenta: repara.**
+          El evento que explica la discontinuidad es tambien el que impide el falso positivo
+          que la discontinuidad habria producido. Dos objetivos, un evento — por eso la costura
+          va ANTES del renombre y con outcome `fired`, no despues ni como `passed`.
+        verificado_por: >-
+          [D] Primer evento del actor nuevo = la costura; segundo = operacion real
+          (lexico_check passed sobre _plan-hook-firma-y-taxonomia.md). Huerfanos congelados
+          en 16, no crecieron. check_wiring VERDE.
+        estado_anterior: abierto_con_medicion
         desc: >-
           [D] hooks/lexico_guard.py declara `_ACTOR = "check_lexico"`, el nombre del CHECK,
           no del hook.
@@ -917,9 +949,17 @@ candidatos_backlog:
           El fix honesto es detectar la LLAMADA, no el import (AST: buscar una invocacion a
           log/_ev alcanzable desde main). Es mas caro que el resto de W4 junto y merece su
           propia decision. Registrado con evidencia: 1 instancia [D].
+        escalon_intermedio: >-
+          Opcion de UNA LINEA que no exige la decision del AST: buscar la INVOCACION
+          (`_ev(` / `log(`) en vez del IMPORT (`"evlog" in texto`). NO prueba alcanzabilidad
+          —una llamada en codigo muerto sigue pasando— pero mueve el error de SISTEMATICO
+          (todo hook que importe evlog pasa) a RARO (solo el que llama desde una rama
+          inalcanzable). Queda escrito para que la decision no tenga que redescubrirlo; el
+          costo decide cual se toma cuando se autorice.
         gatillo: >-
           MANUAL. No hay sensor que cuente hooks con instrumentacion muerta — es exactamente
           la clase GATILLO-FANTASMA. Reabrir si aparece una segunda instancia.
+        pertenece_a_clase: DETECTAR-EXISTENCIA-NO-ES-DETECTAR-OPERACION
       - id: W2-FUERA-DEL-LAZO
         estado: resuelto
         resolved_at: "2026-08-24"
@@ -945,6 +985,39 @@ candidatos_backlog:
     resultado_medido: >-
       check_wiring pasa de 5 fallas a 2. Las 3 eliminadas eran falsas y estan probadas como
       falsas. Las 2 restantes son INDETERMINADAS, no confirmadas — ver INSTRUMENTACION-PARCIAL.
+
+  - id: DETECTAR-EXISTENCIA-NO-ES-DETECTAR-OPERACION
+    fecha: "2026-08-24"
+    estado: abierto_como_clase
+    categoria: defecto_de_metodo
+    la_clase: >-
+      Se mide que algo ESTE y se concluye que FUNCIONA. Son preguntas distintas y la primera es
+      siempre la facil de responder — por eso se la sustituye sin notarlo. Es la clase que
+      atraviesa casi todos los defectos de esta sesion.
+    instancias:
+      - id: H-02
+        fecha: "2026-08-18"
+        desc: >-
+          [D] Un contador CONGELADO se leyo como hook MUERTO. El contador existia y se consulto
+          correctamente; lo que no se midio fue si el hook llegaba a incrementarlo. Salia
+          temprano por su precondicion apagada.
+      - id: W4-INSTRUMENTADO-POR-PRESENCIA-DE-STRING
+        fecha: "2026-08-24"
+        desc: >-
+          [D] La PRESENCIA del texto "evlog" en un archivo se leyo como instrumentacion VIVA.
+          track_touched.py importaba evlog, definia _ev y nunca lo llamaba.
+    por_que_son_la_misma: >-
+      Es la misma sustitucion en los dos sentidos: existencia leida como operacion (W4) y
+      ausencia de senal leida como ausencia de mecanismo (H-02). Ninguna de las dos midio EL ACTO.
+      Que aparezcan separadas por meses y en capas distintas —una en el diagnostico de un hook,
+      otra en el meta-check que existe para no repetir ese diagnostico— es lo que la vuelve clase
+      y no coincidencia.
+    regla: >-
+      Al escribir un detector, nombra en una frase que EVENTO OBSERVABLE prueba la operacion. Si
+      la respuesta es "el simbolo esta definido", "el archivo lo menciona" o "el contador existe",
+      estas detectando existencia.
+    residencia_de_la_doctrina: "nexus/framework_coupling.md, doctrina de la escalera."
+    contador: 2
 
   - id: CODEQL-DATAFLOW
     fecha: "2026-08-24"
