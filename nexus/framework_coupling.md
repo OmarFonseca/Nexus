@@ -194,6 +194,35 @@ no se sube por haber corrido el instalador— aplicada un nivel más abajo: **c�
 código que corre**. Sin un evento en el log, "instrumentado" es una lectura del fuente, no una
 medición.
 
+### Las tres reglas de construcción de un guard
+
+Salieron de construir `parte_bug_guard` (2026-08-24) y aplican a **todo** guard posterior. Se
+escriben aquí para que no haya que redescubrirlas una por una, que es como se descubrieron.
+
+**1 · El evento se elige por el destino final, no por la primera versión.**
+Un guard que hoy avisa y mañana bloqueará se cablea **desde el inicio** en el evento donde va a
+bloquear (`PreToolUse` para una edición). Nacer en `PostToolUse` «porque hoy solo avisa» obliga
+a **migrar de evento** al promoverlo — y esa migración es exactamente la que deja entradas
+huérfanas en `settings.json`, el bug **B16** que W3 tuvo que aprender a cazar. El costo de
+elegir bien es cero; el de elegir cómodo se paga en una migración con residuos.
+
+**2 · Enforcement solo con daño documentado.**
+Una exigencia nueva se agrega cuando hay evidencia de que su ausencia **dolió**, nunca por
+simetría ni por completitud. Caso fundador: de las cuatro puertas, **solo `roto` tiene
+exigencia**; `construir`, `entender` y `revisar` quedaron **declaradas vacías**. Dar a las tres
+un guard «para que estén parejas» sería fricción sin causa — y la fricción sin causa es cómo se
+desactivan los guards que sí importan, incluido el que sí tenía razón. Una casilla vacía
+declarada es información; una llena sin motivo es deuda.
+
+**3 · El sensor y la alarma son cosas distintas.**
+El **evento** se emite siempre —es la medición, y de ella sale la evidencia que decidirá la
+promoción—; el **texto** se muestra con parsimonia (una vez por tarea, sellado contra la
+identidad de la tarea). Confundirlos rompe el instrumento en cualquiera de las dos direcciones:
+silenciar el evento para no molestar deja al guard sin datos para justificarse, y repetir el
+texto en cada operación lo vuelve ruido — y «ignorado por ruidoso» **contamina justamente la
+evidencia que estaba juntando**, porque un aviso desatendido por fatiga se cuenta igual que uno
+desatendido por desacuerdo.
+
 **Regla operativa:** al agregar un mecanismo, pregunta en qué estado lo estás dejando. Dejarlo
 en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
 en *implementado* es cómo se llega a un enforcement que se cree activo y no corre. Para el último
