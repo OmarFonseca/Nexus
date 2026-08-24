@@ -103,7 +103,65 @@ patrón equivalente.
 
 ---
 
-## Veredicto y consecuencia (fijados ahora)
+---
+
+# RESULTADO — corrida F-G1 del 2026-08-24
+
+> `ast-grep 0.45.2`, instalado con `npm i -g @ast-grep/cli` en **7 s**. Los criterios de abajo
+> son los que estaban escritos arriba **antes** de instalar nada.
+
+## Veredicto POR CLASE (nunca promediado — L1 de F-G0)
+
+| Clase | Casos corridos | Recall | Precisión | Veredicto |
+|---|---|---|---|---|
+| **(a)** familias de forma con población `[D]` | **0 de 3** | — | — | **NO CORRIDA** — requiere `adv/docs/nexus/familias.yaml`, que no existe en este repo |
+| **(b)** gemelos estructurales | 3 de 3 | **100%** | — | **GANA** |
+| **(c)** precisión / miembro-fantasma | 2 de 3 | — | c1 **100%** · c3 falla | **PASA el caso crítico**, falla el de discriminación |
+
+**Detalle de (b)** — poblaciones `[D]` re-medidas al correr, no heredadas:
+
+| Caso | Verdad `[D]` | ast-grep | Recall |
+|---|---|---|---|
+| b3 wrappers de evlog *(control positivo)* | 13 | 13 | **100%** |
+| b1 `hook_command` en instaladores gemelos | 2 | 2 | **100%** |
+| b2 bug 8.3 `relpath(normpath(…))` en `.py` | 3 | 3 | **100%** |
+
+**El control positivo pasa** → el banco está bien construido y lo que mide es la herramienta.
+
+**Detalle de (c):**
+- **c1 — el caso crítico**: 4 usos legítimos de `os.path.relpath` en el repo; el patrón de b2
+  marca **0**. Cero fantasmas justo donde un falso positivo llevaría a "arreglar" código sano.
+  El criterio decía *"un solo fantasma en c1 es fallo de clase"*: **no lo hay**.
+- **c3 — falla**: el patrón de b3 marca una función `_ev` que no instrumenta nada. **Discrimina
+  por nombre, no por forma.** Atenuante declarado, no excusa: ese fantasma es **sintético** —
+  se fabricó para la prueba y no existe en el corpus. La precisión *medida sobre código real*
+  es 100%; la debilidad es **potencial**, y aparecería el día que alguien llame `_ev` a otra cosa.
+
+## Lo que se midió y no estaba previsto
+
+- **Ventaja estructural confirmada, no supuesta.** `track_touched.py:95` tiene la expresión
+  **partida en dos líneas** y ast-grep la encontró igual. Un `grep` de la expresión completa la
+  habría perdido: es la diferencia entre parsear AST y buscar texto, medida en un caso real.
+- **El criterio «≤3 líneas» se roza.** b2 = 1 línea · b1 = 2 · **b3 = 4** (hicieron falta *dos*
+  patrones: la familia es `_ev` **y** `_evlog`, y un patrón simple no admite alternancia de
+  nombres). Mi primer intento con **un** solo patrón dio 12 de 13 — el faltante era `reanchor.py`,
+  que usa `def _evlog():`. **Fue defecto de mi patrón, no de la herramienta**, y por eso no se
+  puntuó ahí.
+- **La regla YAML `any` no funcionó en dos intentos** (0 resultados con `ast-grep scan`). Se
+  declara sin resolver: el formato compacto de una sola regla no se logró, y el que funciona
+  es el de dos patrones separados — que es justo el que cuesta 4 líneas.
+
+## Consecuencia aplicada
+
+**Veredicto PARCIAL: (b) gana, (c) pasa en lo crítico, (a) sin correr.** Según la tabla de
+consecuencias fijada arriba, adoptar el patrón como formato de `resolver` exige ganar **(a) y
+(b)**. Con (a) sin correr, **la adopción no se declara todavía** — se completa con la clase (a)
+sobre `adv`, que es donde viven esas familias.
+
+**No se retira ni se adopta: queda medido a medias y declarado así.** La política de doble
+formato sigue como estaba decidida y **no se activa** hasta que (a) cierre.
+
+## Veredicto y consecuencia (fijados ANTES de correr — se conservan para contraste)
 
 | Resultado | Consecuencia |
 |---|---|
