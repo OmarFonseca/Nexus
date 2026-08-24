@@ -1,0 +1,32 @@
+# Fixture — DEBE pasar. Mismas clases de afirmacion que parte_rojo, bien formadas.
+tarea: fixture de procedencia (positivo)
+nivel: L2
+
+guardas:
+  n: 8
+  procedencia:
+    comando: "rg -c 'def guard_' src/ --stats"
+    salida: |
+      src/a.py:3
+      src/b.py:5
+      8 matches
+    capturado_en: "2026-08-24T10:12:03Z"
+
+archivos_tocados:
+  lista: [a.py, b.py]
+  procedencia:
+    comando: "git diff --name-only"
+    salida: |
+      a.py
+      b.py
+
+otros_escritores:
+  n: 0
+  procedencia:
+    comando: "rg -l 'slots' src/ --glob '!tests/'"
+    salida: ""
+    salida_vacia_declarada: true
+    exit_code: 1
+
+decision: "se corrige el dispatcher y se declara la familia"
+sospecha: "[H] podria haber una octava guarda en middleware"
