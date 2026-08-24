@@ -31,7 +31,12 @@ Output: exit 2 + stderr = bloquea · exit 0 + JSON = avisa · exit 0 = pasa
 """
 import sys, json, os, subprocess
 
-_ACTOR = "check_lexico"
+# El hook firma con SU nombre, no con el del check que invoca. Firmaba "check_lexico" hasta
+# 2026-08-24: sin colision mientras check_lexico.py no emitiera, pero el riesgo era retroactivo
+# —al instrumentar el check, las dos fuentes quedaban inseparables HACIA ATRAS, sin campo que
+# las distinguiera—. Se renombro en su minimo historico de costo (16 eventos, 1 actor); la
+# costura esta en el log como evento `actor_renamed`. El log NO se reescribio: es append-only.
+_ACTOR = "lexico_guard"
 EDIT_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 EXT_PROSA = (".md", ".txt", ".yaml", ".yml")
 
