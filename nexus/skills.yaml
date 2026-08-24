@@ -219,6 +219,7 @@ skills:
         condicion: fuente de bug presente
         si_falta: bloquea
       - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, producido_por: nexus-sentinel, nota: warn_and_stamp}
+      - {artefacto: parte_bug, patron: '.nexus/_parte-bug-*.yaml', condicion: 'puerta roto con contrato activo', si_falta: avisa, producido_por: nexus-explorar, enforcado_por: hooks/parte_bug_guard.py, nota: 'verdad de 2026-08-24: guard cableado en PreToolUse, AVISANDO con evento en evlog. Promocion a `bloquea` cuando la metrica junte >=2 avisos ignorados-y-dolidos de uso normal (PROMOTION.md). Declararlo `bloquea` hoy seria declarado-sin-implementar.'}
     produce:
       - {artefacto: fix_log, patron: ".nexus/fix_log.yaml"}
       - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", nota: "productor real desde 2026-08-18 (P.4.5 mejoras adyacentes); antes estaba declarado sin ninguna fase que lo escribiera"}
@@ -546,6 +547,7 @@ skills:
       - {artefacto: nexus_dir, si_falta: avisa, nota: "H-10 cerrado 2026-08-18: el Paso 0 detecta la ausencia y ofrece /atlas; sigue en modo degradado si el architect lo pide. Aviso, no bloqueo — sin evidencia de dano (PROMOTION contador 0)"}
     produce:
       - {artefacto: parte_exploracion, patron: ".nexus/_parte-<tarea>.yaml"}
+      - {artefacto: parte_bug, patron: ".nexus/_parte-bug-*.yaml", nota: "especializacion del parte para la puerta roto (nexus/SPEC-PARTE-BUG.md). Plantilla en skills/nexus-explorar/assets/_parte-bug.yaml; validado por nexus/tools/check_procedencia.py. Lo consume nexus-fix"}
       - {artefacto: familias, patron: "docs/nexus/familias.yaml"}
       - {artefacto: metricas_exploracion, patron: "docs/nexus/metricas-exploracion.yaml"}
     divergencia_invocacion: 'deriva a /atlas (repos sin NEXUS) por nombre'
