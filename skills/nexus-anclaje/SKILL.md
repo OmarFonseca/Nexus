@@ -44,6 +44,18 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
    **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
    (`nexus/GUIA-PUERTAS.md`).
 
+   **Si la tarea invoca una skill, la puerta NO se decide: se lee del manifiesto.**
+
+   ```
+   python nexus/tools/puerta_skill.py <skill>     # nexus-fix -> roto
+   ```
+
+   No es un mecanismo nuevo — el anclaje ya escribía el contrato, y ahora **gana una lectura**.
+   Lo que evita es tener que *acordarse*, que es justo lo que el framework no confía a nadie. Y
+   tiene una consecuencia que no se ve al escribirla: una skill **nueva** de puerta `roto` queda
+   vigilada por `parte_bug_guard` **sin cablear nada**, porque su puerta sale del manifiesto y
+   no de una lista en el guard. Si la skill declara varias, la tool avisa en vez de elegir sola.
+
    **Los tres campos de dominio cerrado se validan en escritura** — `scope_guard` deniega el
    contrato si alguno queda fuera de su enum, con escotilla para repararlo. Omitirlos es
    válido (contratos previos); escribirlos mal, no:
