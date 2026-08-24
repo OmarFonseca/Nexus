@@ -840,33 +840,102 @@ candidatos_backlog:
           'map_sessionstart' y lexico_guard.py firma 'check_lexico'. Ambos CON eventos,
           ambos acusados de fantasma.
       - id: HOOK-FIRMA-CON-NOMBRE-DEL-CHECK
-        estado: abierto
+        estado: abierto_con_medicion
         desc: >-
           [D] hooks/lexico_guard.py declara `_ACTOR = "check_lexico"`, el nombre del CHECK,
-          no del hook. Como nexus/tools/check_lexico.py no usa evlog, hoy no hay colision
-          real y los eventos son atribuibles. Pero el dia que se instrumente el check, las
-          dos fuentes se mezclan sin forma de separarlas. No se arregla aqui: cambiar el
-          actor rompe la continuidad de los 2 eventos historicos, y eso es una decision.
+          no del hook.
+        evidencia_2026-08-24: >-
+          [D] 11 eventos historicos firmados como 'check_lexico' (1 fired, 10 passed), emisor
+          UNICO y sin rollup rotado. La colision es hoy IMPOSIBLE porque nexus/tools/
+          check_lexico.py no usa evlog. El riesgo es diferido y retroactivo: el dia que se
+          instrumente el check —y B19 lo pide para todo hook— las dos fuentes quedan
+          inseparables hacia atras, porque no hay campo que distinga quien emitio.
+        costo_2026-08-24: >-
+          [D] 1 linea de codigo. El precio real no es el cambio sino la discontinuidad: los 11
+          eventos quedan huerfanos bajo un actor que ya nadie emite, y lexico_guard renace con
+          cero — 5 sesiones en aviso W4 y nombrado en "SIN EVENTOS" del parte. La alternativa
+          sin pérdida seria migrar el log reescribiendolo, que contradice su naturaleza
+          append-only y sienta un precedente peor que el defecto.
+        decision: pendiente del architect
       - id: INSTRUMENTACION-PARCIAL
-        estado: abierto
+        estado: resuelto
+        resolved_at: "2026-08-24"
         desc: >-
           [D] Un hook que no emite en su ruta de salida temprana es INDISTINGUIBLE de uno
-          muerto. proyecto_gate.py solo emite en _out_allow/_out_deny; track_touched.py
-          tiene 7 `sys.exit(0)` tempranos, uno comentado "no se registra". Son las 2 fallas
-          W4 que quedan tras el fix, y W4 no puede decidirlas: le falta el evento que
-          diria "corri y sali temprano". Cualquier veredicto sobre ellas hoy seria [H].
+          muerto. Eran las 2 fallas W4 que quedaban, ambas [H].
+        lo_que_se_encontro_al_arreglarlo: >-
+          [D] Peor que "parcial" en los dos casos, y por razones distintas.
+          (a) track_touched.py DEFINIA `_ev` y NUNCA lo invocaba: instrumentacion presente y
+          muerta. W4 lo daba por instrumentado porque detecta con `"evlog" in texto` — un test
+          de PRESENCIA DE STRING, no de uso.
+          (b) proyecto_gate.py tenia la rama correcta y elegida (`out_allow(root,
+          "sin_charter")` -> precondition_absent) pero INALCANZABLE: find_charter devuelve
+          (None, None) sin charter, y out_allow no registra sin root. El outcome mas
+          informativo del gate no podia llegar al log jamas.
+        fix: >-
+          Ambos emiten los 4 outcomes del contrato en todas sus salidas. proyecto_gate y
+          track_touched ganan `repo_log()` para tener raiz de log antes de conocer la del
+          contrato o del charter.
+        verificado_por: >-
+          [D] Eventos reales en el log: proyecto_gate 9x precondition_absent motivo=sin_charter
+          (sano: este repo no tiene PROYECTO.md) y 1x fuera_de_alcance; track_touched fired
+          motivo=archivo_agregado y passed motivo=archivo_ya_registrado. check_wiring pasa de
+          2 fallas a 0 — VERDE. Los 2 indeterminados son ahora [D].
       - id: W2-ES-AVISO-NO-FALLA
-        estado: abierto
+        estado: resuelto
+        resolved_at: "2026-08-24"
         desc: >-
-          [D] Un hook declarado y no cableado es B14 literal —mecanismo versionado no es
-          mecanismo activo—, que es la razon de ser del check, y sale como aviso sin tocar
-          el exit code. Fix propuesto: W2 pasa a `fallas`. NO se aplico: el architect acoto
-          el fix a la logica de W4. Queda con evidencia, esperando autorizacion.
+          [D] Un hook declarado y no cableado es ENFORCEMENT-FANTASMA por definicion y B14
+          literal, y salia como aviso sin tocar el exit code: el caso cerraba en VERDE con el
+          hallazgo adentro. El veredicto estaba invertido justo en la razon de ser del check.
+        fix: "W2 pasa de `avisos` a `fallas`."
+        verificado_por: >-
+          [D] Prueba negativa contra settings.json.bak-20260824-093950: dos [FALLA] W2,
+          resultado ROJO, exit 1. Antes: dos [AVISO], VERDE.
       - id: PARTE-DE-GUARDIA-SIN-DENOMINADOR
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: "[D] Ver cuarta_causa_no_prevista. El parte contaba actores del log y lo llamaba 'hooks'."
+        fix: >-
+          La linea reporta "N de M declarados con eventos" con el DENOMINADOR leido del WIRING
+          —no contado del log, que era el defecto— y NOMBRA a los declarados sin eventos: la
+          ausencia visible es el punto entero. Reusa check_wiring (wiring_de/actor_de) en vez
+          de reimplementar, para que B27 no diverja entre los dos lectores.
+        verificado_por: >-
+          [D] Linea emitida: "enforcement: 2003 evaluaciones · 79 disparos · 5 sesiones ·
+          11 de 12 declarados con eventos · SIN EVENTOS: procedencia_gate".
+      - id: W4-INSTRUMENTADO-POR-PRESENCIA-DE-STRING
         estado: abierto
         desc: >-
-          [D] Ver cuarta_causa_no_prevista. Fix propuesto: reportar "N de M hooks con
-          eventos". Barato. NO se aplico por el mismo acotamiento de alcance.
+          [D] W4 decide si un hook esta instrumentado con `"evlog" in ruta.read_text()`. Es un
+          test de PRESENCIA DE STRING, no de uso: track_touched.py importaba evlog, definia
+          `_ev` y NUNCA lo llamaba, y aun asi contaba como instrumentado. La consecuencia es
+          la peor posible para un meta-check: el hook cae en la rama "instrumentado y sin
+          eventos", o sea que se lo acusa de FANTASMA cuando el defecto real es que su
+          instrumentacion esta muerta. Diagnostico invertido, no solo impreciso.
+        por_que_no_se_arregla_aqui: >-
+          El fix honesto es detectar la LLAMADA, no el import (AST: buscar una invocacion a
+          log/_ev alcanzable desde main). Es mas caro que el resto de W4 junto y merece su
+          propia decision. Registrado con evidencia: 1 instancia [D].
+        gatillo: >-
+          MANUAL. No hay sensor que cuente hooks con instrumentacion muerta — es exactamente
+          la clase GATILLO-FANTASMA. Reabrir si aparece una segunda instancia.
+      - id: W2-FUERA-DEL-LAZO
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: >-
+          [D] W2 acertaba y era inutil por las TRES propiedades del lazo cerrado: no corria
+          solo, su hallazgo no mutaba veredicto, no dejaba rastro.
+        fix: >-
+          (1) corre solo: el parte de guardia ejecuta check_wiring en cada SessionStart, por la
+          misma puerta que check_manifest; (2) muta veredicto: W2 es falla -> ROJO -> exit 1,
+          y levanta alerta en el parte; (3) deja rastro: el evento parte_de_guardia registra
+          los veredictos en su detail, no solo cuantas lineas imprimio.
+          Explicitamente SIN pre-commit: con el lazo cerrado por estas tres, no hace falta todavia.
+        costo_medido: >-
+          [D] check_wiring 177-208 ms (mediana ~192), del mismo orden que check_manifest
+          199-223 ms que ya corria. Parte completo: 603 ms, 1x por sesion.
+        residencia_de_la_doctrina: "nexus/framework_coupling.md, doctrina de la escalera — W2 es el caso fundador de la terna."
     leccion: >-
       Los sensores no fallaron por no existir ni por estar mal escritos: W2 acerto y lo dijo
       con todas las letras. Fallaron por lo que los rodea — no corren solos, su hallazgo no
