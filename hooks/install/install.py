@@ -31,6 +31,9 @@ HOOKS_DIR = Path(__file__).resolve().parent.parent
 # Definicion canonica del cableado de framework. Fuente unica. (evento, matcher, script, timeout)
 WIRING = [
     ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit|Bash", "proyecto_gate.py",        10),
+    # PreToolUse aunque hoy solo avise: promoverlo a bloqueo desde PostToolUse exigiria
+    # migrar de evento, y esa migracion es la que deja residuos huerfanos (B16).
+    ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit",      "parte_bug_guard.py",      10),
     ("SessionStart",     "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
     ("SessionStart",     "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
     ("SessionEnd",       "",                                       "poe_close.py",             10),
