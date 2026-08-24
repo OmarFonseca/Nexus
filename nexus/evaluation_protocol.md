@@ -2,7 +2,7 @@
 
 ```yaml
 contract: evaluation_protocol
-nexus_core_version: 1.25.0
+nexus_core_version: 1.28.0
 status: active
 referenced_by: CORE.md §9 (Reviewer pass)
 ```
@@ -89,3 +89,111 @@ Antes de cerrar una evaluación:
 
 Si alguna respuesta es "no" → la evaluación no está completa. Este check es parte del
 `objective_check` de `nexus-audit` (`six_hats_complete`).
+
+---
+
+# F-G0 — Diseño de bancos de evaluación
+
+> **Residencia de F-G0.** Se citaba como regla vinculante sin estar escrita en ninguna
+> parte (verificado por grep, 2026-08-24: cero ocurrencias en el repo). Una regla que
+> gobierna cómo se evalúa pero vive en la memoria de quien la enuncia es el mismo modo de
+> fallo que el track de exploración combate: mapa hablado sin territorio escrito.
+>
+> **Cualquier evaluación de una herramienta, técnica o cambio con costo-de-error alto cita
+> este protocolo.** Los seis sombreros de arriba gobiernan el JUICIO; F-G0 gobierna la
+> MEDICIÓN que alimenta ese juicio.
+
+## La regla fundadora
+
+**Una prueba única, elegida por quien ya conoce la respuesta, no es evidencia.**
+
+Es el sesgo más barato de cometer y el más caro de detectar: quien evalúa elige —sin
+mala fe— el caso que sabe que va a funcionar. El resultado es verdadero y la conclusión
+falsa.
+
+## Las 6 exigencias de un banco válido
+
+1. **Cerrado antes de correr.** Casos, verdad-base, criterio y consecuencia se fijan y se
+   escriben ANTES de instalar la herramienta o ejecutar la primera prueba. Un banco que se
+   completa mientras se corre se acomoda al resultado.
+
+2. **Multi-clase, mínimo 3 preguntas por clase.** Una clase es un TIPO de pregunta, no un
+   caso. Si la herramienta puede fallar por razones distintas, cada razón es una clase.
+
+3. **Verdad-base `[D]`, derivada por comando.** La población real de cada caso se establece
+   ejecutando, no recordando. Si la verdad-base sale de la memoria del operador, el banco
+   mide memoria.
+
+4. **Criterio bidireccional, fijado antes.** Qué cuenta como GANA y qué cuenta como PIERDE,
+   ambos explícitos. «Gana si funciona» no es criterio: no tiene condición de derrota.
+
+5. **Línea base declarada.** Contra qué se compara — el método actual, con su costo real.
+   Sin línea base, cualquier resultado positivo parece suficiente.
+
+6. **Consecuencia comprometida antes del resultado.** Qué se hace si gana y qué si pierde,
+   escrito antes de saberlo. Sin esto, un resultado negativo se reinterpreta hasta que
+   deje de serlo.
+
+## Las dos lecciones que este protocolo incorpora
+
+Ambas salieron de la evaluación de Graphify (2026-08-24) y son correcciones permanentes:
+
+### L1 — Prohibido promediar entre clases
+
+**Un veredicto único sobre clases heterogéneas no describe a ninguna.**
+
+Caso resuelto: el banco de Graphify declaró 3 casos bajo el rótulo «familias» y los
+promedió a **1/3**. Los 3 pertenecían a dos clases distintas de pregunta. Por clase el
+resultado real era **100%** (destino estructural compartido) y **0%** (repetición de
+patrón). El promedio llevó a concluir que una predicción registrada había fallado, cuando
+la predicción era sobre la clase que dio 100%.
+
+**Regla:** el veredicto se reporta **por clase**, con su recall contra verdad `[D]`. El
+promedio entre clases queda prohibido. Si se necesita un número único, se justifica por
+qué las clases son comparables — y si no se puede justificar, no hay número único.
+
+### L2 — Control positivo obligatorio
+
+**Todo banco incluye al menos un caso que la herramienta DEBE resolver.**
+
+Sin control positivo, un banco que da 0% en todo no distingue entre «la herramienta no
+sirve» y «el banco está mal construido». El control positivo es el falsador del
+instrumento de medición, no de la herramienta.
+
+Si el control positivo falla, **el banco se descarta y se rediseña** — no se reporta el
+resultado.
+
+## Limitación que casi siempre aplica, y se declara
+
+**El juez ciego rara vez es posible.** El experimento B2 usó etiquetado X/Y/Z y un juez
+que no sabía qué condición miraba. Un operador solo no puede replicarlo.
+
+Mitigaciones aceptables, en orden de fuerza:
+1. Casos tomados de artefactos declarados **antes** de la evaluación (`familias.yaml`,
+   `fix_log`), no de hallazgos de la sesión en curso.
+2. Procedimiento de consulta pre-registrado, mecánico e idéntico para todos los casos.
+3. Clases de precisión —falsos positivos— que el operador no puede desear.
+
+Sin juez ciego, el resultado vale como **coherencia interna, no como eficacia probada**.
+Ese es el mismo veredicto que el ledger dio al dogfood de `nexus-rpe`. Se declara en el
+reporte, no se omite.
+
+## Verificación de un banco (antes de correrlo)
+
+- ¿Está cerrado y escrito antes de ejecutar la primera prueba?
+- ¿Tiene >=2 clases y >=3 preguntas por clase?
+- ¿Cada verdad-base se derivó por comando y está marcada `[D]`?
+- ¿El criterio dice qué es perder, no solo qué es ganar?
+- ¿Hay línea base con su costo real?
+- ¿Hay control positivo? (L2)
+- ¿La consecuencia de ganar y de perder está comprometida por escrito?
+- ¿Se declaró la ausencia de juez ciego y su mitigación?
+
+Una respuesta «no» → el banco no está cerrado. Correrlo produce un número, no evidencia.
+
+## Casos resueltos bajo este protocolo
+
+| Evaluación | Reporte | Veredicto |
+|---|---|---|
+| Graphify (grafo de conocimiento) | `EVAL_graphify-reporte-formal.md` | RETIRO con resultado negativo declarado |
+| `ast-grep` (búsqueda estructural) | `EVAL_ast-grep-banco-cerrado.md` | banco cerrado, pendiente de correr |
