@@ -61,7 +61,7 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | B25 | Cambias la lista de lo que INV-004 ignora (agregas/quitas una excepción de caso-por-caso) | los MISMOS 6 lugares que la definen: `framework_invariants.yaml`, `CORE.md §5`, `nexus-inventory` P.5, `nexus-health`, `CLAUDE.md` del architect, y el `.gitignore` de cualquier proyecto YA migrado bajo la version anterior | v1.27.0 excepcionaba respaldos y `.nexus_preview/` shadow por juicio "ruido vs señal"; v1.28.0 lo revirtio el mismo dia porque el architect decidio que ese juicio no le toca a una skill. Un invariante que cambia de criterio DEJA HUERFANOS los repos ya migrados con el criterio viejo — no alcanza con cambiar la definicion, hay que re-aplicarla a lo ya migrado |
 | B26 | Tocas **`nexus/lexico_prohibido.yaml`** (agregas/quitas una forma, o una excepción) | corre el fixture: `python nexus/tools/check_lexico.py nexus/tools/fixtures/lexico_rojo.md` debe seguir dando **exit 1**, y `python nexus/tools/check_lexico.py` sobre el framework debe seguir dando **exit 0**. Las dos puntas: si el fixture deja de tronar el check quedó ciego; si el framework se pone rojo, la forma nueva tiene falsos positivos o hay prosa sin barrer | El lexicón es DATO y el check es MECANISMO — por eso ampliarlo no toca código y no hay gate que lo mire. Una forma mal elegida rompe en silencio: `escribí`/`seguí` son voseo Y pretérito neutro de 1a persona a la vez, y `mira`/`será` comparten sufijo con el futuro. Agregar "por completitud" sin correr el fixture es exactamente cómo un check se vuelve ruido y deja de creerse |
 | B28 | Cambias la firma de `wiring_de`, `dir_de_hooks`, `actor_de` o `INSTALADORES` en `check_wiring.py` | **el parte de guardia los importa** (`hooks/nexus_map_sessionstart.py`, `_hooks_declarados`) para calcular el denominador del enforcement. Corre el hook y verifica que la línea siga diciendo "N de M declarados", no "denominador no legible" | El import es deliberado: reimplementar la resolución de actor en el hook dejaría dos lectores del `WIRING` que pueden divergir, y B27 sería cierto en uno y falso en el otro. El precio es este acoplamiento — declarado antes que descubierto. Falla en silencio hacia el formato degradado, nunca rompe la sesión: por eso hay que mirarlo, no esperar a que truene |
-| B27 | Renombras un hook, o cambias el `_ACTOR` con que firma sus eventos | son DOS identidades distintas y `check_wiring` W4 cruza una contra la otra: el `WIRING` lo nombra por **archivo**, el log lo registra por **`_ACTOR`**. W4 resuelve el actor leyendo `_ACTOR` del script (`actor_de()`), con fallback al nombre. Si cambias uno, verifica que el otro siga apuntando al mismo hook, y que el `_ACTOR` no colisione con el de otro emisor | Derivar el actor del nombre del archivo produjo acusaciones falsas contra hooks **vivos**: medido 2026-08-24, `nexus_map_sessionstart.py` firma `map_sessionstart` y `lexico_guard.py` firma `check_lexico`. Los dos tenían eventos y los dos fueron declarados ENFORCEMENT-FANTASMA. El fallback silencioso es lo que lo vuelve traicionero: no hay error, solo un actor que nunca aparece. Y un `_ACTOR` que coincide con el nombre de un check (el caso de `lexico_guard`) funciona hasta el día en que ese check se instrumenta: ahí las dos fuentes se mezclan sin forma de separarlas |
+| B27 | Renombras un hook, o cambias el `_ACTOR` con que firma sus eventos | son DOS identidades distintas y `check_wiring` W4 cruza una contra la otra: el `WIRING` lo nombra por **archivo**, el log lo registra por **`_ACTOR`**. W4 resuelve el actor leyendo `_ACTOR` del script (`actor_de()`), con fallback al nombre. Si cambias uno, verifica que el otro siga apuntando al mismo hook, y que el `_ACTOR` no colisione con el de otro emisor | Derivar el actor del nombre del archivo produjo acusaciones falsas contra hooks **vivos**: medido 2026-08-24, `nexus_map_sessionstart.py` firma `map_sessionstart`, y `lexico_guard.py` firmaba `check_lexico` (ya corregido ese mismo día). Los dos tenían eventos y los dos fueron declarados ENFORCEMENT-FANTASMA. El fallback silencioso es lo que lo vuelve traicionero: no hay error, solo un actor que nunca aparece. Y un `_ACTOR` que coincide con el nombre de un **check** funciona hasta el día en que ese check se instrumenta — ahí las dos fuentes se mezclan **hacia atrás**, sin campo que las distinga: por eso se renombra en el mínimo de costo, no cuando duele. **Todo renombre emite `actor_renamed` con el conteo de huérfanos**, y esa costura no solo documenta: al llevar `outcome: fired` le da actividad al actor nuevo desde el instante cero, así que W4 no lo acusa por una discontinuidad que ya está explicada. El log **no** se reescribe |
 | B24 | Copias archivos con `Get-ChildItem -Recurse` y `.Substring()` por longitud en un `.ps1` | calcula el prefijo con `(Get-Item $ruta).FullName`, nunca con la cadena interpolada (`"$Repo
 exus"`) — mismo patrón ya usado para `$HooksRoot` | `$env:TEMP` puede resolver en 8.3 short-name (`MIXTLI~1.FON`) mientras `Get-ChildItem` devuelve `.FullName` en forma larga (`mixtli.fonseca`): son la misma ruta con distinta LONGITUD de texto. El `Substring()` corta por conteo de caracteres, así que el desajuste dejaba basura al inicio de cada ruta relativa — `nexus/CORE.md` se instalaba en `nexusus/CORE.md`, la instalación *parecía* completarse (32 skills, versión correcta) y `nexus/` quedaba vacío salvo 4 subdirs. Encontrado recien porque nunca se habia corrido el instalador de punta a punta en un sandbox real — parsear no es instalar |
 | B23 | Tocas **`hook_command` / el intérprete** en un instalador de cableado | hacelo en **los DOS**: `hooks/install/install.py` y `skills/nexus-anclaje/install/install.py` son gemelos (mismo `hook_command`, `is_ours`, `entry_for`, `atomic_write`), distinto scope | El literal `python` estuvo en ambos: era una apuesta sobre el PATH que tendría Claude Code al disparar la hook, no sobre el que corrió el instalador. Cambiar uno solo deja la mitad de las hooks cableadas contra un comando que puede no existir. Ojo con lo que NO hay que tocar: `is_ours()` y el W2 de `check_wiring` matchean por **ruta del script**, no por el prefijo — por eso cambiar el intérprete no rompe idempotencia ni el check |
@@ -135,6 +135,61 @@ Declararlo más arriba es el mismo defecto que la escalera ya nombra, aplicado u
   **reproduciendo** el estado desde un backup, nunca consultando un registro. El defecto se
   descubrió construyendo, no midiendo. *Lección: un sensor correcto dentro de un lazo que no se
   cierra produce exactamente el mismo resultado que no tenerlo.*
+
+### Detectar existencia no es detectar operación
+
+La clase que atraviesa casi todos los defectos de arriba, y la más barata de cometer: **se mide
+que algo *esté* y se concluye que *funciona*.** Son preguntas distintas, y la primera es siempre
+la fácil de responder — por eso se la sustituye sin notarlo.
+
+Dos instancias `[D]`, ambas propias, separadas por meses y en capas distintas:
+
+- **H-02** — un contador *congelado* se leyó como hook **muerto**. El contador existía y se
+  consultó correctamente: lo que no se midió fue si el hook llegaba a incrementarlo. Salía
+  temprano por su precondición.
+- **W4-string** — la *presencia* del texto `"evlog"` en un archivo se leyó como instrumentación
+  **viva**. `track_touched.py` importaba evlog, definía `_ev` y nunca lo llamaba.
+
+Son la misma sustitución en los dos sentidos: existencia leída como operación (W4), y ausencia
+de señal leída como ausencia de mecanismo (H-02). **Lo que ninguna de las dos midió fue el acto.**
+
+**Regla:** cuando escribas un detector, nombra en una frase qué evento observable prueba la
+operación. Si la respuesta es "el símbolo está definido", "el archivo lo menciona" o "el
+contador existe", estás detectando existencia.
+
+**El fix de W4 y su escalón intermedio.** El fix completo —AST: buscar una invocación a
+`log`/`_ev` alcanzable desde `main`— es más caro que el resto de W4 junto y espera autorización
+con gatillo manual. Pero hay un escalón de **una línea** que no exige esa decisión: buscar la
+**invocación** (`_ev(` / `log(`) en vez del **import** (`"evlog" in texto`). No prueba
+alcanzabilidad —una llamada en código muerto sigue pasando— pero convierte el error de
+**sistemático** (todo hook que importe evlog pasa) en **raro** (solo el que llama desde una rama
+inalcanzable). El costo decide cuál se toma; la opción queda escrita para que la decisión no
+tenga que redescubrirla.
+
+### Los cuatro estados de la instrumentación
+
+"Instrumentado" y "sin instrumentar" no agotan el espacio. Entre los dos viven dos estados que
+esta casa produjo, ambos `[D]`, y que **se comportan como "sin instrumentar" mientras se
+declaran como "instrumentado"** — la peor combinación posible:
+
+| Estado | Qué pasa | Caso `[D]` |
+|---|---|---|
+| **sin instrumentar** | no hay llamada a evlog | honesto: W4 lo dice y no acusa |
+| **presente-y-muerta** | el emisor está definido y **nunca se invoca** | `track_touched.py`: `_ev` definido, cero llamadas |
+| **presente-e-inalcanzable** | la llamada existe, con el outcome bien elegido, pero **su rama no se alcanza** | `proyecto_gate.py`: `out_allow(root, "sin_charter")` con `root` siempre `None` ahí |
+| **instrumentado (vivo)** | emite, y hay evento que lo prueba | el resto |
+
+**W4 hoy no distingue los cuatro:** colapsa los tres primeros según si el string `"evlog"`
+aparece, y a los dos del medio los manda a la rama "instrumentado y sin eventos" — donde se los
+acusa de **ENFORCEMENT-FANTASMA**. El diagnóstico no queda impreciso: queda **invertido**, porque
+señala el síntoma opuesto a la causa. La tabla existe para que el fix futuro tenga el mapa
+entero y no arregle solo la casilla que se vio primero.
+
+**Regla:** ningún parte declara *"instrumentado"* sin **evento vivo que lo respalde**. Es la
+misma verificación-de-vida que ya se aplica a los hooks cableados —*cableado ≠ vivo*, la escalera
+no se sube por haber corrido el instalador— aplicada un nivel más abajo: **código presente ≠
+código que corre**. Sin un evento en el log, "instrumentado" es una lectura del fuente, no una
+medición.
 
 **Regla operativa:** al agregar un mecanismo, pregunta en qué estado lo estás dejando. Dejarlo
 en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
