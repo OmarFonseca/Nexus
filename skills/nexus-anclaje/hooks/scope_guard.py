@@ -24,6 +24,15 @@ _ACTOR = "scope_guard"
 # Las 4 puertas de intencion (nexus/GUIA-PUERTAS.md). Enum cerrado: una quinta puerta seria
 # senal de que el proposito de la tarea no esta bien acotado, no de que falte una categoria.
 PUERTAS_VALIDAS = ("roto", "construir", "entender", "revisar")
+# Enum de la politica de Bash. `off` es la unica desactivacion legitima; todo lo demas se
+# rechaza. Antes se comparaba por NEGACION contra "block_in_scoped", asi que la rama insegura
+# era el default de cualquier valor no previsto — un typo apagaba el bloqueo en silencio.
+POLITICAS_BASH = ("block_in_scoped", "off")
+
+def norm(v):
+    """Normaliza como ya lo hacia `puerta`. Existia la asimetria de que un campo del contrato
+    normalizaba y el otro no: 'BLOCK_IN_SCOPED' apagaba el bloqueo por ser distinto byte a byte."""
+    return str(v).strip().lower()
 
 def _ev(root, event, outcome, **detail):
     """Evento al log del framework (track PROPIOCEPCION). Fail-safe: si falta, no-op."""
@@ -113,23 +122,35 @@ def main():
         out_deny("scope-guard: .nexus/_task_contract.json esta CORRUPTO (JSON invalido) - "
                  "no puedo evaluar el scope. Arregla el contrato (o desactivalo con "
                  "\"active\": false) y reintenta.")
-    # `puerta` fuera del enum: el typo muere donde nace. El schema del contrato vivia solo en
-    # prosa (SKILL.md) y NADIE lo validaba — scope_guard miraba sintaxis (CORRUPT) y nunca
-    # contenido, asi que `"puerta": "rotoo"` parseaba bien y dejaba a parte_bug_guard MUDO,
-    # con su silencio indistinguible del de un guard sano. Se valida solo si el campo esta
-    # PRESENTE: los contratos anteriores a 2026-08-24 no lo tienen y siguen siendo validos.
-    if isinstance(contract, dict) and contract.get("puerta") is not None:
-        p = str(contract.get("puerta")).strip().lower()
-        if p not in PUERTAS_VALIDAS:
+    # Dominio de los campos del contrato: el typo muere donde nace. El schema vivia solo en
+    # prosa (SKILL.md) y NADIE lo validaba — este guard miraba sintaxis (CORRUPT) y nunca
+    # contenido. Los tres campos con dominio restringido fallaban distinto y todos hacia el
+    # lado inseguro (familia CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR):
+    #   puerta            -> typo dejaba MUDO al guard que lo lee
+    #   bash_write_policy -> typo, mayusculas o cadena vacia APAGABAN el bloqueo de Bash
+    #   active            -> "false" (string) es truthy: 6 lectores lo creian encendido
+    # Se validan solo si estan PRESENTES: los contratos previos no los tienen y siguen validos.
+    if isinstance(contract, dict):
+        malos = []
+        if contract.get("puerta") is not None:
+            if norm(contract.get("puerta")) not in PUERTAS_VALIDAS:
+                malos.append(("puerta", contract.get("puerta"), PUERTAS_VALIDAS))
+        if contract.get("bash_write_policy") is not None:
+            if norm(contract.get("bash_write_policy")) not in POLITICAS_BASH:
+                malos.append(("bash_write_policy", contract.get("bash_write_policy"), POLITICAS_BASH))
+        if "active" in contract and not isinstance(contract.get("active"), bool):
+            malos.append(("active", contract.get("active"), ("true", "false")))
+        if malos:
             ti0 = data.get("tool_input", {}) or {}
             fp0 = (ti0.get("file_path") or ti0.get("notebook_path") or "").replace("\\", "/")
             if (data.get("tool_name") in ("Edit", "Write", "MultiEdit")
                     and fp0.endswith("_task_contract.json")):
                 out_allow()          # misma escotilla que CORRUPT: dejar reparar el contrato
-            out_deny("scope-guard: `puerta` invalida en .nexus/_task_contract.json: %r. "
-                     "Valores aceptados: %s (ver nexus/GUIA-PUERTAS.md). Un valor fuera del "
-                     "enum deja mudos a los guards que lo leen, y un guard mudo parece sano."
-                     % (contract.get("puerta"), " | ".join(PUERTAS_VALIDAS)), root)
+            det = " · ".join("`%s`: %r (acepta: %s)" % (k, v, " | ".join(map(str, ok)))
+                             for k, v, ok in malos)
+            out_deny("scope-guard: contrato con valor(es) fuera de dominio — %s. "
+                     "Un valor no previsto no falla: cae en la rama por defecto, que en estos "
+                     "campos es la INSEGURA, y el guard sigue reportandose sano." % det, root)
 
     if not contract or not contract.get("active"):
         out_allow(root, "sin_contrato")  # sin tarea scoped activa -> el guard no opina
@@ -154,7 +175,12 @@ def main():
         out_allow()
 
     if tool == "Bash":
-        if contract.get("bash_write_policy", "block_in_scoped") != "block_in_scoped":
+        # Comparacion POSITIVA contra la desactivacion. Antes era `!= "block_in_scoped"`, o sea
+        # que apagarse era el default de todo lo que no coincidiera exactamente; ahora hay que
+        # pedir `off` para apagarlo. El enum de arriba ya garantiza que no llegue otra cosa —
+        # esto es la segunda linea de defensa, no un duplicado: si alguien agrega una politica
+        # nueva al enum y olvida esta rama, el guard sigue bloqueando en vez de abrirse.
+        if norm(contract.get("bash_write_policy", "block_in_scoped")) == "off":
             out_allow()
         cmd = ti.get("command", "") or ""
         if WRITE_SIG.search(cmd):

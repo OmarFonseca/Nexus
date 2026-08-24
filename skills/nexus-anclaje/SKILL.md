@@ -42,9 +42,20 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
    **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
-   (`nexus/GUIA-PUERTAS.md`). **Enum cerrado y verificado**: `scope_guard` deniega si el valor
-   está fuera de la lista — un typo dejaba mudo al guard que lo lee, y un guard mudo parece
-   sano. Omitir el campo es válido (contratos previos); escribirlo mal, no. Es el único campo del contrato que describe la INTENCIÓN y no
+   (`nexus/GUIA-PUERTAS.md`).
+
+   **Los tres campos de dominio cerrado se validan en escritura** — `scope_guard` deniega el
+   contrato si alguno queda fuera de su enum, con escotilla para repararlo. Omitirlos es
+   válido (contratos previos); escribirlos mal, no:
+
+   | Campo | Acepta | Qué pasaba sin validar |
+   |---|---|---|
+   | `puerta` | `roto` · `construir` · `entender` · `revisar` | un typo dejaba **mudo** al guard que lo lee |
+   | `bash_write_policy` | `block_in_scoped` (default) · `off` | un typo, mayúsculas o cadena vacía **apagaban el bloqueo de Bash** |
+   | `active` | booleano real | `"false"` como string es *truthy*: seis lectores lo creían encendido |
+
+   Los tres fallaban hacia el lado inseguro, porque en los tres la rama por defecto era la
+   permisiva. Se normaliza mayúsculas y espacios en los dos primeros. Es el único campo del contrato que describe la INTENCIÓN y no
    el alcance, y existe para que los guards sepan qué exigirle a la tarea: con `roto`, la
    puerta que más se salta el protocolo, `parte_bug_guard` avisa si se edita sin un
    parte-bug válido. Sin este campo las cuatro puertas eran doctrina que nada leía.
