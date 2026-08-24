@@ -353,7 +353,27 @@ def verificar_parte_bug(datos, fallas, avisos):
     # o sea que empujaba a diagnosticar un bug inexistente. Hallado en el piloto 3/3 sobre un
     # repo ajeno, con un fix marcado `proposed` que ya estaba aplicado a mano en el codigo.
     # Se exige la misma evidencia que para el si: el comando que se corrio y su salida.
-    if cond.get("no_reproducible") is True:
+    # `replica: pendiente` — admisible mientras el parte CONJETURA, no cuando ACTUA.
+    # nexus-fix declara `no_runtime_execution: true`: NO PUEDE reproducir. Exigirle la replica
+    # para conjeturar seria pedirle lo que su contrato le prohibe, y peor: empujaria a DECLARAR
+    # una replica que nadie corrio — el teatro exacto que este gate ataca. El gate se mueve a
+    # donde hay poder de ejecutar: aprobacion L3 y toda accion exigen replica [D].
+    # Ver la tabla seccion->fase->dueno en SPEC-PARTE-BUG §2b.
+    pendiente = str(cond.get("replica") or "").strip().lower() == "pendiente"
+    if pendiente:
+        if pb.get("aprobacion_architect"):
+            fallas.append("s1: `replica: pendiente` con `aprobacion_architect` ya dada. La "
+                          "replica no gatea la CONJETURA, pero si la APROBACION y toda accion: "
+                          "sin ella el architect estaria aprobando un plan sobre un bug que "
+                          "nadie vio ocurrir")
+        if isinstance(pb.get("s8_puntos_modificacion"), dict) and pb["s8_puntos_modificacion"]:
+            fallas.append("s1: `replica: pendiente` con §8 escrita. §8 es el PLAN DE ACCION y "
+                          "la accion exige replica [D] — venga del intake o de nexus-debug, "
+                          "que si ejecuta")
+        if str(s11.get("estado_del_analisis") or "").strip().upper() in ("CONFIRMADO",):
+            fallas.append("s1: `replica: pendiente` con §11 CONFIRMADO. Un bug no se cierra "
+                          "sin haberlo visto ocurrir nunca")
+    elif cond.get("no_reproducible") is True:
         if not _no_vacio(cond, "procedencia", "comando"):
             fallas.append("s1_resumen.condicion_que_dispara: `no_reproducible: true` sin el "
                           "comando que se intento. No reproducir y no haber intentado se "
