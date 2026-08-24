@@ -65,6 +65,14 @@ def dir_de_hooks(instalador):
     return base if base.name == "hooks" else base / "hooks"
 
 RE_ACTOR = re.compile(r"^_ACTOR\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
+# LLAMADA a evlog, no import: `_ev(`, `_evlog(`, `evlog.log(`, o `log(` con root como 1er arg.
+# Se excluye la linea que DEFINE el wrapper (`def _ev(`), que es justo lo que hacia pasar a un
+# hook con instrumentacion muerta.
+#
+# OJO con lo que NO puede entrar aca: `log(root, ...)`. Esa llamada vive DENTRO del wrapper
+# `_ev`, asi que la tiene hasta el hook que nunca usa su instrumentacion — incluirla devuelve
+# el mismo veredicto que el import y el escalon no distingue nada. Medido al construirlo.
+RE_INVOCA_EVLOG = re.compile(r"(?<!def )\b(_ev|_evlog|evlog\.log)\s*\(")
 
 def actor_de(path, script):
     """El actor con el que el hook FIRMA sus eventos, que no siempre es su nombre de archivo.
@@ -206,7 +214,19 @@ def main():
             ruta = hdir / script
             actor = actor_de(ruta, script)
             try:
-                instrumentado = "evlog" in ruta.read_text(encoding="utf-8", errors="replace")
+                # ESCALON INTERMEDIO (2026-08-24): se busca la INVOCACION, no el import.
+                # `"evlog" in texto` era un test de PRESENCIA DE STRING: track_touched.py
+                # importaba evlog, definia `_ev` y nunca lo llamaba, y aun asi contaba como
+                # instrumentado — con lo que caia en "instrumentado y sin eventos" y se lo
+                # acusaba de FANTASMA. Diagnostico invertido, no solo impreciso.
+                # NO prueba alcanzabilidad —una llamada en codigo muerto sigue pasando— pero
+                # mueve el error de SISTEMATICO (todo hook que importe evlog) a RARO (solo el
+                # que llama desde una rama inalcanzable). El AST conserva su gatillo manual.
+                # Razon para tomarlo ahora: las metricas de evlog DECIDEN promociones de
+                # enforcement, y un W4 que lee instrumentacion muerta como fantasma contamina
+                # la evidencia que gobierna esas decisiones.
+                instrumentado = bool(RE_INVOCA_EVLOG.search(
+                    ruta.read_text(encoding="utf-8", errors="replace")))
             except Exception:
                 instrumentado = False
             outs = por_actor.get(actor, [])

@@ -953,6 +953,23 @@ candidatos_backlog:
           El fix honesto es detectar la LLAMADA, no el import (AST: buscar una invocacion a
           log/_ev alcanzable desde main). Es mas caro que el resto de W4 junto y merece su
           propia decision. Registrado con evidencia: 1 instancia [D].
+        estado_escalon: APLICADO
+        aplicado_at: "2026-08-24"
+        razon_para_tomarlo_ahora: >-
+          Nueva desde que se registro: las metricas de evlog AHORA DECIDEN promociones de
+          enforcement (aviso -> bloqueo con >=2 disparos ignorados). Un W4 que lee
+          instrumentacion muerta como fantasma no solo diagnostica mal: CONTAMINA LA EVIDENCIA
+          QUE GOBIERNA esas decisiones. Dejo de ser un defecto de reporte para ser un defecto
+          del instrumento de gobierno.
+        trampa_hallada_al_construirlo: >-
+          [D] La primera version del regex incluia `log\(\s*(root|repo)`, y NO DISTINGUIA NADA:
+          esa llamada vive DENTRO del wrapper `_ev`, asi que la tiene hasta el hook que nunca
+          usa su instrumentacion. El caso de prueba dio el mismo veredicto que el import.
+          Solo la invocacion del WRAPPER (`_ev(` fuera de su `def`) separa vivo de muerto.
+        verificado_por: >-
+          [D] Caso sintetico de la clase: hook con `_ev` definido y nunca llamado ->
+          viejo("evlog" in texto)=True, nuevo(invocacion)=False. Hook que si lo llama ->
+          True en ambos. Los 13 hooks reales siguen VERDE, ninguno cae en SIN INSTRUMENTAR.
         escalon_intermedio: >-
           Opcion de UNA LINEA que no exige la decision del AST: buscar la INVOCACION
           (`_ev(` / `log(`) en vez del IMPORT (`"evlog" in texto`). NO prueba alcanzabilidad
