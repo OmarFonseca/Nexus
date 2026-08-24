@@ -686,6 +686,124 @@ instrumentacion_c2:
   criterio_de_retiro: "Si al cerrar N los tres primeros dan ~0, el instrumento no gana su costo: se recorta a los hooks que bloquean (scope_guard, proyecto_gate) y se declara el resultado negativo en este mismo ledger. Mismo mecanismo por el que B2 degrado el aparato adversarial de obligatorio a condicional."
 
 candidatos_backlog:
+  - id: W4-VENTANA-GLOBAL
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: defecto_de_mecanismo
+    familia: GATILLO-FANTASMA
+    hallazgo: >-
+      [D] La ventana de W4 (check_wiring) es GLOBAL — usa `sesiones_observadas(repo)`, el
+      contador del repo entero — no POR HOOK desde su cableado. Un hook recien cableado
+      hereda una ventana ya vencida (5/5) y es acusado de ENFORCEMENT-FANTASMA el primer
+      dia, antes de tener la primera oportunidad de disparar. Verificado 2026-08-24:
+      lexico_guard.py y procedencia_gate.py, cableados minutos antes, aparecen como
+      "5 sesiones despues sigue SIN NINGUN evento".
+    por_que_es_la_misma_familia: >-
+      Es GATILLO-FANTASMA invertido. Alla la condicion no se podia disparar por falta de
+      sensor; aca se dispara SIEMPRE porque el sensor mide la ventana equivocada. Ambos
+      comparten la raiz: la condicion se escribio sin verificar contra que se evalua.
+    ironia_registrada: >-
+      W4 existe precisamente para NO reproducir el error de H-02 (acusar a reanchor.py de
+      muerto cuando su precondicion no se habia dado). Su comentario lo dice: "un guard
+      acusado en falso se desactiva". Y acusa en falso a todo hook nuevo.
+    consecuencia_hoy: >-
+      check_wiring da ROJO con 5 falsos positivos. Un check que grita en falso se ignora,
+      y un check ignorado es peor que ausente — el mismo argumento que su propio comentario.
+    fix_propuesto: >-
+      Ventana POR HOOK: contar sesiones desde que el script aparece cableado en
+      settings.json, no desde el contador global del repo. Requiere registrar el momento
+      de cableado (el instalador ya escribe settings.json; podria estampar la fecha).
+      NO se implementa aca: excede el alcance de la tarea en curso.
+    contador_clase_gatillo_fantasma: 2
+
+  - id: GATILLO-FANTASMA
+    fecha: "2026-08-24"
+    estado: abierto_como_clase
+    categoria: defecto_de_metodo
+    hallazgo: >-
+      [D] Se registro un backlog (CODEQL-DATAFLOW) con condicion de activacion automatica
+      (">=5 ocurrencias por trimestre") para la cual NO existe sensor: evlog registra
+      actor/event/outcome, no la clase de pregunta que el architect formula. El gatillo
+      nunca se habria disparado y el backlog habria envejecido pareciendo vivo.
+    la_clase: >-
+      GATILLO FANTASMA — una condicion de activacion escrita sin verificar que exista el
+      sensor capaz de evaluarla. Es prima del ENFORCEMENT-FANTASMA (hook cableado que nunca
+      dispara) y del mismo linaje que B14: mecanismo declarado != mecanismo activo.
+    regla: >-
+      Al escribir un gatillo, la pregunta obligatoria es "¿que sensor lo evalua, y existe
+      hoy?". Si no existe: el gatillo se declara MANUAL y explicito. Un gatillo automatico
+      sin sensor es peor que uno manual, porque simula vigilancia que nadie ejerce.
+    por_que_no_se_expande_evlog_ahora: >-
+      Una sola instancia no era evidencia de clase (misma mecanica que PROMOTION: >=2
+      violaciones documentadas). SEGUNDA INSTANCIA HALLADA el mismo dia: W4-VENTANA-GLOBAL.
+      Con 2 documentadas la clase esta probada, y el fix sistemico -instrumentar la
+      CONDICION DE ACTIVACION, no solo el evento- ya tiene evidencia para abrirse.
+    contador: 2
+    segunda_instancia: W4-VENTANA-GLOBAL
+
+  - id: CODEQL-DATAFLOW
+    fecha: "2026-08-24"
+    estado: backlog_con_gatillo
+    categoria: herramienta_externa
+    que_es: >-
+      CodeQL como motor de dataflow para la clase de pregunta "quien escribe a este estado
+      compartido". Es la tercera categoria, distinta de forma (ast-grep) y de vecindad (grafo).
+    por_que_no_se_evalua_ahora: >-
+      La categoria es correcta pero la FRECUENCIA de la pregunta no esta medida. Evaluar una
+      herramienta pesada por una pregunta cuya recurrencia se supone es el mismo error que
+      construir sin evidencia. La violacion fundadora (CAD_9, "5 escritores que eran 13") es
+      UNA ocurrencia documentada; una no hace frecuencia.
+    gatillo: >-
+      MANUAL Y EXPLICITO. El architect abre la evaluacion cuando juzgue que la pregunta
+      "quien escribe a este estado compartido" se volvio recurrente. NO es automatico:
+      ver GATILLO-FANTASMA — no existe sensor que lo dispare, y no se expande evlog por
+      un solo caso.
+    gatillo_automatico_descartado: >-
+      La condicion deseable seria ">=5 ocurrencias por trimestre", pero evlog registra
+      actor/event/outcome, NO la clase de pregunta del architect. Un gatillo sin sensor es
+      una intencion, no un mecanismo. Se convierte a manual en vez de fingir automatismo.
+    metodo_hasta_entonces: >-
+      Barrido AST casero por ocurrencia. Se paga el costo por caso en vez de adoptar una
+      dependencia por adelantado.
+
+  - id: F-G0-SIN-RESIDENCIA
+    fecha: "2026-08-24"
+    estado: resuelto
+    resuelto_en: "nexus/evaluation_protocol.md — seccion F-G0, 2026-08-24"
+    categoria: doctrina_sin_residencia
+    hallazgo: >-
+      [D] `F-G0` se cita como regla vinculante de diseno de bancos ("prueba unica elegida por
+      quien ya sabe la respuesta es invalida") y NO tiene residencia en el repo: cero
+      ocurrencias en nexus/, skills/, hooks/ o .nexus/. Verificado por grep 2026-08-24.
+    por_que_importa: >-
+      Una regla que gobierna el diseno de evaluaciones pero vive solo en la memoria de quien
+      la enuncia es exactamente el modo de fallo que el track de exploracion combate: el mapa
+      hablado sin territorio escrito. Si el architect no esta, la regla no existe.
+    resolucion: >-
+      Residencia dada en evaluation_protocol.md (mismo archivo que gobierna el JUICIO; F-G0
+      gobierna la MEDICION que lo alimenta). Incluye las 6 exigencias de banco valido, las
+      dos lecciones de la evaluacion de Graphify (L1 no promediar entre clases · L2 control
+      positivo obligatorio), la limitacion del juez ciego con sus mitigaciones ordenadas, y
+      la tabla de casos resueltos. Toda evaluacion futura lo cita.
+
+  - id: BANCO-PROMEDIO-ENTRE-CLASES
+    fecha: "2026-08-24"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    hallazgo: >-
+      [D] El banco de `_plan-experimento-grafo-familias.md` declaro 3 casos bajo el rotulo
+      unico "familias" y los promedio a 1/3. Los 3 pertenecian a DOS clases distintas de
+      pregunta (destino estructural compartido vs repeticion de patron). El promedio no
+      describia a ninguna: por clase el resultado real fue 100% y 0%.
+    consecuencia: >-
+      La lectura inicial concluyo que la prediccion registrada habia fallado. Falso: la
+      prediccion era sobre llamadores, el unico caso de llamadores dio 100%. El banco midio
+      otra cosa bajo esos nombres.
+    correccion_permanente: >-
+      Veredicto POR CLASE, nunca promedio entre clases heterogeneas. Aplicado en
+      EVAL_graphify-reporte-formal.md §1 y en el diseno de EVAL_ast-grep-banco-cerrado.md.
+    trayecto: "Registrado append-only en EVAL_graphify-reporte-formal.md §2 (patron H-02)."
+
   # Registrados, SIN accion. Se atienden cuando toque la revision del artefacto que los contiene.
   - id: CONTEOS-EN-PROSA
     fecha: "2026-08-19"
