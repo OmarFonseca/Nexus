@@ -699,9 +699,13 @@ instrumentacion_c2:
       .nexus/_plan-reconciliacion-sensores.md — disparo solo, con estimulo real de la tarea
       en curso, no fabricado.
     procedencia_gate: >-
-      [D] CABLEADO, NO VIVO. Cero eventos. Su precondicion (_parte-*.yaml) no se dio en esta
-      sesion. NO se fabrico un parte de prueba para forzarlo: observar el propio estimulo no
-      es verificar vida. Queda para el proximo parte de guardia.
+      [D] VIVO desde 2026-08-24. Estaba en "cableado, no vivo" —cero eventos, precondicion
+      no dada— y no se le fabrico estimulo. Disparo solo, con el primer `_parte-*.yaml` que
+      existio en este repo: BLOQUEO la plantilla `_parte-bug.yaml` recien escrita, con 28
+      afirmaciones sin procedencia. Estaba en lo cierto sobre el archivo y equivocado sobre
+      su NATURALEZA — ver PARTE-BUG-PLANTILLA-NO-ES-PARTE. La espera valio: el primer evento
+      llego de uso real y trajo un hallazgo, que es exactamente lo que no habria dado un
+      parte de prueba fabricado.
 
 candidatos_backlog:
   - id: W4-VENTANA-GLOBAL
@@ -985,6 +989,76 @@ candidatos_backlog:
     resultado_medido: >-
       check_wiring pasa de 5 fallas a 2. Las 3 eliminadas eran falsas y estan probadas como
       falsas. Las 2 restantes son INDETERMINADAS, no confirmadas — ver INSTRUMENTACION-PARCIAL.
+
+  - id: SPEC-PARTE-BUG
+    fecha: "2026-08-24"
+    estado: implementado_parcial
+    categoria: formato_de_artefacto
+    que_es: >-
+      Formato del parte de exploracion cuando la puerta es «roto». Extension tipada de
+      _parte.yaml, NO skill nueva. Spec: nexus/SPEC-PARTE-BUG.md.
+    premisa_falsa_corregida: >-
+      [D] La spec declaraba en §5 "Enforcement — todo con piezas que ya existen". Se barrieron
+      las cinco por comando ANTES de construir: DOS existian, TRES no. Es la misma clase que
+      esta sesion nombro —detectar existencia no es detectar operacion— aplicada a la spec que
+      existe para impedirla. Haberla verificado en vez de asumirla es lo que evito construir
+      sobre tres piezas inexistentes.
+    construido:
+      - "skills/nexus-explorar/assets/_parte-bug.yaml — 11 secciones, cada campo con su clase"
+      - "check_procedencia.verificar_parte_bug() — estructura por nivel L2/L3, replica, familia"
+      - "nexus/tools/fixtures/parte_bug_{verde,rojo}.yaml — 6 defectos + 4 controles negativos"
+      - "nexus/tools/render_parte_bug.py — YAML -> Markdown, con modo --diagnostico (§1-§7)"
+    NO_construido_y_por_que:
+      - id: PARTE-BUG-SIN-GATE-DE-ENTRADA
+        desc: >-
+          [D] No existe el hook que exija el parte-bug antes de implementar, ni el post-diff
+          que verifique diff ⊆ §8. La spec los daba por hechos. CONSECUENCIA HONESTA: el
+          formato se valida CUANDO SE ESCRIBE, pero NADA OBLIGA A ESCRIBIRLO. Es un artefacto
+          disponible y verificado, no un paso forzoso.
+        costo_estimado: >-
+          [I] Dos hooks nuevos + 2 filas de WIRING en los dos instaladores + su cableado. El
+          pre-implementacion necesita ademas una definicion que la spec no tiene: "tarea
+          activa con bug" no es un estado que el framework represente hoy — nexus-fix declara
+          `no_code_modification: true`, asi que el gate no puede colgar de esa skill y tendria
+          que ir sobre Edit/Write con un marcador de bug abierto.
+      - id: REQUIRES-DE-NEXUS-FIX
+        desc: >-
+          NO se declaro el artefacto en skills.yaml ni en el `requires` de nexus-fix, a
+          proposito: declararlo sin mecanismo que lo verifique es "declarado sin implementar",
+          el defecto que la escalera nombra. Se declara cuando exista el gate de entrada.
+    hallazgos_del_fixture:
+      # El fixture verde fue el PRIMER consumidor rico del gate, como la spec predijo — y lo
+      # que probo es que el gate no estaba listo para uno. Seis clases de falso positivo que
+      # un parte simple nunca habria mostrado. Un formato sin fixture que lo tuerza es un
+      # formato sin garantia.
+      - "[D] campos internos del bloque (comando/salida/exit_code/salida_vacia_declarada) se evaluaban como afirmaciones: el gate pedia la evidencia de la evidencia"
+      - "[D] lista de dicts tratada como enumeracion: exigia que cada FILA de una tabla apareciera en la salida, imposible cuando la clasificacion la pone el que diagnostica"
+      - "[D] `n: 0` CON salida no vacia exigia `salida_vacia_declarada`: el gate pedia declarar vacia una salida que no lo estaba"
+      - "[D] bloque con comando y salida sin claim numerico se rechazaba: 'se re-corrio y esto devolvio' ES una afirmacion valida"
+      - "[D] tras validar una seccion, el `return` cortaba y dejaba sin ver los sub-bloques con procedencia propia — una AUSENCIA entera invisible"
+      - "[D] enumeracion con `n` y `elementos`: solo se validaba `n`, asi que los nombres podian no aparecer en la salida con el numero correcto al lado"
+    mejora_derivada: >-
+      Las secciones declaran `_clase` y el check la respeta (`juicio`/`plan`/`registro` eximen
+      a los campos sueltos). El check no adivina la naturaleza de un campo: la plantilla la
+      declara. Un gate que exige procedencia al diagnostico es un obstaculo al diagnostico, y
+      un obstaculo se desactiva.
+    pendiente: "piloto de §6 sobre 3 bugs L2/L3 de un ledger poblado — este repo no tiene familias.yaml"
+
+  - id: PARTE-BUG-PLANTILLA-NO-ES-PARTE
+    fecha: "2026-08-24"
+    estado: resuelto
+    categoria: defecto_de_mecanismo
+    hallazgo: >-
+      [D] procedencia_gate bloqueo la PLANTILLA `_parte-bug.yaml` con 28 afirmaciones sin
+      procedencia. Correcto sobre el archivo, equivocado sobre su naturaleza: los bloques de
+      un molde estan vacios POR DEFINICION.
+    fix: >-
+      check_procedencia omite lo que vive bajo `assets/`. Se detecta por RUTA y no por una
+      marca dentro del archivo, y la diferencia es la que importa: copiar la plantilla a
+      .nexus/ la saca de assets/ automaticamente, asi que no hay nada que acordarse de
+      desactivar. Una marca `_plantilla: true` que el usuario olvida borrar al llenarla
+      desactivaria el gate justo en el parte real — el agujero peor.
+    verificado_por: "[D] plantilla exit 0 como molde; fixture rojo sigue exit 1."
 
   - id: DETECTAR-EXISTENCIA-NO-ES-DETECTAR-OPERACION
     fecha: "2026-08-24"
