@@ -126,7 +126,14 @@ que falta para el lazo cerrado completo es la tercera propiedad de la terna apli
 bloqueo: hoy **avisa** (su hallazgo se ve y se registra) pero **no muta el veredicto**. Eso es
 deliberado y tiene criterio de salida declarado, no es un hueco.
 
-## 6. Piloto — pendiente, y corre con el aviso activo
+## 6. Piloto — **1 de 3 corrido**, con el aviso activo
+
+> **Bug 1 (2026-08-24) — `CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR`.** El testimonio nombraba
+> **un** campo (`puerta`); §6 devolvió **tres**, y el más grave no era el reportado: un typo en
+> `bash_write_policy` **apaga el bloqueo de Bash** en silencio, y nadie lo había nombrado nunca.
+> La rama `fired` del guard quedó verificada con estímulo real. La ronda de ajuste presupuestada
+> encontró **un** falso positivo, y su causa vale más que el fix: el fixture verde **lo ocultaba
+> por coincidencia**. Detalle en `audit_ledger.yaml#SPEC-PARTE-BUG.piloto_bug_1_de_3`.
 
 Sobre **3 bugs reales L2/L3** de un ledger poblado (este repo no tiene `familias.yaml`; `adv`
 sí). Se corre **con `parte_bug_guard` encendido**: el aviso no es un añadido al piloto, es

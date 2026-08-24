@@ -990,6 +990,58 @@ candidatos_backlog:
       check_wiring pasa de 5 fallas a 2. Las 3 eliminadas eran falsas y estan probadas como
       falsas. Las 2 restantes son INDETERMINADAS, no confirmadas — ver INSTRUMENTACION-PARCIAL.
 
+  - id: CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR
+    fecha: "2026-08-24"
+    estado: abierto_familia_viva
+    categoria: defecto_de_mecanismo
+    origen: "primer bug real del piloto de SPEC-PARTE-BUG. Parte: .nexus/_parte-bug-contrato-sin-validacion.yaml"
+    hallazgo_que_el_architect_pidio_reportar: >-
+      [D] "Si existe un camino de escritura del contrato que no pasa por el schema, ese camino
+      es el hallazgo." LO HAY, Y ES EL UNICO QUE EXISTE: ningun codigo escribe
+      _task_contract.json — lo escribe el modelo con Write/Edit directo. El "schema" de
+      nexus-anclaje/SKILL.md era PROSA QUE NADIE VALIDABA. scope_guard.py:108 lo confirma
+      desde el otro lado: detectaba el contrato CORRUPT (JSON invalido) con escotilla de
+      reparacion, o sea que VALIDABA SINTAXIS Y NUNCA CONTENIDO.
+    la_familia:
+      # El testimonio nombraba UN campo. El barrido devolvio TRES, y el mas grave no era el
+      # reportado — que es exactamente lo que el §6 del parte-bug existe para producir.
+      poblacion: 3
+      resolver: 'grep -rhn "contract\.get(\|contrato\.get(" --include=*.py hooks/ skills/ | grep -oE ''\.get\("[a-z_]+"'' | sort -u'
+      criterio: "campo del contrato con DOMINIO RESTRINGIDO leido sin validar su valor"
+      miembros:
+        - campo: puerta
+          estado: RESUELTO
+          modo_de_fallo: "typo -> el guard que lo lee queda MUDO. Falla hacia NO enforcar."
+        - campo: bash_write_policy
+          estado: VIVO
+          modo_de_fallo: >-
+            [D] scope_guard.py:136 evalua `!= "block_in_scoped"`, asi que CUALQUIER typo es
+            verdadero y cae en la rama permisiva: UN TYPO APAGA EL BLOQUEO DE BASH. Es el mas
+            grave de los tres y NADIE lo habia reportado.
+        - campo: active
+          estado: VIVO
+          modo_de_fallo: >-
+            [D] 7 lectores con DOS semanticas: 6 usan truthy y poe_close.py:34 usa
+            `is not True`. Un `"active": "false"` (string) es truthy -> 6 hooks lo creen
+            ACTIVO y uno lo cree inactivo. Falla en dos direcciones a la vez e incoherente
+            entre lectores del mismo campo.
+    asimetria_declarada: >-
+      Los 3 no fallan igual, y esa es la parte que el testimonio no podia dar: dos fallan hacia
+      NO enforcar (silencio que parece salud) y uno falla en ambas direcciones. Un fix uniforme
+      seria incorrecto.
+    por_que_la_familia_sigue_viva: >-
+      DECISION DE ALCANCE, NO OLVIDO. El architect autorizo el enum de `puerta` ("B31 se cierra
+      ya"); los otros 2 se reportan y no se tocan. Registrado aqui para que el descubrimiento
+      sobreviva a la sesion — este repo no tiene familias.yaml, el ledger es su equivalente.
+    fix_aplicado_al_miembro_1: >-
+      scope_guard valida el enum de `puerta` cuando el campo esta PRESENTE (ausente = valido:
+      retrocompatibilidad con contratos previos), con la MISMA escotilla que ya usaba para
+      CORRUPT — si no, un contrato con puerta invalida no se podria reparar.
+    verificado_por: >-
+      [D] Regresion completa: puerta invalida -> DENY · sin campo -> allow · puerta valida ->
+      allow · escotilla (editar el contrato) -> allow · las 4 del enum -> allow · "Roto " con
+      mayuscula y espacios -> allow (normalizado).
+
   - id: SPEC-PARTE-BUG
     fecha: "2026-08-24"
     estado: implementado_parcial
@@ -1108,7 +1160,35 @@ candidatos_backlog:
       a los campos sueltos). El check no adivina la naturaleza de un campo: la plantilla la
       declara. Un gate que exige procedencia al diagnostico es un obstaculo al diagnostico, y
       un obstaculo se desactiva.
-    pendiente: "piloto de §6 sobre 3 bugs L2/L3 de un ledger poblado — este repo no tiene familias.yaml"
+    piloto_bug_1_de_3:
+      fecha: "2026-08-24"
+      bug: CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR
+      rama_de_disparo_verificada: >-
+        [D] Los 7 eventos previos eran todos `precondition_absent` — probaban el SILENCIO. El
+        architect exigio la otra rama con estimulo real: edicion deliberada bajo puerta «roto»
+        sin parte previo -> `fired` motivo=sin_parte_bug sobre un archivo real, con el texto
+        mostrado UNA VEZ y sello puesto. AMBAS RAMAS corridas: el guard esta vivo por la
+        propia doctrina de verificacion de vida, aplicada completa.
+      valor_medido_del_formato: >-
+        [D] El testimonio nombraba 1 campo (`puerta`). El §6 devolvio 3, y el mas grave NO era
+        el reportado: un typo en `bash_write_policy` apaga el bloqueo de Bash en silencio.
+        Sin el barrido, ese defecto seguia vivo sin que nadie lo hubiera nombrado nunca.
+      ronda_de_ajuste_del_check:
+        # Presupuestada en la spec §6 ANTES de correr, no descubierta despues.
+        falsos_positivos_hallados: 1
+        clase: >-
+          [D] Un valor STRING sin clase determinada caia al default "enumeracion", y
+          `for x in valor` sobre un string recorre sus CARACTERES: el gate exigia que cada
+          letra apareciera en la salida capturada ("7 de 25 elementos: !, =, P, U").
+        por_que_el_fixture_no_lo_mostro: >-
+          LO OCULTO POR COINCIDENCIA. En parte_bug_verde.yaml el campo era
+          `operacion: "transaction.status.code"` y TODOS sus caracteres aparecian en la salida,
+          asi que el fixture paso por casualidad y no por correccion. Es el limite estructural
+          de todo fixture: lo escribe quien conoce el check, y prueba las clases que se le
+          ocurrieron. El primer consumidor NO FABRICADO fue el que lo destapo.
+        fix: 'clase "texto" para strings: se exige salida no vacia, nunca correspondencia literal — la operacion que falla se DESCRIBE, no se transcribe.'
+        no_regresion: "[D] las 4 puntas de fixtures intactas: parte_bug_verde 0 · parte_bug_rojo 1 · parte_verde 0 · parte_rojo 1"
+    pendiente: "bugs 2 y 3 del piloto — idealmente en un repo con familias.yaml poblado (adv)"
 
   - id: PARTE-BUG-PLANTILLA-NO-ES-PARTE
     fecha: "2026-08-24"
