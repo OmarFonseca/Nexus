@@ -1084,6 +1084,59 @@ candidatos_backlog:
       allow · escotilla (editar el contrato) -> allow · las 4 del enum -> allow · "Roto " con
       mayuscula y espacios -> allow (normalizado).
 
+  - id: BANCO-CICLO-ROTO
+    fecha: "2026-08-24"
+    estado: verde_y_cableado
+    categoria: verificacion
+    que_es: >-
+      Banco del CICLO de la puerta «roto» — no de sus piezas. Cerrado en
+      nexus/EVAL_banco-ciclo-roto.md ANTES de implementar el runner
+      (nexus/tools/test_ciclo_roto.py), como manda F-G0.
+    por_que_hacia_falta: >-
+      [D] Los fixtures prueban cada pieza por separado y estaban TODOS VERDES cuando aparecieron
+      los 4 falsos positivos del piloto. Esos salieron de usar las piezas JUNTAS: el check con
+      el molde, el molde con el feeder, el feeder con el guard. Un fixture por pieza no ve el
+      conjunto.
+    resultado_por_clase:
+      # L1 de F-G0: nunca promediado. "17 de 20" no describiria a ninguna de las tres.
+      A_camino_feliz_control_positivo: "5/5 — bloqueante; si falla, el resto no se lee"
+      B_gates_que_frenan: "9/9"
+      C_falsos_positivos_regresion: "6/6 — los 4 que ya costaron, mas 2 del arco"
+    hallazgo_real_del_banco:
+      id: A4-NO-REPRODUCIBLE-TRATADO-COMO-CIERRE
+      desc: >-
+        [D] El check trataba NO_REPRODUCIBLE como un CIERRE y por eso exigia §8, §9 y §10. Pero
+        la tabla §2b lo declara TERMINAL: lo que sigue es corregir el REGISTRO, jamas hacer un
+        fix. Un parte no-reproducible NO TIENE plan ni regresion ni familia re-verificada que
+        declarar — exigirselos empujaba a inventarle secciones para poder decir que el bug no
+        existe.
+      por_que_no_lo_vio_el_piloto_3: >-
+        El parte del piloto 3/3 llevaba §8 y §9 rellenas con "no aplica", asi que pasaba por
+        cortesia del redactor. El banco lo construye MINIMO y ahi el defecto aparece.
+      fix: "NO_REPRODUCIBLE exime §8/§9/§10; solo se le exige el diagnostico."
+    distincion_que_el_banco_obligo_a_hacer: >-
+      De los 3 fallos de la primera corrida, UNO era defecto del CICLO (A4) y DOS eran defectos
+      del RUNNER (su constructor no generaba §3/§4 para L3). Separarlos importa: arreglar el
+      ciclo por un caso mal construido habria degradado una garantia real.
+    cableado:
+      donde: "hooks/pre-commit (paso 3) y .github/workflows/consistencia.yml"
+      por_que_no_solo_correrlo: >-
+        [D] Antes de esto, el pre-commit corria check-encoding, check-consistency y
+        gen_skill_diagram; el CI, los mismos tres. NINGUNO de los 7 tools del arco estaba en
+        ninguno de los dos: check_procedencia tenia fixtures que prueban 6 defectos y JAMAS se
+        ejecutaba solo. Es W2 otra vez — el defecto con el que abrio esta sesion. Un banco sin
+        cablear repetiria el error un nivel mas arriba: pruebas correctas que nadie corre.
+      terna_del_lazo: "corre sin humano (pre-commit + CI) · tiñe el veredicto (exit 1 falla el commit) · deja rastro (reporte por clase en el log)"
+      verificado_por: >-
+        [D] Prueba negativa del cableado: se rompio A5 a proposito -> exit 1 (el commit
+        fallaria); restaurado -> exit 0.
+    de_paso: "el CI gana tambien check_manifest, que cierra el grafo requiere/produce y tampoco corria solo."
+    limite_declarado: >-
+      El banco NO mide que el diagnostico sea correcto (el gate verifica procedencia, no verdad)
+      ni que un operador distinto del autor obtenga lo mismo — ese limite del reporte integral
+      ningun banco lo resuelve. Tampoco mide el render: no hay verificador de "¿pinto el arbol?"
+      y es deliberado (SPEC §4).
+
   - id: SPEC-PARTE-BUG
     fecha: "2026-08-24"
     estado: implementado_parcial
