@@ -1084,6 +1084,55 @@ candidatos_backlog:
       allow · escotilla (editar el contrato) -> allow · las 4 del enum -> allow · "Roto " con
       mayuscula y espacios -> allow (normalizado).
 
+  - id: RESOLVER-EN-YAML-FOLDED
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: defecto_de_artefacto
+    proyecto_afectado: "adv (docs/nexus/familias.yaml) — hallado desde NEXUS, es de ellos"
+    hallazgo: >-
+      [D] 6 de los 8 resolvers de familias.yaml NO SON EJECUTABLES tal como estan guardados.
+      Usan el escalar YAML `>-` (FOLDED), que convierte los saltos de linea en ESPACIOS. Un
+      resolver de una linea sobrevive; uno multilinea queda colapsado en Python invalido
+      (SyntaxError). Debia ser `|-` (LITERAL), que preserva los saltos.
+    probado_no_supuesto: >-
+      [D] Leyendo el archivo CRUDO y restaurando los saltos, 5 de 6 corren y devuelven su
+      poblacion. Los resolvers estan bien escritos: el artefacto los inutilizo al guardarlos.
+    por_que_no_se_habia_notado: >-
+      Los 2 resolvers que SI corren son justamente los de una sola linea — los mismos que
+      cualquiera probaria primero. El defecto se esconde detras de un control positivo que pasa.
+    misma_clase_que_un_bug_propio: >-
+      Es el mismo defecto que NEXUS tuvo con flows.yaml (nexus-extract escribia excerpts de
+      codigo sin escapar y el YAML quedaba no parseable): CODIGO GUARDADO EN YAML CON EL ESTILO
+      DE ESCALAR EQUIVOCADO. Alla rompia el parseo; aca parsea perfecto y rompe la EJECUCION,
+      que es peor: el artefacto se ve sano.
+    regla_derivada: >-
+      Todo campo de un artefacto que contenga CODIGO EJECUTABLE se guarda con `|` o `|-`
+      (literal), nunca con `>` o `>-` (folded). El folded es para prosa. Si el valor se va a
+      correr, los saltos de linea son sintaxis, no formato.
+    dueno: "architect de adv — NO se corrigio desde aqui: es su artefacto y sus poblaciones"
+
+  - id: FAMILIAS-ADV-DERIVA-DE-POBLACION
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: deriva_de_conocimiento
+    proyecto_afectado: adv
+    hallazgo: >-
+      [D] De 7 familias con poblacion medible, 4 COINCIDEN exactamente con lo declarado y 3
+      DERIVAN: `regex-de-slot-que-reclama-lo-ajeno` declara 22 y mide 24 (el codigo crecio);
+      `regex-de-slot-que-rechaza-lo-propio` y `ofrecer-y-actuar-con-nociones-distintas-de-validez`
+      declaran 2 y miden 0 — el defecto que describian PARECE RESUELTO y su registro no lo dice.
+    es_la_tercera_vez_en_la_misma_sesion: >-
+      El conocimiento de adv aparecio desfasado del codigo tres veces: (1) fix_log con
+      FIX-20260527-002 en `proposed` con el cambio aplicado hace meses; (2) el bug de la suite
+      nombrando UNA guarda de TRES; (3) estas 3 poblaciones. No es descuido puntual: es que
+      NADA RECONCILIA el registro contra el codigo salvo que alguien corra el resolver.
+    dueno: "architect de adv — las poblaciones son suyas; aqui solo se midieron"
+    limite_del_mecanismo_declarado: >-
+      2 de las 10 familias (`bucket-router-ignora-contenido-si-hay-contexto-operativo`,
+      `response-leido-como-id-sin-mirar-state`) NO TIENEN RESOLVER ni poblacion: existen, estan
+      bien declaradas, y NINGUN comando puede enumerarlas. Es el limite honesto del mecanismo,
+      no un hueco del registro.
+
   - id: VF-CICLO-COMPLETO-EN-REPO-AJENO
     fecha: "2026-08-24"
     estado: cerrado_confirmed

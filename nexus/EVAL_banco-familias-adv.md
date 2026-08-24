@@ -66,6 +66,72 @@ diagnóstico nombraba una guarda de tres—.
   dueño: el architect de adv**, no un defecto del formato;
 - resolver **que no corre** → el registro no es verificable hoy, y eso también se declara.
 
+---
+
+# RESULTADO — corrida del 2026-08-24
+
+## El hallazgo que domina todo lo demás
+
+> **`[D]` 6 de los 8 resolvers de `adv/docs/nexus/familias.yaml` NO SON EJECUTABLES tal como
+> están guardados** — y el defecto no está en los resolvers: está en **cómo se guardaron**.
+
+Todos usan el escalar YAML **`>-` (folded)**, que **convierte los saltos de línea en espacios**.
+Un resolver de **una línea** sobrevive; uno **multilínea** queda colapsado en Python inválido
+(`SyntaxError`). Debía ser **`|-` (literal)**, que preserva los saltos.
+
+**Probado, no supuesto:** leyendo el archivo **crudo** y restaurando los saltos, **5 de 6 corren
+y devuelven su población**. Los resolvers están bien escritos; el artefacto los inutilizó.
+
+Es la misma clase que el bug de `flows.yaml` del propio NEXUS —*código guardado en YAML con el
+estilo de escalar equivocado*— y explica por qué la clase (A) pasó limpia: **sus dos resolvers
+son de una sola línea.**
+
+## Veredicto POR CLASE (nunca promediado — L1)
+
+| Clase | Corren *tal como están* | Restaurando saltos | Población |
+|---|---|---|---|
+| **(A) estático** · control positivo | **2/2** | — | **2/2 COINCIDEN** |
+| **(B) importa adv** | **0/5** | 4/5 | 2 coinciden · 2 derivan · 1 no aislado |
+| **(C) infraestructura** | **0/1** | 1/1 | 1 deriva |
+| **(D) sin resolver** | *n/a* | *n/a* | **2 familias no enumerables** |
+
+**(A) es verde**, así que el banco es válido y el resto se lee.
+
+## Población declarada contra medida
+
+| Familia | Declarada | Medida | |
+|---|---|---|---|
+| `slots-passthrough-sin-freno` | 29 | **29** | coincide |
+| `guarda-de-turno-que-reclama-lo-ajeno` | 9 | **9** | coincide |
+| `token-a-hoja-resuelta-dos-veces` | 2 | **2** | coincide |
+| `reenganche-por-slot-ya-lleno` | 83 | **83** | coincide |
+| `regex-de-slot-que-reclama-lo-ajeno` | 22 | **24** | **deriva +2** |
+| `regex-de-slot-que-rechaza-lo-propio` | 2 | **0** | **deriva — parece resuelta** |
+| `ofrecer-y-actuar-con-nociones-distintas-de-validez` | 2 | **0** | **deriva — parece resuelta** |
+| `marcador-que-matchea-dentro-de-otra-palabra` | 2 | *no aislado* | defecto **del runner**, no de adv |
+
+**4 de 7 medibles coinciden exactamente.** Las tres derivas son hallazgos **para el architect de
+adv**, no defectos del formato:
+
+- **dos familias en 0** — el defecto que declaraban parece **resuelto**, y su registro no lo dice.
+  Es la tercera vez en esta sesión que el conocimiento de adv aparece desfasado del código.
+- **una en 24 contra 22 declarados** — el código **creció** y el registro quedó corto.
+
+## Corrección de una clasificación propia
+
+`regex-de-slot-que-rechaza-lo-propio` se puso en la clase (C) por «requiere MongoDB + `.env`».
+**Corre sin nada de eso.** El barrido inicial clasificó por lo que el texto del resolver
+mencionaba, no por lo que necesita al ejecutarse — leer en vez de correr, otra vez.
+
+## Lo que esto dice sobre la pregunta original
+
+**El ciclo no falló en recuperar familias: 6 de 8 resolvers no podían ni arrancar.** Y eso lo
+habría ocultado un veredicto promediado —«2 de 8 familias recuperadas»— que se leería como
+*el mecanismo no sirve* cuando la causa es un carácter de YAML.
+
+Las **2 familias sin resolver** son el límite honesto del mecanismo: existen, están bien
+declaradas, y **ningún comando puede enumerarlas**. Se cuentan y se declaran.
+
 ## Consecuencia (fijada antes de correr)
 
 | Resultado | Qué se hace |
