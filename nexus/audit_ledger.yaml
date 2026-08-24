@@ -1097,6 +1097,31 @@ candidatos_backlog:
       esta sesion nombro —detectar existencia no es detectar operacion— aplicada a la spec que
       existe para impedirla. Haberla verificado en vez de asumirla es lo que evito construir
       sobre tres piezas inexistentes.
+    segunda_premisa_falsa_de_la_misma_spec:
+      fecha: "2026-08-24"
+      afirmacion: >-
+        §0 declaraba que el parte era "la misma pieza que nexus-fix ya exige como precondicion
+        (piso L2)".
+      medido: >-
+        [D] FALSO. `nexus-fix.requiere` era [bug_source_present, sentinel_freshness]. Nunca
+        exigio el parte. Es la SEGUNDA premisa de esta spec afirmada sin barrer — la primera
+        fue §5 ("todo con piezas que ya existen", 3 de 5 inexistentes).
+      la_consecuencia_va_mas_hondo_que_la_afirmacion: >-
+        [D] `nexus-fix` declara `no_runtime_execution: true`: NO PUEDE REPRODUCIR. Y §1 del
+        formato exigia `reproducida: true`. EL PARTE LE PEDIA A LA SKILL QUE LO CONSUME QUE
+        VIOLARA SU PROPIO CONTRATO. No fue un desajuste de forma: el formato se disenio SIN
+        LEER EL CONTRATO DE SU CONSUMIDOR — el mismo defecto que el formato existe para
+        impedir, cometido un nivel mas arriba.
+      correccion: >-
+        De doctrina, no de campo. "Reproducir antes de teorizar" pasa a ser gate de ACTUAR, no
+        de CONJETURAR: `replica: pendiente` es admisible en MODO 1, y la replica [D] se exige
+        para la aprobacion L3, §8 y CONFIRMADO. El limite `no_runtime_execution` NO se relaja:
+        la replica llega del intake o de nexus-debug, que si ejecuta.
+      patron_repetido: >-
+        Dos premisas falsas en la misma spec, ambas del mismo tipo: afirmar sobre OTRO
+        artefacto sin abrirlo. Refuerza la tesis de CORE §2 con una forma nueva — no basta con
+        barrer el codigo propio; hay que barrer el CONTRATO DE QUIEN TE CONSUME.
+
     trayecto_de_la_premisa:
       # Append-only (patron H-02): el diagnostico evoluciono y NO se reescribe. Declarado por
       # el architect en sus terminos, no parafraseado.
