@@ -103,22 +103,55 @@ porque la premisa falsa es más instructiva que el error que habría causado.
 | `procedencia_gate` valida las celdas | **construido y vivo.** Su primer disparo real fue sobre esta misma plantilla |
 | `check_procedencia` valida estructura por nivel | **construido** — `verificar_parte_bug()`, con fixtures rojo y verde |
 | `render_parte_bug.py` | **construido** |
-| Hook pre-implementación (sin parte-bug → bloquea) | **NO existe.** Ver `PARTE-BUG-SIN-GATE-DE-ENTRADA` en el ledger |
-| Hook post-diff (`diff ⊆ §8`) | **NO existe.** Mismo registro |
-| `requires` de `nexus-fix` nombra el artefacto | **NO declarado, a propósito.** Declararlo sin mecanismo que lo verifique sería *declarado sin implementar* — el defecto que la escalera nombra |
+| `puerta` en `_task_contract.json` | **construido.** Residencia ejecutable de las 4 puertas de `GUIA-PUERTAS.md` |
+| `hooks/parte_bug_guard.py` — `puerta: roto` sin parte-bug válido | **construido y cableado.** **AVISA, no bloquea** |
+| Hook post-diff (`diff ⊆ §8`) | **NO existe.** Ver `PARTE-BUG-SIN-GATE-DE-ENTRADA` en el ledger |
+| `requires` de `nexus-fix` nombra el artefacto | **NO declarado, a propósito.** Declararlo sin mecanismo que lo verifique sería *declarado sin implementar* — el defecto que la escalera nombra. Se declara cuando el aviso se promueva a bloqueo |
 
-**Consecuencia honesta:** hoy el formato **se valida cuando se escribe**, pero **nada obliga
-a escribirlo**. El parte-bug es un artefacto disponible y verificado, no un paso forzoso.
-Quien lo use obtiene la garantía completa; quien no lo use no encuentra resistencia. Esa
-brecha es exactamente lo que cierran los dos hooks faltantes, y está declarada en vez de
-disimulada.
+### Por qué avisa y no bloquea
 
-## 6. Piloto — pendiente
+No es timidez: `hooks/PROMOTION.md` exige **≥2 avisos ignorados-y-dolidos** antes de promover.
+Un guard que estrena bloqueando lo primero que ve se desactiva por fricción antes de haber
+probado su valor, y un guard desactivado enforza **0%**. El aviso **es** el instrumento que
+junta la evidencia para decidir el bloqueo — su métrica está en §6.
+
+Se cableó en **PreToolUse** aunque hoy solo avise: si naciera en PostToolUse, promoverlo
+exigiría **migrar de evento**, y esa migración es la que deja residuos huérfanos en
+`settings.json` (B16). El evento se elige por donde termina el mecanismo, no por lo que hace
+en su primera versión.
+
+**Estado del lazo:** el formato ya no es solo *disponible y verificado* — está **sentado en el
+flujo**: una tarea con puerta `roto` que edita sin parte-bug produce un aviso y un evento. Lo
+que falta para el lazo cerrado completo es la tercera propiedad de la terna aplicada al
+bloqueo: hoy **avisa** (su hallazgo se ve y se registra) pero **no muta el veredicto**. Eso es
+deliberado y tiene criterio de salida declarado, no es un hueco.
+
+## 6. Piloto — pendiente, y corre con el aviso activo
 
 Sobre **3 bugs reales L2/L3** de un ledger poblado (este repo no tiene `familias.yaml`; `adv`
-sí). Métricas: miembros de familia que §6 encuentra y el testimonio no nombraba — *el valor
-central, cada uno es un defecto de clase que no llegó a producción* · celdas rechazadas por
-el gate · costo de llenado por nivel · fixes cuyo §10 encontró miembros vivos post-fix.
+sí). Se corre **con `parte_bug_guard` encendido**: el aviso no es un añadido al piloto, es
+parte del instrumento que el piloto mide.
+
+| Métrica | Lectura |
+|---|---|
+| miembros de familia que §6 encuentra y el testimonio no nombraba | **el valor central** — cada uno es un defecto de clase que no llegó a producción |
+| **veces que el aviso disparó, y qué se hizo después** | **la que decide el bloqueo.** Un `fired` seguido de escribir el parte es el gate funcionando; un `fired` ignorado con la familia viva después es una de las ≥2 violaciones que promueven a bloqueo. Sale de evlog (`actor=parte_bug_guard`), no de una impresión |
+| celdas rechazadas por el gate | el anti-teatro trabajando; cero sostenido con prosa perfecta = auditar una muestra |
+| costo de llenado honesto por nivel | si L2 cuesta lo presupuestado para L3, la tabla de §3 se recalibra |
+| fixes cuyo §10 encontró miembros vivos post-fix | instancia-cerrada-familia-viva atrapada **antes** de declarar resuelto |
+
+### Ronda de ajuste del check — presupuestada, no imprevista
+
+Los **seis** falsos positivos que se corrigieron salieron del **fixture**: el molde y el caso
+sembrado. Ambos los escribió quien conoce el check. **El parte real del primer bug del piloto
+es el primer consumidor no fabricado**, y hay que esperar falsos positivos residuales de
+clases que el fixture no sembró — formas de campo que a nadie se le ocurrió inventar porque
+solo aparecen cuando el dominio es real.
+
+Por eso: **una ronda de ajuste del check después del primer parte real es parte del piloto**,
+con su propio tiempo asignado. Declararla ahora la convierte en un paso; descubrirla después
+la convierte en una sorpresa que se lee como que el gate no servía. Cada falso positivo de esa
+ronda se registra con su clase, igual que los seis primeros.
 
 **Criterio bidireccional:** si en 3 bugs §6 nunca encuentra nada que el testimonio no
 nombrara **y** el costo es sensible, la plantilla **se adelgaza** (no se abandona): §1 con
