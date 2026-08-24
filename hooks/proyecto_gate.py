@@ -141,10 +141,33 @@ def _ev(root, event, outcome, **detail):
         pass
     return False
 
+def repo_log(cwd=None):
+    """Raiz donde vive el log. Existe porque la rama mas informativa del gate era INALCANZABLE:
+    find_charter devuelve (None, None) sin charter, y out_allow no registra sin root — o sea que
+    'gate no armado' nunca llegaba al log y el gate era indistinguible de uno muerto."""
+    d = os.path.abspath(cwd or os.getcwd())
+    for _ in range(25):
+        if os.path.isdir(os.path.join(d, ".nexus")):
+            return d
+        nd = os.path.dirname(d)
+        if nd == d:
+            break
+        d = nd
+    return None
+
+# Que outcome le corresponde a cada salida. Los 4 del contrato de evlog, nunca un booleano:
+# "no disparo" NO implica "no corre" (H-02), y sin esta distincion W4 no puede separar un gate
+# sano cuya precondicion no se dio de uno muerto.
+OUTCOME = {
+    "sin_charter":      "precondition_absent",
+    "fuera_de_alcance": "precondition_absent",
+    "sin_file_path":    "precondition_absent",
+    "stdin_ilegible":   "error",
+}
+
 def out_allow(root=None, motivo="permitido"):
     if root:
-        _ev(root, "codigo_gate", "precondition_absent" if motivo == "sin_charter" else "passed",
-            motivo=motivo)
+        _ev(root, "codigo_gate", OUTCOME.get(motivo, "passed"), motivo=motivo)
     sys.exit(0)
 
 def out_deny(reason, root=None):
@@ -216,15 +239,17 @@ def main():
     try:
         data = json.load(sys.stdin)
     except Exception:
-        out_allow()
+        out_allow(repo_log(), "stdin_ilegible")
 
     tool = data.get("tool_name", "")
     if tool not in GUARDED_TOOLS and tool != "Bash":
-        out_allow()
+        out_allow(repo_log(data.get("cwd")), "fuera_de_alcance")
 
     charter, root = find_charter(data.get("cwd"))
     if not charter:
-        out_allow(root, "sin_charter")  # gate no armado (sin PROYECTO.md en el arbol)
+        # gate no armado (sin PROYECTO.md en el arbol). root viene None de find_charter,
+        # por eso el log necesita su propia raiz.
+        out_allow(repo_log(data.get("cwd")), "sin_charter")
 
     state = charter_state(charter)
     if state == "APPROVED":
@@ -236,7 +261,7 @@ def main():
     if tool in GUARDED_TOOLS:
         fp = ti.get("file_path") or ti.get("notebook_path") or ""
         if not fp:
-            out_allow()
+            out_allow(root, "sin_file_path")
         rel = rel_of(fp, root)
         if rel is None or is_excluded(rel) or not is_product_code(rel):
             out_allow(root, "no_es_codigo_de_producto")
@@ -254,7 +279,7 @@ def main():
                             f"el comando Bash escribe '{rel}' (codigo de producto)", root)
         out_allow(root, "bash_sin_destino_de_producto")
 
-    out_allow()
+    out_allow(root, "permitido")
 
 if __name__ == "__main__":
     main()
