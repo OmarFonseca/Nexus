@@ -94,6 +94,33 @@ def commits_desde(repo, base):
         return None
 
 
+def _hooks_declarados(repo):
+    """Actores declarados en los WIRING — el DENOMINADOR del enforcement.
+
+    Se lee de la fuente DECLARATIVA, nunca del log: el log solo conoce a los que ya emitieron,
+    y preguntarle "cuantos hay" es pedirle el inventario a quien solo ve lo presente. Reusa
+    check_wiring en vez de reimplementar la resolucion de actor, para que B27 no pueda
+    divergir entre los dos lectores. Set vacio = denominador no legible (proyecto cliente,
+    donde los instaladores no viven en el repo)."""
+    try:
+        from check_wiring import wiring_de, dir_de_hooks, actor_de, INSTALADORES
+    except Exception:
+        return set()
+    actores = set()
+    for inst in INSTALADORES:
+        try:
+            if not inst.is_file():
+                continue
+            wiring, err = wiring_de(inst)
+            if err:
+                continue
+            hdir = dir_de_hooks(inst)
+            for _e, _m, script, _t in wiring:
+                actores.add(actor_de(hdir / script, script))
+        except Exception:
+            continue
+    return actores
+
 def dias_desde(iso):
     try:
         s = str(iso).replace("Z", "+00:00")
@@ -371,6 +398,23 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # nexus check-wiring: el veredicto del cableado entra al parte por la misma puerta que el
+    # manifiesto. Sin esto, W2 podia acertar y no cambiar nada — corria solo pero su hallazgo
+    # no llegaba a ningun lado. Es la propiedad "muta veredicto" de la terna del lazo cerrado.
+    try:
+        check_w = os.path.join(repo, "nexus", "tools", "check_wiring.py")
+        if os.path.isfile(check_w):
+            r = subprocess.run([sys.executable, check_w], cwd=repo,
+                               capture_output=True, text=True, timeout=20)
+            lineas = (r.stdout or "").strip().splitlines()
+            veredicto = lineas[-1] if lineas else "sin salida"
+            L.append(f"  nexus check-wiring (cableado): {veredicto}")
+            if "ROJO" in veredicto:
+                alertas.append("check-wiring en ROJO — hay un hook DECLARADO que no esta "
+                               "cableado o quedo huerfano. Correr python hooks/install/install.py")
+    except Exception:
+        pass
+
     # propiocepcion: 1 linea con la actividad del enforcement (presupuesto declarado: <=2)
     try:
         sys.path.insert(0, os.path.join(repo, "nexus", "tools"))
@@ -379,9 +423,22 @@ def seccion_parte_de_guardia(repo, L, alertas):
         if agg:
             fired = sum(n for (_a, _e, o), n in agg.items() if o == "fired")
             total = sum(agg.values())
-            actores = len({a for (a, _e, _o) in agg})
-            L.append(f"  enforcement: {total} evaluaciones de {actores} hooks · {fired} disparos "
-                     f"· {_ses(repo)} sesiones observadas")
+            con_eventos = {a for (a, _e, _o) in agg}
+            # El DENOMINADOR se lee del WIRING, nunca se cuenta del log: contarlo del log era
+            # el defecto. Un hook sin cablear no emite, luego no aparece, luego era invisible
+            # — el parte declaraba "N hooks" sin haber barrido los declarados, y "9 hooks"
+            # que eran 12 es la misma frase que "7 guardas" que eran 8.
+            declarados = _hooks_declarados(repo)
+            if declarados:
+                sin_ev = sorted(declarados - con_eventos)
+                cobertura = f"{len(declarados) - len(sin_ev)} de {len(declarados)} declarados con eventos"
+                if sin_ev:
+                    faltan = ", ".join(sin_ev[:3]) + (f" y {len(sin_ev) - 3} mas" if len(sin_ev) > 3 else "")
+                    cobertura += f" · SIN EVENTOS: {faltan}"
+            else:
+                cobertura = f"{len(con_eventos)} actores con eventos (denominador no legible)"
+            L.append(f"  enforcement: {total} evaluaciones · {fired} disparos "
+                     f"· {_ses(repo)} sesiones · {cobertura}")
     except Exception:
         pass
 
@@ -444,8 +501,18 @@ def main():
     except Exception:
         sys.exit(0)
 
+    # El veredicto de los checks va al DETALLE, no solo a la pantalla: un sensor que imprime
+    # y no registra no deja rastro, y sin rastro no se puede reconstruir despues si aviso.
+    # Es la tercera propiedad de la terna del lazo cerrado (ver framework_coupling, doctrina).
+    veredictos = {}
+    for ln in L:
+        if "check-wiring (cableado):" in ln:
+            veredictos["wiring"] = "ROJO" if "ROJO" in ln else "VERDE"
+        elif "nexus check (skills.yaml):" in ln:
+            veredictos["manifest"] = "ROJO" if "ROJO" in ln else "VERDE"
+
     _ev(repo, "parte_de_guardia", "fired" if alertas else "passed",
-        lineas=ctx.count("\n") + 1, alertas=len(alertas))
+        lineas=ctx.count("\n") + 1, alertas=len(alertas), **veredictos)
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": ctx}}))
