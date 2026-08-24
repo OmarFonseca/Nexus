@@ -354,13 +354,22 @@ def verificar_parte_bug(datos, fallas, avisos):
     # decir que el bug no existe. Hallado por el banco del ciclo, caso A4.
     terminal = estado11 == "NO_REPRODUCIBLE"
     cerrando = estado11 == "CONFIRMADO"
+    # TRES fases, no dos. La tabla §2b reparte el parte entre skills Y momentos:
+    #   DIAGNOSTICO (sin aprobacion)  -> §1-§7. El plan no existe todavia.
+    #   PLAN        (aprobado, sin cierre) -> + §8-§9. §10 exige el fix APLICADO, que aun no paso.
+    #   CIERRE      (§11 CONFIRMADO)  -> todas.
+    # Faltaba la del medio: con la aprobacion puesta se exigian §10 y §11, o sea la verificacion
+    # de un fix que todavia no se hizo. Hallado escribiendo §8 del bug real de adv; el banco no
+    # lo cubria porque su caso A2 es L2, y ahi §10/§11 no son obligatorias.
     if terminal:
         obligatorias = [s for s in obligatorias if s not in (
             "s8_puntos_modificacion", "s9_regresion", "s10_verificacion_propagacion")]
     elif not aprobado and not cerrando:
-        # Fase DIAGNOSTICO: el plan y el cierre todavia no tienen dueno que los haya llenado.
         obligatorias = [s for s in obligatorias if s not in (
             "s8_puntos_modificacion", "s9_regresion",
+            "s10_verificacion_propagacion", "s11_conclusion")]
+    elif aprobado and not cerrando:
+        obligatorias = [s for s in obligatorias if s not in (
             "s10_verificacion_propagacion", "s11_conclusion")]
     for sec in obligatorias:
         if not isinstance(pb.get(sec), dict):

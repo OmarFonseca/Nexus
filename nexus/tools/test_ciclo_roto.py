@@ -182,6 +182,12 @@ def correr(tmp):
                    "scope_in": ["src/a.py", ".nexus/*"], "scope_out": []}
     A.append(("A5 edicion DENTRO de §8",
               not guard_decide(tmp, contrato_ok, os.path.join(tmp, "src", "a.py"))))
+    # A6 — la fase del MEDIO. A2 la cubria en L2, donde §10/§11 no son obligatorias, asi que
+    # el hueco solo aparece en L3: aprobado y sin cierre se exigia la verificacion de un fix
+    # que todavia no se hizo. Hallado escribiendo §8 del bug real de adv, no por el banco.
+    A.append(("A6 L3 aprobado sin cierre (fase plan)",
+              rc_check(escribir(d, "_parte-bug-a6.yaml",
+                                parte(nivel="L3", replica="si", aprobado=True, s8=True))) == 0))
 
     # (B) GATES QUE FRENAN
     B.append(("B1 §8 con replica pendiente",
