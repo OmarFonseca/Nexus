@@ -194,8 +194,11 @@ def verificar_bloque(ruta, clave, valor, clase, proc):
         return f
 
     toks = _tokens(salida)
-    if clase == "tabla":
-        return f          # su cardinalidad ya quedo respaldada por la salida no vacia
+    if clase in ("tabla", "texto"):
+        # Ya quedaron respaldadas por la salida no vacia. Exigirle correspondencia LITERAL a
+        # una descripcion en prosa convertiria al gate en un corrector de redaccion: la
+        # operacion que falla se DESCRIBE, no se transcribe de la salida.
+        return f
     if clase == "cardinalidad":
         if str(valor) not in toks:
             f.append("%s: el valor declarado (%s) NO aparece en la salida capturada"
@@ -244,7 +247,19 @@ def recorrer(nodo, ruta, fallas, avisos, contexto=""):
                 clave = contexto or clave
             clase = clase_de(clave, valor)
             if clase is None:
-                clase = "cardinalidad" if isinstance(valor, int) else "enumeracion"
+                # Un STRING nunca cae en "enumeracion": `for x in valor` sobre un string
+                # recorre sus CARACTERES, y el gate termina exigiendo que cada letra aparezca
+                # en la salida. El fixture verde no lo mostro por coincidencia — su
+                # `operacion` era "transaction.status.code" y todos sus caracteres estaban
+                # en la salida. Paso por casualidad, no por correccion.
+                if isinstance(valor, str):
+                    clase = "texto"
+                elif isinstance(valor, bool):
+                    clase = "texto"
+                elif isinstance(valor, int):
+                    clase = "cardinalidad"
+                else:
+                    clase = "enumeracion"
             fallas.extend(verificar_bloque(ruta, clave, valor, clase, proc))
             # La lista hermana ES otra afirmacion sobre la misma salida: la spec exige el
             # conteo Y los nombres. Validar solo `n` dejaba pasar una enumeracion cuyos
