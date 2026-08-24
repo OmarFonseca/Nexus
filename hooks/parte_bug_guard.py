@@ -142,11 +142,24 @@ def main():
             motivo="puerta_%s" % (puerta or "no_declarada"))
         sys.exit(0)
 
-    partes = _partes_bug(root)
+    # Atadura parte<->tarea. Sin el campo `parte_bug`, el guard preguntaba "¿hay UN parte?"
+    # cuando la pregunta es "¿hay un parte DE ESTO?": un parte valido de otro bug satisfacia
+    # la tarea en curso. Medido 2026-08-24 — el parte del piloto 1 dejaba mudo al guard
+    # durante el piloto 2. Lo escribe `nexus/tools/feed_scope.py` al alimentar el contrato.
+    declarado = str(contrato.get("parte_bug") or "").strip()
+    sin_atar = False
+    if declarado:
+        ruta = os.path.join(root, declarado.replace("/", os.sep))
+        partes = [ruta] if os.path.isfile(ruta) else []
+    else:
+        partes = _partes_bug(root)
+        sin_atar = bool(partes)   # hay partes, pero ninguno declarado como el de esta tarea
+
     estado = _valido(root, partes) if partes else False
 
     if estado is True:
-        _ev(root, "parte_bug_check", "passed", partes=len(partes))
+        _ev(root, "parte_bug_check", "passed", partes=len(partes),
+            atado=not sin_atar)
         sys.exit(0)
     if estado is None:
         _ev(root, "parte_bug_check", "error", motivo="check_no_ejecutable")
@@ -154,14 +167,17 @@ def main():
 
     # Condicion cumplida: se edita bajo puerta «roto» sin parte-bug valido.
     # El evento va SIEMPRE — es la metrica que decide la promocion a bloqueo.
-    motivo = "sin_parte_bug" if not partes else "parte_bug_invalido"
+    motivo = ("parte_declarado_ausente" if declarado and not partes
+              else "sin_parte_bug" if not partes else "parte_bug_invalido")
     _ev(root, "parte_bug_check", "fired", motivo=motivo, politica="avisa",
         archivo=os.path.basename((data.get("tool_input") or {}).get("file_path") or ""))
 
     if _ya_aviso(root, contrato.get("task")):
         sys.exit(0)                      # ya se dijo en esta tarea; el evento igual quedo
 
-    detalle = ("no hay `.nexus/_parte-bug-*.yaml`" if not partes
+    detalle = ("el contrato declara `parte_bug: %s` y ese archivo no existe" % declarado
+               if declarado and not partes
+               else "no hay `.nexus/_parte-bug-*.yaml`" if not partes
                else "el parte-bug existe pero no pasa check_procedencia")
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
