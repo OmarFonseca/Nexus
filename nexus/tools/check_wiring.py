@@ -128,8 +128,13 @@ def main():
             presente = any(script in h.get("command", "")
                            for e in entradas for h in e.get("hooks", []))
             if not presente:
+                # FALLA, no aviso: un hook declarado y no cableado es ENFORCEMENT-FANTASMA por
+                # definicion — el mecanismo promete enforcar y no esta enchufado (B14). Salio
+                # como aviso hasta 2026-08-24, o sea que el caso cerraba en VERDE con el
+                # hallazgo adentro: el veredicto estaba invertido justo en la razon de ser
+                # del check.
                 no_cableados.add(script)
-                avisos.append(f"W2 {script}: declarado para {evento} pero NO cableado en "
+                fallas.append(f"W2 {script}: declarado para {evento} pero NO cableado en "
                               f"{settings_path.name} de esta maquina — correr el instalador "
                               f"({inst.relative_to(ROOT)})")
 
