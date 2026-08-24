@@ -7,9 +7,30 @@
 
 ## 0. Qué es y qué no es
 
-Es el **formato del parte de exploración cuando la puerta es «roto»**: la misma pieza que
-`nexus-fix` pide como precondición, con estructura específica de bug — causa raíz,
-propagación, radio de impacto, verificación del fix.
+Es el **formato del parte de exploración cuando la puerta es «roto»**, con estructura
+específica de bug — causa raíz, propagación, radio de impacto, verificación del fix.
+
+> ### Corrección de premisa — trayecto append-only
+>
+> **Estado 1 (spec original).** Se afirmó que el parte era *«la misma pieza que `nexus-fix` ya
+> exige como precondición (piso L2)»*.
+>
+> **Estado 2 (medido, 2026-08-24).** `[D]` **Falso.** `nexus-fix.requiere` es
+> `[bug_source_present, sentinel_freshness]`. Nunca exigió el parte, ni antes ni después de
+> construirlo. Es la **segunda** premisa de esta spec afirmada sin barrer — la primera fue §5.
+>
+> **Estado 3 (la consecuencia, que va más hondo que la afirmación).** `[D]` `nexus-fix` declara
+> **`no_runtime_execution: true`**: *no puede reproducir*. Y §1 de este formato exigía
+> `reproducida: true`. **El parte le pedía a la skill que lo consume que violara su propio
+> contrato.** No fue un desajuste de forma: el formato se diseñó **sin leer el contrato de su
+> consumidor**, que es exactamente el defecto que el formato existe para impedir, cometido un
+> nivel más arriba.
+>
+> **Corrección de doctrina, no de campo:** *reproducir antes de teorizar* es gate de **ACTUAR**,
+> no de **CONJETURAR**. Coherente con la filosofía de `nexus-fix` —*conjetura primero y usa la
+> investigación para matarla*—. El límite `no_runtime_execution` **no se relaja**: la réplica
+> llega del **intake** (fuente que la trae adjunta) o de **`nexus-debug`**, que sí ejecuta.
+> Ver la tabla sección → fase → dueño en §2b.
 
 No es una skill nueva, no es un documento paralelo al parte, y no es prosa libre: es una
 plantilla cuyos campos están **tipados por clase de procedencia**, de modo que
@@ -63,6 +84,37 @@ palomeada. **Un bug se cierra cuando la FAMILIA está verificada, no cuando la i
 su test.** `§11` declara `CONFIRMADO / PARCIAL / REQUIERE_INVESTIGACION` — PARCIAL con las
 ramas nombradas vale más que CONFIRMADO por optimismo.
 
+## 2b. Sección → fase → dueño: el contrato entre las skills de la puerta «roto»
+
+El parte **no lo llena un actor solo**. Cada sección tiene dueño y momento, y el estado que
+habilita. Esta tabla es canónica: si una sección se llena fuera de su fase, el parte miente
+sobre quién midió qué.
+
+| Sección | Dueño | Fase | Estado que habilita |
+|---|---|---|---|
+| **§1 réplica** | intake **o** `nexus-debug` | pre-`P.2` / debug | **`replica: pendiente` es admisible en MODO 1** |
+| **§2-§7** diagnóstico + familia | `nexus-fix` MODO 1 | `P.4`-`P.5` | cierra `proposed` |
+| **render + aprobación** | agente → architect | entre `proposed` y la acción | **L3 no avanza sin aprobación al render** |
+| **§8** plan | `nexus-fix` MODO 2 | `P.9` | alimenta `feed_scope` |
+| **§9-§10** regresión + familia re-verificada | `nexus-debug` + `nexus-correct` | evidencia → apply | `confirmed` exige **§10 re-ejecutado** |
+| **`NO_REPRODUCIBLE`** | `nexus-debug` | la réplica falla | **terminal**: se corrige el registro, **jamás** se hace fix |
+
+**Por qué `replica: pendiente` es admisible.** `nexus-fix` no ejecuta (`no_runtime_execution`).
+Exigirle la réplica para conjeturar sería pedirle lo que su contrato le prohíbe — y peor,
+empujaría a *declarar* una réplica que nadie corrió. El gate se mueve a donde hay poder de
+ejecutar: **la aprobación L3 y toda acción** (`correct`, `apply`, cierre) exigen réplica `[D]`.
+
+**Por qué `NO_REPRODUCIBLE` es terminal y de primera clase.** Cuando la réplica falla, el
+trabajo que sigue **no es un fix**: es corregir el registro que declara abierto algo que no lo
+está. Medido en el piloto 3/3 — un fix `proposed` cuyo cambio llevaba meses aplicado. Lleva su
+evidencia de **AUSENCIA**: la réplica que falló, con salida vacía y `exit_code`.
+
+**Sincronía con `fix_log` y `docs/bugs/` — el solape S5, formalizado.** Ambos **referencian**
+el parte (ruta + estado); **no duplican** sus campos. Es la resolución que el manifiesto ya
+había fijado para S5 —*«formalizar la sincronía como contrato de artefacto, no fusionar»*— y
+esta tabla es ese contrato. Dos máquinas de estado sobre el mismo defecto pueden convivir si
+una sola es dueña de cada dato.
+
 ### §6 es donde el formato se gana el peso
 
 «Flujos que comparten la misma implementación» **es la pregunta de familia**, y el
@@ -81,16 +133,33 @@ Imponerla a un typo mata el protocolo por fricción.
 | **L3** (contrato compartido, estado común, prompt, esquema) | completa; el diagnóstico §1-§7 requiere **aprobación antes** del plan |
 | **Escalamiento** | si §5/§6 revelan familia con >1 miembro o contrato compartido → **re-declara L3**. Nunca se degrada a mitad de tarea |
 
-## 4. «Mostrar antes de atacar»
+## 4. «Mostrar antes de atacar» — el render es un PASO, no una cortesía
 
-Lo que se presenta es **§1-§7 renderizado**, con el árbol de causa raíz al frente:
+Al cerrar MODO 1, el agente **renderiza en la conversación**. No basta con que el archivo
+exista: **«está en el parte» no es presentar.**
 
 ```
-python nexus/tools/render_parte_bug.py .nexus/_parte-bug-<tarea>.yaml --diagnostico
+python nexus/tools/render_parte_bug.py <parte>.yaml --diagnostico
 ```
 
-Solo tras el visto bueno se escribe §8 y se toca código. Para L2 el diagnóstico se muestra
-pero no bloquea — salvo que §6 haya encontrado familia, porque eso lo subió a L3 solo.
+**Qué se pinta, mínimo:**
+- el **árbol de §2** con `← CAUSA RAÍZ` marcado;
+- **una línea de familia** de §6 — *«familia X, población N, M sin arreglar»* o *«sin familia:
+  el barrido Y devolvió solo esta instancia»*;
+- **§8, una línea por punto.**
+
+| Nivel | Qué exige |
+|---|---|
+| **L2** | resumen de una pantalla. Se muestra, **no bloquea** |
+| **L3** | **§1-§7 completo renderizado + la pregunta de aprobación.** La aprobación responde **a ese render** |
+| **`NO_REPRODUCIBLE`** | también se presenta, **antes** de corregir el registro |
+
+`feed_scope` exige el campo de aprobación en el parte para L3: sin él, no alimenta.
+
+**No hay verificador mecánico de «¿pintó el árbol?», y es deliberado.** Aquí **el humano es el
+gate**: un check no puede distinguir un render leído de uno ignorado. La primera
+aprobación-a-ciegas **que duela** es la violación que promueve esto a mecánico — la misma
+mecánica de `PROMOTION.md`, aplicada a un paso que hoy depende de la atención.
 
 ## 5. Estado del enforcement — MEDIDO, no supuesto
 
