@@ -118,6 +118,27 @@ solo crecen sus traducciones.
 
 ## 2. Las reglas no-negociables
 
+> **Por qué se mecanizan en vez de confiarse — la tesis del framework.**
+>
+> Estas reglas no están escritas porque falte convicción, ni porque quien las incumple sea
+> descuidado. Están mecanizadas porque **la disciplina no se sostiene con autoría ni con
+> convicción**.
+>
+> La evidencia es propia y es la más fuerte que el framework tiene. La regla anti-teatro
+> —*una afirmación de cardinalidad exige el comando que la produjo*— la escribió el architect.
+> El gate de procedencia se construyó para volverla mecánica. Y la spec que formaliza el
+> parte-bug **la incumplió en su propia §5**, declarando cinco piezas de enforcement
+> existentes cuando tres no existían: `[I]` de diseño presentado como `[D]` de repo, **por el
+> autor de la regla**. Segunda instancia del mismo architect en el mismo track.
+>
+> **Quien escribió la regla la incumple igual.** Por eso NEXUS no pide cuidado: pide comando y
+> salida, y lo verifica una máquina. Un framework que dependiera de que su autor recuerde sus
+> propias reglas ya habría fallado — y la fila que registra ese incumplimiento vale más que
+> cualquier declaración de principios, porque es la única que se midió.
+>
+> *Fuente: `nexus/audit_ledger.yaml#SPEC-PARTE-BUG.trayecto_de_la_premisa` (2026-08-24), con
+> su trayecto append-only de tres estados.*
+
 Toda skill NEXUS las cumple sin excepción:
 
 1. **Nunca asumir.** Cada afirmación cita evidencia (§8). Sin evidencia no es verdad.
