@@ -684,6 +684,24 @@ instrumentacion_c2:
     - "falsos positivos evitados: veces que la ventana o el outcome cuaternario impidieron acusar un mecanismo sano (linea base: 8 — los 8 hooks que W4 habria marcado fantasmas el primer dia)"
     - "costo real acumulado: ms totales y lineas de contexto x sesiones"
   criterio_de_retiro: "Si al cerrar N los tres primeros dan ~0, el instrumento no gana su costo: se recorta a los hooks que bloquean (scope_guard, proyecto_gate) y se declara el resultado negativo en este mismo ledger. Mismo mecanismo por el que B2 degrado el aparato adversarial de obligatorio a condicional."
+  actores_incorporados_a_mitad_de_ventana:
+    # No contaminan la ventana —el costo por append es por evento, no por actor— pero el
+    # reporte de cierre lo declara igual: el costo por sesion de las ultimas sesiones incluye
+    # hooks que las primeras no tenian, asi que la serie NO es homogenea y su pendiente no se
+    # lee como tendencia. Sin esta nota, "el costo subio" seria un artefacto leido como senal.
+    - {actor: lexico_guard, cableado: "2026-08-24", nota: "firma como 'check_lexico' — ver HOOK-FIRMA-CON-NOMBRE-DEL-CHECK"}
+    - {actor: procedencia_gate, cableado: "2026-08-24"}
+  verificacion_de_vida_2026-08-24:
+    # Cableado != vivo. La escalera no se sube por haber corrido el instalador: el criterio es
+    # el primer evento en el log, no la presencia en settings.json.
+    lexico_guard: >-
+      [D] VIVO. Primer evento post-cableado 2026-08-24T15:55:50, outcome=passed, sobre
+      .nexus/_plan-reconciliacion-sensores.md — disparo solo, con estimulo real de la tarea
+      en curso, no fabricado.
+    procedencia_gate: >-
+      [D] CABLEADO, NO VIVO. Cero eventos. Su precondicion (_parte-*.yaml) no se dio en esta
+      sesion. NO se fabrico un parte de prueba para forzarlo: observar el propio estimulo no
+      es verificar vida. Queda para el proximo parte de guardia.
 
 candidatos_backlog:
   - id: W4-VENTANA-GLOBAL
@@ -709,12 +727,29 @@ candidatos_backlog:
     consecuencia_hoy: >-
       check_wiring da ROJO con 5 falsos positivos. Un check que grita en falso se ignora,
       y un check ignorado es peor que ausente — el mismo argumento que su propio comentario.
-    fix_propuesto: >-
-      Ventana POR HOOK: contar sesiones desde que el script aparece cableado en
-      settings.json, no desde el contador global del repo. Requiere registrar el momento
-      de cableado (el instalador ya escribe settings.json; podria estampar la fecha).
-      NO se implementa aca: excede el alcance de la tarea en curso.
-    contador_clase_gatillo_fantasma: 2
+    CORRECCION_2026-08-24: >-
+      [D] La atribucion de arriba era ERRONEA y la reconciliacion de sensores la refuto por
+      medicion: de los 5 falsos positivos, la ventana global explica UNO SOLO
+      (procedencia_gate.py, cableado el mismo dia). Los otros dos falsos tenian causa
+      distinta —desajuste entre el nombre del script y el _ACTOR con que el hook firma— y
+      dos quedaron indeterminados. Diagnosticar "5 falsos positivos por ventana global" y
+      arreglar solo eso habria dejado 4 de 5 vivos, con la sensacion de haberlo cerrado.
+      Es el valor concreto de reconciliar ANTES de arreglar: el sintoma agrupaba tres
+      defectos distintos bajo una sola causa plausible.
+    estado_final: resuelto
+    resolved_at: "2026-08-24"
+    fix_aplicado: >-
+      Ventana POR HOOK en check_wiring W4, anclada al mtime del script via
+      `sesiones_observadas(repo, desde=...)` (parametro nuevo en evlog, default None =
+      comportamiento previo intacto para el parte de guardia). El ancla es un PROXY
+      declarado, no la fecha exacta del cableado: settings.json no guarda por-entrada
+      cuando se escribio. Es cota inferior — si se equivoca, acorta la ventana y degrada
+      la falla a aviso, que es la unica direccion segura (H-02).
+    verificado_por: >-
+      Prueba negativa contra el backup del instalador previo al cableado
+      (settings.json.bak-20260824-093950): procedencia_gate pasa de FALLA a AVISO con
+      ventana propia 1/5. Regresion de evlog: sesiones_observadas(repo) sigue dando 5, y
+      desde='1970-01-01' == global.
 
   - id: GATILLO-FANTASMA
     fecha: "2026-08-24"
@@ -733,13 +768,114 @@ candidatos_backlog:
       Al escribir un gatillo, la pregunta obligatoria es "¿que sensor lo evalua, y existe
       hoy?". Si no existe: el gatillo se declara MANUAL y explicito. Un gatillo automatico
       sin sensor es peor que uno manual, porque simula vigilancia que nadie ejerce.
-    por_que_no_se_expande_evlog_ahora: >-
-      Una sola instancia no era evidencia de clase (misma mecanica que PROMOTION: >=2
-      violaciones documentadas). SEGUNDA INSTANCIA HALLADA el mismo dia: W4-VENTANA-GLOBAL.
-      Con 2 documentadas la clase esta probada, y el fix sistemico -instrumentar la
-      CONDICION DE ACTIVACION, no solo el evento- ya tiene evidencia para abrirse.
-    contador: 2
-    segunda_instancia: W4-VENTANA-GLOBAL
+    doctrina: >-
+      TODA CONDICION DE ACTIVACION DECLARA SENSOR Y ANCLA. El sensor responde "¿que mide
+      esto?"; el ancla, "¿desde cuando cuenta?". Un gatillo sin sensor no se dispara nunca
+      (CODEQL-DATAFLOW); un gatillo sin ancla se dispara siempre y contra quien no debe
+      (W4-VENTANA-GLOBAL). Son los dos modos de fallo de la misma omision, y ninguno se ve
+      leyendo la condicion: hay que preguntar contra que se evalua.
+    CORRECCION_2026-08-24_contador: >-
+      El contador se habia subido a 2 declarando a W4-VENTANA-GLOBAL segunda instancia. La
+      correccion del architect: ese 2 MEZCLABA DOS FIXES DISTINTOS. Lo que W4-VENTANA-GLOBAL
+      prueba es el bug concreto del ancla —ya resuelto—, no que haga falta expandir evlog
+      para instrumentar condiciones de activacion. La clase queda registrada con su doctrina;
+      la EXPANSION DE EVLOG vuelve a esperar su propia evidencia. Un contador que suma
+      instancias de fixes distintos fabrica un umbral que nadie cruzo.
+    contador_para_expansion_de_evlog: 1
+    instancias_de_la_clase:
+      - {id: CODEQL-DATAFLOW, modo: "sin sensor — no se dispara nunca"}
+      - {id: W4-VENTANA-GLOBAL, modo: "sin ancla — se dispara siempre", estado: resuelto}
+    condicion_para_expandir_evlog: >-
+      Una instancia mas cuyo fix REQUIERA instrumentar la condicion de activacion en si
+      —no el ancla, no el nombre del actor—. Gatillo MANUAL: no existe sensor que cuente
+      instancias de esta clase, que es exactamente lo que la clase describe.
+
+  - id: RECONCILIACION-DE-SENSORES-001
+    fecha: "2026-08-24"
+    estado: cerrado_con_fix_parcial
+    categoria: defecto_de_metodo
+    titulo: >-
+      Primera prueba de fuego real de propiocepcion: los sensores existian, la deteccion
+      fue humana.
+    contexto: >-
+      Dos hallazgos de la sesion previa (lexico_guard declarado y no cableado; W4 con
+      ventana global) se descubrieron CONSTRUYENDO, no midiendo. Para ambos existia sensor.
+      El architect ordeno reconciliar ANTES de arreglar, porque la causa decide el fix.
+    metodo: >-
+      Reproduccion, no lectura. El instalador deja backup del settings previo a cablear
+      (settings.json.bak-20260824-093950), asi que el estado exacto del hallazgo se pudo
+      re-medir con `check_wiring --settings <backup>` en vez de razonar sobre el.
+    hallazgo_A_cableado_ausente:
+      sensor_existia: "W2 de check_wiring — y ACERTO. Emitio el aviso exacto, textual."
+      por_que_no_sirvio:
+        - "[D] El sensor no se ejecuta solo: check_wiring no esta en .git/hooks/pre-commit
+           ni en .github/workflows/. Unico invocador: Fase 2b de nexus-health, manual."
+        - "[D] Su hallazgo no cambia el veredicto: W2 emite `avisos`, y el check cierra con
+           `return 1 if fallas else 0`. Un hook declarado y NO cableado cierra en VERDE."
+        - "[D] El sensor no deja rastro: check_wiring no esta instrumentado con evlog. La
+           pregunta '¿el aviso salio y no se leyo?' NO es contestable por registro."
+      cuarta_causa_no_prevista: >-
+        [D] El unico sensor que SI corre en cada sesion —el parte de guardia— es CIEGO A LA
+        AUSENCIA por construccion. nexus_map_sessionstart.py:382 calcula
+        `actores = len({a for (a,_e,_o) in agg})`: actores CON eventos. Medido: 12 hooks
+        declarados en el WIRING, 9 actores con eventos. Un hook no cableado nunca emite,
+        luego nunca aparece, luego es invisible — y sin denominador, "9 hooks" se lee como
+        el total. Es el modo de fallo del track de exploracion aplicado al propio sensor:
+        "9 hooks que eran 12" es la misma frase que "7 guardas que eran 8".
+    hallazgo_B_ventana_global:
+      causa: "alcance — W4 no se audita a si mismo. Ver W4-VENTANA-GLOBAL."
+    defectos_destapados:
+      - id: W4-NO-CONSULTA-W2
+        estado: resuelto
+        desc: >-
+          [D] W4 acusaba de ENFORCEMENT-FANTASMA a hooks que W2 sabia NO CABLEADOS. Un hook
+          sin cablear no PUEDE tener eventos: falso positivo garantizado, no ocasional. Peor,
+          las FALLAS se imprimen antes que los AVISOS, asi que el diagnostico equivocado se
+          lee primero y la causa correcta queda debajo. Los dos sensores no se hablaban.
+      - id: W4-ACTOR-POR-NOMBRE-DE-ARCHIVO
+        estado: resuelto
+        desc: >-
+          [D] W4 derivaba el actor de `script[:-3]`, ignorando el `_ACTOR` que el hook
+          declara. Dos desajustes reales en produccion: nexus_map_sessionstart.py firma
+          'map_sessionstart' y lexico_guard.py firma 'check_lexico'. Ambos CON eventos,
+          ambos acusados de fantasma.
+      - id: HOOK-FIRMA-CON-NOMBRE-DEL-CHECK
+        estado: abierto
+        desc: >-
+          [D] hooks/lexico_guard.py declara `_ACTOR = "check_lexico"`, el nombre del CHECK,
+          no del hook. Como nexus/tools/check_lexico.py no usa evlog, hoy no hay colision
+          real y los eventos son atribuibles. Pero el dia que se instrumente el check, las
+          dos fuentes se mezclan sin forma de separarlas. No se arregla aqui: cambiar el
+          actor rompe la continuidad de los 2 eventos historicos, y eso es una decision.
+      - id: INSTRUMENTACION-PARCIAL
+        estado: abierto
+        desc: >-
+          [D] Un hook que no emite en su ruta de salida temprana es INDISTINGUIBLE de uno
+          muerto. proyecto_gate.py solo emite en _out_allow/_out_deny; track_touched.py
+          tiene 7 `sys.exit(0)` tempranos, uno comentado "no se registra". Son las 2 fallas
+          W4 que quedan tras el fix, y W4 no puede decidirlas: le falta el evento que
+          diria "corri y sali temprano". Cualquier veredicto sobre ellas hoy seria [H].
+      - id: W2-ES-AVISO-NO-FALLA
+        estado: abierto
+        desc: >-
+          [D] Un hook declarado y no cableado es B14 literal —mecanismo versionado no es
+          mecanismo activo—, que es la razon de ser del check, y sale como aviso sin tocar
+          el exit code. Fix propuesto: W2 pasa a `fallas`. NO se aplico: el architect acoto
+          el fix a la logica de W4. Queda con evidencia, esperando autorizacion.
+      - id: PARTE-DE-GUARDIA-SIN-DENOMINADOR
+        estado: abierto
+        desc: >-
+          [D] Ver cuarta_causa_no_prevista. Fix propuesto: reportar "N de M hooks con
+          eventos". Barato. NO se aplico por el mismo acotamiento de alcance.
+    leccion: >-
+      Los sensores no fallaron por no existir ni por estar mal escritos: W2 acerto y lo dijo
+      con todas las letras. Fallaron por lo que los rodea — no corren solos, su hallazgo no
+      cambia el veredicto, no dejan rastro de haber corrido, y el unico que si corre siempre
+      mide presencia y no ausencia. Un sensor correcto dentro de un lazo que no se cierra
+      produce exactamente el mismo resultado que no tenerlo.
+    resultado_medido: >-
+      check_wiring pasa de 5 fallas a 2. Las 3 eliminadas eran falsas y estan probadas como
+      falsas. Las 2 restantes son INDETERMINADAS, no confirmadas — ver INSTRUMENTACION-PARCIAL.
 
   - id: CODEQL-DATAFLOW
     fecha: "2026-08-24"
