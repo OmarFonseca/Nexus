@@ -1084,6 +1084,58 @@ candidatos_backlog:
       allow · escotilla (editar el contrato) -> allow · las 4 del enum -> allow · "Roto " con
       mayuscula y espacios -> allow (normalizado).
 
+  - id: VF-CICLO-COMPLETO-EN-REPO-AJENO
+    fecha: "2026-08-24"
+    estado: cerrado_confirmed
+    categoria: verificacion
+    que_es: >-
+      La verificacion final que el piloto declaro pendiente: el ciclo integrado corrido de punta
+      a punta sobre un bug REAL de adv QUE SI REPRODUCE.
+    bug: "BUG-SUITE-NO-COLECTA-CON-ENV-STRICT (adv) — la suite abortaba en coleccion y corria 0 tests"
+    recorrido_completo:
+      - "[D] intake con replica: `uv run pytest src/tests` -> Interrupted, 2 errors, 0 tests"
+      - "[D] MODO 1 -> §1-§7 con 4 barridos; §6 CITO la familia del ledger de adv"
+      - "[D] render EN PANTALLA (F-3), no 'esta en el archivo'"
+      - "[D] aprobacion del architect sobre ESE render, eligiendo entre las 2 opciones que el ledger de adv dejo abiertas"
+      - "[D] §8 y §9; feed_scope --dry-run confirmo 1 archivo y EXCLUYO el punto que declara 'no se toca'"
+      - "[D] correct acotado: el diff son 2 lineas de logica en el unico archivo de §8"
+      - "[D] §10 re-verifico la familia; §11 CONFIRMADO"
+    el_hallazgo_central:
+      que_paso: >-
+        [D] §10 NO confirmo el fix: lo EXTENDIO. Al arreglar la guarda 1, la coleccion avanzo y
+        la guarda 2 (ADV_SUBCENTRO_SCOPE) TOMO SU LUGAR — mismo abort, misma suite, 0 tests. No
+        disparaba antes porque la primera abortaba primero.
+      por_que_importa: >-
+        Es el valor de §6 demostrado EN VIVO. El ledger de adv nombraba UNA guarda; el barrido
+        devolvio TRES; hubo que arreglar DOS. Un fix a la instancia reportada habria dado
+        "arreglado" con la suite todavia en 0 tests — y el propio ledger de adv advertia que un
+        exit 2 con 0 tests no se distingue a ojo de "sin fallos".
+      escalamiento_por_dato: >-
+        §8 declaraba "el miembro 2 NO se toca: no hay medicion". La medicion llego en §10, y el
+        alcance lo extendio EL DATO, no el juicio del turno. Registrado como correccion
+        append-only DENTRO de §8, sin reescribir lo anterior.
+    resultado_medido: "[D] de 0 tests colectados a 10224, 0 errores de coleccion."
+    regresion_negativa: >-
+      [D] Con ADV_COMMANDS_ENABLED real en os.environ + ID invalido + strict=1, la guarda SIGUE
+      abortando. El fix no la debilito: dejo de castigar valores que no vienen del ambiente —
+      que es lo unico que su mensaje ("revisar el contrato del ambiente") puede pedir.
+    familia_al_cierre: "2 de 3 resueltos · config.py:821 VIVO y declarado (nunca disparo, sin medicion que lo justifique)"
+    limite_del_lazo_confirmado:
+      clase: anclaje-multi-repo
+      desc: >-
+        [D] NO se corrio feed_scope contra adv: su _task_contract.json pertenece a otra tarea, y
+        scope_guard resuelve el contrato subiendo desde cwd = ~/.claude, asi que el de adv no
+        habria gobernado estas ediciones — alimentarlo seria escribir un artefacto que nada
+        consume. El acotamiento se hizo en el contrato que SI gobierna, con el mismo §8. El lazo
+        feed_scope -> scope_guard queda verificado DENTRO de un repo (piloto 2), NO entre repos.
+        El hallazgo ya estaba abierto; aqui se manifesto bloqueando un paso.
+    dos_defectos_del_ciclo_hallados_en_uso:
+      - "NO_REPRODUCIBLE se trataba como cierre y exigia §8/§9/§10 — lo hallo el BANCO (caso A4)"
+      - "con aprobacion y sin fix aplicado se exigian §10/§11, o sea verificar un fix que aun no paso. Lo hallo ESTE parte al escribir §8; el banco NO lo cubria porque su caso A2 es L2, donde §10/§11 no son obligatorias. Se arreglo el check Y se agrego el caso A6 al banco, para que el hueco no quede"
+    lo_que_esta_VF_no_prueba: >-
+      El operador fue el mismo que construyo el ciclo. La corrida no dice nada sobre si otro
+      obtendria lo mismo — limite ya declarado en el reporte integral, que ningun banco resuelve.
+
   - id: BANCO-CICLO-ROTO
     fecha: "2026-08-24"
     estado: verde_y_cableado

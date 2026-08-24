@@ -195,7 +195,18 @@ que falta para el lazo cerrado completo es la tercera propiedad de la terna apli
 bloqueo: hoy **avisa** (su hallazgo se ve y se registra) pero **no muta el veredicto**. Eso es
 deliberado y tiene criterio de salida declarado, no es un hueco.
 
-## 6. Piloto — **2 de 3 corridos**, con el aviso activo
+## 6. Piloto — **3 de 3 corridos** · ciclo completo verificado en repo ajeno
+
+> **VF (2026-08-24) — `BUG-SUITE-NO-COLECTA-CON-ENV-STRICT` en `adv`.** El ciclo entero:
+> réplica → MODO 1 → render → aprobación → §8 → `feed_scope` → correct acotado → §10 →
+> `CONFIRMADO`. **De 0 tests colectados a 10 224.**
+>
+> **Y §10 no confirmó el fix: lo extendió.** Al arreglar la primera guarda, la colección avanzó
+> y **la segunda de la familia tomó su lugar** — mismo abort, mismos 0 tests. No disparaba
+> antes porque la primera abortaba primero. El ledger de adv nombraba **una** guarda; §6
+> devolvió **tres**; hubo que arreglar **dos**. Un fix a la instancia reportada habría dado
+> «arreglado» con la suite todavía en cero. Detalle en
+> `audit_ledger.yaml#VF-CICLO-COMPLETO-EN-REPO-AJENO`.
 
 > **Bug 2 (2026-08-24) — `bash_write_policy`, el miembro grave.** Primero en **citar** una
 > familia declarada en vez de reinventar el barrido: el piloto 1 pagó el depósito y el 2 cobró
