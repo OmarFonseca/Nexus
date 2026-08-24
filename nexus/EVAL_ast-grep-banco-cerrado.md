@@ -114,7 +114,7 @@ patrón equivalente.
 
 | Clase | Casos corridos | Recall | Precisión | Veredicto |
 |---|---|---|---|---|
-| **(a)** familias de forma con población `[D]` | **0 de 3** | — | — | **NO CORRIDA** — requiere `adv/docs/nexus/familias.yaml`, que no existe en este repo |
+| **(a)** familias de forma con población `[D]` | 3 de 3 | a2 100% | **a2 43%** | **PIERDE** — a1 y a3 son *estructuralmente imposibles*; a2 mete 12 fantasmas |
 | **(b)** gemelos estructurales | 3 de 3 | **100%** | — | **GANA** |
 | **(c)** precisión / miembro-fantasma | 2 de 3 | — | c1 **100%** · c3 falla | **PASA el caso crítico**, falla el de discriminación |
 
@@ -127,6 +127,27 @@ patrón equivalente.
 | b2 bug 8.3 `relpath(normpath(…))` en `.py` | 3 | 3 | **100%** |
 
 **El control positivo pasa** → el banco está bien construido y lo que mide es la herramienta.
+
+**Detalle de (a)** — corrido sobre `adv` (`C:/Proyectos_MOFV/asistente-voz`), sus 10 familias
+declaradas y sus resolvers reales:
+
+| Caso | Verdad `[D]` | Resultado | Por qué |
+|---|---|---|---|
+| a1 `regex-de-slot-que-reclama-lo-ajeno` | 22 | **IMPOSIBLE** | el resolver **importa** `_INPUT_VALUE_PATTERNS` y `_RELIABLE_PATTERNS` y **evalúa cada regex contra valores canónicos de otros slots**. La población son entradas de dos listas *probadas contra datos*, no sitios de código con una forma |
+| a3 `marcador-que-matchea-dentro-de-otra-palabra` | 2 | **IMPOSIBLE** | importa dos constantes, normaliza con `unicodedata` y busca las que quedan contenidas en otra palabra. Es una propiedad **semántica de datos**, evaluada en runtime |
+| a2 `guarda-de-turno-que-reclama-lo-ajeno` | 9 | recall **100%**, precisión **43%** | ast-grep encuentra **21** `_intent_override = True`; solo **9** son la familia. Las otras 12 están *después* de la línea del dispatcher, y la familia se define por esa **posición** |
+
+**Esta es la conclusión central de la evaluación, y no es sobre la herramienta:**
+
+> **La clase de familia decide si un patrón puede resolverla, y eso se sabe antes de instalar
+> nada.** Una familia de **forma** (mismo código en varios sitios) es enumerable por AST. Una
+> familia definida por **evaluación de datos** —«¿qué regex de esta lista aceptan lo ajeno?»— o
+> por **posición en el flujo** —«¿cuáles ocurren antes del dispatcher?»— **no lo es**, porque la
+> pregunta no es qué forma tiene el código sino qué hace cuando corre.
+
+Las familias de `adv` son casi todas del segundo tipo: nacieron de bugs de comportamiento, y sus
+resolvers **importan y ejecutan** el código del proyecto. Por eso los one-liners son largos y
+dependen del entorno — no es descuido, es la única forma de contestar esa pregunta.
 
 **Detalle de (c):**
 - **c1 — el caso crítico**: 4 usos legítimos de `os.path.relpath` en el repo; el patrón de b2
@@ -153,13 +174,26 @@ patrón equivalente.
 
 ## Consecuencia aplicada
 
-**Veredicto PARCIAL: (b) gana, (c) pasa en lo crítico, (a) sin correr.** Según la tabla de
-consecuencias fijada arriba, adoptar el patrón como formato de `resolver` exige ganar **(a) y
-(b)**. Con (a) sin correr, **la adopción no se declara todavía** — se completa con la clase (a)
-sobre `adv`, que es donde viven esas familias.
+**Veredicto: NO SE ADOPTA como formato de `resolver` de `familias.yaml`.** El criterio fijado
+antes exigía ganar **(a) y (b)** y pasar **(c)**: (a) pierde, y con 12 fantasmas en su único
+caso ejecutable cae además por el criterio de precisión ≥95%. La **política de doble formato
+no se activa**, y `familias.yaml` queda como está.
 
-**No se retira ni se adopta: queda medido a medias y declarado así.** La política de doble
-formato sigue como estaba decidida y **no se activa** hasta que (a) cierre.
+**Pero el resultado no es «no sirve», y promediarlo sería el error que L1 prohíbe:**
+
+| Para qué clase de pregunta | Veredicto |
+|---|---|
+| **Gemelos de forma** — mismo código repetido en varios sitios | **GANA, 100%** en los tres casos |
+| **Familias de comportamiento** — evaluación de datos o posición en el flujo | **PIERDE**, y en 2 de 3 es *estructuralmente imposible* |
+
+Eso lo vuelve **herramienta del architect para una tarea concreta** —barrer repeticiones de
+forma, que es exactamente el bug 8.3 y los instaladores gemelos— y **no** un formato del
+framework. `INSTALL.md` conserva su promesa: ninguna skill lo declara en `requires`, ningún
+hook lo necesita, y una máquina limpia sigue sin instalar nada.
+
+**El binario queda instalado** (`ast-grep 0.45.2`, npm, 7 s) porque su clase ganadora tiene uso
+real y el costo de retirarlo y reinstalarlo supera al de dejarlo. Se declara como **herramienta
+personal, no dependencia** — la distinción que Graphify no pudo sostener y esta sí.
 
 ## Veredicto y consecuencia (fijados ANTES de correr — se conservan para contraste)
 
