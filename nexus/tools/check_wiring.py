@@ -26,7 +26,9 @@ Uso: python nexus/tools/check_wiring.py [--settings <path>]
 Exit: 0 sin fallas · 1 con fallas · 2 error de entorno.
 """
 import ast
+import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -62,6 +64,33 @@ def dir_de_hooks(instalador):
     base = instalador.parent.parent
     return base if base.name == "hooks" else base / "hooks"
 
+RE_ACTOR = re.compile(r"^_ACTOR\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
+
+def actor_de(path, script):
+    """El actor con el que el hook FIRMA sus eventos, que no siempre es su nombre de archivo.
+    Derivarlo de `script[:-3]` producia acusaciones falsas contra hooks vivos: medido
+    2026-08-24, nexus_map_sessionstart.py firma 'map_sessionstart' y lexico_guard.py firma
+    'check_lexico'. Ambos con eventos, ambos acusados de ENFORCEMENT-FANTASMA."""
+    try:
+        m = RE_ACTOR.search(path.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return script[:-3] if script.endswith(".py") else script
+
+def ancla_de(path):
+    """Fecha 'YYYY-MM-DD' desde la que este hook puede tener eventos, para acotarle la ventana.
+
+    Proxy declarado: el mtime del script, no la fecha exacta del cableado — el cableado vive
+    en settings.json, que no guarda por-entrada cuando se escribio. Es una COTA INFERIOR: si
+    se equivoca, acorta la ventana y degrada la falla a aviso. Yerra hacia no acusar, que es
+    la unica direccion segura (H-02: un guard acusado en falso se desactiva)."""
+    try:
+        return datetime.date.fromtimestamp(path.stat().st_mtime).isoformat()
+    except Exception:
+        return None
+
 def main():
     argv = sys.argv[1:]
     settings_path = Path.home() / ".claude" / "settings.json"
@@ -69,6 +98,7 @@ def main():
         settings_path = Path(argv[argv.index("--settings") + 1]).expanduser().resolve()
 
     fallas, avisos, declarados = [], [], 0
+    no_cableados = set()   # lo que sabe W2 y W4 necesita para no acusar por la causa equivocada
     try:
         settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.is_file() else {}
     except Exception as e:
@@ -98,6 +128,7 @@ def main():
             presente = any(script in h.get("command", "")
                            for e in entradas for h in e.get("hooks", []))
             if not presente:
+                no_cableados.add(script)
                 avisos.append(f"W2 {script}: declarado para {evento} pero NO cableado en "
                               f"{settings_path.name} de esta maquina — correr el instalador "
                               f"({inst.relative_to(ROOT)})")
@@ -136,10 +167,21 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from evlog import resumen, sesiones_observadas
         agg = resumen(str(ROOT))
-        ventana_sesiones = sesiones_observadas(str(ROOT))
+        ventana_global = sesiones_observadas(str(ROOT))
     except Exception:
         agg = {}
-        ventana_sesiones = 0
+        sesiones_observadas = None
+        ventana_global = 0
+
+    def ventana_de(ancla):
+        """Ventana PROPIA del hook. Sin evlog, sin ancla, o contra un evlog que todavia no
+        acepta el parametro, cae a la global — el comportamiento anterior, nunca peor."""
+        if sesiones_observadas is None or not ancla:
+            return ventana_global
+        try:
+            return sesiones_observadas(str(ROOT), desde=ancla)
+        except TypeError:
+            return ventana_global
     por_actor = {}
     total_eventos = 0
     for (actor, _ev, outcome), n in agg.items():
@@ -156,9 +198,10 @@ def main():
             continue
         hdir = dir_de_hooks(inst)
         for _ev, _m, script, _t in wiring:
-            actor = script[:-3] if script.endswith(".py") else script
+            ruta = hdir / script
+            actor = actor_de(ruta, script)
             try:
-                instrumentado = "evlog" in (hdir / script).read_text(encoding="utf-8", errors="replace")
+                instrumentado = "evlog" in ruta.read_text(encoding="utf-8", errors="replace")
             except Exception:
                 instrumentado = False
             outs = por_actor.get(actor, [])
@@ -170,13 +213,24 @@ def main():
                 # SessionEnd no llego). Acusar aca reproduciria el error de H-02 en su
                 # version automatizada — y un guard acusado en falso se desactiva.
                 # Se necesita la dimension que falta: TIEMPO. Sin ventana suficiente, es aviso.
-                if ventana_sesiones >= VENTANA_MINIMA:
-                    fallas.append(f"W4 {script}: instrumentado y {ventana_sesiones} sesiones "
-                                  f"despues sigue SIN NINGUN evento — candidato real a "
-                                  f"ENFORCEMENT-FANTASMA")
+                # Un hook NO CABLEADO no PUEDE tener eventos. Acusarlo de fantasma es culpar
+                # al sintoma de la causa que W2 ya diagnostico. Medido 2026-08-24: dos de las
+                # cinco acusaciones de W4 eran esto.
+                if script in no_cableados:
+                    avisos.append(f"W4 {script}: sin eventos porque NO ESTA CABLEADO (lo dice "
+                                  f"W2, arriba) — no es ENFORCEMENT-FANTASMA. Arreglar el "
+                                  f"cableado y volver a medir")
+                    continue
+                # Ventana PROPIA, anclada al hook. La global hacia que un hook cableado hoy
+                # heredara la observacion de sesiones que no vivio, y naciera acusado.
+                ventana = ventana_de(ancla_de(ruta))
+                if ventana >= VENTANA_MINIMA:
+                    fallas.append(f"W4 {script}: instrumentado y {ventana} sesiones propias "
+                                  f"despues sigue SIN NINGUN evento (actor '{actor}') — "
+                                  f"candidato real a ENFORCEMENT-FANTASMA")
                 else:
                     avisos.append(f"W4 {script}: instrumentado, aun sin eventos "
-                                  f"({ventana_sesiones}/{VENTANA_MINIMA} sesiones de ventana). "
+                                  f"({ventana}/{VENTANA_MINIMA} sesiones de ventana PROPIA). "
                                   f"Su evento del harness puede no haber ocurrido todavia — "
                                   f"NO es hallazgo hasta cerrar la ventana")
             elif "fired" not in outs:
