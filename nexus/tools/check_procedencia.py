@@ -345,11 +345,28 @@ def verificar_parte_bug(datos, fallas, avisos):
 
     # §1 — reproducir antes de teorizar. Es doctrina; aca es campo obligatorio.
     s1 = pb.get("s1_resumen") or {}
+    s11 = pb.get("s11_conclusion") or {}
     cond = s1.get("condicion_que_dispara") or {}
-    if cond.get("reproducida") is not True:
-        fallas.append("s1_resumen.condicion_que_dispara.reproducida: debe ser true. Una "
-                      "condicion INFERIDA no sostiene un diagnostico — reproducir antes de "
-                      "teorizar (el mapa hablado resulto falso cada vez que se midio)")
+    # "Intente reproducir y NO se reproduce" es un RESULTADO, no un parte a medio hacer — y a
+    # menudo el mas valioso: significa que el bug ya no existe y que el ledger que lo declara
+    # abierto esta desfasado del codigo. Exigir `reproducida: true` bloqueaba justo ese caso,
+    # o sea que empujaba a diagnosticar un bug inexistente. Hallado en el piloto 3/3 sobre un
+    # repo ajeno, con un fix marcado `proposed` que ya estaba aplicado a mano en el codigo.
+    # Se exige la misma evidencia que para el si: el comando que se corrio y su salida.
+    if cond.get("no_reproducible") is True:
+        if not _no_vacio(cond, "procedencia", "comando"):
+            fallas.append("s1_resumen.condicion_que_dispara: `no_reproducible: true` sin el "
+                          "comando que se intento. No reproducir y no haber intentado se "
+                          "escriben igual; solo el comando los separa")
+        if str(s11.get("estado_del_analisis") or "").strip().upper() not in (
+                "NO_REPRODUCIBLE", "REQUIERE_INVESTIGACION"):
+            fallas.append("s1: no_reproducible pero §11 no lo declara. Estado esperado: "
+                          "NO_REPRODUCIBLE (o REQUIERE_INVESTIGACION si quedan ramas)")
+    elif cond.get("reproducida") is not True:
+        fallas.append("s1_resumen.condicion_que_dispara.reproducida: debe ser true, o declarar "
+                      "`no_reproducible: true` con el comando que se intento. Una condicion "
+                      "INFERIDA no sostiene un diagnostico — reproducir antes de teorizar (el "
+                      "mapa hablado resulto falso cada vez que se midio)")
     elif not _no_vacio(cond, "procedencia", "comando"):
         fallas.append("s1_resumen.condicion_que_dispara: `reproducida: true` sin comando de "
                       "replica. Declarar la reproduccion no es reproducirla")
@@ -381,7 +398,6 @@ def verificar_parte_bug(datos, fallas, avisos):
                       "(§1-§7) se aprueba ANTES del plan")
 
     # Cierre: un bug se cierra cuando la FAMILIA esta verificada, no la instancia.
-    s11 = pb.get("s11_conclusion") or {}
     if str(s11.get("estado_del_analisis") or "").strip().upper() == "CONFIRMADO":
         s10 = pb.get("s10_verificacion_propagacion") or {}
         if not _no_vacio(s10, "resolver_familia_recorrido", "procedencia", "comando"):

@@ -38,6 +38,9 @@ parte_bug:
     impacto: ""
     condicion_que_dispara:         # [D] REPRODUCIDA, no inferida. Reproducir antes de teorizar.
       reproducida: false           # `true` sin procedencia es exactamente lo que el gate ataca
+      # `no_reproducible: true` (con su comando) es un RESULTADO valido, y a menudo el mas
+      # valioso: el bug ya no existe y el ledger que lo declara abierto esta desfasado. Exige
+      # la misma evidencia que el si, y §11 debe declarar NO_REPRODUCIBLE.
       procedencia:
         comando: ""                # el comando de replica REAL
         salida: ""                 # su salida, no un resumen de memoria
@@ -173,6 +176,6 @@ parte_bug:
 
   s11_conclusion:
     _clase: juicio
-    estado_del_analisis: ""        # CONFIRMADO | PARCIAL | REQUIERE_INVESTIGACION
+    estado_del_analisis: ""        # CONFIRMADO | PARCIAL | NO_REPRODUCIBLE | REQUIERE_INVESTIGACION
     ramas_abiertas: []             # PARCIAL con ramas nombradas vale mas que CONFIRMADO por optimismo
     cifra_que_justifica_el_formato: ""   # p.ej. "la instancia reportada era 1 de 3"
