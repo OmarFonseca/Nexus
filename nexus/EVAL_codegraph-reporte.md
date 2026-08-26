@@ -335,3 +335,126 @@ automático sin sensor simula una vigilancia que nadie ejerce.
    aristas. Graphify lo mostró, `ast-grep` lo confirmó, `codegraph` lo confirma por tercera vez.
    Ya no es hipótesis: es un límite conocido de la capa computada, y la capa declarada de
    `.nexus/` existe justamente para eso.
+
+---
+
+# ADENDA — re-medición de C1 y veredicto final (2026-08-26, append-only)
+
+> Decisión del architect tras el reporte anterior: **opción 2 acotada**. No se reinterpreta el
+> veredicto — se corrigen las dos lecciones que la corrida destapó (**L3** y **L4**, ya
+> residentes en `evaluation_protocol.md`), se re-mide **una sola vez** con la regla firmada
+> **antes** de medir, y el resto de la tabla queda como está.
+
+## A1. Trayecto del veredicto (patrón H-02)
+
+**Estado 1 — RETIRO firmado.** Aplicando el criterio de §4 tal como estaba escrito: C1 12/13 por
+debajo de la línea base, y costo por consulta mayor (179 contra 124 tokens). Firmado sin
+apelación previa, y así queda registrado.
+
+**Estado 2 — la objeción, presentada después de la firma.** Dos defectos del método, no del
+resultado: la condición de costo era **inganable por construcción** (L3) y el control positivo
+**contenía el discriminante de otra clase** (L4).
+
+**Estado 3 — corrección y re-medición única.** El caso contaminado se reclasifica a C3, donde
+suma evidencia en vez de contaminarla. C1 se cierra con un caso de llamadores **puro y ciego**.
+La condición de costo se corrige a *información equivalente*. Una medición, una regla.
+
+## A2. Reclasificación — el dato no se re-corre, cambia de casilla
+
+| Antes | Ahora | Resultado `[D]` |
+|---|---|---|
+| C1.1 · wrappers de evlog · control positivo | **C3.3** · flujo de valores de función | `codegraph callees _evlog` = **lista vacía** pese a estar el símbolo indexado. **Pérdida esperada, confirmada** |
+
+**C3 pasa de 2 casos a 3** y con eso cumple la exigencia 2 de F-G0 (mínimo 3 por clase), que
+antes no cumplía. La medición no se repitió: es la misma, leída bajo la clase correcta.
+
+**Lo que NO cambia:** C2.1 (`evlog.log`) **mantiene su verdad `[D]` de 13 y su 12/13**. Su
+pregunta es «¿qué archivos quedan afectados si cambio este símbolo?», y `reanchor.py` **sí queda
+afectado**. Sacarlo del denominador habría sido falsear la pregunta para mejorar el número.
+
+## A3. C1.2 — el caso limpio
+
+El símbolo no se eligió a mano: salió de un criterio mecánico escrito antes de ejecutarlo. El
+trayecto completo —incluidos los dos defectos de mi implementación del criterio y el hecho de
+que `~/.claude` **no contiene** un caso de llamadores puro con población— está en
+`EVAL_codegraph-banco-cerrado.md` §5.
+
+| Símbolo | Definición única | Verdad `[D]` | Usos por valor |
+|---|---|---|---|
+| `classify_plugin` | `src/Agents/CommandRouter/plugin_classifier.py:395` | **16 archivos** · 89 sitios | **0** — caso puro (L4 verificada por comando) |
+
+### Resultado
+
+| Métrica | Verdad `[D]` | `codegraph` | |
+|---|---|---|---|
+| archivos llamadores | 16 | **16** | **recall 100%** |
+| fantasmas | — | **0** | los 16 coinciden uno por uno |
+| tiempo | — | 452 ms | — |
+
+**Reconciliación honesta de una diferencia que no cerró:** `codegraph` devuelve **81** entradas
+de `caller`; mi AST cuenta **88** sitios de llamada y **69** funciones contenedoras distintas.
+Los tres números miden cosas distintas y **no logré reconciliarlos exactamente**. La métrica del
+banco es **archivos**, y ahí el acuerdo es total. Se declara sin explicación inventada.
+
+## A4. Costo a información equivalente — calculado, no estimado (L3)
+
+La información a igualar es la que devuelve `codegraph callers`: por cada llamador, **símbolo
+contenedor + `kind` + archivo + línea**.
+
+| Método | Bytes `[D]` | ~Tokens | ¿Responde la pregunta? |
+|---|---|---|---|
+| **`codegraph callers` (tabular)** | 8,082 | **2,020** | **sí, completa** |
+| `codegraph callers --json` | 14,804 | 3,701 | sí, completa |
+| `grep -rn` crudo | 12,721 | 3,180 | **no** — sin contenedor ni `kind`; 119 hits contra 89 llamadas reales |
+| `grep` **+ contexto para resolver el contenedor** (±15 líneas por hit, 17 archivos) | 48,349 | **12,087** | sí |
+| cota superior: leer los 17 archivos enteros | 218,357 | 54,589 | sí |
+
+**`codegraph` cuesta 2,020 tokens contra los 12,087 que cuesta obtener la misma información con
+el método actual: seis veces menos.** Y cuesta menos incluso que el `grep` crudo, que no
+contesta la pregunta.
+
+Con la condición original —«menor que la salida cruda de un grep»— este mismo resultado se
+leía como derrota. Ese es el caso que L3 documenta.
+
+## A5. Veredicto final — la regla firmada, aplicada
+
+| Condición de la regla (firmada antes de medir) | Medido | |
+|---|---|---|
+| recall de C1.2 **>= línea base** | **16/16 = 100%** | **cumple** |
+| costo **comparable a información equivalente** | 2,020 contra 12,087 tokens | **cumple con holgura** |
+| cero aristas fantasma en clases promovibles | 0, verificadas a mano | cumple |
+| incremental medido en Windows | 1.4 s | cumple |
+| madurez sin banderas rojas | pasa, con tres correcciones menores | cumple |
+
+# ADOPTA — capa computada del atlas
+
+`codegraph` v1.6.0 se adopta como **capa computada del atlas**, bajo las reglas ya declaradas:
+regenerable por comando, **jamás editado a mano**, **NO versionado** (su generador es la
+fuente), sello de frescura en toda cita, jerarquía **código > mapa > testimonio**, las
+enumeraciones de gate siguen confirmando por comando, y **el mapa no escribe doctrina**.
+
+## NO-CUBRE declarado — omisión explícita, para que nadie futuro asuma que «tener mapa» = «ver todo»
+
+| Clase | Qué no ve | Dónde vive esa verdad |
+|---|---|---|
+| **C3** escritores a estado dinámico | no modela «escribe a»; el recurso no es símbolo. Tampoco indexa JSON ni Markdown | `.nexus/` declarado a mano |
+| **C4** fuentes de contrato | localiza el contenedor, no enumera poblaciones evaluadas en runtime | `familias.yaml`, resolvers ejecutables |
+| **C5** familias por comportamiento | no reconoce familias definidas por **posición en el flujo** ni repetición de patrón sin símbolo compartido | `familias.yaml` |
+| **C6** mitad semántica | `catalog_routing.json`, `settings.json` y todo `.json`/`.md` están fuera del índice | capa declarada |
+
+**Ceguera silenciosa, declarada como riesgo operativo:** ante estas clases `codegraph` devuelve
+`0 resultados`, que es **indistinguible de «no existe»**. Toda cita del mapa en un parte debe
+llevar el sello de frescura **y** la clase de pregunta; un cero en C3/C4/C5 no es evidencia de
+ausencia.
+
+## Condiciones operativas que pasan al plan de integración (NO a esta tarea)
+
+1. **Exclusión de `.claude/worktrees/` del indexado.** El factor 20× medido es un defecto de
+   alcance del índice que contaminaría todo conteo derivado. En adv no se manifestó porque
+   `codegraph` respeta `.gitignore`; eso es suerte, no diseño, y debe quedar explícito.
+2. **Rol adicional declarado: derivador de verificación cruzada** para verdades `[D]` de bancos
+   futuros. La corrección **27→33** de C2.2 es su credencial: encontró 6 importadores reales que
+   el derivador propio perdía.
+
+Consumidores previstos, a diseñar en la entrega siguiente: L1/L2 de `nexus-explorar` (abaratar
+el triage), §2 del parte-bug (árbol de causa raíz generado del mapa), e impact map de cambios.
