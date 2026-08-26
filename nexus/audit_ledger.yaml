@@ -1694,6 +1694,79 @@ candidatos_backlog:
       leccion sobrevive al retiro del candidato: todo blast radius derivado a mano cuenta
       llamadores MAS importadores, y el re-export es un nodo de primera clase.
 
+  - id: ADV-FLOWS-YAML-41-POR-CIENTO-ROTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    dueno: architect de adv
+    desc: >-
+      [D] De 536 citas file:line del conocimiento de adv, se estima que 146 (27%) estan ROTAS y
+      147 (27%) NUNCA FUERON CIERTAS. Muestra estratificada de 48 auditadas a mano. Reporte:
+      nexus/EVAL_conocimiento-desfasado-reporte.md
+    concentracion: >-
+      [D] La deriva NO esta distribuida: 124 de las 146 rotas (85%) viven en .nexus/flows.yaml,
+      que tiene 41% de sus citas rotas. Los partes de exploracion estan al 66% vigente y 12%
+      roto. La causa medida es la antiguedad del ancla: flows.yaml ancla en decd8f0, a 74
+      commits de HEAD; los partes son de agosto.
+    accion: >-
+      Re-correr nexus-extract sobre flows.yaml. NO montar vigilancia continua: la deriva esta
+      concentrada en un artefacto sin re-extraer, no distribuida — un lazo periodico seria
+      apparatus. Las citas concretas quedan en el reporte.
+
+  - id: CITAS-SIN-PROCEDENCIA-27-POR-CIENTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: defecto_de_procedencia
+    desc: >-
+      [D] 147 de 536 citas (27%) del conocimiento de adv NO SON FALSABLES y no lo fueron nunca:
+      la ruta no identifica un archivo. `Agent.py:229` tiene 9 candidatos; `Pipeline.py:1942`
+      tiene 4. No es deriva y ningun mapa vivo lo arregla.
+    por_que_importa: >-
+      Es la clase mas grande junto con la deriva, y su numero NO baja con frescura. Va a seguir
+      creciendo mientras se puedan escribir citas ambiguas. Sin distinguirla, el numero diria
+      "54% roto" mezclando dos problemas con dueños y remedios distintos.
+    accion_propuesta: >-
+      Entrega aparte con su propio plan: gate de procedencia sobre escrituras de conocimiento —
+      una cita file:line no se acepta si su ruta no resuelve a un archivo unico desde la raiz
+      del repo. Mecanico y barato.
+
+  - id: SENTINEL-CIEGO-A-CITAS-CON-ANCLA-VIEJA
+    fecha: "2026-08-26"
+    severity: medium
+    status: registrado
+    desc: >-
+      [D] nexus-sentinel declaro VIGENTES 11 de las 12 citas rotas de la muestra auditada. No es
+      un defecto: es su diseño. Marca stale por content_hash desde el ancla del LEDGER
+      (7e26440); esas citas viven en archivos que no cambiaron en esa ventana pero si despues de
+      que flows.yaml se escribiera, 74 commits antes.
+    causa_raiz: >-
+      DESALINEACION DE ANCLAS entre artefactos: coverage_ledger ancla en 7e26440 y flows.yaml en
+      decd8f0. La ventana entre ambos no la mira nadie. Sentinel responde "que archivo cambio",
+      no "que afirmacion dejo de ser cierta" — son preguntas distintas.
+    accion_cuando_toque: >-
+      NO se toca sentinel en esta tarea (unica skill con autoridad INVALIDATE). Si se decide
+      cerrar el hueco, es entrega aparte. Alternativa mas barata evaluada: que cada artefacto
+      declare su propio ancla y sentinel compare contra la MAS VIEJA, no contra la del ledger.
+
+  - id: CODEGRAPH-NO-SIRVE-PARA-VERIFICAR-CITAS
+    fecha: "2026-08-26"
+    severity: low
+    status: registrado
+    categoria: alcance_de_adopcion
+    desc: >-
+      [D] Medido contra un script AST propio de ~80 lineas: codegraph detecta 7 de 12 citas
+      rotas contra 12 de 12 del script, no confirma NINGUNA de las 22 vigentes, y tarda 8x mas
+      (13.7s contra 1.6s). Cero falsos-vigentes en ambos.
+    causa: >-
+      Estructural, no defecto: `codegraph query` busca por nombre y devuelve nodos rankeados; el
+      AST propio tiene la ubicacion EXACTA de cada simbolo. Para "donde esta este simbolo hoy"
+      la indirección del indice pierde precision y no aporta.
+    consecuencia: >-
+      La adopcion de F-G1 SE SOSTIENE y su alcance se recorta con dato: codegraph NO es el
+      instrumento para verificar citas. Su rol medido sigue siendo llamadores/blast radius (C1 y
+      C2) mas verificacion cruzada. Tercera vez que el alcance se recorta midiendo, no opinando.
+
   - id: CODEGRAPH-CEGUERA-SILENCIOSA
     fecha: "2026-08-26"
     estado: registrado
