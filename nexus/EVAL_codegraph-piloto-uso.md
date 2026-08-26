@@ -156,8 +156,15 @@ La regla mecánica falló por una razón instructiva y que conviene registrar: *
 igual para «quién llama a esta función» que para «quién escribe a este dict»**. El comando no
 distingue la clase de pregunta; solo la verdad `[D]` lo hace.
 
-> **`[D]` Cobertura real del mapa sobre preguntas de exploración reales: 3 de 53 = 5.7%**
-> (4 de 53 = 7.5% contando como parcial la de constructores de reset).
+> **`[D]` Cobertura del mapa sobre el universo de preguntas de exploración reales: 3 de 53.**
+>
+> **Qué significa la cifra**, para que no viaje sola (L3 de forma, aplicada a las cifras): de las
+> 53 preguntas extraídas de `territorio[].pregunta` de 13 partes de adv escritos entre el
+> 2026-08-17 y el 2026-08-20, **3 son del tipo que el mapa contesta** — llamadas entre símbolos.
+> Es **cobertura del universo de preguntas, no acierto**: donde llega acierta 3 de 3. Se compara
+> contra un umbral de **25%** fijado antes de medir; **más alto es mejor**, y 3 de 53 queda
+> **cuatro veces por debajo** del umbral. (4 de 53 contando como parcial la de constructores de
+> reset.)
 
 **Veredicto Métrica 1: NO SIRVE como capa de exploración.** No por poco: por un factor de
 cuatro respecto del umbral.
