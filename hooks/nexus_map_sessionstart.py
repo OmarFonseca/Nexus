@@ -369,6 +369,46 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # distancia en commits del ancla de cada artefacto mayor. Un artefacto anclado
+    # 74 commits atras tuvo 41% de sus citas rotas (adv, 2026-08-26): la antiguedad
+    # del ancla predice la rotura, y sin esta linea solo se descubre auditando.
+    try:
+        anclas = []
+        for rel in ("flows.yaml", "operational_map.yaml", "coverage_ledger.yaml"):
+            ap = os.path.join(repo, ".nexus", rel)
+            if not os.path.isfile(ap):
+                continue
+            # el campo vive en la cabecera o al final (flows.yaml lo pone en la
+            # linea 10691): se miran las dos puntas sin cargar el archivo entero
+            with open(ap, encoding="utf-8", errors="replace") as fh:
+                cab = fh.read(4000)
+                try:
+                    fh.seek(max(0, os.path.getsize(ap) - 4000))
+                    cola = fh.read()
+                except Exception:
+                    cola = ""
+            m = re.search(r"^repo_hash_at_update:\s*['\"]?([0-9a-f]{7,40})['\"]?",
+                          cab + "\n" + cola, re.M)
+            if not m:
+                continue
+            r = subprocess.run(["git", "rev-list", "--count", f"{m.group(1)}..HEAD"],
+                               cwd=repo, capture_output=True, text=True, timeout=10)
+            if r.returncode == 0 and r.stdout.strip().isdigit():
+                anclas.append((rel, int(r.stdout.strip())))
+        if anclas:
+            anclas.sort(key=lambda x: -x[1])
+            L.append("  anclas de conocimiento: " +
+                     " · ".join(f"{n}: {d} commits" for n, d in anclas))
+            viejo = [n for n, d in anclas if d >= 50]
+            if viejo:
+                alertas.append(
+                    f"{', '.join(viejo)} anclado a 50+ commits de HEAD — sus citas "
+                    "file:line pueden estar rotas sin que sentinel lo vea (ledger "
+                    "DESALINEACION-DE-ANCLAS-ENTRE-ARTEFACTOS). Cedazo: "
+                    "python nexus/tools/check_citas.py <repo>")
+    except Exception:
+        pass
+
     # conocimiento en sombra pendiente de promocion (Shadow Mode, CORE §9)
     try:
         preview = os.path.join(repo, ".nexus_preview")
@@ -493,7 +533,7 @@ def main():
 
         L.append("")
         L.append("  -> Parti de .nexus/ (flows.yaml, registry/, audit.yaml), no de grep. Si el mapa "
-                 "esta desfasado, decilo antes de apoyarte en el. Y al hablar de comandos, aclara "
+                 "esta desfasado, dilo antes de apoyarte en el. Y al hablar de comandos, aclara "
                  "SIEMPRE de que ambiente: el catalogo completo y lo que un ambiente enciende NO "
                  "son lo mismo.")
 
