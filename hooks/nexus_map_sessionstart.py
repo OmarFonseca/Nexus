@@ -373,7 +373,7 @@ def seccion_parte_de_guardia(repo, L, alertas):
     # 74 commits atras tuvo 41% de sus citas rotas (adv, 2026-08-26): la antiguedad
     # del ancla predice la rotura, y sin esta linea solo se descubre auditando.
     try:
-        anclas = []
+        anclas, verificadas = [], []
         for rel in ("flows.yaml", "operational_map.yaml", "coverage_ledger.yaml"):
             ap = os.path.join(repo, ".nexus", rel)
             if not os.path.isfile(ap):
@@ -387,8 +387,18 @@ def seccion_parte_de_guardia(repo, L, alertas):
                     cola = fh.read()
                 except Exception:
                     cola = ""
+            todo = cab + "\n" + cola
             m = re.search(r"^repo_hash_at_update:\s*['\"]?([0-9a-f]{7,40})['\"]?",
-                          cab + "\n" + cola, re.M)
+                          todo, re.M)
+            # citas_verificadas_at es OTRO hecho: contra que commit se verificaron las
+            # citas file:line. Un artefacto puede tener el ancla vieja y las citas al dia.
+            v = re.search(r"^citas_verificadas_at:\s*['\"]?([0-9a-f]{7,40})['\"]?",
+                          todo, re.M)
+            if v:
+                rv = subprocess.run(["git", "rev-list", "--count", f"{v.group(1)}..HEAD"],
+                                    cwd=repo, capture_output=True, text=True, timeout=10)
+                if rv.returncode == 0 and rv.stdout.strip().isdigit():
+                    verificadas.append((rel, int(rv.stdout.strip())))
             if not m:
                 continue
             r = subprocess.run(["git", "rev-list", "--count", f"{m.group(1)}..HEAD"],
@@ -399,7 +409,15 @@ def seccion_parte_de_guardia(repo, L, alertas):
             anclas.sort(key=lambda x: -x[1])
             L.append("  anclas de conocimiento: " +
                      " · ".join(f"{n}: {d} commits" for n, d in anclas))
-            viejo = [n for n, d in anclas if d >= 50]
+            if verificadas:
+                verificadas.sort(key=lambda x: -x[1])
+                L.append("  citas verificadas: " +
+                         " · ".join(f"{n}: hace {d} commits" if d else f"{n}: al dia"
+                                    for n, d in verificadas))
+            # un ancla vieja con citas al dia NO es la misma alerta: la procedencia
+            # esta sana aunque el conocimiento no se haya re-derivado
+            al_dia = {n for n, d in verificadas if d == 0}
+            viejo = [n for n, d in anclas if d >= 50 and n not in al_dia]
             if viejo:
                 alertas.append(
                     f"{', '.join(viejo)} anclado a 50+ commits de HEAD — sus citas "
