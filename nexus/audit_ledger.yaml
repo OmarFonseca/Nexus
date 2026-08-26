@@ -1625,7 +1625,7 @@ candidatos_backlog:
 
   - id: BANCO-CONTROL-POSITIVO-CONTAMINADO
     fecha: "2026-08-26"
-    estado: abierto
+    estado: resuelto
     categoria: defecto_de_metodo
     origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, clase C1)"
     hallazgo: >-
@@ -1638,14 +1638,16 @@ candidatos_backlog:
       El criterio de L2 no distingue "la herramienta pierde un caso duro" de "el banco esta
       mal construido" cuando el control positivo es duro. Aplicado al pie de la letra habria
       descartado un banco sano y perdido las mediciones de C2, C3, C4, C5 y C6.
-    correccion_propuesta: >-
-      Extender L2 en F-G0: un control positivo NO debe contener el reto discriminante de
-      ninguna otra clase del banco. Si lo contiene, no puede cumplir su funcion de falsar el
-      instrumento. NO aplicada — es doctrina, y la tarea que la produjo era solo evaluacion.
+    resolucion: >-
+      RESIDENTE como L4 en evaluation_protocol.md, con su corolario (un control positivo que
+      falla obliga a distinguir por evidencia entre instrumento roto y perdida real) y cableada
+      en la lista de verificacion de banco. Aplicada de inmediato: el caso contaminado se
+      reclasifico a C3.3 —donde suma evidencia en vez de contaminarla— y C1 se cerro con un
+      caso puro (classify_plugin, 0 usos por valor verificados por comando).
 
   - id: BANCO-CRITERIO-INGANABLE
     fecha: "2026-08-26"
-    estado: abierto
+    estado: resuelto
     categoria: defecto_de_metodo
     origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §9)"
     hallazgo: >-
@@ -1658,14 +1660,20 @@ candidatos_backlog:
       se escribio el criterio. Es el mismo defecto de forma que L1 y L2 corrigieron, en un
       lugar nuevo — no en la eleccion de casos ni en el promedio, sino en la CONDICION DE
       VICTORIA.
-    correccion_propuesta: >-
-      Septima exigencia de banco valido en F-G0: la condicion de victoria debe ser alcanzable
-      por al menos un candidato concebible. Formulacion alternativa medida en la corrida:
-      "costo por consulta comparable, con informacion estrictamente mayor". NO aplicada.
+    resolucion: >-
+      RESIDENTE como L3 en evaluation_protocol.md y cableada en la lista de verificacion de
+      banco. La condicion quedo enunciada como "costo comparable a INFORMACION EQUIVALENTE":
+      se compara contra lo que cuesta obtener la MISMA informacion con el metodo actual (grep
+      mas interpretacion mas consultas adicionales), nunca contra la salida cruda de un comando
+      que responde una pregunta mas pobre. Calculada en la re-medicion: 2,020 tokens de
+      codegraph contra 12,087 del metodo actual — seis veces menos, y menos incluso que el grep
+      crudo (3,180) que ni siquiera contesta la pregunta.
     trayecto: >-
-      El veredicto RETIRO de codegraph NO se apoya en esta condicion sola: la primera
-      condicion (recall de C1 bajo la linea base) es una perdida real y se sostiene por si
-      misma. Se registra para que la reapertura tenga criterio corregido, no por nostalgia.
+      Estado 1: RETIRO firmado aplicando el criterio como estaba escrito, sin apelacion previa.
+      Estado 2: la objecion se presenta DESPUES de la firma — L3 y L4, defectos de metodo y no
+      de resultado. Estado 3: el architect ordena opcion 2 acotada; se corrige el criterio, se
+      re-mide UNA vez con regla firmada antes de medir, y el veredicto final es ADOPTA. La
+      objecion vino despues de la firma, no en lugar de ella.
 
   - id: VERDAD-BLAST-RADIUS-SIN-IMPORTADORES
     fecha: "2026-08-26"
@@ -1750,11 +1758,32 @@ candidatos_backlog:
     desc: "[D] El repo adv (C:/Proyectos_MOFV/asistente-voz) contiene .claude/worktrees/ con DOS copias completas del repo (13 MB, competent-dubinsky-cb6ff9 y kind-curie-d165a8). Cualquier barrido global que no las excluya cuenta cada simbolo tres veces: la derivacion de blast radius de get_config_value dio 135 archivos llamadores con worktrees y 53 sin ellos. Con .venv incluido, adv mide 14,093 archivos .py contra 664 reales."
     accion_cuando_toque: "Es del architect de adv, no del framework. Si esos worktrees son residuo de sesiones terminadas, se limpian; si estan vivos, la exclusion se declara en cualquier instruccion de barrido. codegraph los excluyo solo porque respeta .gitignore."
 
-  - id: REGISTRY-ADV-PATH-DIVERGENTE
+  - id: REGISTRY-ADV-ANCLADO-AL-CLON-EQUIVOCADO
     fecha: "2026-08-26"
-    severity: medium
-    desc: "[D] nexus/registry_of_projects.yaml declara para el proyecto adv el repo_root C:/Proyectos_MOFV/adv-gto/asistente-voz. El conocimiento medido por los bancos de evaluacion —docs/nexus/familias.yaml, .nexus/operational_map.yaml, .nexus/flows.yaml, command_contracts_*.yaml— vive en C:/Proyectos_MOFV/asistente-voz. La ruta del registry existe y tiene un .nexus/ de 4 archivos; la otra tiene el .nexus/ completo."
-    accion_cuando_toque: "Determinar cual es el adv canonico y reconciliar el registry. Detectado porque el banco de familias cita 'adv/docs/nexus/familias.yaml' y esa ruta no resuelve desde el repo_root declarado."
+    severity: high
+    status: abierto
+    desc: >-
+      [D] nexus/registry_of_projects.yaml ancla el proyecto adv al repo_root
+      C:/Proyectos_MOFV/adv-gto/asistente-voz. Verificado por comando: los DOS directorios son
+      clones del MISMO repo remoto (git.seguritech.org:92/bigdata-seguritech/asistente-voz).
+      No son proyectos distintos — es un clon viejo y uno vivo, y el registry apunta al viejo.
+    cuantificacion: >-
+      [D] Ruta declarada (adv-gto/asistente-voz): .nexus/ con 4 archivos, 281 KB, docs/nexus/
+      VACIO, ultimo commit 2026-05-26 (d8acd13). Ruta con el conocimiento (asistente-voz):
+      .nexus/ con 173 archivos, 16 MB, docs/nexus/ con 5 archivos incluido familias.yaml,
+      ultimo commit 2026-08-24 (59689ad). Son 16 MB de conocimiento acumulado colgados del
+      clon equivocado, y tres meses de deriva entre uno y otro.
+    por_que_es_grave: >-
+      Cualquier skill que resuelva el proyecto adv por su repo_root aterriza en el clon de mayo
+      con 4 archivos y concluye que adv casi no tiene conocimiento. Es el atlas de otro
+      paciente: no falla ruidosamente, responde con el mapa de otro. Los tres bancos de
+      evaluacion que citan "adv/docs/nexus/familias.yaml" NO resuelven desde el repo_root
+      declarado — por eso se detecto.
+    accion: >-
+      Decidir cual clon es el canonico y reconciliar el registry en una tarea propia. NO se
+      corrigio aca por REGLA: ALCANCE DE EDICION —la tarea era evaluar codegraph— y porque
+      elegir el canonico entre dos clones del mismo remoto es decision del architect, no
+      mecanica. Verificar de paso si otros project_id del registry tienen la misma divergencia.
 
   - id: BUG-8.3-TRES-INSTANCIAS-VIGENTES
     fecha: "2026-08-26"
