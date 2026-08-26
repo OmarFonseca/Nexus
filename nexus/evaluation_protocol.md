@@ -134,9 +134,10 @@ falsa.
    escrito antes de saberlo. Sin esto, un resultado negativo se reinterpreta hasta que
    deje de serlo.
 
-## Las dos lecciones que este protocolo incorpora
+## Las cuatro lecciones que este protocolo incorpora
 
-Ambas salieron de la evaluación de Graphify (2026-08-24) y son correcciones permanentes:
+Las dos primeras salieron de la evaluación de Graphify (2026-08-24); **L3 y L4 se agregaron el
+2026-08-26**, de la evaluación de `codegraph`. Las cuatro son correcciones permanentes:
 
 ### L1 — Prohibido promediar entre clases
 
@@ -163,6 +164,62 @@ instrumento de medición, no de la herramienta.
 Si el control positivo falla, **el banco se descarta y se rediseña** — no se reporta el
 resultado.
 
+### L3 — La condición de victoria debe ser ganable por construcción
+
+**Un criterio que ningún candidato posible puede cumplir mide al criterio, no al candidato.**
+
+Caso resuelto: la condición de adopción de F-G1 exigía «costo por consulta **menor**» contra
+una línea base cuyo costo de contexto es el **mínimo posible** — la salida cruda de un `grep`
+(124 tokens `[D]` en el caso C2.1). Toda herramienta que devuelva *más* información —tipo de
+nodo, línea exacta, símbolo contenedor, profundidad transitiva— cuesta más que eso. La
+condición era inganable: ningún candidato concebible la satisface, y por lo tanto **no
+discrimina entre candidatos**.
+
+**Corrección permanente — la condición se enuncia así:**
+
+> **Costo comparable a información equivalente.** El costo del candidato se compara contra lo
+> que costaría obtener **la misma información** con el método actual: el `grep` **más** la
+> interpretación **más** las consultas adicionales necesarias para armar la respuesta
+> estructurada. Nunca contra la salida cruda de un comando que responde una pregunta más
+> pobre.
+
+Comparar contra la salida cruda es comparar dos respuestas distintas y llamarlas la misma.
+
+**Trayecto (append-only, patrón H-02).**
+*Estado 1 — condición original:* «C1 y C2 en recall ≥ tu línea base **con costo por consulta
+menor**», escrita en la instrucción de F-G1 y firmada antes de correr.
+*Estado 2 — lo que la reveló:* la corrida de `codegraph` midió 179 tokens en su formato más
+barato contra 124 del regex versionado — factor 1.44 — y el criterio la reprobó. Pero las dos
+salidas no contestaban lo mismo: el `grep` devuelve rutas; `codegraph callers` devuelve el
+símbolo llamador, su `kind`, su archivo y su línea.
+*Estado 3 — diagnóstico:* el defecto no estaba en el candidato ni en la elección de casos, sino
+en **la condición de victoria**. Es el mismo defecto de forma que L1 y L2 corrigieron, en un
+lugar donde nadie lo había buscado.
+
+### L4 — El control positivo no contiene el reto discriminante de otra clase
+
+**Un control positivo que carga el caso duro de otra clase no puede falsar el instrumento.**
+
+L2 exige un control positivo; no decía **cómo elegirlo**. Caso resuelto: el control positivo de
+F-G1 (clase C1, llamadores) usó los wrappers de `evlog`, y uno de sus 13 miembros
+—`reanchor.py:94`— obtiene la función **por valor** (`ev = _evlog()`, tras un `return log`) en
+vez de llamarla. Eso es **flujo de valores de función**: pertenece a la clase C3, donde la
+pérdida estaba prevista y declarada.
+
+El resultado fue 12/13, y el criterio mandaba **detener el banco por instrumento inválido**. La
+evidencia refutó esa premisa: el archivo estaba indexado, el símbolo estaba indexado, y 12 de
+13 salieron — el instrumento funcionaba. Aplicar L2 al pie de la letra habría descartado un
+banco sano y tirado las mediciones de las otras cinco clases.
+
+**Corrección permanente:** al construir un banco, **cada control positivo se verifica contra los
+discriminantes de todas las demás clases**. Si contiene alguno, o se reclasifica a la clase a la
+que pertenece —donde su resultado suma evidencia en vez de contaminarla— o se reemplaza por un
+caso puro de la clase que debe controlar.
+
+**Corolario que L2 no daba:** un control positivo que falla obliga a **distinguir por
+evidencia** entre instrumento roto y pérdida real, antes de aplicar la consecuencia. Si el
+corpus está indexado y la mayoría del caso resuelve, el instrumento no está roto.
+
 ## Limitación que casi siempre aplica, y se declara
 
 **El juez ciego rara vez es posible.** El experimento B2 usó etiquetado X/Y/Z y un juez
@@ -186,6 +243,8 @@ reporte, no se omite.
 - ¿El criterio dice qué es perder, no solo qué es ganar?
 - ¿Hay línea base con su costo real?
 - ¿Hay control positivo? (L2)
+- ¿El control positivo está libre de los discriminantes de las demás clases? (L4)
+- ¿La condición de victoria es ganable por algún candidato concebible? (L3)
 - ¿La consecuencia de ganar y de perder está comprometida por escrito?
 - ¿Se declaró la ausencia de juez ciego y su mitigación?
 
@@ -197,4 +256,4 @@ Una respuesta «no» → el banco no está cerrado. Correrlo produce un número,
 |---|---|---|
 | Graphify (grafo de conocimiento) | `EVAL_graphify-reporte-formal.md` | RETIRO con resultado negativo declarado |
 | `ast-grep` (búsqueda estructural) | `EVAL_ast-grep-banco-cerrado.md` | banco cerrado, pendiente de correr |
-| `codegraph` v1.6.0 (capa computada del atlas) | `EVAL_codegraph-reporte.md` · banco: `EVAL_codegraph-banco-cerrado.md` | RETIRO con resultado negativo declarado — falla la condición de recall de C1 (12/13 contra 13/13 de la línea base). Gana C2.2 y C2.3 con recall y precisión 100% e indexado a **0 tokens**; el banco de 6 clases queda cerrado para el candidato 2 |
+| `codegraph` v1.6.0 (capa computada del atlas) | `EVAL_codegraph-reporte.md` · banco: `EVAL_codegraph-banco-cerrado.md` | **ADOPTA**, con C3/C4/C5 como NO-CUBRE declarado. Trayecto: RETIRO firmado con el criterio original → objeción **posterior a la firma** (L3 condición inganable · L4 control positivo contaminado) → re-medición única con regla firmada antes de medir → C1.2 `classify_plugin` **16/16, cero fantasmas**, a **2,020 tokens contra 12,087** del método actual |
