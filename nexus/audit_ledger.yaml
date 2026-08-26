@@ -1731,23 +1731,60 @@ candidatos_backlog:
       una cita file:line no se acepta si su ruta no resuelve a un archivo unico desde la raiz
       del repo. Mecanico y barato.
 
-  - id: SENTINEL-CIEGO-A-CITAS-CON-ANCLA-VIEJA
+  - id: DESALINEACION-DE-ANCLAS-ENTRE-ARTEFACTOS
     fecha: "2026-08-26"
     severity: medium
-    status: registrado
-    desc: >-
-      [D] nexus-sentinel declaro VIGENTES 11 de las 12 citas rotas de la muestra auditada. No es
-      un defecto: es su diseño. Marca stale por content_hash desde el ancla del LEDGER
-      (7e26440); esas citas viven en archivos que no cambiaron en esa ventana pero si despues de
-      que flows.yaml se escribiera, 74 commits antes.
-    causa_raiz: >-
-      DESALINEACION DE ANCLAS entre artefactos: coverage_ledger ancla en 7e26440 y flows.yaml en
-      decd8f0. La ventana entre ambos no la mira nadie. Sentinel responde "que archivo cambio",
-      no "que afirmacion dejo de ser cierta" — son preguntas distintas.
-    accion_cuando_toque: >-
-      NO se toca sentinel en esta tarea (unica skill con autoridad INVALIDATE). Si se decide
-      cerrar el hueco, es entrega aparte. Alternativa mas barata evaluada: que cada artefacto
-      declare su propio ancla y sentinel compare contra la MAS VIEJA, no contra la del ledger.
+    status: registrado_sin_accion
+    categoria: defecto_estructural_de_mecanismo
+    titulo_del_mecanismo: >-
+      Frescura medida desde el ancla del LEDGER != vigencia de afirmaciones escritas en OTRO
+      momento.
+    mecanismo: >-
+      nexus-sentinel responde "que archivo cambio desde el snapshot" comparando content_hash
+      contra UN ancla: el del coverage_ledger. Pero cada artefacto de conocimiento se escribio
+      contra SU PROPIO commit, y esos commits no coinciden. Todo lo que cambio entre el ancla de
+      un artefacto y el ancla del ledger es simultaneamente POSTERIOR a la escritura del
+      artefacto (asi que sus afirmaciones pueden estar rotas) y ANTERIOR al snapshot de sentinel
+      (asi que sentinel no lo mira). Esa ventana no la vigila nadie, y su ancho crece cada vez
+      que un artefacto se queda sin re-extraer.
+    medicion: >-
+      [D] En adv, 2026-08-26: coverage_ledger ancla en 7e26440 (30 commits de HEAD) y flows.yaml
+      en decd8f0 (74 commits). La ventana entre ambos es de 44 commits.
+    evidencia: >-
+      [D] Sobre la muestra de 48 citas auditadas a mano, sentinel declaro VIGENTES 11 de las 12
+      que estaban ROTAS. Son falsos-vigentes: el unico error que el banco declaro descalificante,
+      porque absolver de mas destruye el valor del veredicto.
+    los_11_casos:
+      - "flows.yaml -> DataRouter/Agent.py:2376 — afirma _grounding_verdict; hoy hay un logger.warning de _try_resolve_input_disambig"
+      - "flows.yaml -> config.py:102 — afirma commands_CAD..commands_CDD hardcoded; hoy es ('ai_models','base_url')"
+      - "flows.yaml -> main.py:691 — afirma excluded_paths; hoy es configuracion de Sentry"
+      - "flows.yaml -> main.py:847 — afirma import os local en el cuerpo; hoy es excluded_paths=[...]"
+      - "flows.yaml -> main.py:1204 — afirma catch HTTPException re-raise; hoy es un logger.error de InvalidAction"
+      - "flows.yaml -> DiscoveryReplies.py:382 — afirma menu estatico; hoy es display = template_rules.get('display_name')"
+      - "flows.yaml -> main.py:691 — afirma PUT /adv/frontend/update; hoy es configuracion de Sentry"
+      - "flows.yaml -> main.py:828 — afirma delegacion sin try/except; hoy es el comentario de Middleware CORS"
+      - "flows.yaml -> search_by_input_handler.py:86 — afirma NONE_OF_ABOVE_LABEL appended; hoy es la asignacion de options"
+      - "_parte-input-provided-basura.yaml -> DataRouter/Agent.py:678 — afirma _TEMPORAL_DERIVATION_PATTERNS; hoy es attempted_value=attempted_value"
+      - "_parte-flight-recorder.yaml -> DataRouter/Agent.py:2208 — afirma log_rechazo/input_value_rejected; hoy es un comentario de form rebuild"
+    no_es_un_defecto_de_sentinel: >-
+      Sentinel hace exactamente lo que declara y lo hace bien: detecta cambios de archivo. La
+      pregunta "que afirmacion dejo de ser cierta" es OTRA pregunta, y nunca prometio
+      contestarla. El defecto es del MECANISMO COMPLETO — que nadie cierre esa ventana—, no de
+      la pieza.
+    por_que_NO_se_arregla_ahora: >-
+      Sentinel es la unica skill con autoridad INVALIDATE sobre el ledger, y esa exclusividad es
+      lo que hace el ledger auditable (CORE). Cualquier cambio ahi es entrega mayor con su
+      propio plan, no un arreglo de paso. Se registra para que el hueco quede NOMBRADO con su
+      [D]: es la clase de defecto que sin registro se re-descubre caro, y ya costo una auditoria
+      completa descubrirlo la primera vez.
+    alternativa_evaluada_no_implementada: >-
+      Que cada artefacto declare su propio ancla y sentinel compare contra la MAS VIEJA de todas
+      en vez de contra la del ledger. Barata en apariencia; toca la semantica de INVALIDATE y por
+      eso no se decide aca.
+    aviso_proporcionado_que_SI_se_hizo: >-
+      El parte de guardia (sessionstart) muestra la distancia en commits del ancla de cada
+      artefacto mayor. No cierra el hueco: lo hace visible cada sesion en vez de esperar a una
+      auditoria. Ver instruccion 2 del architect, 2026-08-26.
 
   - id: CODEGRAPH-NO-SIRVE-PARA-VERIFICAR-CITAS
     fecha: "2026-08-26"
