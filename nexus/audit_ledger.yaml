@@ -1864,36 +1864,61 @@ candidatos_backlog:
 
   - id: ADV-WORKTREES-INFLAN-CONTEO
     fecha: "2026-08-26"
-    severity: medium
-    desc: "[D] El repo adv (C:/Proyectos_MOFV/asistente-voz) contiene .claude/worktrees/ con DOS copias completas del repo (13 MB, competent-dubinsky-cb6ff9 y kind-curie-d165a8). Cualquier barrido global que no las excluya cuenta cada simbolo tres veces: la derivacion de blast radius de get_config_value dio 135 archivos llamadores con worktrees y 53 sin ellos. Con .venv incluido, adv mide 14,093 archivos .py contra 664 reales."
-    accion_cuando_toque: "Es del architect de adv, no del framework. Si esos worktrees son residuo de sesiones terminadas, se limpian; si estan vivos, la exclusion se declara en cualquier instruccion de barrido. codegraph los excluyo solo porque respeta .gitignore."
+    severity: low
+    status: mitigado_en_los_instrumentos
+    desc: >-
+      [D] El repo adv contiene .claude/worktrees/ con DOS copias completas del repo (13 MB:
+      competent-dubinsky-cb6ff9 y kind-curie-d165a8). Un barrido que no las excluya cuenta cada
+      simbolo tres veces.
+    cifra_corregida_2026-08-26: >-
+      La entrada original decia "inflan cualquier conteo global por 20x". Medido con el conteo
+      antes/despues que exigio la Prueba A P0.2, la descomposicion real de archivos .py es:
+      14,093 sin excluir nada -> 1,674 excluyendo .venv -> 1,099 excluyendo tambien worktrees ->
+      664 excluyendo ademas solo_temporal. El factor 21x TOTAL lo aporta casi todo `.venv`
+      (12,419 archivos de terceros); los worktrees aportan 575 archivos, un factor de ~1.5x.
+      Atribuir el 20x a los worktrees era una cifra con fuente y sin significado — el defecto
+      que el architect nombro el 2026-08-26.
+    mitigacion_verificada: >-
+      [D] nexus/tools/check_citas.py:58 excluye `/.venv/`, `/worktrees/` y `solo_temporal/` en
+      una sola condicion, y es el instrumento que usa esta prueba. No hace falta accion nueva.
+    accion_pendiente: >-
+      Ninguna del lado del framework. Si esos worktrees son residuo de sesiones terminadas, los
+      limpia el architect de adv; si estan vivos, la exclusion ya esta puesta donde importa.
 
   - id: REGISTRY-ADV-ANCLADO-AL-CLON-EQUIVOCADO
     fecha: "2026-08-26"
     severity: high
-    status: abierto
-    desc: >-
-      [D] nexus/registry_of_projects.yaml ancla el proyecto adv al repo_root
-      C:/Proyectos_MOFV/adv-gto/asistente-voz. Verificado por comando: los DOS directorios son
-      clones del MISMO repo remoto (git.seguritech.org:92/bigdata-seguritech/asistente-voz).
-      No son proyectos distintos — es un clon viejo y uno vivo, y el registry apunta al viejo.
-    cuantificacion: >-
-      [D] Ruta declarada (adv-gto/asistente-voz): .nexus/ con 4 archivos, 281 KB, docs/nexus/
-      VACIO, ultimo commit 2026-05-26 (d8acd13). Ruta con el conocimiento (asistente-voz):
-      .nexus/ con 173 archivos, 16 MB, docs/nexus/ con 5 archivos incluido familias.yaml,
-      ultimo commit 2026-08-24 (59689ad). Son 16 MB de conocimiento acumulado colgados del
-      clon equivocado, y tres meses de deriva entre uno y otro.
-    por_que_es_grave: >-
-      Cualquier skill que resuelva el proyecto adv por su repo_root aterriza en el clon de mayo
-      con 4 archivos y concluye que adv casi no tiene conocimiento. Es el atlas de otro
-      paciente: no falla ruidosamente, responde con el mapa de otro. Los tres bancos de
-      evaluacion que citan "adv/docs/nexus/familias.yaml" NO resuelven desde el repo_root
-      declarado — por eso se detecto.
-    accion: >-
-      Decidir cual clon es el canonico y reconciliar el registry en una tarea propia. NO se
-      corrigio aca por REGLA: ALCANCE DE EDICION —la tarea era evaluar codegraph— y porque
-      elegir el canonico entre dos clones del mismo remoto es decision del architect, no
-      mecanica. Verificar de paso si otros project_id del registry tienen la misma divergencia.
+    status: RETIRADO_POR_FALSO
+    retirado_el: "2026-08-26"
+    desc_original: >-
+      Se reporto que nexus/registry_of_projects.yaml anclaba el proyecto adv al clon viejo
+      (C:/Proyectos_MOFV/adv-gto/asistente-voz, .nexus/ de 4 archivos) en vez del vivo. Se le
+      puso severity high y se cuantifico "16 MB de conocimiento colgados del clon equivocado".
+    refutacion: >-
+      [D] FALSO, verificado por comando el 2026-08-26 al abrir la Prueba A: el registry declara
+      `repo_root: C:/Proyectos_MOFV/asistente-voz` — el clon VIVO — y ademas lista el otro bajo
+      `otros_clones_locales` con un comentario que explica la absorcion del duplicado
+      (`asistente_voz`, registrado 2026-06-03) y dice literalmente "El pipeline completo vive en
+      esta ruta". El registro estaba BIEN, y estaba mejor documentado que mi hallazgo.
+    causa_raiz_del_error: >-
+      [D] Un grep filtrado leido como enumeracion. El comando fue
+      `grep -rn "adv" nexus/registry_of_projects.yaml`: la linea del repo_root correcto
+      (`repo_root: C:/Proyectos_MOFV/asistente-voz`) NO contiene la cadena "adv", asi que el
+      grep la descarto — y las unicas lineas que devolvio eran las que mencionan al clon viejo,
+      en un comentario que explicaba lo contrario de lo que conclui. El filtro elimino
+      exactamente la evidencia que refutaba la hipotesis.
+    leccion: >-
+      Es la misma regla que el track de exploracion enuncia y que este error viola:
+      EL TESTIMONIO LOCALIZA, JAMAS DELIMITA. Un grep localiza donde mirar; no autoriza a
+      concluir sobre lo que NO devolvio. Un hallazgo de severidad alta sobre el estado de un
+      artefacto exige LEER el artefacto, no inferirlo de un filtro — y el costo de no hacerlo
+      fue una entrada high falsa que sobrevivio en el ledger y viajo en un push.
+    consecuencia_registrada: >-
+      La entrada se RETIRA, no se borra (mismo mecanismo que un resultado negativo declarado).
+      Un hallazgo falso borrado se vuelve a cometer; declarado, es la evidencia de por que la
+      regla existe. Lo que SI queda vigente y es otra cosa: last_seen del registry es
+      2026-05-23 y last_inventory_hash es de mayo — el registro esta DESACTUALIZADO en su
+      metadata de seguimiento, que no es lo mismo que estar mal anclado.
 
   - id: BUG-8.3-TRES-INSTANCIAS-VIGENTES
     fecha: "2026-08-26"
