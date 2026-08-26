@@ -134,10 +134,11 @@ falsa.
    escrito antes de saberlo. Sin esto, un resultado negativo se reinterpreta hasta que
    deje de serlo.
 
-## Las cuatro lecciones que este protocolo incorpora
+## Las cinco lecciones que este protocolo incorpora
 
-Las dos primeras salieron de la evaluación de Graphify (2026-08-24); **L3 y L4 se agregaron el
-2026-08-26**, de la evaluación de `codegraph`. Las cuatro son correcciones permanentes:
+Las dos primeras salieron de la evaluación de Graphify (2026-08-24); **L3 y L4** de la
+evaluación de `codegraph` y **L5 de la PRUEBA-A**, las tres el 2026-08-26. Las cinco son
+correcciones permanentes:
 
 ### L1 — Prohibido promediar entre clases
 
@@ -220,6 +221,64 @@ caso puro de la clase que debe controlar.
 evidencia** entre instrumento roto y pérdida real, antes de aplicar la consecuencia. Si el
 corpus está indexado y la mayoría del caso resuelve, el instrumento no está roto.
 
+### Taxonomía de auditoría de citas — la clase que ningún auditor debe resolver por criterio propio
+
+Cuando una evaluación audita **afirmaciones ancladas a código** (`archivo.py:NNN`), las clases
+son: `vigente` · `rota_por_movimiento` · `rota_por_renombre` · `rota_por_eliminacion` ·
+`nunca_fue_cierta` · `no_concluyente`. Y una distinción que **se aplica por regla, no por
+juicio individual**:
+
+> **Presencia textual ≠ vigencia semántica.**
+>
+> Que el string que la cita nombra **aparezca** en la línea citada no la hace vigente. La
+> afirmación completa tiene que sostenerse. Si el string está en un contexto que **no hace** lo
+> que la cita afirma —dentro de un mensaje de texto, de un comentario, de un reporte generado—
+> la cita **no es vigente**, por más que el `grep` la encuentre.
+
+**Caso fundador (PRUEBA-A, cita #33).** Un artefacto afirmaba que el evento
+`command_validator_shadow` **tiene un consumidor real y por eso no se puede retirar**, y citaba
+un archivo de test. El string estaba exactamente en la línea citada. Pero estaba dentro de un
+`lines.append("acumular \`event=command_validator_shadow\`...")` — texto de la sección
+«próximo paso recomendado» de un **reporte generado**. El test corre una batería offline contra
+un JSON de casos: **no lee el evento, no lo acumula, no lo consume**. La cita se sostenía por
+coincidencia de `grep`, no por consumo.
+
+**Tercera instancia de la misma clase** en este framework: *existencia no es operación*. Un
+símbolo que existe no está cableado; un hook instalado no está disparando; **un string presente
+no está siendo consumido**. La distinción se enuncia acá para que un auditor futuro la aplique
+como regla —y quede obligado a mirar el contexto de ejecución— en vez de descubrirla por
+criterio propio cada vez, que es como se pierde.
+
+### L5 — El instrumento se mantiene constante, o la línea base se re-audita
+
+**Una re-medición que cambia el objeto Y el instrumento a la vez no mide ninguno de los dos.**
+
+Caso resuelto: la **PRUEBA-A** corrigió el conocimiento de `adv` y re-midió. Pero la línea base
+la había auditado el operador leyendo un dossier, y la re-medición la auditó un agente
+independiente que **verificaba cada cita por comando** y rechazaba coincidencias parciales. Dos
+cambios simultáneos, un solo delta.
+
+**La aritmética que lo demuestra, y que es la razón de que la lección exista:** «nunca fue
+cierta» bajó 102 citas y «rota» subió 163. Si las 102 recién desambiguadas se hubieran ido
+todas a «rota», explicarían 102 del aumento. **Quedan ~61 inseparables**: citas que el primer
+auditor llamó vigentes y el segundo llama rotas. Ningún cálculo las reparte, porque el diseño
+no dejó por dónde.
+
+**Regla, en cualquiera de sus dos formas — las dos valen:**
+
+1. **Instrumento constante:** la re-medición usa el mismo auditor, el mismo procedimiento y el
+   mismo nivel de exigencia que la línea base; o
+2. **Línea base re-auditada:** si el instrumento cambia —y a veces debe cambiar, porque el
+   nuevo es mejor— **la línea base se vuelve a medir con el instrumento nuevo antes de
+   comparar**. Una pasada más del auditor separa lo que ninguna aritmética separa.
+
+La segunda es casi siempre barata: la muestra original ya está identificada y el instrumento ya
+existe. **El costo de no hacerlo es un delta que no significa nada**, y ese costo se paga al
+final, cuando ya no se puede corregir.
+
+**Corolario:** un instrumento **mejor** no arregla la comparación — la rompe igual. La mejora
+del instrumento y la mejora del objeto se miden por separado o no se miden.
+
 ## Limitación que casi siempre aplica, y se declara
 
 **El juez ciego rara vez es posible.** El experimento B2 usó etiquetado X/Y/Z y un juez
@@ -245,6 +304,8 @@ reporte, no se omite.
 - ¿Hay control positivo? (L2)
 - ¿El control positivo está libre de los discriminantes de las demás clases? (L4)
 - ¿La condición de victoria es ganable por algún candidato concebible? (L3)
+- Si es una re-medición: ¿el instrumento es el mismo que el de la línea base, o la línea base
+  se re-auditó con el instrumento nuevo? (L5)
 - ¿La consecuencia de ganar y de perder está comprometida por escrito?
 - ¿Se declaró la ausencia de juez ciego y su mitigación?
 
