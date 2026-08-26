@@ -197,3 +197,4 @@ Una respuesta «no» → el banco no está cerrado. Correrlo produce un número,
 |---|---|---|
 | Graphify (grafo de conocimiento) | `EVAL_graphify-reporte-formal.md` | RETIRO con resultado negativo declarado |
 | `ast-grep` (búsqueda estructural) | `EVAL_ast-grep-banco-cerrado.md` | banco cerrado, pendiente de correr |
+| `codegraph` v1.6.0 (capa computada del atlas) | `EVAL_codegraph-reporte.md` · banco: `EVAL_codegraph-banco-cerrado.md` | RETIRO con resultado negativo declarado — falla la condición de recall de C1 (12/13 contra 13/13 de la línea base). Gana C2.2 y C2.3 con recall y precisión 100% e indexado a **0 tokens**; el banco de 6 clases queda cerrado para el candidato 2 |
