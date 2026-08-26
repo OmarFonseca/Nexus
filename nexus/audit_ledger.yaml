@@ -1623,7 +1623,145 @@ candidatos_backlog:
       EVAL_graphify-reporte-formal.md §1 y en el diseno de EVAL_ast-grep-banco-cerrado.md.
     trayecto: "Registrado append-only en EVAL_graphify-reporte-formal.md §2 (patron H-02)."
 
+  - id: BANCO-CONTROL-POSITIVO-CONTAMINADO
+    fecha: "2026-08-26"
+    estado: abierto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, clase C1)"
+    hallazgo: >-
+      [D] El control positivo del banco de codegraph (C1.1, wrappers de evlog) contenia el
+      reto discriminante de OTRA clase: reanchor.py:94 obtiene la funcion por valor
+      (`ev = _evlog()`) en vez de llamarla. codegraph dio 12/13 y el criterio mandaba
+      detener el banco por instrumento invalido. La evidencia refuto esa premisa: el archivo
+      y el simbolo SI estaban indexados y 12 de 13 salieron — el instrumento funcionaba.
+    consecuencia: >-
+      El criterio de L2 no distingue "la herramienta pierde un caso duro" de "el banco esta
+      mal construido" cuando el control positivo es duro. Aplicado al pie de la letra habria
+      descartado un banco sano y perdido las mediciones de C2, C3, C4, C5 y C6.
+    correccion_propuesta: >-
+      Extender L2 en F-G0: un control positivo NO debe contener el reto discriminante de
+      ninguna otra clase del banco. Si lo contiene, no puede cumplir su funcion de falsar el
+      instrumento. NO aplicada — es doctrina, y la tarea que la produjo era solo evaluacion.
+
+  - id: BANCO-CRITERIO-INGANABLE
+    fecha: "2026-08-26"
+    estado: abierto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §9)"
+    hallazgo: >-
+      [D] La condicion de adopcion "costo por consulta menor" se fijo contra una linea base
+      cuyo costo de contexto es el minimo posible: la salida de un grep (124 tokens en C2.1).
+      Toda herramienta que devuelva MAS informacion —tipo de nodo, linea exacta, profundidad
+      transitiva— cuesta mas. Medido: 179 tokens en el formato mas barato de codegraph, 1.44x.
+    consecuencia: >-
+      Un criterio que ningun candidato puede cumplir no discrimina entre candidatos: mide como
+      se escribio el criterio. Es el mismo defecto de forma que L1 y L2 corrigieron, en un
+      lugar nuevo — no en la eleccion de casos ni en el promedio, sino en la CONDICION DE
+      VICTORIA.
+    correccion_propuesta: >-
+      Septima exigencia de banco valido en F-G0: la condicion de victoria debe ser alcanzable
+      por al menos un candidato concebible. Formulacion alternativa medida en la corrida:
+      "costo por consulta comparable, con informacion estrictamente mayor". NO aplicada.
+    trayecto: >-
+      El veredicto RETIRO de codegraph NO se apoya en esta condicion sola: la primera
+      condicion (recall de C1 bajo la linea base) es una perdida real y se sostiene por si
+      misma. Se registra para que la reapertura tenga criterio corregido, no por nostalgia.
+
+  - id: VERDAD-BLAST-RADIUS-SIN-IMPORTADORES
+    fecha: "2026-08-26"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, caso C2.2)"
+    hallazgo: >-
+      [D] La verdad base de C2.2 se derivo contando solo sitios de llamada (ast.Call) y dio 27
+      archivos. codegraph devolvio 33. Auditados a mano uno por uno: los 6 extra son REALES —
+      cinco hacen `from src.Utils import get_config_value` y el sexto, src/Utils/__init__.py,
+      es el punto de re-export del que dependen los otros cinco.
+    consecuencia: >-
+      Contar llamadores sin contar IMPORTADORES subestima el radio de impacto. Un archivo que
+      importa un simbolo y no lo invoca en su cuerpo igual se rompe si el simbolo cambia de
+      firma o desaparece. El defecto estaba en el derivador propio, no en el candidato.
+    resolucion: >-
+      Verdad [D] corregida de 27 a 33 y trayecto declarado en el reporte (patron H-02). La
+      leccion sobrevive al retiro del candidato: todo blast radius derivado a mano cuenta
+      llamadores MAS importadores, y el re-export es un nodo de primera clase.
+
+  - id: CODEGRAPH-CEGUERA-SILENCIOSA
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: limite_de_herramienta
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, clases C3 y C6)"
+    hallazgo: >-
+      [D] codegraph v1.6.0 no indexa JSON ni Markdown. En ~/.claude los lenguajes indexados
+      son exactamente javascript, python, yaml — cero archivos .json. settings.json y
+      catalog_routing.json (97 KB, el archivo que decide que comando se resuelve en adv) no
+      existen en el indice. Las consultas devuelven `0 resultados`, indistinguible de "no
+      existe".
+    consecuencia: >-
+      Un agente que consulte y reciba cero puede concluir AUSENCIA donde hay CEGUERA. La
+      informacion es obtenible por comando (`codegraph files --json` lista los lenguajes),
+      pero hay que saber preguntarla — la respuesta no la declara.
+    por_que_no_es_bug_reportable: >-
+      Es una frontera del modelo de aristas, declarada por omision y no por error. Se registra
+      como limite conocido de cualquier capa computada, no como defecto del candidato.
+
+  - id: FRONTERA-CAPA-COMPUTADA-TERCERA-CONFIRMACION
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: conocimiento_pagado
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §9)"
+    hallazgo: >-
+      [D] Tres herramientas independientes fallan en las mismas tres clases: "escribe a" (C3),
+      datos evaluados en runtime (C4) y familias definidas por posicion en el flujo (C5).
+      Graphify lo mostro, ast-grep lo confirmo, codegraph lo confirma por tercera vez.
+    consecuencia: >-
+      Ya no es hipotesis: es un limite estructural de la capa computada, no un defecto de
+      implementacion de ningun candidato. Cualquier candidato con modelo de aristas
+      equivalente fallara igual, y el candidato 2 no necesita volver a pagar esta medicion.
+    corolario: >-
+      La capa declarada de .nexus/ (responsabilidades, familias, contratos) existe justamente
+      para cubrir estas tres clases. Un futuro "tenemos mapa" NO significa "vemos todo".
+
+  - id: EXPECTATIVA-INCUMPLIDA-GEMELOS
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: expectativa_incumplida_en_positivo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, caso C5.2)"
+    hallazgo: >-
+      [D] C5 (familias por comportamiento) se esperaba CIEGA. codegraph dio 2/2 en los
+      instaladores gemelos — exactamente donde Graphify dio 0%. Se documenta con el mismo
+      cuidado que una perdida, como exige la instruccion.
+    matiz_que_impide_inflarlo: >-
+      Los encontro porque AMBOS definen una funcion con el mismo nombre (`hook_command`), no
+      porque detectara que son gemelos. Con nombres distintos no los habria enlazado — que es
+      precisamente la limitacion que hundio a Graphify en esta clase. Gana la pregunta, no la
+      capacidad.
+
   # Registrados, SIN accion. Se atienden cuando toque la revision del artefacto que los contiene.
+  - id: LEDGER-FILA-ASTGREP-DESACTUALIZADA
+    fecha: "2026-08-26"
+    severity: low
+    desc: "La tabla de casos resueltos de evaluation_protocol.md declara ast-grep como 'banco cerrado, pendiente de correr', pero EVAL_ast-grep-banco-cerrado.md contiene la corrida F-G1 del 2026-08-24 con veredicto NO SE ADOPTA y tabla por clase completa. La tabla de casos miente sobre un caso ya cerrado — misma clase que regla_sincronizar_el_instrumento documenta arriba, esta vez en el protocolo de evaluacion."
+    accion_cuando_toque: "Actualizar la fila al veredicto real. Detectado al agregar la fila de codegraph; NO corregido en esa tarea por REGLA: ALCANCE DE EDICION — la tarea era evaluar codegraph, no auditar filas ajenas."
+
+  - id: ADV-WORKTREES-INFLAN-CONTEO
+    fecha: "2026-08-26"
+    severity: medium
+    desc: "[D] El repo adv (C:/Proyectos_MOFV/asistente-voz) contiene .claude/worktrees/ con DOS copias completas del repo (13 MB, competent-dubinsky-cb6ff9 y kind-curie-d165a8). Cualquier barrido global que no las excluya cuenta cada simbolo tres veces: la derivacion de blast radius de get_config_value dio 135 archivos llamadores con worktrees y 53 sin ellos. Con .venv incluido, adv mide 14,093 archivos .py contra 664 reales."
+    accion_cuando_toque: "Es del architect de adv, no del framework. Si esos worktrees son residuo de sesiones terminadas, se limpian; si estan vivos, la exclusion se declara en cualquier instruccion de barrido. codegraph los excluyo solo porque respeta .gitignore."
+
+  - id: REGISTRY-ADV-PATH-DIVERGENTE
+    fecha: "2026-08-26"
+    severity: medium
+    desc: "[D] nexus/registry_of_projects.yaml declara para el proyecto adv el repo_root C:/Proyectos_MOFV/adv-gto/asistente-voz. El conocimiento medido por los bancos de evaluacion —docs/nexus/familias.yaml, .nexus/operational_map.yaml, .nexus/flows.yaml, command_contracts_*.yaml— vive en C:/Proyectos_MOFV/asistente-voz. La ruta del registry existe y tiene un .nexus/ de 4 archivos; la otra tiene el .nexus/ completo."
+    accion_cuando_toque: "Determinar cual es el adv canonico y reconciliar el registry. Detectado porque el banco de familias cita 'adv/docs/nexus/familias.yaml' y esa ruta no resuelve desde el repo_root declarado."
+
+  - id: BUG-8.3-TRES-INSTANCIAS-VIGENTES
+    fecha: "2026-08-26"
+    severity: medium
+    desc: "[D] Re-medido hoy como parte de la verdad base de C5.1: las 3 instancias del bug 8.3 short-name siguen sin arreglar — hooks/proyecto_gate.py:117, skills/nexus-anclaje/hooks/scope_guard.py:91, skills/nexus-anclaje/hooks/track_touched.py:95. Las tres comparan una ruta de tool_input contra una raiz de abspath(cwd) sin canonicalizar. Ya estaban reportadas en _plan-experimento-grafo-familias.md (2026-08-24); esta entrada solo confirma que siguen vivas dos dias despues."
+    accion_cuando_toque: "Corregir las tres juntas — son una familia, y arreglarlas de a una reproduce el defecto que la familia describe. Fuera del alcance de una tarea de evaluacion."
+
   - id: CONTEOS-EN-PROSA
     fecha: "2026-08-19"
     severity: medium
