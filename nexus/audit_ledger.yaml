@@ -1731,6 +1731,83 @@ candidatos_backlog:
       una cita file:line no se acepta si su ruta no resuelve a un archivo unico desde la raiz
       del repo. Mecanico y barato.
 
+  - id: ANCLAR-A-SIMBOLOS-NO-A-LINEAS-INTERIORES
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: regla_de_escritura_de_conocimiento
+    origen: "PRUEBA-A, observacion del auditor independiente (EVAL_prueba-A-reporte.md §4)"
+    hallazgo: >-
+      [D] Lo que distingue a una cita que sobrevive al refactor NO es el artefacto ni su edad:
+      es A QUE se ancla. Las que sobreviven citan una DEFINICION DE SIMBOLO
+      (`_RELIABLE_PATTERNS:38`, `_backend_pending:471`) o un LITERAL DISTINTIVO
+      (`"input_grounding_shadow"`, `limit=10000`). Las que mueren citan una LINEA INTERIOR de
+      una funcion larga.
+    evidencia: >-
+      [D] familias.yaml —que cita definiciones de simbolo— dio 100% vigente sobre 19 citas.
+      flows.yaml —que cita lineas interiores de Pipeline.py (3623 lineas) y main.py (1660)—
+      dio 23% vigente sobre 303. Los corrimientos medidos van de +100 a +800 lineas: el simbolo
+      sigue existiendo, el ancla ya no apunta ahi.
+    por_que_importa_mas_que_el_veredicto: >-
+      Es mas barata y mas duradera que cualquier lazo de verificacion: CAMBIA LO QUE SE ESCRIBE,
+      NO LO QUE SE VIGILA. Y explica que el 58% de rotura no es descuido de nadie — es la
+      consecuencia previsible de anclar por numero de linea en archivos que crecen.
+    accion_propuesta: >-
+      Regla de anclaje en el GENERADOR (nexus-extract): preferir `archivo.py:def_simbolo` o un
+      literal distintivo sobre `archivo.py:NNN` cuando el sitio este dentro de una funcion.
+      ORDEN IMPORTANTE: primero el generador, DESPUES el re-extract. Al reves se paga dos veces
+      — re-extraer sin cambiar como se ancla compra dos años de vigencia al precio del pipeline
+      completo.
+
+  - id: CORRECTOR-DE-CONOCIMIENTO-ES-ESCRITOR-DE-CONOCIMIENTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: defecto_de_metodo
+    origen: "PRUEBA-A P3 — el fallo se atrapo en seco, antes de escribir"
+    hallazgo: >-
+      [D] La v1 del corrector de citas desambiguaba la ruta Y ADEMAS movia la linea al primer
+      sitio de un simbolo tomado del contexto. Con simbolos genericos (`memory`, `data_json`,
+      `intent`) proponia citas apuntando a lugares arbitrarios: 202 ediciones sobre el
+      conocimiento de otro proyecto. La regla R2 fallaba igual por otra via — colapsaba las
+      citas 285, 320 y 323 a la misma linea 330 (`class ResponseBuilder`).
+    por_que_es_peor_que_el_defecto_que_venia_a_limpiar: >-
+      Habrian sido citas fabricadas CON SELLO DE VERIFICADAS, salidas del proceso que existe
+      para limpiar la fabricacion. Una cita rota se detecta; una cita fabricada por el corrector
+      viene con la papeleria en regla.
+    como_se_atrapo: >-
+      Corriendo el corrector EN SECO y auditando a mano la muestra de propuestas antes de
+      aplicar nada. No lo atrapo ningun gate: lo atrapo no confiar en el propio instrumento.
+    regla_derivada: >-
+      UN CORRECTOR DE CONOCIMIENTO ES UN ESCRITOR DE CONOCIMIENTO y hereda los gates de
+      cualquier escritor. Correccion masiva automatizada sobre conocimiento ajeno es L3 con
+      aprobacion previa, sin excepcion por venir de un instrumento. Lo aplicado quedo reducido
+      a procedencia pura: ruta resuelta, LINEA PRESERVADA, desambiguacion por
+      unico-candidato-con-esa-linea (criterio objetivo, resuelve 81% sin heuristica de texto).
+
+  - id: GREP-DE-LA-CADENA-EQUIVOCADA-PRODUCE-D-FALSO
+    fecha: "2026-08-26"
+    severity: medium
+    status: abierto
+    categoria: defecto_de_metodo
+    origen: "PRUEBA-A P0 — la retractacion de REGISTRY-ADV-ANCLADO-AL-CLON-EQUIVOCADO"
+    hallazgo: >-
+      [D] Un hallazgo de severidad ALTA se emitio, se commiteo y se pusheo sobre la base de
+      `grep -rn "adv" registry_of_projects.yaml`. La linea que lo refutaba
+      (`repo_root: C:/Proyectos_MOFV/asistente-voz`) NO CONTIENE la cadena "adv", asi que el
+      grep la descarto; lo unico que devolvio fueron menciones al clon viejo dentro de un
+      comentario que explicaba lo contrario de lo que se concluyo.
+    regla_derivada: >-
+      LA SALIDA DE UN COMANDO SOLO DELIMITA SI EL COMANDO CUBRE EL UNIVERSO DE LA PREGUNTA.
+      Un grep de la cadena equivocada produce un [D] falso CON TODA LA PAPELERIA EN REGLA:
+      comando citado, salida pegada, conclusion derivada. Es la regla del track de exploracion
+      —el testimonio localiza, jamas delimita— aplicada al propio instrumento de verificacion.
+      Un hallazgo sobre el ESTADO de un artefacto exige LEER el artefacto.
+    costo_real: >-
+      La entrada falsa sobrevivio en el ledger, viajo en un push, y se cito como precondicion
+      de una prueba posterior. Se retira, no se borra: un hallazgo falso borrado se vuelve a
+      cometer.
+
   - id: DESALINEACION-DE-ANCLAS-ENTRE-ARTEFACTOS
     fecha: "2026-08-26"
     severity: medium
