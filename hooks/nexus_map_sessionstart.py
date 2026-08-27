@@ -360,6 +360,46 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # verificacion de fichas — resultado del runner que se lanzo en background al abrir la
+    # sesion ANTERIOR (.nexus/_verificacion.json). Es asincrono a proposito: la corrida completa
+    # mide 26.8 min y el camino feliz 137 s, asi que en linea multiplicaria el arranque por 20.
+    # Por eso el bloque SIEMPRE fecha su dato: un resultado de otro dia sigue sirviendo, pero
+    # el lector tiene que saber que no es de hoy.
+    try:
+        vp = os.path.join(repo, ".nexus", "_verificacion.json")
+        if os.path.isfile(vp):
+            with open(vp, encoding="utf-8", errors="replace") as fh:
+                v = json.load(fh)
+            if v.get("completo"):
+                res = v.get("resultados", [])
+                cuenta = {}
+                for r in res:
+                    cuenta[r.get("clase", "?")] = cuenta.get(r.get("clase", "?"), 0) + 1
+                gen = str(v.get("generado", ""))[:10]
+                hoy = datetime.now(timezone.utc).date().isoformat()
+                # NUNCA "muerta" ni "sana": se nombra lo observado, con su fecha
+                orden = ("FALLA", "NO_VERIFICABLE", "abierto_sin_verificador", "PASA",
+                         "descartado_sin_verificador")
+                partes_txt = [f"{cuenta[c]} {c}" for c in orden if c in cuenta]
+                for c in cuenta:
+                    if c not in orden:
+                        partes_txt.append(f"{cuenta[c]} {c}")
+                sufijo = "" if gen == hoy else f" · resultado de {gen}"
+                L.append(f"  verificacion de fichas: {' · '.join(partes_txt)}{sufijo}")
+                if cuenta.get("FALLA"):
+                    ids = [r["id"] for r in res if r.get("clase") == "FALLA"][:3]
+                    alertas.append("verificadores en FALLA (el defecto volvio): "
+                                   + ", ".join(str(i) for i in ids))
+                sin_ver = [r["id"] for r in res if r.get("clase") == "abierto_sin_verificador"]
+                if sin_ver:
+                    L.append(f"    sin verificador y abiertas: {', '.join(str(i) for i in sin_ver[:4])}")
+                if v.get("saltadas"):
+                    L.append(f"    saltadas por clase (corre --all): {len(v['saltadas'])}")
+        # su ausencia NO es un hallazgo: la primera sesion en un repo todavia no tiene dato,
+        # y el hook de background pudo no haber terminado. Silencio, no aviso.
+    except Exception:
+        pass
+
     # partes de exploracion pendientes (efimeros que sobrevivieron a la tarea)
     try:
         partes = glob.glob(os.path.join(repo, ".nexus", "_parte-*.yaml"))
