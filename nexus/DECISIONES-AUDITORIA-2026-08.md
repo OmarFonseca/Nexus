@@ -528,14 +528,59 @@ independiente en contra de su retiro, y aparece de una medición que no se hizo 
 | D4 · Prueba 3 | **corrida** — 32 consumidos · 7 solo-escritos · 2 no-determinables |
 | D4 · retiros | **cero** |
 
-### Decisiones que esperan al architect
+### Las seis decisiones — tomadas el 2026-08-26, y qué se ejecutó
 
-1. **`nexus-rpe`** — se retira igual, o se mantiene (B3 vigente), o se le ajusta el umbral de invocación.
-2. **`las-4` ~ `nexus-debug`** — extraer el núcleo común, o cerrar solo las 2 filas de deriva.
-3. **`fix` ~ `prepare`** — escribir la resolución de statu quo en `skills.yaml`.
-4. **`scope_guard`** — corregir las 5 llamadas ciegas (`root` no se pasa).
-5. **D1.3** — las 3 referencias que quedarían mintiendo (entrypoint:188, sentinel:341, gen_skill_diagram.py:199).
-6. **Poda** — `structural_debts`, `quality_history`, `build_log`.
+| # | Decisión del architect | Estado |
+|---|---|---|
+| 1 | **`nexus-rpe` se mantiene.** B3 sigue vigente y la premisa de la instrucción estaba mal. Lo único abierto es el umbral de invocación | **ejecutado** — skill intacta; `USO-006` recibe la decisión, la acción agendada (disparo: segunda corrida con evidencia; nada sobre n=1) y la lección |
+| 2 | **`las-4` ~ `nexus-debug`: núcleo extraído** a fuente canónica única; periferias con su razón. Los 2 defectos de debug se corrigen en la misma entrega, con contenido no confiable como prioritario | **ejecutado** — nace `nexus/GUIA-DEPURACION.md`; `las-4` 453→441 líneas, `nexus-debug` 382→397 (crece porque **gana** la cláusula que no tenía); `framework_coupling` **B35**; solape S2 resuelto en las dos filas |
+| 3 | **`fix` ~ `prepare`: statu quo** con la resolución escrita | **ejecutado** — `skills.yaml:205` y `:229` con la frontera medida |
+| 4 | **`scope_guard`: corrección autorizada** (`root` en las 5 llamadas), excepción explícita a la moratoria, con verificación de vida | **ejecutado y verificado** — ver abajo, y ver la amplificación |
+| 5 | **Las 3 referencias: ejecutar las tres.** `gen_skill_diagram.py` es la más importante | **ejecutado** — entrypoint y sentinel invertidos; el generador parametrizado desde `skills.yaml`, con un segundo defecto cerrado en el camino (`USO-008`) |
+| 6 | **Poda: NO se ejecuta.** Antes, chequeo de consumo nominal | **ejecutado el chequeo, cero retiros** — los tres siguen en cero también por vía nominal |
+
+**Y la medición pedida (`USO-009`).** `[D]` **2 de 24 sesiones de trabajo real anclan contrato:
+8.3%**, estable ante el umbral de sesionización (6.7% / 8.3% / 7.1%). Las dos ancladas son del
+mismo día y el mismo campo, con forma de experimento. Entre las 22 no ancladas hay sesiones de
+**424, 285, 149 y 107 minutos** con 891, 809, 806 y 318 eventos — las más largas del corpus, que
+son exactamente para las que existe la disciplina. **El problema no es de diseño de guards.**
+
+**`USO-004` queda como precondición dura:** ninguna instrumentación de skills antes de fijar y
+versionar el schema de `invocations.log`. Primero el contrato de formato, después instrumentar, y
+solo a las sobrevivientes del examen.
+
+### Lo que la ejecución destapó, y sigue abierto
+
+**1. La clase `INSTRUMENTO-CIEGO` ya existía, con otro nombre — y el fix nunca barrió la familia.**
+`[D]` `framework_coupling.md` ya tenía **`presente-e-inalcanzable`** en la tabla de los cuatro
+estados de la instrumentación, con `proyecto_gate.py` como caso fundador y **ya corregido** (pasa
+`root` en sus 8 de 8 call sites; por eso tiene 13 `passed` reales). `scope_guard.py` es su gemelo
+—mismo idioma, mismo defecto— y quedó intacto cuatro meses. No se escribió una cuarta clase: se
+unificó, con `INSTRUMENTO-CIEGO` como el nombre del **lado del registro**, que es donde un auditor
+la encuentra. **La lección no es sobre `out_allow`: una clase de defecto no está cerrada por tener
+su caso fundador resuelto.**
+
+**2. `scope_guard` tampoco puede registrar que BLOQUEÓ.** `[D]` El test de vida destapó que el
+defecto es mayor que lo medido en D3.3: eran **8 de 9** call sites de `out_allow()` sin `root`, no
+5. Y sobre todo, **`out_deny` no pasa `root` en sus 5 de 5** —mientras `proyecto_gate` sí lo pasa
+en sus 2 de 2—, así que **el `0 fired` es tan artefactual como era el `0 passed`**, y
+`check_wiring` W4 seguirá diciendo *"disparo 0"* por construcción. Los tres `out_allow` restantes
+son `L115` (stdin ilegible, sin `root` disponible) y **`L121`/`L148`, las dos escotillas de
+reparación de contrato** — o sea los bypass del guard, que es lo que más conviene registrar.
+**No se corrigió: fuera del "nada más" autorizado.** Decisión del architect.
+
+**3. Detalle de alcance en lo que sí se corrigió.** Las 5 llamadas emiten todas
+`motivo: in_scope`, que conflaciona tres situaciones distintas (edit dentro de scope, Bash con
+`policy off`, Bash de solo lectura). Diferenciarlas es una palabra por línea y es la diferencia
+entre un log utilizable y un blob. Queda propuesto.
+
+**4. Referencia 22, en el peor archivo posible.** `[D]` `framework_coupling.md` **B1** nombra a
+`impact, trace` entre los consumidores de Capa K a sincronizar. Se escapó del barrido de D1.3
+porque los escribe sin el prefijo `nexus-`. Es el manifiesto cuyo trabajo es no mentirle al
+próximo editor. **No se tocó** — está fuera de las tres autorizadas. Junto con ella: **B19** dice
+*"instrumentalo"* pero no exige que la **ruta de éxito** registre, que es el hueco exacto por el
+que pasó `scope_guard`. Las dos esperan una palabra.
+
 
 ### Lo que esta entrega no puede responder
 
