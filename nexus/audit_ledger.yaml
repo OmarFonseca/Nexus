@@ -2198,11 +2198,90 @@ hallazgos_de_uso_real:
     medicion_complementaria: "[D] 2026-08-26, pedida por el architect: si anclar solo tiene sentido en sesiones que EDITAN, el denominador correcto no es 24. Definicion declarada antes de contar: «la sesion edito» = tiene >=1 evento de un hook cuyo matcher en settings.json es EXCLUSIVAMENTE de herramientas de edicion (track_touched, parte_bug_guard, procedencia_gate, lexico_guard), sin Bash. RESULTADO: 1 de 13 sesiones que editan anclo contrato = 7.7%, contra 8.3% sobre las 24. EL DENOMINADOR NO MUEVE LA DECISION: los dos numeros son el mismo ~8%. La eleccion entre «toda sesion» y «toda sesion que edite» no se resuelve con este dato — se resuelve con lo que el architect quiera que cueste anclar."
     el_discriminador_tambien_tuvo_que_declarar_su_universo: "[D] Y aca la doctrina de USO-008 se aplico a si misma en el acto: la primera corrida reporto que las 2 sesiones mas largas del corpus (424 y 285 minutos, 891 y 809 eventos) NO habian editado — falso. Los hooks de matcher solo-edicion se cablearon en fechas distintas por campo (asistente-voz 2026-08-24 19:51, Asesor_jurudico 2026-08-25 02:10, agents-template 2026-08-26 18:50, .claude 2026-08-26 19:39), asi que antes de esas fechas el discriminador esta CIEGO y la respuesta correcta es `indeterminado`, no `no edito`. Re-particionado con la ventana de cobertura declarada: 9 INDETERMINADAS · 13 editaron · 2 no editaron. Las dos sesiones mas largas caen en indeterminado y no se usan para nada."
     lo_que_si_queda_firme: "[D] De las 4 sesiones mas largas del corpus, 2 son indeterminadas y las otras 2 —149 y 150 minutos, 806 y 561 eventos— EDITARON y NO ANCLARON. Son sesiones de `.claude`: las que produjeron esta misma entrega. El caso mas fuerte que el corpus puede ofrecer y es autorreferencial."
+    la_lectura_que_importa: >-
+      [D] Las dos sesiones mas largas con edicion CONFIRMADA y sin anclar son las que produjeron
+      esta misma entrega. EL SISTEMA NO SE ANCLO A SI MISMO MIENTRAS CONSTRUIA SU PROPIO
+      ENFORCEMENT. No es reproche ni anecdota: es el dato que vuelve la decision de
+      default-de-anclaje urgente, porque muestra que la disciplina no falla por desacuerdo sino
+      por no ocurrir — ni siquiera a quien la esta escribiendo, en la sesion donde la escribe.
+    cuando_se_decide: >-
+      El architect toma la decision de default-de-anclaje CUANDO CIERRE EL EXAMEN, con la
+      friccion medida del brazo A enfrente (§2 regla 5 del protocolo: turnos, tiempo de pared y
+      avisos de gates). Anclar por default sin conocer su costo seria el "aditivo sin
+      sustitutivo" de siempre: agregar exigencia sin medir lo que cuesta es como se llega a un
+      guard que se desactiva por frustracion, que es el modo de fallo que hooks/PROMOTION.md ya
+      documenta. NO se cambia ningun default hasta entonces.
     tres_limites_declarados:
       ventana: "9 dias (2026-08-19 a 2026-08-27). Es cuando evlog quedo instrumentado, no la historia del framework."
       sesionizacion: "heuristica por hueco de 30 minutos, no session-id real. El framework TIENE hooks de SessionStart pero apenas registran (11 eventos de map_sessionstart), asi que no sirven de denominador. Estable ante el umbral: 20/30/60 min dan 6.7 / 8.3 / 7.1 por ciento."
       un_operador: "una persona en una maquina, y las sesiones de `.claude` incluyen a las que produjeron esta medicion."
     leccion_general: "Un enforcement puede estar impecable y no servir para nada si su precondicion depende de un acto explicito que nadie ejecuta. Antes de rediseñar un guard que no dispara, hay que medir cuantas veces se le dio la oportunidad — y ese denominador casi nunca esta en el log del guard, hay que construirlo."
+# =============================================================================
+# VIVOS CON GATILLO — lo unico que sobrevive al cierre de DECISIONES-SIN-PRUEBA
+# =============================================================================
+# Track 1 (DECISIONES-SIN-PRUEBA) quedo CERRADO el 2026-08-27: los seis puntos de su §5
+# estan decididos y ejecutados, y nada de ese entregable espera al architect. Lo de abajo
+# NO es deuda del track: es residuo con gatillo propio. Se lista aca para que este en UN
+# solo lugar y no se pierda entre sesiones.
+#
+# REGLA DURA: ninguno se ejecuta por iniciativa. Cada uno espera SU gatillo.
+vivos_con_gatillo:
+  fecha_de_corte: "2026-08-27"
+  items:
+
+  - id: USO-006
+    que: "nexus-rpe — umbral de invocacion (su unica corrida emitio value_overhead_warning con 5 hallazgos contra su piso declarado de 8)"
+    gatillo: "una SEGUNDA corrida de rpe que produzca evidencia"
+    prohibido: "ajustar el umbral sobre n=1. Con una sola corrida no hay serie, y decidir sobre n=1 es el mismo error de metodo que la fila documenta"
+    decide: architect
+
+  - id: USO-004
+    que: "schema versionado de invocations.log — contrato de formato"
+    gatillo: "es PRECONDICION DURA, no una tarea con fecha: bloquea toda instrumentacion de skills"
+    orden_obligatorio: "contrato de formato -> instrumentar -> y solo a las SOBREVIVIENTES del examen. Cualquier otro orden produce el quinto formato (ya hubo cuatro)"
+    bloquea_a: "H-14 y la recomendacion central de AUDITORIA-USO-REAL.md §5"
+    decide: architect
+
+  - id: USO-009
+    que: "default de anclaje de contrato (hoy: 8.3% de las sesiones de trabajo real, 7.7% de las que editan)"
+    gatillo: "el CIERRE DEL EXAMEN, con la friccion medida del brazo A enfrente"
+    prohibido: "cambiar el default antes de conocer el costo. Agregar exigencia sin medirla es como se desactiva un guard por frustracion"
+    decide: architect
+
+  - id: HUECO-DEUDA-ESTRUCTURAL
+    origen: USO-007
+    que: "la clasificacion `deuda estructural` de nexus-fix P.4.5 ya no se persiste; se nombra en la Tarjeta de Skill y muere ahi"
+    naturaleza: "hueco de diseno DECLARADO, no consecuencia deseada del retiro: que la deuda estructural no tenga consumidor es un defecto anterior a la poda, que la poda dejo a la vista"
+    gatillo: "que alguien necesite consultar deuda estructural acumulada"
+    solucion_si_llega: "el artefacto se REABRE CON LECTOR. Volver a escribirlo sin consumidor es regresar al punto de partida — esa es su condicion de reapertura"
+    decide: architect
+
+  - id: HUECO-DESIGN-CONSTRUIDO
+    origen: USO-007
+    que: "con build_log retirado, nexus-build queda sin artefacto durable y el enlace auditable DESIGN -> construido desaparece"
+    no_se_rompe: "[D] nada operativo: el halt `already_built` de P.2 se decide LEYENDO EL CODIGO, nunca ese archivo"
+    gatillo: "que alguien pregunte que DESIGN se construyo y cuando"
+    solucion_barata_ya_escrita: >-
+      un campo `built_at` / `build_outcome` en el propio DESIGN, que YA tiene lector
+      (nexus-build lo consume). Es una linea de schema y cero artefactos nuevos.
+      NO reabrir .nexus/builds/: seria volver a escribir sin lector, que es exactamente
+      por lo que se retiro. NO IMPLEMENTADA — escrita aca para cuando alguien la necesite.
+    decide: architect
+
+# -----------------------------------------------------------------------------
+# CONGELADO POR LA MORATORIA — no es residuo, es la cosecha que espera
+# -----------------------------------------------------------------------------
+# El examen de capacidad es LO ULTIMO de infraestructura antes de estas tres. Se listan
+# para que no se enfrien, y con una regla explicita: si una entrega empieza a acercarse a
+# cualquiera de las tres SIN que el architect lo pida, hay que DETENERSE Y PREGUNTAR.
+congelado_por_moratoria:
+  fecha_de_corte: "2026-08-27"
+  regla: "acercarse a una de las tres por iniciativa es violacion de la moratoria, no diligencia"
+  items:
+    - {id: ADV-FASE-1, que: "gate en sombra", estado: congelado}
+    - {id: PROMPT-UNIFICADO, que: "prompt unificado a label", estado: congelado}
+    - {id: COLA-BUGS-ADV, que: "cola de bugs de adv por el ciclo integrado", estado: congelado}
+  desbloquea: "el architect, cuando cierre el examen de capacidad"
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:

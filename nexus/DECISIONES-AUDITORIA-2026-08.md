@@ -626,7 +626,7 @@ abierto.
 `[D]` Los seis puntos de §5 están **decididos y ejecutados**. Los tres hallazgos que la ejecución
 destapó están **cerrados**. **Nada de este documento espera al architect.**
 
-Lo que queda vivo no es de esta entrega, y cada cosa tiene destino escrito:
+Lo que queda vivo no es de esta entrega. **Vive en un solo lugar** — `audit_ledger.yaml#vivos_con_gatillo` — para que no se pierda entre sesiones, y con una regla dura: **ninguno se ejecuta por iniciativa; cada uno espera su gatillo.** El resumen:
 
 | Qué | Dónde vive | Disparo |
 |---|---|---|
@@ -635,6 +635,8 @@ Lo que queda vivo no es de esta entrega, y cada cosa tiene destino escrito:
 | `USO-009`, default de anclaje | `USO-009` | decisión del architect, con el número enfrente |
 | `structural_debts` sin consumidor | `USO-007` | si merece uno, el artefacto se reabre **con lector** |
 | enlace DESIGN → construido | `USO-007` | si se quiere de vuelta, campo en el DESIGN |
+
+Y lo que está **congelado por la moratoria** —la cosecha que espera— también quedó registrado en `audit_ledger.yaml#congelado_por_moratoria`: **ADV Fase 1** (gate en sombra), el **prompt unificado a label** y la **cola de bugs de adv** por el ciclo integrado. El examen de capacidad es lo último de infraestructura antes de las tres. Acercarse a cualquiera de ellas por iniciativa es violación de la moratoria, no diligencia: la regla escrita es **detenerse y preguntar**.
 
 
 ### Lo que esta entrega no puede responder
