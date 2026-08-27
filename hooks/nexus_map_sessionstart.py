@@ -443,6 +443,29 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # iniciativas en curso: avance y REGRESIONES. Se lee el estado que dejo la ultima corrida de
+    # progreso.py — el parte no ejecuta verificadores (algunos tardan), solo publica lo ultimo
+    # calculado. Una regresion es lo unico que sube a `alertas`: que algo que YA funcionaba
+    # dejara de funcionar es la unica clase de rojo que no puede esperar a que alguien mire.
+    try:
+        for ep in sorted(glob.glob(os.path.join(repo, ".nexus", "_progreso-*.json"))):
+            with open(ep, encoding="utf-8", errors="replace") as fh:
+                pr = json.load(fh)
+            regs = pr.get("regresiones") or []
+            nom = str(pr.get("plan", "")).replace("_plan-", "").replace(".md", "")
+            if regs:
+                ids = ", ".join(str(g.get("id")) for g in regs[:4])
+                alertas.append(f"REGRESION en {nom}: {ids} estaba(n) en PASA y volvio(eron) a "
+                               f"FALLA. Algo que ya funcionaba dejo de funcionar")
+            else:
+                est = pr.get("estados") or {}
+                pend = sum(1 for v in est.values() if v in ("pendiente", "FALLA"))
+                if est:
+                    L.append(f"  iniciativa {nom}: {len(est) - pend}/{len(est)} checkpoints en "
+                             f"verde · sin regresiones")
+    except Exception:
+        pass
+
     # partes de exploracion pendientes (efimeros que sobrevivieron a la tarea)
     try:
         partes = glob.glob(os.path.join(repo, ".nexus", "_parte-*.yaml"))

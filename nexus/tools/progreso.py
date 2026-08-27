@@ -167,7 +167,54 @@ def _c_parte():
     return 0 if not falta else 1
 
 
-AUX = {"--contar-huecos-con-verificador": _c_huecos_con_verificador,
+def _c_charters():
+    """Cuantos proyectos del registry tienen PROYECTO.md. Falla mientras sea 1 de 9 — el hueco
+    esta presente y el verificador lo dice. Pasa cuando el ratio mejore o el registry cambie."""
+    try:
+        import yaml
+        d = yaml.safe_load(open(os.path.join(ROOT, "registry_of_projects.yaml"), encoding="utf-8"))
+        proys = d.get("projects") or []
+    except Exception as e:
+        print(f"registry ilegible: {type(e).__name__}")
+        return 1
+    raices = [p.get("repo_root") or p.get("repo_path") for p in proys if isinstance(p, dict)]
+    con = [r for r in raices if r and os.path.isfile(os.path.join(r, "PROYECTO.md"))]
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        from evlog import resumen
+        pg = sum(n for (a, _e, o), n in resumen(HOME).items()
+                 if a == "proyecto_gate" and o == "precondition_absent")
+    except Exception:
+        pg = -1
+    print(f"charters: {len(con)}/{len(raices)} proyectos · proyecto_gate: "
+          f"{pg} precondition_absent")
+    return 0 if len(con) > 1 else 1
+
+
+def _c_charter_sin_uso():
+    """Falla mientras nexus-charter siga sin registro en la ventana. Si el sensor esta mudo,
+    NO afirma nada: un cero sin sensor no es un hallazgo."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import skill_metrics as sm
+        _, outcome, _ = sm.guardia(dias=7, verbose=False)
+        if outcome == "fired":
+            print("NO EVALUABLE: el sensor esta mudo")
+            return 1
+        atribuidos, _, _ = sm.leer_registros()
+        m = sm.agregar(atribuidos)
+        s = m.get("nexus-charter")
+        n = len(s["sesiones"]) if s else 0
+        print(f"nexus-charter: {n} sesiones en la ventana")
+        return 0 if n else 1
+    except Exception as e:
+        print(f"no se pudo medir: {type(e).__name__}")
+        return 1
+
+
+AUX = {"--contar-charters": _c_charters,
+       "--charter-sin-uso": _c_charter_sin_uso,
+       "--contar-huecos-con-verificador": _c_huecos_con_verificador,
        "--hay-telemetria": _c_telemetria,
        "--check-inv004": _c_inv004,
        "--check-inv004-proyectos": _c_inv004_proyectos,
@@ -290,9 +337,83 @@ def calcular(plan, cwd):
             "dod_ok": dod_ok, "manuales": manuales, "total_cp": len(todos), "avisos": avisos}
 
 
+# ─────────────────────────── L7: el lazo de regresión ───────────────────────────
+# Sin esto, "fallo la validacion" es una linea roja que alguien tiene que ver. El patron se copia
+# del runner con las fichas: cuando un verificador que estaba en PASA vuelve a FALLA, el estado
+# se REABRE solo y el parte lo grita. La diferencia entre un tablero y un lazo es exactamente
+# esta: el tablero muestra el rojo de hoy; el lazo sabe que ayer estaba verde.
+
+def _ruta_estado(plan_path):
+    return os.path.join(os.path.dirname(os.path.abspath(plan_path)),
+                        "_progreso-" + os.path.basename(plan_path).replace(".md", ".json"))
+
+
+def detectar_regresiones(r, plan_path):
+    """Compara con la ultima corrida y devuelve las regresiones. Persiste el estado nuevo.
+
+    Solo cuenta como regresion PASA -> FALLA. `pendiente` o `NO_VERIFICABLE` NO son regresion:
+    el primero es trabajo que aun no existe y el segundo es que no se pudo mirar — llamar
+    regresion a cualquiera de los dos llenaria el parte de rojos que no significan nada, y un
+    tablero que grita siempre deja de leerse."""
+    actual = {}
+    for s in r["stages"]:
+        for d in s["checkpoints"]:
+            actual[d["id"]] = d["estado"]
+    for d in r["dod"]:
+        actual[d["id"]] = d["estado"]
+
+    ruta = _ruta_estado(plan_path)
+    previo = {}
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            previo = (json.load(fh) or {}).get("estados", {})
+    except Exception:
+        previo = {}
+
+    regresiones = [{"id": k, "antes": previo[k], "ahora": v}
+                   for k, v in actual.items()
+                   if previo.get(k) == "PASA" and v == "FALLA"]
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = ruta + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"plan": os.path.basename(plan_path), "estados": actual,
+                       "regresiones": regresiones}, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+    except Exception:
+        pass
+    return regresiones
+
+
+def anotar_regresion(plan_path, regresiones):
+    """Reabre el estado EN el plan: agrega `regresion:` al front-matter del checkpoint afectado.
+    Igual que el runner con las fichas, toca solo la declaracion, nunca la narrativa."""
+    if not regresiones:
+        return False
+    try:
+        txt = open(plan_path, encoding="utf-8", errors="replace").read()
+        partes = txt.split("---", 2)
+        if len(partes) < 3:
+            return False
+        fm, cuerpo = partes[1], partes[2]
+        hoy = __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc).date().isoformat()
+        for g in regresiones:
+            pat = re.compile(rf"^(      - id: {re.escape(g['id'])}\n)", re.M)
+            if not pat.search(fm) or f"regresion: {{fecha: \"{hoy}\", id: {g['id']}" in fm:
+                continue
+            fm = pat.sub(rf"\1        regresion: {{fecha: \"{hoy}\", "
+                         rf"id: {g['id']}, antes: PASA, ahora: FALLA}}\n", fm, count=1)
+        open(plan_path, "w", encoding="utf-8", newline="").write("---" + fm + "---" + cuerpo)
+        return True
+    except Exception:
+        return False
+
+
 def linea(r):
     a = r["actual"]
-    return legible(f"{r['iniciativa']} {SEP} {a['id']} {a['nombre']} {a['pct']:.0f}% {SEP} "
+    pre = f"*** REGRESION ({len(r.get('regresiones') or [])}) {SEP} " if r.get("regresiones") else ""
+    return legible(pre + f"{r['iniciativa']} {SEP} {a['id']} {a['nombre']} {a['pct']:.0f}% {SEP} "
                f"global {r['global']:.0f}% {SEP} bloqueos {len(r['bloqueos'])} {SEP} "
                f"scope changes {len(r['scope_changes'])} {SEP} DoD {r['dod_ok']}/{len(r['dod'])} "
                f"{SEP} manuales {r['manuales']}/{r['total_cp']}")
@@ -336,7 +457,67 @@ def autotest():
     return 1 if fallos else 0
 
 
+def autotest_regresion():
+    """Provoca una regresion REAL sobre un plan fixture y comprueba el lazo entero.
+
+    No basta con leer que el codigo compara PASA contra FALLA: hay que romper algo que hoy
+    funciona y ver el ciclo completo — detectar, anotar en el plan, y limpiar al restaurar."""
+    import shutil
+    import tempfile
+    fallos = []
+
+    def ok(c, m):
+        print(("  OK    " if c else "  *FALLA* ") + m)
+        if not c:
+            fallos.append(m)
+
+    tmp = tempfile.mkdtemp()
+    try:
+        testigo = os.path.join(tmp, "testigo.txt")
+        open(testigo, "w", encoding="utf-8").write("presente\n")
+        cierre = "-" * 3
+        plan = os.path.join(tmp, "_plan-fixture.md")
+        cuerpo = (f"---\niniciativa: fixture-regresion\nobjetivo: \"probar el lazo\"\n"
+                  f"fuera_de_alcance:\n  - que: \"nada\"\n    por_que: \"es un fixture\"\n"
+                  f"stages:\n  - id: S0\n    nombre: X\n    peso: 100\n    entrada: null\n"
+                  f"    salida: \"y\"\n    checkpoints:\n      - id: S0.1\n"
+                  f"        nombre: \"el testigo existe\"\n        peso: 100\n"
+                  f"        verificador: 'grep -q presente \"{testigo}\" && echo OK'\n"
+                  f"dod:\n  - id: D1\n    criterio: \"z\"\n    verificador: pendiente\n"
+                  f"{cierre}\nnarrativa\n")
+        open(plan, "w", encoding="utf-8").write(cuerpo)
+
+        p1, _ = leer_plan(plan)
+        r1 = calcular(p1, HOME)
+        g1 = detectar_regresiones(r1, plan)
+        ok(r1["stages"][0]["checkpoints"][0]["estado"] == "PASA", "base: S0.1 en PASA")
+        ok(not g1, "base: sin regresiones")
+
+        open(testigo, "w", encoding="utf-8").write("roto\n")       # la regresion REAL
+        p2, _ = leer_plan(plan)
+        r2 = calcular(p2, HOME)
+        g2 = detectar_regresiones(r2, plan)
+        ok(r2["stages"][0]["checkpoints"][0]["estado"] == "FALLA", "tras romper: S0.1 en FALLA")
+        ok(len(g2) == 1 and g2[0]["id"] == "S0.1", f"detecta la regresion ({g2})")
+        ok(anotar_regresion(plan, g2), "anota la regresion en el plan")
+        txt = open(plan, encoding="utf-8").read()
+        ok("regresion:" in txt.split(cierre)[1], "la anotacion va en el front-matter")
+        ok(txt.endswith("narrativa\n"), "la narrativa queda intacta")
+
+        open(testigo, "w", encoding="utf-8").write("presente\n")   # restaurar
+        p3, _ = leer_plan(plan)
+        r3 = calcular(p3, HOME)
+        g3 = detectar_regresiones(r3, plan)
+        ok(not g3, "restaurado: la regresion desaparece")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"[regresion autotest] {'OK' if not fallos else str(len(fallos)) + ' FALLAS'}")
+    return 1 if fallos else 0
+
+
 def main():
+    if "--autotest-regresion" in sys.argv:
+        return autotest_regresion()
     if "--autotest" in sys.argv:
         return autotest()
     for flag, fn in AUX.items():
@@ -353,6 +534,9 @@ def main():
         print(f"plan: no legible ({err})")
         return 0                      # nunca romper a quien lo invoca
     r = calcular(plan, HOME)
+    r["regresiones"] = detectar_regresiones(r, a.plan)
+    if r["regresiones"]:
+        anotar_regresion(a.plan, r["regresiones"])
 
     if a.json:
         print(json.dumps(r, ensure_ascii=False, indent=1, default=str))
@@ -375,6 +559,8 @@ def main():
                                                         for c in r["scope_changes"])))
     if r["dod"]:
         print(legible("  DoD: " + f" {SEP} ".join(f"{d['id']} {d['estado']}" for d in r["dod"])))
+    for g in r.get("regresiones") or []:
+        print(legible(f"  *** REGRESION: {g['id']} estaba PASA y volvio a FALLA"))
     for av in r["avisos"]:
         print(legible(f"  aviso: {av}"))
     return 0
