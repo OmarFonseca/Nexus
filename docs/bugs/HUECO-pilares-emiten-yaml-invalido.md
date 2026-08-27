@@ -3,7 +3,7 @@ id: HUECO-pilares-emiten-yaml-invalido
 tipo: hueco
 ambito: framework
 titulo: Los pilares escriben YAML sin validar que parsee, y el artefacto roto no avisa
-estado: cubierto
+estado: verificado
 clase: skill_aplico_mal
 skills: [nexus-inventory, nexus-extract]
 familia: pilar-escribe-yaml-sin-validar-el-parse
@@ -31,6 +31,14 @@ fallo_registrado:
   salida: "yaml.parser.ParserError: while parsing a block collection ... expected <block end>, but found '?' in nexus/registry_of_projects.yaml, line 138, column 3"
 precondiciones:
   - {cmd: "python -c \"import yaml\"", razon: "el verificador necesita PyYAML para poder parsear"}
+verificado_en:
+  - proyecto: framework
+    version_instalada: "1.29.0"
+    fecha: "2026-08-27"
+    commit: "a32c973"
+    salida: "registry_of_projects.yaml parsea"
+    por: "corrida ordinaria de verificador_runner, sin invocacion especial"
+ventana_cierre: {sesiones_requeridas: 5, observadas: 1}
 condicion_activacion:
   forma: atribucion
   valor: nexus-inventory
@@ -95,6 +103,10 @@ familia y no la instancia.
   leer el registro por otro motivo.
 - **2026-08-27** — `registrado`. Cobertura implementada (`yaml_guard.py`) y probada en ambas
   direcciones.
+- **2026-08-27** — `verificado`. El verificador paso a PASA en una corrida ORDINARIA del runner
+  (`--repo . --no-reabrir`), sin invocacion especial para esta ficha: la vuelta vale porque la
+  cerro el ciclo de todos los dias, no un comando escrito para el caso. Falta la ventana de
+  observacion (1 de 5 sesiones) para `cerrado`.
 - **2026-08-27** — `cubierto` en **1.29.0** (commit 3162867). DOS piezas, una sola cobertura:
   `yaml_guard.py` ataja Write y Edit; el punto nuevo de `check-encoding.py` valida el parse de
   todo `.yaml` **staged** y cierra la via Bash (heredoc, `cat >>`) que la guarda declara no ver
