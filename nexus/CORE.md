@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.28.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.29.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.28.0
+version: 1.29.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -624,7 +624,7 @@ viajar entre proyectos, lo hace compartible dentro del suyo.
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.28.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.29.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -736,7 +736,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -789,7 +789,7 @@ Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive

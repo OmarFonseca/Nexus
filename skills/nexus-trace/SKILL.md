@@ -3,9 +3,9 @@ name: nexus-trace
 description: NEXUS Capa K — trazabilidad BR ↔ código ↔ test, read-only. Responde "¿dónde está implementado BR-144 y qué tests lo cubren?" ensamblando una vista de la evidencia §8 (file:line), la cobertura de tests §21.2 (covered/partial/untested/not_analyzed) y las dependencias semánticas §15.4 (depends_on/precondition_of) que hoy están dispersas en registry/flows/coverage_ledger. NO crea datos — los hace consultables. Granularidad file-level. Trigger con "/nexus-trace", "¿dónde está BR-XXX?", "¿qué tests cubren este flujo?", "traza esta regla al código". Requiere registry (para BRs) o flows. Read-only.
 ---
 
-# NEXUS-TRACE v1.28.0 · Capa K — Trazabilidad BR ↔ Código ↔ Test
+# NEXUS-TRACE v1.29.0 · Capa K — Trazabilidad BR ↔ Código ↔ Test
 
-> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.29.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 TRACE responde: *"¿dónde está implementado esto y qué lo cubre?"* — ensambla en una vista la
 **evidencia §8** (file:line), la **cobertura de tests §21.2** y las **dependencias semánticas §15.4**
@@ -15,7 +15,7 @@ hace consultables.** Operacionaliza la trazabilidad que B2 pedía. Granularidad 
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-trace
 layer: K
 runtime_mode: interactive          # read-only: ensambla una vista, NO escribe
@@ -41,7 +41,7 @@ Capa K §7.1: NO declara `objective_check`/`exit_gates`. Integridad = precondici
 
 ```
 ====================================================
-  NEXUS-TRACE  v1.28.0  |  Capa K - trazabilidad BR-codigo-test
+  NEXUS-TRACE  v1.29.0  |  Capa K - trazabilidad BR-codigo-test
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -121,7 +121,7 @@ conveniencia; ante discrepancia, gana ésta.
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.28.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.29.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Reusa §8 (evidencia) + §21.2 (test_coverage) + §15.4 (deps); NO crea datos.
 - [x] Read-only: NO escribe `.nexus/`, NO toca código (§3, §18.1).
 - [x] Gaps **declarados** (§2.6 — evidencia incompleta / not_analyzed no se inventan).

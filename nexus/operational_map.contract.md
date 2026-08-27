@@ -2,7 +2,7 @@
 
 ```yaml
 contract: operational_map
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 map_schema_version: 2
 status: active
 referenced_by: CORE.md §1, §15

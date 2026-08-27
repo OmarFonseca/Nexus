@@ -9,7 +9,7 @@
 
 schema_version: 1
 artifact_type: error_templates
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 
 templates:
 

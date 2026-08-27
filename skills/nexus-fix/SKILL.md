@@ -36,7 +36,7 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
@@ -79,7 +79,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.28.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.29.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
