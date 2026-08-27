@@ -112,8 +112,12 @@ invariants:
     description: >-
       DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA — únicamente `.lock`,
       `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`,
-      `_parte-*.yaml`, `invocations.log` — DEBE estar en `.gitignore`: es de una
-      persona en una sesión, no del proyecto, y contamina cada diff.
+      `_parte-*.yaml`, `invocations.log`, `_verificacion.json` — DEBE estar en
+      `.gitignore`: es de una persona en una sesión, no del proyecto, y contamina
+      cada diff. El 8.º (`_verificacion.json`, agregado 2026-08-27) es caché
+      regenerable: el runner de verificadores lo reescribe en background en CADA
+      arranque de sesión, así que versionarlo ensuciaría el árbol de cada compañero
+      en cada sesión con un archivo que nadie edita y que se regenera solo.
       (2) TODO LO DEMÁS de `.nexus/` SE VERSIONA, sin excepción: flows, registry,
       operational_map, project/architecture/profile, audit, validation (incluido
       `architect_verified`), coverage_ledger, captures, designs, builds, fix_log,

@@ -600,8 +600,10 @@ captures, designs, builds, fix_log, drift, `_state.yaml`, `_decision_log.yaml`, 
 `invocations_archive/`, `.nexus_preview/` completo y los respaldos de edición (`*.backup`,
 `*.bak*`, `*.pre_*`, etc.)— **SE VERSIONA**: es el producto del framework y su valor depende
 de que viaje con el repo. Solo el **estado de sesión** va a `.gitignore` — lista corta y
-cerrada de 7 items: `.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
-`_plan-*.md`, `_parte-*.yaml`, `invocations.log`.
+cerrada de 8 items: `.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
+`_plan-*.md`, `_parte-*.yaml`, `invocations.log`, `_verificacion.json`.
+El 8.º entró el 2026-08-27: lo reescribe el runner de verificadores en cada arranque, y
+un archivo que se regenera solo en cada sesión no es conocimiento, es caché.
 
 *Por qué cambió:* ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —
 `git clean -fd` lo borraba y quien clonaba el repo arrancaba de cero, corriendo otra vez el

@@ -170,6 +170,7 @@ distinción no la hace una skill.
   .nexus/_plan-*.md
   .nexus/_parte-*.yaml
   .nexus/invocations.log
+  .nexus/_verificacion.json
   ```
   Y en el mismo bloque, como comentario para quien lea el archivo:
   `# el resto de .nexus/ (flows, registry, mapa, validation, .nexus_preview, respaldos...)`

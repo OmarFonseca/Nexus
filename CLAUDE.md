@@ -192,8 +192,9 @@ En cualquier proyecto, `solo_temporal/` nunca se versiona ni se empaqueta. Con
 el mismo día a v1.28.0): el CONOCIMIENTO se commitea —es el producto y debe viajar
 con el repo, incluidos `.nexus_preview/` y los respaldos de edición, sin
 excepciones de caso por caso— y solo el ESTADO DE SESIÓN se ignora: lista corta y
-cerrada de 7 items (`.lock`, `_task_contract.json`, `_anchor_counter.json`,
-`_handoff.md`, `_plan-*.md`, `_parte-*.yaml`, `invocations.log`).
+cerrada de 8 items (`.lock`, `_task_contract.json`, `_anchor_counter.json`,
+`_handoff.md`, `_plan-*.md`, `_parte-*.yaml`, `invocations.log`,
+`_verificacion.json` — caché que el runner reescribe en cada arranque).
 Ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —`git clean
 -fd` lo borra— y quien clonaba arrancaba de cero.
 
