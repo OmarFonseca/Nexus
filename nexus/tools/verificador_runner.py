@@ -264,8 +264,56 @@ def reabrir(res):
         return False
 
 
+def autotest():
+    """Corre el banco de aceptacion contra los fixtures versionados. Existe para que
+    "el runner funciona" sea un COMANDO y no una afirmacion: sin esto, el checkpoint del plan
+    solo puede decir 'confia en mi'."""
+    import shutil
+    import tempfile
+    base = os.path.join(HOME_NEXUS, "tools", "fixtures", "verificador")
+    if not os.path.isdir(base):
+        print("[autotest] faltan los fixtures en nexus/tools/fixtures/verificador/")
+        return 2
+    global TIMEOUT_DEFECTO
+    previo, TIMEOUT_DEFECTO = TIMEOUT_DEFECTO, 5
+    fallos = []
+
+    def ok(c, m):
+        print(("  OK    " if c else "  *FALLA* ") + m)
+        if not c:
+            fallos.append(m)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "banco")
+        shutil.copytree(base, repo)
+        res = {f["id"]: evaluar(f, repo) for f in leer_fichas(repo)}
+        T, P, F = res["BUG-TIMEOUT"], res["BUG-PRECONDICION"], res["BUG-FALLA"]
+        ok(T["clase"] == "NO_VERIFICABLE", f"timeout -> NO_VERIFICABLE ({T['clase']})")
+        ok(T["seg"] < 20, f"el timeout acota: {T['seg']}s, no 300")
+        ok(P["clase"] == "NO_VERIFICABLE" and "entorno" in P["razon"],
+           "precondicion fallida -> NO_VERIFICABLE con razon")
+        ok("NO DEBI" not in (P.get("salida") or ""), "con precondicion fallida NO se ejecuta")
+        ok(res["BUG-PASA"]["clase"] == "PASA", "verificador sano -> PASA")
+        ok(F["clase"] == "FALLA", "verificador que falla -> FALLA")
+        ok(res["BUG-DESCARTADO-SIN-VERIF"]["clase"] == "descartado_sin_verificador",
+           "descartado sin verificador -> correcto")
+        ok(res["BUG-ABIERTO-SIN-VERIF"]["clase"] == "abierto_sin_verificador",
+           "abierto sin verificador -> aviso")
+        antes = open(F["path"], encoding="utf-8").read()
+        reabrir(F)
+        despues = open(F["path"], encoding="utf-8").read()
+        ok("estado: reabierto" in despues and "reapertura:" in despues, "FALLA reabre la ficha")
+        ok(antes.split("---", 2)[2] == despues.split("---", 2)[2],
+           "el cuerpo de la ficha queda intacto")
+    TIMEOUT_DEFECTO = previo
+    print(f"[autotest] {'OK' if not fallos else str(len(fallos)) + ' FALLAS'}")
+    return 1 if fallos else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Corre los verificadores declarados en docs/bugs/.")
+    ap.add_argument("--autotest", action="store_true",
+                    help="corre el banco de aceptacion contra los fixtures versionados")
     ap.add_argument("--all", action="store_true",
                     help="incluye clases bateria y repro_con_entorno (default: solo unitario)")
     ap.add_argument("--json", action="store_true")
@@ -274,6 +322,9 @@ def main():
     ap.add_argument("--salida", help="escribe el resultado JSON a este path, ATOMICAMENTE")
     ap.add_argument("--no-reabrir", action="store_true", help="no escribe fichas (solo reporta)")
     a = ap.parse_args()
+
+    if a.autotest:
+        return autotest()
 
     repo = os.path.abspath(a.repo)
     fichas = leer_fichas(repo)
