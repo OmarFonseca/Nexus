@@ -154,9 +154,16 @@ def _c_parte():
     except Exception as e:
         print(f"no se pudo correr el parte: {e}")
         return 1
-    falta = [b for b, k in (("verificacion", "verificacion de fichas"),
-                            ("skills", "skills sin registro")) if k not in t]
-    print("el parte responde ambos bloques" if not falta else f"falta el bloque de: {', '.join(falta)}")
+    # Los CUATRO renglones de la pieza (c) del SPEC v2. El de skills admite dos formas: con
+    # datos, o `NO EVALUABLE` cuando el sensor esta mudo — exigir solo la primera convertiria
+    # un sensor caido en "bloque ausente", que es un diagnostico distinto y falso.
+    renglones = (("skills sin uso", ("skills sin uso en 30d", "skills: NO EVALUABLE")),
+                 ("solapes activos", ("solapes activos",)),
+                 ("fichas sin verificar", ("fichas sin verificar", "verificacion de fichas")),
+                 ("huecos abiertos", ("huecos abiertos",)))
+    falta = [nombre for nombre, claves in renglones if not any(k in t for k in claves)]
+    print("el parte responde los 4 renglones de la pieza (c)" if not falta
+          else f"falta(n) el renglon de: {', '.join(falta)}")
     return 0 if not falta else 1
 
 

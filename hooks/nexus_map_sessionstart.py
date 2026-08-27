@@ -392,11 +392,54 @@ def seccion_parte_de_guardia(repo, L, alertas):
                                    + ", ".join(str(i) for i in ids))
                 sin_ver = [r["id"] for r in res if r.get("clase") == "abierto_sin_verificador"]
                 if sin_ver:
-                    L.append(f"    sin verificador y abiertas: {', '.join(str(i) for i in sin_ver[:4])}")
+                    L.append(f"  fichas sin verificar: {len(sin_ver)} — "
+                             + ", ".join(str(i) for i in sin_ver[:4]))
+                huecos = [r["id"] for r in res
+                          if str(r.get("id", "")).startswith("HUECO-")
+                          and r.get("clase") in ("FALLA", "abierto_sin_verificador")]
+                if huecos:
+                    L.append(f"  huecos abiertos: {len(huecos)} — "
+                             + ", ".join(str(i) for i in huecos[:4]))
                 if v.get("saltadas"):
                     L.append(f"    saltadas por clase (corre --all): {len(v['saltadas'])}")
         # su ausencia NO es un hallazgo: la primera sesion en un repo todavia no tiene dato,
         # y el hook de background pudo no haber terminado. Silencio, no aviso.
+    except Exception:
+        pass
+
+    # skills: uso y solapes activos (cache _skills.json, escrito por el mismo disparo de
+    # background que la verificacion). Lo que se nombra es lo OBSERVADO — "sin uso en 30d" con
+    # su ultima fecha, nunca "muerta": el sensor mira una ventana movil, no una lapida, y una
+    # skill puede actuar por hook, por regla de CLAUDE.md o leida como referencia sin dejar
+    # atribucion (skill_metrics, seccion QUE NO MIDE).
+    try:
+        sp = os.path.join(repo, ".nexus", "_skills.json")
+        if os.path.isfile(sp):
+            with open(sp, encoding="utf-8", errors="replace") as fh:
+                sk = json.load(fh)
+            gen = str(sk.get("generado", ""))[:10]
+            hoy = datetime.now(timezone.utc).date().isoformat()
+            suf = "" if gen == hoy else f" · dato de {gen}"
+            if not sk.get("evaluable", True):
+                # ceros con el sensor mudo se leerian como "nadie usa las skills": el peor
+                # modo de falla, porque parece un hallazgo
+                L.append("  skills: NO EVALUABLE — el sensor de uso esta mudo "
+                         "(attributionSkill ausente); NO leer los ceros como caida de uso")
+            else:
+                sr = sk.get("sin_registro", []) or []
+                if sr:
+                    muestra = ", ".join(
+                        f"{d['skill']} (ultimo uso {d['ultimo']})" if d.get("ultimo")
+                        else f"{d['skill']} (sin registro en la ventana)" for d in sr[:3])
+                    L.append(f"  skills sin uso en 30d: {len(sr)} — {muestra}{suf}")
+                act = [p for p in (sk.get("pares") or []) if p.get("clase") == "activo"]
+                urg = [p for p in act if p.get("sin_resolver")]
+                if act:
+                    linea = f"  solapes activos: {len(act)} de {len(sk.get('pares') or [])} pares"
+                    if urg:
+                        linea += (" · sin resolucion: "
+                                  + ", ".join(f"{p['a']}~{p['b']}" for p in urg[:2]))
+                    L.append(linea + suf)
     except Exception:
         pass
 

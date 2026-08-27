@@ -31,6 +31,7 @@ import sys
 
 REPO_FRAMEWORK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER = os.path.join(REPO_FRAMEWORK, "nexus", "tools", "verificador_runner.py")
+CRUCE = os.path.join(REPO_FRAMEWORK, "nexus", "tools", "cruce_solapes.py")
 
 
 def main():
@@ -54,8 +55,11 @@ def main():
             outcome="precondition_absent", detail={"motivo": "sin docs/bugs"})
         return 0
 
+    # DOS caches, un solo disparo: la verificacion de fichas y el cruce de skills. El cruce lee
+    # los transcripts (~20 s) y por eso tampoco puede correr en linea en el arranque.
     salida = os.path.join(cwd, ".nexus", "_verificacion.json")
     cmd = [sys.executable, RUNNER, "--repo", cwd, "--no-reabrir", "--salida", salida]
+    cmd_skills = [sys.executable, CRUCE, "--salida", os.path.join(cwd, ".nexus", "_skills.json")]
     kw = {}
     if os.name == "nt":
         # DETACHED_PROCESS: el hijo sobrevive al hook y no hereda la consola de la sesion
@@ -65,6 +69,8 @@ def main():
     try:
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          stdin=subprocess.DEVNULL, cwd=cwd, **kw)
+        subprocess.Popen(cmd_skills, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         stdin=subprocess.DEVNULL, cwd=REPO_FRAMEWORK, **kw)
         log(REPO_FRAMEWORK, actor="verificador_sessionstart", event="verificacion_bg",
             outcome="fired", detail={"repo": os.path.basename(cwd)})
     except Exception as e:
