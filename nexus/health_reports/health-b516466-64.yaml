@@ -1,0 +1,70 @@
+schema_version: 1
+artifact_type: health_report
+nexus_core_version: "1.29.0"
+run_id: "health-b516466-64"
+mode: local
+repo_head: "b516466"
+date: "2026-08-27"
+verdict: HEALTHY
+efficacy: "no medida — probe opt-in no solicitado (CORE 2.6: coherencia verificada, eficacia no medida)"
+
+framework_files:
+  required_present: 11/11
+  bom_detected: 0
+  mojibake_detected: 0
+  core_no_bom: pass
+  core_internal_version_consistent: pass
+  core_canonical_sections_present: pass
+  framework_files_no_bom: pass
+stack_profiles: {count: 4, contract_conformant: true}
+
+skills:
+  canonical_core_16_1_16_2: 27
+  companion_16_3: 7
+  found_on_disk: 34
+  missing: 0
+  companion_missing: 0
+  extra: 0
+  skill_diagram: CURRENT
+  version_mismatch: 0
+  inline_version_skew: 0
+  execution_header_P0: 27/27
+  report_card_present: 27/27
+  objective_check_ge3: 27/27
+
+fase_2b_mecanismo_instalado:
+  check_wiring: VERDE
+  W1_script_missing: 0
+  W2_not_installed: 0
+  W3_orphan_residue: 0
+  nota: "el cableado es condicion necesaria, no suficiente: esta fase NO afirma que el evento dispare (2.6)"
+
+invariants:
+  INV-001_project_isolation: pass
+  INV-002_extract_requires_map: pass
+  INV-003_hvp_confidence: pass
+  INV-004_ignore_block: pass
+  INV-005_scrubbing: pass
+  INV-006_stack_agnostic: pass
+  INV-007_no_autonomous_destruction: pass
+
+fase_5_anti_acretion: {fix_n_count: 0, status: pass}
+
+findings:
+  critical: 0
+  important: 0
+  informational: 2
+
+notas_informacionales:
+  - id: version_stamp_debt
+    detalle: "9 artefactos declaran nexus_core_version anterior a 1.29.0 (architecture_decisions 1.25.0, stack_profiles 1.19.0, registry_of_projects 1.1.0, experiment_0.1 1.19.0, VERSION_STAMP_DEBT 1.23.0, lexico_prohibido 1.28.0). Deuda DECLARADA en nexus/VERSION_STAMP_DEBT.md: no se auto-bumpean porque re-estampar sin revisar la migracion por-archivo seria falsa garantia (2.6)."
+  - id: hooks_nuevos_sin_instrumentar
+    detalle: "verificador_sessionstart.py aparece en W4 sin eventos: se cableo hoy y los hooks nuevos requieren reiniciar la sesion. NO es mecanismo muerto (leccion H-02: un contador quieto no prueba un evento muerto)."
+
+falsos_positivos_descartados:
+  - check: no_language_hardcoding_in_skills
+    skill: nexus-health
+    detalle: "'@app.get' aparece en L394 DENTRO de backticks, citado por el propio check INV-006 como ejemplo de lo que busca. El SKILL.md ya declara que las firmas entre backticks son ejemplos del patron, no corrupcion. Descartado por lectura, no por regla."
+
+deuda_observada_no_finding:
+  - detalle: "la Fase 2 del SKILL.md dice 'A la fecha: 25 canonical' y CORE 16.1+16.2 declara 27. No es finding: la skill instruye derivar de CORE, no de ese numero. Es una cifra de ejemplo que envejece sola — el mismo patron que la skill documenta para la lista de companions."
