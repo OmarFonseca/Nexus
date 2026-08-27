@@ -249,6 +249,12 @@ no está siendo consumido**. La distinción se enuncia acá para que un auditor 
 como regla —y quede obligado a mirar el contexto de ejecución— en vez de descubrirla por
 criterio propio cada vez, que es como se pierde.
 
+**Cuarta instancia, y la que le agrega una cara nueva a la clase (2026-08-26).** Un guard puede estar *operando* y aun asi no dejar rastro de que opero. `scope_guard` acumulo 1,542 evaluaciones con cero actividad registrada, y una auditoria de uso lo leyo como 0% de utilidad: la rama que emite `passed` era **inalcanzable**, porque de sus 9 call sites 8 no le pasaban el `root` que `_ev()` necesita. El cero no era del guard, era de su logger. Del lado del codigo la clase ya tenia nombre en `framework_coupling.md` —**presente-e-inalcanzable**, con `proyecto_gate.py` como caso fundador **ya corregido**—; del lado del registro, que es donde un auditor la encuentra, se llama **INSTRUMENTO-CIEGO**.
+
+> **Para un auditor, la regla operativa es esta:** antes de leer el cero de un instrumento como un hecho sobre el mundo, **verifica que ese instrumento pueda emitir el valor que no estas viendo**. Un detector que nunca emitio `passed` no te esta diciendo que nada paso; te esta diciendo que no sabe decirlo. La distincion importa porque los dos ceros piden acciones opuestas: uno justifica retirar el mecanismo, el otro justifica arreglarlo — y confundirlos apaga guards vivos.
+
+Y la leccion de arriba, en su forma mas incomoda: la clase **ya estaba escrita** cuando esto paso. Lo que fallo no fue nombrarla sino **barrer la familia** — el fix se detuvo en el archivo donde se descubrio y el gemelo siguio mintiendo. Una clase de defecto no esta cerrada por tener su caso fundador resuelto.
+
 ### L5 — El instrumento se mantiene constante, o la línea base se re-audita
 
 **Una re-medición que cambia el objeto Y el instrumento a la vez no mide ninguno de los dos.**
