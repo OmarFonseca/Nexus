@@ -58,6 +58,52 @@ Si durante un paso surge algo que exige salirse del plan (bug inesperado, depend
 
 ---
 
+## Los DOS niveles del plan
+
+| | **TAREA** (lo normal) | **INICIATIVA** |
+|---|---|---|
+| Formato | pasos con `[ ] [>] [x] [~] [+]` | front-matter con `stages`, `checkpoints`, `dod` |
+| Progreso | se ve en los estados | lo CALCULA `progreso.py` corriendo los verificadores |
+| Alcance | objetivo en una linea | `objetivo` + `fuera_de_alcance` declarado ANTES |
+| Cierre | todos los `[ ]` con destino | DoD evaluada por comando |
+| Plantilla | el formato de referencia de abajo | `nexus/plantillas/plan-iniciativa.plantilla.md` |
+
+**El nivel TAREA sigue siendo el default y no cambia.** La mayoria del trabajo es una tarea: se
+anuncia, se ejecuta, se tacha con evidencia. Subir todo a nivel iniciativa seria ceremonia, y la
+ceremonia se abandona — que es exactamente lo que le paso al charter (`PROYECTO.md`), instanciado
+en **1 de 9 proyectos** mientras el plan vivo se usa en **43 de 43** `[D]` 2026-08-27.
+
+### El umbral que obliga el nivel INICIATIVA
+
+Decidido por el architect el 2026-08-27. Tres disparadores; **cualquiera de los vinculantes basta**:
+
+1. **VINCULANTE — el architect lo declara.** Explicito, sin ambiguedad, siempre disponible.
+2. **OBSERVACION — toca mas de un componente acoplado** (mas de una entrada de
+   `framework_coupling.md`, o mas de un repo). **Dispara y se registra, no obliga.** Entra en
+   observacion a proposito: puede disparar de mas —cambiar una skill y su fila en el manifiesto
+   toca dos componentes y no necesita stages ni DoD— y con un par de semanas de datos se decide
+   si se vuelve vinculante, se ajusta o se descarta. Volverlo obligatorio es un checkpoint futuro
+   con evidencia, no una decision de hoy.
+3. **VINCULANTE — el plan sigue abierto al cerrar la sesion.** Es la forma medible de "cruza
+   sesiones": al empezar nadie sabe si va a cruzar, asi que el disparador se evalua al FINAL de la
+   primera sesion y el plan sube de nivel para la siguiente — que es cuando el formato empieza a
+   pagar. `poe_close.py` ya corre en `SessionEnd` y ya lee el estado de la sesion.
+
+Una iniciativa **no ejecuta** sin `objetivo`, `fuera_de_alcance` y `dod` (L1-L3). No es una
+convencion: lo valida un gate, y sin ellos el plan no pasa.
+
+### Lo que el nivel iniciativa agrega, y por que
+
+- **`fuera_de_alcance` declarado ANTES** — el alcance reconstruido despues por `scope_changes` es
+  memoria, no contrato. Ambos sirven, en momentos distintos.
+- **Progreso calculado, nunca escrito** — un plan que declara "S3: 50%" mide el optimismo de quien
+  lo escribe. `progreso.py` lo obtiene corriendo los verificadores.
+- **DoD con retorno** — cuando un criterio que estaba en PASA vuelve a FALLA, eso es una
+  REGRESION y el plan lo dice solo. Sin ese lazo, "fallo la validacion" es una linea roja que
+  alguien tiene que ver.
+
+---
+
 ## Formato de referencia (usar tal cual)
 
 ```markdown

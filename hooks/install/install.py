@@ -46,6 +46,9 @@ WIRING = [
     # Pre bloquea el Write completo (tiene el contenido antes de tocar disco); Post caza el Edit,
     # cuyo resultado no viaja en el input del tool. Dos eventos porque son dos alcances distintos.
     ("PreToolUse",       "Write",                                  "yaml_guard.py",            10),
+    # Se arma por lo que el PLAN declara ser (`stages:`), no por lo que el repo tiene: armar por
+    # ".nexus presente" bloquearia todo repo con NEXUS, incluido el framework.
+    ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit",      "iniciativa_gate.py",       10),
     ("PostToolUse",      "Edit|MultiEdit",                         "yaml_guard.py",            10),
 ]
 
