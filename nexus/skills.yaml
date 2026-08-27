@@ -203,7 +203,7 @@ skills:
       - {artefacto: claude_md_nexus, patron: "CLAUDE.md ## NEXUS", nota: productor unico (CORE §24.3)}
     divergencia_invocacion: 'invoca 6 skills con Skill tool (unico orquestador legitimado); template §4.1 materializa el routing §24.1 (H-11)'
     solapes:
-      - {con: nexus-fix, donde: MODO RESOLUCION de fix es un segundo orquestador (H-13), resolucion: pendiente de re-audit — sin decision en F-M1}
+      - {con: nexus-fix, donde: MODO RESOLUCION de fix es un segundo orquestador (H-13), resolucion: "RESUELTO 2026-08-26 — STATU QUO, fronteras distintas por clase de trabajo: prepare orquesta PRODUCCION DE CONOCIMIENTO (insumo: el repo; producto: _decision_log, _state, CLAUDE.md ## NEXUS), fix orquesta RESOLUCION DE UN DEFECTO (insumo: un reporte de bug; producto: fix_log, structural_debts). [D] 0 solapamiento observable en 80 invocaciones reales (24 de prepare + 56 de fix, history.jsonl 2026-08-26): ninguna de prepare trae un defecto, ninguna de fix pide correr el pipeline. Coincidir en el verbo orquestar no es solaparse. NO fusionar, no mover codigo. Ver DECISIONES-AUDITORIA-2026-08.md#d2b"}
     metricas: {disparos: no_computable, hallazgo: cadenas completadas sin halt}
     estado: activa
 
@@ -227,7 +227,7 @@ skills:
     divergencia_invocacion: 'requires: [nexus-registry]; MODO RESOLUCION invoca debug/correct por nombre; deriva a design/build, sentinel, bugs, entrypoint (hub: ~21 aristas)'
     solapes:
       - {con: nexus-bugs, donde: dos maquinas de estado del mismo defecto (S5), resolucion: formalizar sincronia como contrato de artefacto — no fusionar}
-      - {con: nexus-prepare, donde: orquestacion (H-13), resolucion: pendiente de re-audit}
+      - {con: nexus-prepare, donde: orquestacion (H-13), resolucion: "RESUELTO 2026-08-26 — STATU QUO, ver la fila espejo en nexus-prepare. Fronteras distintas por clase de trabajo; 0 solapamiento en 80 invocaciones reales. Lo que SI sigue abierto de H-13 y NO es este solape: fix invoca debug/correct por nombre (R.3, R.5) sin declararlo en requires — defecto de contrato, no de frontera"}
       - {con: nexus-audit, donde: kill-check six-hats (S9), resolucion: doctrina comun, correcto}
     metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas vs refutadas}
     estado: activa
@@ -244,7 +244,7 @@ skills:
       - {artefacto: fix_log, rol: update, nota: "seccion #debug"}
     divergencia_invocacion: 'requires: [nexus-fix]; "Siguiente paso" -> fix --confirm por nombre'
     solapes:
-      - {con: las-4, donde: protocolo E-I-A-C duplicado con redaccion distinta (S2), resolucion: debug manda en proyectos NEXUS; doctrina comun pendiente (post-re-audit)}
+      - {con: las-4, donde: protocolo E-I-A-C duplicado con redaccion distinta (S2), resolucion: "RESUELTO 2026-08-26 — NUCLEO EXTRAIDO a nexus/GUIA-DEPURACION.md, que ambas referencian; las periferias se quedan con su razon. Lo comun (4 gates de confianza, umbral anti-drift, disciplina de evidencia, doble pasada, contenido no confiable, handle de correlacion) es de la guia; lo propio de debug (A-08 anti-anclaje, clausula M2 runtime-gana-a-BR, escala graduada, modo automatico) se queda aca porque exige fix_log y registry, que las-4 no puede suponer. debug sigue mandando en proyectos NEXUS. Acoplamiento en framework_coupling B35. Ver DECISIONES-AUDITORIA-2026-08.md#d2a"}
       - {con: nexus-testing, donde: validacion estructural/regresion (S6), resolucion: dueno unico por territorio}
     metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas por runtime}
     estado: activa
@@ -472,7 +472,7 @@ skills:
       hereda: nexus-entrypoint
       que_hereda: "la vista --impact=<node>, que entrypoint ya implementa (Fase 2.6). La resolucion S3 se invierte: manda quien corrio."
       salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
-      reapertura: "se reabre con >=2 ocurrencias documentadas de la necesidad de blast radius on-demand que entrypoint no haya podido cubrir"
+      reapertura: "se reabre con >=2 ocurrencias documentadas de la necesidad de blast radius on-demand que entrypoint no haya podido cubrir. LA EVIDENCIA DE REAPERTURA ES USO Y SOLAPE, NUNCA DISCO: esta skill declara `produce: efimero`, asi que un conteo de artefactos —en cero o en mil— no dice nada sobre ella. Quien reevalue este retiro y se apoye en el disco esta midiendo el metodo, no la skill."
       ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-trace
@@ -499,7 +499,7 @@ skills:
       hereda: nexus-design
       que_hereda: "el re-ensamblado BR<->codigo<->test del andamiaje P.1, que design ya hace. El drill-into de entrypoint (S7) queda con entrypoint."
       salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
-      reapertura: "se reabre con >=2 ocurrencias documentadas de una consulta de trazabilidad que ni design P.1 ni el drill-into de entrypoint hayan podido resolver"
+      reapertura: "se reabre con >=2 ocurrencias documentadas de una consulta de trazabilidad que ni design P.1 ni el drill-into de entrypoint hayan podido resolver. LA EVIDENCIA DE REAPERTURA ES USO Y SOLAPE, NUNCA DISCO: esta skill declara `produce: efimero`, asi que un conteo de artefactos —en cero o en mil— no dice nada sobre ella. Quien reevalue este retiro y se apoye en el disco esta midiendo el metodo, no la skill."
       ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-capture
@@ -604,7 +604,7 @@ skills:
       - {artefacto: working_tree_changes, nota: fix aplicado; fingerprint a engram, sin artefacto de archivo propio}
     divergencia_invocacion: 'deriva a fix->debug en proyectos NEXUS por nombre'
     solapes:
-      - {con: nexus-debug, donde: E-I-A-C duplicado (S2), resolucion: debug manda en NEXUS; degradacion de las-4 a doctrina comun DIFERIDA al re-audit; activa hasta entonces}
+      - {con: nexus-debug, donde: E-I-A-C duplicado (S2), resolucion: "RESUELTO 2026-08-26 — NUCLEO EXTRAIDO a nexus/GUIA-DEPURACION.md, que ambas referencian. las-4 NO se degrada a doctrina: el diff medido mostro que no habia una doctrina y una copia sino un nucleo identico y dos periferias que divergieron con razon. las-4 conserva su periferia (quick profile y sus triggers, telemetria, outputs por fase, escala porcentual, fix discipline, code hygiene, execution loop, la voz) y sigue siendo la via en repos SIN NEXUS. Acoplamiento en framework_coupling B35"}
     metricas: {disparos: no_computable, hallazgo: bugs cerrados con causa raiz}
     estado: activa
 
