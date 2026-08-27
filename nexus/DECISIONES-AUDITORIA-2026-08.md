@@ -549,37 +549,92 @@ son exactamente para las que existe la disciplina. **El problema no es de diseñ
 versionar el schema de `invocations.log`. Primero el contrato de formato, después instrumentar, y
 solo a las sobrevivientes del examen.
 
-### Lo que la ejecución destapó, y sigue abierto
+### Cierre — todo lo que la ejecución destapó, ejecutado
 
-**1. La clase `INSTRUMENTO-CIEGO` ya existía, con otro nombre — y el fix nunca barrió la familia.**
-`[D]` `framework_coupling.md` ya tenía **`presente-e-inalcanzable`** en la tabla de los cuatro
-estados de la instrumentación, con `proyecto_gate.py` como caso fundador y **ya corregido** (pasa
-`root` en sus 8 de 8 call sites; por eso tiene 13 `passed` reales). `scope_guard.py` es su gemelo
-—mismo idioma, mismo defecto— y quedó intacto cuatro meses. No se escribió una cuarta clase: se
-unificó, con `INSTRUMENTO-CIEGO` como el nombre del **lado del registro**, que es donde un auditor
-la encuentra. **La lección no es sobre `out_allow`: una clase de defecto no está cerrada por tener
-su caso fundador resuelto.**
+Los tres puntos que quedaron abiertos tras la primera pasada volvieron con decisión y están
+cerrados. **Nada espera al architect.**
 
-**2. `scope_guard` tampoco puede registrar que BLOQUEÓ.** `[D]` El test de vida destapó que el
-defecto es mayor que lo medido en D3.3: eran **8 de 9** call sites de `out_allow()` sin `root`, no
-5. Y sobre todo, **`out_deny` no pasa `root` en sus 5 de 5** —mientras `proyecto_gate` sí lo pasa
-en sus 2 de 2—, así que **el `0 fired` es tan artefactual como era el `0 passed`**, y
-`check_wiring` W4 seguirá diciendo *"disparo 0"* por construcción. Los tres `out_allow` restantes
-son `L115` (stdin ilegible, sin `root` disponible) y **`L121`/`L148`, las dos escotillas de
-reparación de contrato** — o sea los bypass del guard, que es lo que más conviene registrar.
-**No se corrigió: fuera del "nada más" autorizado.** Decisión del architect.
+**1 · `scope_guard` completo.** `[D]` Se corrigieron los 4 call sites de `out_deny` que omitían
+`root` (eran 4, no 5: `L151` sí lo pasaba — corrección de un número propio), y **los dos bypass
+de reparación de contrato dejaron de ser silencio**: emiten `fired` con motivo propio, vía un
+mapa `OUTCOME` por motivo, que es el idioma del gemelo ya corregido. Un bypass es `fired` y no
+`passed` porque el guard **actuó**: reconoció un contrato inutilizable y abrió una escotilla, y
+eso tiene que caer en el conteo de disparos. **13 de 14 salidas registran.** La única muda es
+`L131` (stdin ilegible: sin `cwd` no hay root), declarada en el código.
 
-**3. Detalle de alcance en lo que sí se corrigió.** Las 5 llamadas emiten todas
-`motivo: in_scope`, que conflaciona tres situaciones distintas (edit dentro de scope, Bash con
-`policy off`, Bash de solo lectura). Diferenciarlas es una palabra por línea y es la diferencia
-entre un log utilizable y un blob. Queda propuesto.
+**Verificación de vida por outcome** — tres corridas, una por cada cosa que el guard puede
+decir: 3 `fired` reales bajo contrato activo (fuera de `scope_in`, dentro de `scope_out`, Bash
+con escritura), y los dos bypass emitiendo con contrato corrupto y con dominio inválido. B33
+verde.
 
-**4. Referencia 22, en el peor archivo posible.** `[D]` `framework_coupling.md` **B1** nombra a
-`impact, trace` entre los consumidores de Capa K a sincronizar. Se escapó del barrido de D1.3
-porque los escribe sin el prefijo `nexus-`. Es el manifiesto cuyo trabajo es no mentirle al
-próximo editor. **No se tocó** — está fuera de las tres autorizadas. Junto con ella: **B19** dice
-*"instrumentalo"* pero no exige que la **ruta de éxito** registre, que es el hueco exacto por el
-que pasó `scope_guard`. Las dos esperan una palabra.
+> `[D]` **W4 va a seguir diciendo *"disparo 0"* un tiempo, y es correcto.** El fix no crea
+> eventos retroactivos y el log histórico solo tiene `precondition_absent`. Dejó de ser cierto
+> **por construcción** —que era el defecto— pero la línea no se moverá hasta que una sesión real
+> ancle contrato, y §D3.5 mide que eso ocurre en el 8.3% de las sesiones. Queda escrito para que
+> nadie lea esa línea como que el fix no funcionó.
+
+**2 · Las dos entradas de `framework_coupling`.** **B1** deja de nombrar `impact, trace` y pasa a
+usar ids completos con prefijo, con la razón escrita en la propia fila. **B19** gana la exigencia
+que faltaba: *instrumentar significa que la **ruta de éxito** registre*, con verificación de vida
+**por outcome** y con las escotillas emitiendo `fired` con motivo propio.
+
+**3 · La poda, ejecutada.** Los tres se retiran por el mismo mecanismo de contracción que las
+skills. Lo que hay que leer de cada uno:
+
+| Artefacto | Qué pasa con lo que producía |
+|---|---|
+| `quality_history` | **Nada se pierde.** El score vigente vive en `_state.yaml#code_quality` y la serie histórica en `code_review_reports/`, que sí tiene lector |
+| `structural_debts` | La **clasificación** de mejoras adyacentes se conserva; lo que se retira es la persistencia. La rama `deuda estructural` ahora se nombra en la Tarjeta de Skill y muere ahí. **Declarado como hueco, no como consecuencia deseada:** que la deuda estructural no tenga consumidor es un defecto de diseño |
+| `build_log` | **`nexus-build` queda sin artefacto durable.** Nada operativo se rompe —el halt `already_built` se decide leyendo el código— pero **el enlace auditable DESIGN → construido desaparece y nada lo reemplaza.** Lo barato para recuperarlo no es reabrir el archivo sino un campo `built_at` en el propio DESIGN, que ya tiene lector |
+
+`framework_invariants.yaml` **no se tocó** a propósito: nombra `structural_debts` en la lista de
+lo que **se versiona**, y un artefacto retirado que ya existe en disco de proyectos viejos debe
+seguir viajando en git.
+
+**4 · `USO-009` sube a hallazgo estructural,** con el enunciado firmado:
+
+> **El enforcement de NEXUS es estructuralmente sano y prácticamente inerte.** No porque los
+> guards fallen —se verificó uno por uno que evalúan, discriminan y bloquean cuando les toca—
+> sino porque su precondición es un **acto explícito que casi no ocurre**, y menos aún en las
+> sesiones donde más haría falta.
+
+`[D]` **La medición complementaria no mueve la decisión:** 1 de 13 sesiones que editan ancla
+contrato (**7.7%**), contra 8.3% sobre las 24. Los dos denominadores dan el mismo ~8%, así que la
+elección entre *"toda sesión"* y *"toda sesión que edite"* no se resuelve con este dato.
+
+Y el discriminador tuvo que aplicarse a sí mismo la doctrina de §D1.3: su primera corrida decía
+que las dos sesiones más largas del corpus **no habían editado**, y era falso — los hooks de
+matcher solo-edición se cablearon en fechas distintas por campo, así que antes de esas fechas la
+respuesta correcta es `indeterminado`. Re-particionado con la ventana declarada: **9
+indeterminadas · 13 editaron · 2 no**. Lo que queda firme: de las cuatro sesiones más largas, dos
+son indeterminadas y las otras dos **editaron y no anclaron** — y son las de `.claude` que
+produjeron esta misma entrega.
+
+**5 · Doctrina nueva: todo detector declara el universo que cubre.** Cuatro instancias `[D]` en
+cuatro capas —el grep del registry, W4 por string, el barrido sin alias, `signature()` ciego al
+manifiesto—, y cuatro es doctrina, no anécdota. Escrita en `framework_coupling.md` con la tabla
+y la regla: **todo detector declara en su docstring qué universo cubre su entrada y cuál queda
+fuera, en dos frases, y sin la segunda no vale.** El corolario que la separa de INSTRUMENTO-CIEGO:
+aquella es un sensor que **no puede reportar** y calla; esta es uno que **reporta bien sobre el
+universo equivocado** y afirma — y una afirmación cierra la investigación que un silencio habría
+abierto.
+
+---
+
+## Entrega completa
+
+`[D]` Los seis puntos de §5 están **decididos y ejecutados**. Los tres hallazgos que la ejecución
+destapó están **cerrados**. **Nada de este documento espera al architect.**
+
+Lo que queda vivo no es de esta entrega, y cada cosa tiene destino escrito:
+
+| Qué | Dónde vive | Disparo |
+|---|---|---|
+| `nexus-rpe`, umbral de invocación | `USO-006` | una segunda corrida con evidencia |
+| `USO-004`, contrato de formato de `invocations.log` | `USO-004` | **precondición dura** de toda instrumentación |
+| `USO-009`, default de anclaje | `USO-009` | decisión del architect, con el número enfrente |
+| `structural_debts` sin consumidor | `USO-007` | si merece uno, el artefacto se reabre **con lector** |
+| enlace DESIGN → construido | `USO-007` | si se quiere de vuelta, campo en el DESIGN |
 
 
 ### Lo que esta entrega no puede responder
