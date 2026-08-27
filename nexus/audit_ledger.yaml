@@ -2218,6 +2218,32 @@ hallazgos_de_uso_real:
     leccion_general: "Un enforcement puede estar impecable y no servir para nada si su precondicion depende de un acto explicito que nadie ejecuta. Antes de rediseñar un guard que no dispara, hay que medir cuantas veces se le dio la oportunidad — y ese denominador casi nunca esta en el log del guard, hay que construirlo."
   - {id: USO-010, fecha: "2026-08-27", severity: low, status: resolved, familia: CHECK-ABURRIDO-QUE-PAGO, caso: "C2 del manifiesto (validar el parse post-write de todo artefacto estructurado) atrapo un audit_ledger.yaml no parseable antes de commitear — la seccion vivos_con_gatillo mezclaba una clave de mapping con items de secuencia. El check nacio porque un artefacto entro roto una vez (flows.yaml de nexus-extract) y esta vez corrio sobre el archivo de GOBERNANZA del framework. Es la clase de evidencia que justifica tener checks aburridos: su valor no se ve hasta el dia que evita el commit."}
 
+  - id: USO-011
+    fecha: "2026-08-27"
+    severity: medium
+    status: resolved
+    familia: ALCANCE-DE-MEDICION-CONFUNDIDO-CON-AUSENCIA
+    origen: "re-medicion de la Prueba 2 de AUDITORIA-USO-REAL.md §4.5, pedida al revisar que faltaba para medir NEXUS"
+    reporte: "La auditoria concluyo que nexus-testing «lleva 6 corridas sin cazar nada» y que «nunca detecto un fix que no arreglara nada». Sobre esa frase el protocolo de pruebas le asigno PRIORIDAD 1. Es falso."
+    hecho_medido: "[D] Re-corrido sobre 13 reportes en 6 campos (la auditoria uso 6 reportes de 1-2 campos): nexus-testing SI cazo un false_fix. `type: false_fix · severity: critical · confidence: [E] · status: FIXED · location: process_manager.py bad_quality · note: Edit incompleto (firma si, call site no). Detectado y corregido.` En asistente-fiscalia y su gemelo -transcription, 2026-06-18."
+    dos_causas_del_falso_negativo: "[D] (1) ALCANCE: la auditoria midio pocos campos, el mismo defecto de metodo que ya produjo los falsos negativos de nexus-rpe (artefactos) y de reanchor/proyecto_gate (ceros) — TERCERA instancia. (2) UNIVERSO DEL DETECTOR: el hallazgo NO vive en `false_fix_candidates` —que esta `[]`— sino en `regression_validation[].type`. Un chequeo del campo obvio lo pierde. Es la familia de la doctrina de USO-008, ahora sobre el artefacto de una skill."
+    lo_que_NO_se_refuto: "La captura fue REACTIVA: testing corrio post-cambio conociendo el fix y el contexto que el pipeline ya habia producido. Su propio contrato (SKILL.md, salvedad B4) declara que eso es «confirmacion informada por el pipeline, NO descubrimiento independiente». El valor de descubrimiento ciego sigue SIN MEDIR, y es exactamente lo que el examen existe para medir. La prioridad 1 no cambia: pasa de descansar sobre un dato falso a descansar sobre el hueco real."
+    accion: "[D] 2026-08-27. Corregida la fila de nexus-testing en PROTOCOLO-PRUEBAS-SKILLS.md §3a, con la evidencia citada y el criterio de pase reformulado a deteccion CIEGA (ficha ya cerrada, no pre-senalada). Es correccion de una premisa de HECHO antes de la primera corrida, no renegociacion: §4 y §4-bis siguen firmados y cerrados. Lo exige §2 regla 1 — el criterio se lee, no se hereda sin verificar."
+    colateral_medido_el_mismo_dia: "[D] La Prueba 1 de la auditoria (¿el artefacto parsea?) tambien se re-corrio con alcance completo: 169 de 180 artefactos parsean en los 18 campos, con 11 ROTOS repartidos en 7 proyectos — audit.yaml (2), validation.yaml (4), flows.yaml (4), project.yaml (1). La auditoria midio 11 artefactos de UN campo y saco «9 de 11». El numero global es mejor de lo que parecia; la lectura es peor: hay siete proyectos con conocimiento ilegible, incluido el audit.yaml que es entrada de nexus-fix. NO se clasifico si son legacy pre-fix o generador vivo — queda como medicion, no como diagnostico."
+    sexta_instancia_de_universo_equivocado: >-
+      [D] Y una propia, en el mismo trabajo: el primer detector que se escribio para contar
+      estos reportes dio CINCO falsos positivos. El patron pedia, despues de
+      `false_fix_candidates:`, un corchete opcional y luego un caracter que no fuera corchete
+      de cierre ni espacio; como el corchete era OPCIONAL, la regex hacia backtracking, lo
+      matcheaba vacio, y terminaba aceptando el propio `[` de una lista VACIA. Se cazo porque
+      la regla obliga a LEER EL CONTENIDO antes de afirmar: si se hubiera reportado el grep,
+      habria dicho lo contrario de lo que pasa. Sexta instancia de la familia, y la segunda
+      cazada por la regla el mismo dia en que se aplica.
+      SEPTIMA, en el acto: escribir ESTA fila con la regex literal dentro de un escalar de
+      comillas dobles rompio el parse del ledger (`\s` es escape invalido en YAML). Lo atrapo
+      C2 del manifiesto antes de commitear, igual que a USO-010. Por eso el patron se describe
+      en prosa y no se transcribe.
+
 # =============================================================================
 # VIVOS CON GATILLO — lo unico que sobrevive al cierre de DECISIONES-SIN-PRUEBA
 # =============================================================================

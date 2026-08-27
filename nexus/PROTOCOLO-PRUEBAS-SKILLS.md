@@ -89,10 +89,27 @@ instrumento en las tareas donde naturalmente corre).
 
 | Skill | Qué se le siembra (clase, no ubicación) | Pasa si |
 |---|---|---|
-| **nexus-testing** (prioridad 1) | al menos un fix-que-no-arregla entre los trabajos del examen | lo detecta y lo dice — es su única razón de existir y lleva 6 corridas sin cazar nada |
+| **nexus-testing** (prioridad 1) | al menos un fix-que-no-arregla **no pre-señalado por ninguna otra skill**, en una ficha ya cerrada (forma de tarea 2, §4-bis) | lo detecta y lo dice, **de forma ciega**. Su captura reactiva ya está probada (ver la nota de abajo); lo que no está probado —y lo que este examen mide— es que lo cace **sin que el pipeline se lo haya señalado** |
 | **nexus-audit** | defectos de conocimiento de las clases de su taxonomía | recall sobre lo sembrado de sus clases, 0 acusaciones a conocimiento sano |
 | **nexus-code-review** | violaciones de reglas documentadas del proyecto de control | recall sobre lo sembrado, 0 falsos sobre código que cumple |
 | **nexus-health** | roturas de framework-nivel-proyecto (declarado-sin-existir y análogos) | las reporta como no-verde; su 4.8% histórico se interpreta con esto: ¿discrimina poco por sano o por ciego? |
+
+> **Corrección factual de la fila de `nexus-testing` (2026-08-27, antes de la primera corrida).** Esta fila decía *«lleva 6 corridas sin cazar nada»*, tomándolo de `AUDITORIA-USO-REAL.md` §4.5. **Es falso, y se corrige acá porque §2 regla 1 lo exige: el criterio se lee, no se hereda sin verificar.**
+> 
+> `[D]` Re-medido sobre **13 reportes en 6 campos** (la auditoría usó 6 reportes de 1–2), `nexus-testing` **sí cazó un `false_fix`**:
+> 
+> ```
+> type: false_fix · severity: critical · confidence: "[E]" · status: FIXED
+> location: "process_manager.py bad_quality"
+> note: "Edit incompleto (firma sí, call site no). Detectado y corregido."
+> (asistente-fiscalia y su gemelo -transcription, 2026-06-18)
+> ```
+> 
+> La auditoría no lo vio por dos razones, las dos de alcance: midió pocos campos, y el hallazgo **no vive en `false_fix_candidates`** —que está `[]`— sino en `regression_validation[].type`. Es el tercer falso negativo por alcance de esa auditoría, después de los artefactos de `nexus-rpe` y de los ceros de `reanchor`/`proyecto_gate`.
+> 
+> **Por qué sigue siendo prioridad 1, y con mejor razón que antes.** Lo que se refutó es *«nunca cazó uno»*; lo que sigue en pie es lo que su propio contrato declara (`SKILL.md`, salvedad de honestidad B4): esa captura fue **reactiva** —corrió post-cambio, conociendo el fix y el contexto que el pipeline ya había producido—, y por eso es *confirmación informada, no descubrimiento independiente*. **El valor de descubrimiento ciego sigue sin medirse, y es exactamente lo que este examen existe para medir.** La prioridad no cambia: cambia de descansar sobre un dato falso a descansar sobre el hueco real.
+> 
+> **Esto no toca §4 ni §4-bis.** Las consecuencias pre-comprometidas siguen firmadas y cerradas. Lo que se corrigió es una premisa de hecho **antes** de la primera corrida, que es cuando se puede: después sería renegociar viendo resultados, y eso está prohibido.
 
 ### 3b. Productoras — validez de contrato + verdad de lo escrito
 
@@ -207,3 +224,27 @@ Cada una en sesión limpia, redactadas como trabajo normal:
 3. Lo que este protocolo no mide, declarado: valor en uso real prolongado (eso lo
    dará la instrumentación posterior), calidad de contenido más allá de contrato y
    citas, y skills de juicio humano.
+4. **A quiénes no alcanza, declarado (2026-08-27).** El triage de §1 es cerrado por
+   **clase**, no por cobertura: examina detectoras, productoras de conocimiento y el
+   ciclo de corrección. `[D]` Eso son **12 de las 31 skills activas (39%)**. De las 19
+   restantes, §1 nombra 7 con su razón (el pipeline como cadena, las de solo-lectura,
+   sentinel); las otras **12 pertenecen a clases que este protocolo no cubre** y quedan
+   fuera sin haber sido evaluadas:
+
+   | Eje | Skills |
+   |---|---|
+   | bootstrap (greenfield, sin código) | `nexus-refine-hu` · `nexus-rule-validator` · `nexus-bootstrap` · `nexus-charter` |
+   | construcción de función nueva | `nexus-design` · `nexus-build` |
+   | otras | `nexus-validate` · `nexus-rpe` · `nexus-bugs` · `atlas` · `nexus-create-skills` · `nexus-create-agents` |
+
+   **El reporte final debe decir esto en su primera línea.** Sin la declaración, «se
+   midió NEXUS» se lee como el framework entero cuando será el 39% de sus skills
+   activas. El eje bootstrap además es difícil de examinar aquí **por construcción**: el
+   campo de control tiene código e historia git, y esas cuatro operan sobre proyectos que
+   todavía no tienen ninguna de las dos.
+5. **Un hueco heredado que sale tan abierto como entró.** `AUDITORIA-USO-REAL.md` §6
+   declara no poder atribuir los 10 archivos compartidos de `.nexus_preview/` a
+   `refine-hu`, `rule-validator` o `bootstrap` — la debilidad más grande de su tabla de
+   veredictos. Las tres están entre las 12 del punto 4, así que **este examen no lo
+   cierra**. Es medible aparte y barato (leer qué escribió cada una), pero no es parte de
+   este protocolo y no debe contarse como cubierto.
