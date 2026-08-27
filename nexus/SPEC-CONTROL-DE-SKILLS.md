@@ -9,9 +9,15 @@
 
 ## 0. Dos premisas del pedido que no se sostienen
 
-`[D]` **`familias.yaml` no existe.** `find`/`grep` sobre `nexus/`, `skills/`, `hooks/` no
-devuelven ningun archivo con ese nombre. La palabra "familias" aparece solo como concepto en
-prosa (familias de defectos, el experimento de grafo de familias). No hay nada que reutilizar.
+`[D]` **`familias.yaml` SI existe — corregido el 2026-08-27.** La primera version de este SPEC
+dijo que no existia; el error fue del metodo: se busco solo en `~/.claude` (el framework) y el
+archivo vive en los PROYECTOS — `asistente-voz/docs/nexus/familias.yaml`, 782 lineas. Registra
+familias de defectos, se puebla de forma reactiva (una familia se declara cuando un error la
+revela, nunca por enumeracion preventiva) y cada familia trae un **`resolver` ejecutable, jamas
+una lista estatica**. Es el mismo patron que el `verificador:` de las fichas de bugs, y el campo
+`familia:` de esas fichas apunta aca. **Es reutilizable y hay que tenerlo en cuenta**: buscar una
+pieza de NEXUS solo en el repo del framework es un error de metodo, porque el conocimiento vive
+en los proyectos por diseno.
 
 `[D]` **No hay semaforo ni `health.json`.** El artefacto real de salud es
 `nexus/health_reports/health-NNN.yaml` (63 corridas). No expone un estado agregado consultable
