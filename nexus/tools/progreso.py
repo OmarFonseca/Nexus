@@ -44,6 +44,55 @@ PLAN_DEFECTO = os.path.join(HOME, ".nexus", "_plan-control-de-skills.md")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 
+# ─────────────────────────── salida legible en cualquier consola ───────────────────────────
+# El archivo esta en UTF-8 impecable y aun asi la linea salia con "?" en la consola real: el
+# problema no es el CONTENIDO sino el CANAL. En Windows `sys.stdout.encoding` es cp1252, y al
+# imprimir U+00B7 el interprete lo reemplaza. `check-encoding.py` no podia atraparlo porque
+# valida archivos versionados (BOM, mojibake, UTF-8 invalido) — no la codificacion de stdout,
+# que es una propiedad del entorno de quien lo ejecuta y cambia de maquina en maquina.
+#
+# Dos pasos: pedir UTF-8, y si el canal igual no puede con el caracter, degradar a ASCII. Un
+# separador bonito no vale un reporte ilegible en la maquina de otro.
+def _preparar_salida(forzar_ascii=None):
+    """Decide separador segun lo que el DESTINO puede mostrar, no segun lo que Python acepte.
+
+    Reconfigurar a UTF-8 a ciegas no alcanza: `sys.stdout.reconfigure` casi nunca falla, asi que
+    los bytes salen igual y una consola de Windows en codepage 850 o 1252 los pinta como mojibake.
+    Hay que preguntarle a la consola. Tres casos:
+      - stdout redirigido (pipe/archivo): UTF-8 sin dudar, el destino es un archivo o el parte.
+      - consola Windows: se consulta GetConsoleOutputCP(); solo 65001 (UTF-8) admite los acentos.
+      - POSIX: basta con que el encoding declarado sepa codificarlos."""
+    if forzar_ascii is not None:
+        return "|" if forzar_ascii else "·"
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        if not sys.stdout.isatty():
+            return "·"
+        if os.name == "nt":
+            import ctypes
+            return "·" if ctypes.windll.kernel32.GetConsoleOutputCP() == 65001 else "|"
+        "·—áéíóúñ".encode(getattr(sys.stdout, "encoding", None) or "ascii")
+        return "·"
+    except Exception:
+        return "|"
+
+
+SEP = _preparar_salida()
+ASCII = SEP == "|"
+
+
+def legible(s):
+    """Translitera solo si el canal no soporta el caracter. No toca el contenido del plan en
+    disco: lo que se degrada es la impresion, no el dato."""
+    if not ASCII:
+        return s
+    tabla = str.maketrans("áéíóúÁÉÍÓÚñÑü·—", "aeiouAEIOUnNu|-")
+    return s.translate(tabla).encode("ascii", "replace").decode("ascii")
+
+
 # ─────────────────────────── checks auxiliares invocables ───────────────────────────
 # Viven aca y no como `python -c "..."` dentro del YAML: un one-liner con comillas anidadas
 # dentro de un front-matter es exactamente el defecto que ya costo caro una vez (el parser
@@ -236,13 +285,53 @@ def calcular(plan, cwd):
 
 def linea(r):
     a = r["actual"]
-    return (f"{r['iniciativa']} · {a['id']} {a['nombre']} {a['pct']:.0f}% · "
-            f"global {r['global']:.0f}% · bloqueos {len(r['bloqueos'])} · "
-            f"scope changes {len(r['scope_changes'])} · DoD {r['dod_ok']}/{len(r['dod'])} · "
-            f"manuales {r['manuales']}/{r['total_cp']}")
+    return legible(f"{r['iniciativa']} {SEP} {a['id']} {a['nombre']} {a['pct']:.0f}% {SEP} "
+               f"global {r['global']:.0f}% {SEP} bloqueos {len(r['bloqueos'])} {SEP} "
+               f"scope changes {len(r['scope_changes'])} {SEP} DoD {r['dod_ok']}/{len(r['dod'])} "
+               f"{SEP} manuales {r['manuales']}/{r['total_cp']}")
+
+
+def autotest():
+    """Corre el calculador contra un plan-fixture con un checkpoint por estado. Existe para que
+    'el calculador clasifica bien' sea un comando, y sobre todo para cubrir **FALLA**: romper un
+    verificador del plan real apuntandolo a un archivo inexistente produce NO_VERIFICABLE, no
+    FALLA, asi que ese lado quedaba sin probar."""
+    fx = os.path.join(ROOT, "tools", "fixtures", "progreso", "plan-banco.md")
+    plan, err = leer_plan(fx)
+    if plan is None:
+        print(f"[autotest] no se pudo leer el fixture: {err}")
+        return 2
+    r = calcular(plan, HOME)
+    est = {d["id"]: d["estado"] for s in r["stages"] for d in s["checkpoints"]}
+    fallos = []
+
+    def ok(c, m):
+        print(("  OK    " if c else "  *FALLA* ") + m)
+        if not c:
+            fallos.append(m)
+
+    ok(est.get("S0.1") == "PASA", f"S0.1 PASA ({est.get('S0.1')})")
+    ok(est.get("S0.2") == "FALLA", f"S0.2 FALLA — corre y devuelve rc!=0 ({est.get('S0.2')})")
+    ok(est.get("S0.3") == "NO_VERIFICABLE", f"S0.3 NO_VERIFICABLE ({est.get('S0.3')})")
+    ok(est.get("S0.4") == "NO_VERIFICABLE", f"S0.4 rc 0 sin salida -> NO_VERIFICABLE ({est.get('S0.4')})")
+    ok(est.get("S0.5") == "pendiente", f"S0.5 pendiente ({est.get('S0.5')})")
+    ok(est.get("S1.1") == "manual", f"S1.1 manual con evidencia ({est.get('S1.1')})")
+    s0 = next(s for s in r["stages"] if s["id"] == "S0")
+    s1 = next(s for s in r["stages"] if s["id"] == "S1")
+    ok(s0["pct"] == 20, f"S0 = 20% (solo S0.1 suma) — dio {s0['pct']}")
+    ok(s1["pct"] == 99, f"S1 topea en 99% por ser todo manual — dio {s1['pct']}")
+    ok(any("sin evidencia [D]" in a for a in r["avisos"]), "avisa 'sin evidencia [D]'")
+    ok(round(r["global"]) == 52, f"global = 52% — dio {round(r['global'])}")
+    ok(any("SC-02" in a for a in r["avisos"]), "avisa el absorbido sin checkpoint (SC-02)")
+    ok(not any("SC-01" in a for a in r["avisos"]), "NO avisa el absorbido que si declara checkpoint")
+    ok(r["dod_ok"] == 1 and len(r["dod"]) == 2, f"DoD 1/2 — dio {r['dod_ok']}/{len(r['dod'])}")
+    print(f"[autotest] {'OK' if not fallos else str(len(fallos)) + ' FALLAS'}")
+    return 1 if fallos else 0
 
 
 def main():
+    if "--autotest" in sys.argv:
+        return autotest()
     for flag, fn in AUX.items():
         if flag in sys.argv:
             return fn()
@@ -272,15 +361,15 @@ def main():
             if d.get("bloqueado_por"):
                 t = f"{d['id']} BLOQUEADO: {d['bloqueado_por'][:44]}"
             cps.append(t)
-        pre = "" if s["entrada_ok"] else "entrada no cumplida · "
-        print(f"  {s['id']} {s['nombre']:16} {s['pct']:5.0f}%  {pre}" + " · ".join(cps))
+        pre = "" if s["entrada_ok"] else f"entrada no cumplida {SEP} "
+        print(legible(f"  {s['id']} {s['nombre']:16} {s['pct']:5.0f}%  {pre}") + legible(f" {SEP} ".join(cps)))
     if r["scope_changes"]:
-        print("  scope changes: " + " · ".join(f"{c['id']} {c.get('decision')}"
-                                               for c in r["scope_changes"]))
+        print(legible("  scope changes: " + f" {SEP} ".join(f"{c['id']} {c.get('decision')}"
+                                                        for c in r["scope_changes"])))
     if r["dod"]:
-        print("  DoD: " + " · ".join(f"{d['id']} {d['estado']}" for d in r["dod"]))
+        print(legible("  DoD: " + f" {SEP} ".join(f"{d['id']} {d['estado']}" for d in r["dod"])))
     for av in r["avisos"]:
-        print(f"  aviso: {av}")
+        print(legible(f"  aviso: {av}"))
     return 0
 
 
