@@ -13,8 +13,9 @@
 # - `divergencia_invocacion` registra lo que el SKILL.md declara por NOMBRE de
 #   skill (requires:[...] / bloques "QUE SIGUE") vs el artefacto que realmente
 #   chequea. Reescribir esas declaraciones es F-M3.
-# - `estado: retirada` conserva la fila (append-only). Hoy: 33/33 activa —
-#   ninguna contraccion antes del re-audit (audit_ledger congelado en 1.19.0, H-03).
+# - `estado: retirada` conserva la fila (append-only). Hoy: 31 activa / 2 retirada
+#   (nexus-impact, nexus-trace — 2026-08-26). El gate H-03 quedo satisfecho por el
+#   re-audit del 2026-08-17, asi que la contraccion ya es admisible.
 # - metricas.disparos: no_computable — no existe fuente de conteo (H-14);
 #   se declara, no se escribe a mano.
 
@@ -164,7 +165,7 @@ skills:
       - {artefacto: reconciliation, patron: "_state.yaml#reconciliation[]", contrato: reconciliation.contract.md}
     divergencia_invocacion: 'requires: [nexus-inventory]; "QUE SIGUE" -> prepare/testing por nombre'
     solapes:
-      - {con: nexus-impact, donde: motor CORE §10.1 compartido, resolucion: declarado y correcto — sentinel reacciona, impact planea; no es solape a resolver}
+      - {con: nexus-impact, donde: motor CORE §10.1 compartido, resolucion: "MOOT 2026-08-26 — impact retirada; el motor §10.1 queda con un solo consumidor (sentinel). No era solape a resolver ni antes"}
       - {con: nexus-testing, donde: validacion conductual/contradiccion (S6), resolucion: dueno unico — drift es de sentinel}
     metricas: {disparos: no_computable, hallazgo: units invalidadas}
     estado: activa
@@ -183,8 +184,8 @@ skills:
       - {artefacto: registry_of_projects, rol: update, nota: "solo last_seen"}
     divergencia_invocacion: 'ROUTE delega a CORE §24.1 (tabla por nombre de skill); VERIFY invoca sentinel --detect_only por nombre'
     solapes:
-      - {con: nexus-impact, donde: "vista --impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint deberia delegar (F-M3)}
-      - {con: nexus-trace, donde: drill-into de BR/flow (S7), resolucion: trace manda}
+      - {con: nexus-impact, donde: "vista --impact=<node> con algoritmo propio (S3)", resolucion: "RESUELTO 2026-08-26 — entrypoint manda: impact retirada (0 usos vs 62). La vista propia deja de ser duplicacion y pasa a ser la fuente"}
+      - {con: nexus-trace, donde: drill-into de BR/flow (S7), resolucion: "RESUELTO 2026-08-26 — entrypoint manda para el drill-into: trace retirada (0 usos)"}
     metricas: {disparos: no_computable, hallazgo: acciones propuestas aceptadas}
     estado: activa
 
@@ -360,7 +361,7 @@ skills:
       - {artefacto: design, patron: ".nexus/designs/DESIGN-<id>.md", nota: "status draft -> approved lo pone el architect"}
     divergencia_invocacion: 'requires: [nexus-registry]; "QUE SIGUE" -> /nexus-build por nombre'
     solapes:
-      - {con: nexus-trace, donde: andamiaje P.1 re-ensambla la vista BR<->codigo (S7), resolucion: trace manda; design deberia consumirla (F-M3)}
+      - {con: nexus-trace, donde: andamiaje P.1 re-ensambla la vista BR<->codigo (S7), resolucion: "RESUELTO 2026-08-26 — design manda: trace retirada (0 usos vs 34). El andamiaje P.1 deja de ser duplicacion"}
     metricas: {disparos: no_computable, hallazgo: designs aprobados}
     estado: activa
 
@@ -464,7 +465,15 @@ skills:
       - {con: nexus-entrypoint, donde: "--impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint delega (F-M3)}
       - {con: nexus-explorar, donde: delimitar que toca un cambio antes de editar, resolucion: explorar barre territorio en vivo; impact consulta conocimiento modelado — complementarios, frontera a doctrina de puertas}
     metricas: {disparos: no_computable, hallazgo: impactos que evitaron ediciones fuera de alcance}
-    estado: activa
+    estado: retirada
+    retiro:
+      fecha: "2026-08-26"
+      razon: "0 usos en 401 invocaciones / 0 artefactos — auditoria 2026-08-26 (AUDITORIA-USO-REAL.md). Lado nunca-usado del solape S3 con nexus-entrypoint (62 usos)."
+      hereda: nexus-entrypoint
+      que_hereda: "la vista --impact=<node>, que entrypoint ya implementa (Fase 2.6). La resolucion S3 se invierte: manda quien corrio."
+      salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
+      reapertura: "se reabre con >=2 ocurrencias documentadas de la necesidad de blast radius on-demand que entrypoint no haya podido cubrir"
+      ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-trace
     tipo: companion
@@ -483,7 +492,15 @@ skills:
       - {con: nexus-design, donde: andamiaje P.1 (S7), resolucion: trace manda}
       - {con: nexus-entrypoint, donde: drill-into (S7), resolucion: trace manda}
     metricas: {disparos: no_computable, hallazgo: consultas resueltas sin releer fuentes}
-    estado: activa
+    estado: retirada
+    retiro:
+      fecha: "2026-08-26"
+      razon: "0 usos en 401 invocaciones / 0 artefactos — auditoria 2026-08-26 (AUDITORIA-USO-REAL.md). Lado nunca-usado del solape S7 con nexus-design (34 usos, 14 designs)."
+      hereda: nexus-design
+      que_hereda: "el re-ensamblado BR<->codigo<->test del andamiaje P.1, que design ya hace. El drill-into de entrypoint (S7) queda con entrypoint."
+      salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
+      reapertura: "se reabre con >=2 ocurrencias documentadas de una consulta de trazabilidad que ni design P.1 ni el drill-into de entrypoint hayan podido resolver"
+      ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-capture
     tipo: companion
@@ -552,7 +569,7 @@ skills:
       - {artefacto: metricas_exploracion, patron: "docs/nexus/metricas-exploracion.yaml"}
     divergencia_invocacion: 'deriva a /atlas (repos sin NEXUS) por nombre'
     solapes:
-      - {con: nexus-impact, donde: delimitar el alcance pre-edicion, resolucion: complementarios (territorio vivo vs conocimiento modelado)}
+      - {con: nexus-impact, donde: delimitar el alcance pre-edicion, resolucion: "MOOT 2026-08-26 — impact retirada; explorar queda como unica via de delimitacion pre-edicion"}
     metricas: {disparos: no_computable, hallazgo: partes cuyo alcance contuvo el diff real}
     estado: activa
 
