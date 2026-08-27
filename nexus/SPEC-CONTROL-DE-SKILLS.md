@@ -7,6 +7,47 @@
 
 ---
 
+## 0-bis. Las ocho preguntas, y quien responde cada una
+
+Las P1-P8 son **transcripcion literal del architect** (2026-08-27), no redaccion de esta skill.
+Definen el objetivo de la capa: la capa sirve cuando NEXUS las responde con evidencia.
+
+```
+P1. ¿Que skills se activan, con que frecuencia, en que proyectos, y cuanto contexto cuestan?
+P2. ¿Cuales se solapan entre si o consumen la salida de otra?
+P3. ¿Hay senal de resultado por activacion (proxy duro, sin autoevaluacion)?
+P4. ¿Donde aparecen huecos: ninguna skill aplico, aplico mal, o el usuario tuvo que corregir?
+P5. ¿Cada hueco tiene estado (detectado/registrado/cubierto/verificado/cerrado) y ese estado
+    sobrevive compactacion?
+P6. ¿Hay un gate que valide la ficha de skill y reabra huecos que vuelven?
+P7. ¿Se puede pedir un reporte unico que responda P1-P6 sin leer archivos a mano?
+P8. ¿Podemos medir si la capa mejora las decisiones sobre skills, contra un baseline?
+```
+
+### Matriz de cobertura — corrida el 2026-08-27, 8 piezas ejecutadas
+
+> Se transcribe aca porque **no estaba versionada**: se entrego en conversacion y solo su
+> conclusion habia quedado escrita (v2, "Por que hay un v2"). Un diagnostico que ordena el trabajo
+> y vive fuera del repo no puede citarse ni verificarse — es el mismo defecto que este SPEC
+> documenta para otros artefactos.
+
+| | Estado | Que lo cubre hoy | Que falta |
+|---|---|---|---|
+| **P1** | CUBIERTO (con limite temporal) | `skill_metrics.py` (`agregar()`, `carga_estatica()`); `token_audit.py` §4 ya daba output_tokens por skill `[D]` | ventana movil de 30 dias (§3.0) |
+| **P2** | PARCIAL | `skills.yaml` `solapes` (49 pares, 2 sin resolucion) + `check_manifest.py` P2; grafo de 37 aristas productor->consumidor validado cerrado y aciclico por P3/P4 `[D]` | el cruce solape x uso real, y el consumo REAL (Prueba 3) |
+| **P3** | NO EXISTE | nada; lo mas cercano es la Prueba 2 de la auditoria, escrita a mano | los proxies (A4, §5) |
+| **P4** | PARCIAL, solo para hooks | `check_wiring.py` W4 (6 avisos: `scope_guard` 1,406 evaluaciones / 0 disparos) + `evlog` `[D]` | el equivalente para skills: las 3 clases no se computan |
+| **P5** | NO EXISTE para huecos — el molde si | `docs/bugs/<ID>.md`: 27 fichas con `estado`, `familia`, `reproduccion`, `fix_sha` y **`verificador`** `[D]` | `tipo: hueco` sobre ese esquema |
+| **P6** | PARCIAL | `check_manifest.py`, `check-consistency.py` (C1a-C6), `health-NNN.yaml` `[D]` | **nada ejecutaba un verificador**: las 27 fichas declaraban su comando y nadie lo corria |
+| **P7** | PARCIAL, el vehiculo ya existe | el parte de guardia ya agrega 4 cosas en SessionStart `[D]`; `nexus-entrypoint` es el dashboard | ni uso de skills ni huecos aparecian ahi |
+| **P8** | PARCIAL | baseline congelado (`AUDITORIA-USO-REAL.md`) + precedente metodologico (`experiment_0.1`, pre-registro con falsador) `[D]` | el instrumento para esta pregunta |
+
+**Resumen: 1 cubierto · 5 parciales · 2 inexistentes (P3, P5).** De ahi salieron las tres piezas
+nuevas admitidas —runner de verificadores, cruce solape x uso, bloque en el parte— y la conclusion
+de que el resto ya existia y solo habia que citarlo.
+
+---
+
 ## 0. Dos premisas del pedido que no se sostienen
 
 `[D]` **`familias.yaml` SI existe — corregido el 2026-08-27.** La primera version de este SPEC
