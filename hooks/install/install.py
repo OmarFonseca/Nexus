@@ -36,6 +36,9 @@ WIRING = [
     ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit",      "parte_bug_guard.py",      10),
     ("SessionStart",     "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
     ("SessionStart",     "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
+    # Solo LANZA el runner desprendido y sale; no ejecuta verificadores en linea. La corrida
+    # completa mide 26.8 min y el camino feliz 137 s: en linea multiplicaria el arranque por 20.
+    ("SessionStart",     "startup|resume|clear|compact",           "verificador_sessionstart.py", 10),
     ("SessionEnd",       "",                                       "poe_close.py",             10),
     ("UserPromptSubmit", "",                                       "knowledge_first.py",       10),
     ("PostToolUse",      "Write|Edit|MultiEdit|NotebookEdit",      "lexico_guard.py",          15),
