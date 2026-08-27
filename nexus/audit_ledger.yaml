@@ -2065,6 +2065,72 @@ hallazgos_de_uso_real:
       - "La enumeracion es incompleta por construccion: el espanol tiene miles de verbos -ar. El lexicon crece REACTIVAMENTE (se agrega la forma cuando se observa), igual que familias.yaml — no por enumeracion preventiva."
     leccion_general: "Una regla que gobierna 'lo que respondes' no gobierna 'lo que redactas'. Y un lexicon de formas es dato con trazabilidad, no una lista de opiniones: cada forma declara donde se observo, y las que NO se pueden enumerar se declaran igual de explicitamente que las que si."
 
+  - id: USO-003
+    fecha: "2026-08-26"
+    severity: high
+    status: open
+    familia: INSTRUMENTO-CIEGO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D3.3 (ejecucion de la instruccion DECISIONES-SIN-PRUEBA)"
+    reporte: "scope_guard aparece con 1542 evaluaciones y 0 disparos en 16 logs agregados, y la auditoria de uso lo reporto como 0% de utilidad. La cifra no describe al guard: describe a su registro."
+    causa_raiz: "[E] skills/nexus-anclaje/hooks/scope_guard.py: de las 6 llamadas a out_allow(), solo la de L156 pasa `root`, y esa es justo la de sin_contrato. Las 5 rutas que corresponden a un contrato ACTIVO (L167 sin file_path, L175 in-scope, L184 bash policy off, L191 bash de lectura, L193 fallthrough) llaman out_allow() sin root, asi que _ev() no corre. La rama passed de L54 es codigo muerto: inalcanzable. El guard solo puede emitir precondition_absent o fired."
+    evidencia_discriminante: "[E] En el campo agents-template el 2026-08-26 el contrato estaba ACTIVO: reanchor 11 passed + 2 fired, proyecto_gate 13 passed, track_touched 1 passed, parte_bug_guard 1 fired. scope_guard: CERO lineas en ese campo. No precondition_absent, ausencia total. Es el patron exacto que predice el defecto de logging."
+    por_que_es_la_clase_mas_peligrosa: "Un instrumento ciego se ve identico a un guard muerto, y la accion natural ante un guard muerto (apagarlo) es la peor posible si estaba funcionando. check_wiring W4 tampoco lo distingue: reporta 'puede ser sano o umbral mal puesto' cuando la respuesta correcta es 'no se puede saber'."
+    accion_propuesta: "pasar `root` en las 5 llamadas de L167/175/184/191/193. NO ejecutada: la instruccion DECISIONES-SIN-PRUEBA prohibe explicitamente desactivar o recablear guards en esa entrega. Decision del architect."
+    leccion_general: "Una metrica de enforcement solo vale si la ruta de EXITO registra. Un guard que solo loguea cuando no le toca y cuando bloquea produce una serie que parece medicion y no lo es. Todo guard nuevo debe demostrar que emite passed antes de que su cero signifique algo."
+
+  - id: USO-004
+    fecha: "2026-08-26"
+    severity: medium
+    status: open
+    familia: CONTRATO-DE-FORMATO-AUSENTE
+    origen: "DECISIONES-AUDITORIA-2026-08.md D3.4"
+    reporte: "La auditoria concluyo que '0 de 33 skills estan instrumentadas' y que lo primero a arreglar es que las skills registren que corrieron. La primera afirmacion es cierta hoy; la segunda apunta al lado equivocado."
+    causa_raiz: "[E] La instrumentacion de skills EXISTIO: 106 registros de invocacion de 9 skills (inventory 22, extract 19, sentinel 19, discover 11, map 11, audit 9, prepare 8, correct 4, registry 3) en 13 campos distintos. Lo que nunca existio fue un contrato de formato: se instrumento cuatro veces (TSV, prosa con version, pipe con parent=, corchete) y cogniqa-clean ademas volco 252 lineas de documentos YAML dentro del .log. El evlog.py JSON actual escribe en el mismo archivo append-only y dejo las cuatro ilegibles."
+    metrica: "[D] 4253 registros totales en 16 logs: 3894 JSON parseables, 359 no-JSON, de los cuales 106 nombran una skill."
+    riesgo: "[I] Instrumentar las 33 skills sin fijar y versionar el schema de invocations.log produce el quinto formato. H-14 pide instrumentacion; este hallazgo dice que el prerequisito es el schema, no el codigo."
+    accion_propuesta: "schema versionado de invocations.log (contrato de artefacto, como coverage_ledger.contract.md) ANTES de instrumentar. Migracion o segregacion de los 359 registros historicos. NO ejecutada."
+    leccion_general: "Un log append-only sin schema declarado no es un instrumento: es un buzon. Cuatro autores bienintencionados producen cuatro formatos y el ultimo borra la legibilidad de los tres anteriores sin borrar un byte."
+
+  - id: USO-005
+    fecha: "2026-08-26"
+    severity: medium
+    status: open
+    familia: DOCTRINA-DUPLICADA-QUE-YA-DIVERGIO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D2a"
+    reporte: "Diff medido del protocolo de 4 fases entre las-4:82-186 y nexus-debug:165-228. Ya divergieron, y de forma asimetrica: 5 bloques solo en las-4, 2 solo en nexus-debug, y los 4 gates de confianza identicos."
+    dos_defectos_reales_de_nexus_debug:
+      - "[E] nexus-debug:222-228 exige 'segunda pasada' como gate 3 de 4, pero el procedimiento que la vuelve verificable (pregunta de control, donde buscar la evidencia adicional, las 4 senales de sospecha, excepcion YAGNI) vive solo en las-4:166-175. Un gate que apunta a un procedimiento que su propio documento no contiene."
+      - "[E] nexus-debug no tiene NADA sobre contenido no confiable. Su fase L.2 abre logs, payloads de DB y respuestas de API, exactamente el material que las-4:120-137 clasifica como data-no-instrucciones, sin una linea al respecto. En un protocolo cuyo trabajo es leer runtime ajeno, la ausencia es de seguridad."
+    lo_que_NO_es_deriva: "[E] Los exclusivos de nexus-debug (A-08 anti-anclaje, tratamiento de la clausula M2 runtime-gana-a-BR) requieren fix_log y registry, que las-4 no puede suponer porque corre en repos sin NEXUS. Eso es especializacion legitima, no duplicacion. Fusionar las dos empeora ambas."
+    acoplamiento_ausente: "[D] grep de las-4 / E-I-A-C / nexus-debug en nexus/framework_coupling.md devuelve 0 resultados. El manifiesto NO registra que estas dos piezas comparten protocolo: es el mecanismo cuya ausencia predijo la auditoria, y la medicion prueba que la divergencia ya ocurrio. La entrada se propone, no se escribe: su contenido depende de cual camino elija el architect."
+    accion_propuesta: "extraer el nucleo comun (4 gates + umbral anti-drift + disciplina de evidencia + doble pasada + contenido no confiable) a una doctrina que las dos referencien; o cerrar solo las 2 filas de deriva real portandolas a nexus-debug. NO ejecutada: la instruccion prohibe editar antes de la decision."
+    leccion_general: "Antes de proponer un dueno unico hay que medir el diff: aca la hipotesis natural (las-4 como doctrina, debug como referencia) no sobrevivio a la medicion. No habia una doctrina y una copia, habia un nucleo identico y dos periferias que divergieron con razon."
+
+  - id: USO-006
+    fecha: "2026-08-26"
+    severity: low
+    status: open
+    familia: ALCANCE-DE-MEDICION-CONFUNDIDO-CON-AUSENCIA
+    origen: "DECISIONES-AUDITORIA-2026-08.md D1"
+    reporte: "La instruccion DECISIONES-SIN-PRUEBA ordenaba retirar 3 skills MUERTAS por '0 usos, 0 artefactos'. Se retiraron 2 (nexus-impact, nexus-trace). nexus-rpe NO: su premisa esta refutada."
+    por_que_rpe_no: "[E] (1) Produjo un artefacto real: prestafacil-audit/.nexus/remediation_plans/20260607-0415_plan.yaml, created_by nexus-rpe, repo_hash coincidente con el HEAD del repo, generado desde un code_review_report que existe. La auditoria midio 2 de 18 campos con .nexus/, y ese artefacto estaba en el campo 3. (2) _decision_log B3 (2026-06-07) ya evaluo convertir/deprecar rpe y el architect resolvio KEEP, CONFIRMED, y el propio ledger (REDISENIO-K-INCUMPLIDA) ya dejo escrita la leccion de haber pasado por encima de esa decision una vez. (3) skills.yaml declara solapes vacios para rpe: no es el lado no-usado de ningun solape, a diferencia de impact (S3) y trace (S7). (4) rpe es el unico lector de code_review_report y testing_report: retirarla convierte 2 artefactos consumidos en solo-escritos."
+    colateral_declarado: "[D] 21 referencias a las 3 en 9 archivos (CORE seccion 5/16.2/24.1, prepare 4.1, README, INSTALL, gen_skill_diagram.py:199, design, entrypoint:188, sentinel:341, fix:599, correct:439). NINGUNA es un requiere de artefacto ni un requires de frontmatter: todas son routing o cadenas de QUE SIGUE. No se actualizaron porque estado retirada trae condicion de reapertura, y reescribir 21 referencias afirma una permanencia que el retiro digno no tiene."
+    tres_que_si_mienten_si_el_retiro_se_confirma: "entrypoint/SKILL.md:188 y sentinel/SKILL.md:341 derivan a /nexus-impact como fuente canonica (deriva a puerta cerrada); gen_skill_diagram.py:199 tiene la cadena code-review a rpe a fix escrita a mano en el codigo, asi que el diagrama puede mentir sin que ningun gate lo vea. Propuestas escritas, no ejecutadas."
+    salvedad_de_los_dos_retiros: "[D] impact y trace declaran produce efimero. Su '0 artefactos' NO es evidencia de nada: un artefacto efimero no se cuenta. El retiro descansa solo en los 0 usos escritos y en la resolucion de solape ya declarada. La condicion de reapertura debe leerse contra esa evidencia, no contra el conteo de disco."
+    leccion_general: "Cero medido en 2 campos de 18 no es cero. Y antes de revertir una decision del architect hay que cotejar el registro de decisiones: es la segunda vez que rpe aparece como candidata a contraccion sin que quien lo propone haya leido B3."
+
+  - id: USO-007
+    fecha: "2026-08-26"
+    severity: low
+    status: open
+    familia: ARTEFACTO-SOLO-ESCRITO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D4 (Prueba 3 de la auditoria, que habia quedado como hueco)"
+    reporte: "De los 44 artefactos declarados en produce: 32 tienen lector real, 7 no lo tienen y 2 son no-determinables por contrato efimero."
+    candidatos_a_poda: "[D] structural_debts (nexus-fix, escrito desde 2026-08-18, 0 lectores por ruta y 0 por nombre) - quality_history (nexus-code-review, 0 lectores) - build_log (nexus-build, 8 archivos y 0 lectores). Ninguno se retira aca."
+    solo_escritos_legitimos: "atlas_docs (atlas documenta repos SIN NEXUS: no hay quien lea, por diseno) - agentes_de_proyecto (lo consume el runtime de Claude Code, no una skill)."
+    limite_declarado_del_instrumento: "[D] La Prueba 3 mide consumo POR RUTA de artefacto. No ve consumo por ID (bootstrap_validated se consume como validated_set_ref en nexus-bootstrap:35) ni por invocacion nominal (remediation_plan se consume desde el bloque QUE SIGUE de rpe). H-12 documenta que el acoplamiento por invocacion es dominante en NEXUS, asi que la columna solo-escrito es un PISO, no un veredicto: 2 de los 7 tienen consumo real invisible al metodo."
+    leccion_general: "Un metodo de medicion de consumo debe declarar que clase de acoplamiento ve. Este ve rutas; el acoplamiento dominante del framework es nominal. Sin esa declaracion, la tabla habria acusado a 2 artefactos sanos."
+
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:
