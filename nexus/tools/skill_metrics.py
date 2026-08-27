@@ -65,6 +65,8 @@ import collections
 import glob
 import json
 import os
+import re
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -238,8 +240,136 @@ def guardia(dias=7, verbose=True):
     return cod, out, msg
 
 
+def machine_id():
+    """Hash corto y estable de la maquina. NO anonimiza — el archivo llega por PR desde una
+    cuenta con nombre y correo, y el commit lo firma. Lo unico que hace es evitar que dos
+    personas colisionen en el mismo archivo y no publicar el hostname en claro. Llamarlo
+    anonimizacion seria falsa garantia (CORE §2.6)."""
+    import hashlib
+    import platform
+    semilla = f"{platform.node()}|{os.path.expanduser('~')}"
+    return hashlib.sha256(semilla.encode("utf-8")).hexdigest()[:6]
+
+
+def exportar(dias=30, destino=None):
+    """Agregado minimo del SPEC v2 §8.2. Conteos, nunca contenido.
+
+    Lo que NO viaja, y es deliberado: nombres de proyecto, rutas, ramas, `cwd`, contenido de
+    artefactos, y jamas un transcript. `proyectos` es un CONTEO. Se pierde poder analitico
+    —no se podra decir "esta skill rinde en repos Django y no en FastAPI" con datos ajenos— a
+    cambio de que exportar no sea una decision de privacidad cada vez.
+
+    `sensor` va PRIMERO a proposito (§8.1): con el sensor mudo, todo el bloque `skills` son
+    ceros que se leerian como "alla nadie usa las skills". Un export con `sensor: fired` se
+    descarta entero — no aporta ceros, aporta nada."""
+    from datetime import timedelta
+    # Se normaliza a medianoche: el campo `ventana.desde` que se publica es una FECHA, y si el
+    # filtro corriera desde la hora exacta, el receptor no podria reproducir el conteo con el
+    # dato que recibe. Un agregado que no se puede recomputar desde lo que declara es un numero
+    # sin procedencia.
+    desde = (datetime.now(timezone.utc) - timedelta(days=dias)).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    _, outcome, _ = guardia(dias=7, verbose=False)
+    atribuidos, _, versiones = leer_registros(desde=desde)
+    m = agregar(atribuidos)
+
+    core = "desconocida"
+    try:
+        txt = open(os.path.join(ROOT, "CORE.md"), encoding="utf-8").read(4000)
+        core = re.search(r"^version:\s*(\d+\.\d+\.\d+)", txt, re.M).group(1)
+    except Exception:
+        pass
+
+    # Misma regla que el reporte: el alias NO lleva fila propia (sus registros ya se sumaron a
+    # su canonica). Dos salidas del mismo tool que cuentan distinto son dos verdades.
+    alias = mapa_alias()
+    filas = []
+    for skill in sorted(d for d in os.listdir(os.path.join(HOME, "skills"))
+                        if os.path.isdir(os.path.join(HOME, "skills", d)) and d not in alias):
+        s = m.get(skill)
+        filas.append({"id": skill,
+                      "sesiones": len(s["sesiones"]) if s else 0,
+                      "episodios": s["episodios"] if s else 0,
+                      "proyectos": len(s["proyectos"]) if s else 0,     # CONTEO, no lista
+                      "ultimo": s["ultimo"].date().isoformat() if s and s["ultimo"] else None})
+
+    huecos = []
+    for f in sorted(glob.glob(os.path.join(HOME, "docs", "bugs", "HUECO-*.md"))):
+        try:
+            fm = open(f, encoding="utf-8", errors="replace").read().split("---", 2)[1]
+        except Exception:
+            continue
+        g = lambda k: (re.search(rf"^{k}:\s*(.+)$", fm, re.M).group(1).strip()
+                       if re.search(rf"^{k}:\s*(.+)$", fm, re.M) else None)
+        huecos.append({"id": g("id") or os.path.basename(f)[:-3],
+                       "clase": g("clase"), "estado": g("estado")})
+
+    payload = {
+        "machine_id": machine_id(),
+        "generado": datetime.now(timezone.utc).date().isoformat(),
+        "sensor": outcome,
+        "nexus_core_version": core,
+        "claude_code_version": (versiones.most_common(1)[0][0] if versiones else "desconocida"),
+        "ventana": {"desde": desde.date().isoformat(), "dias": dias},
+        "skills": filas,
+        "huecos": huecos,
+    }
+    destino = destino or os.path.join(ROOT, "telemetria", f"{payload['machine_id']}.yaml")
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        tmp = destino + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            try:
+                import yaml
+                yaml.safe_dump(payload, fh, allow_unicode=True, sort_keys=False, width=100)
+            except ImportError:
+                json.dump(payload, fh, ensure_ascii=False, indent=1)   # JSON es YAML valido
+        os.replace(tmp, destino)
+    except Exception as e:
+        print(f"[export] no se pudo escribir {destino}: {e}")
+        return None, payload
+    return destino, payload
+
+
+def _push_export(destino, machine):
+    """`--push`: rama propia, nunca main, nunca --force, y ABORTA si hay cambios ajenos sin
+    commitear. Un tool que empuja por su cuenta puede llevarse trabajo a medias de quien lo
+    corre — la salvaguarda no es opcional (§9.5)."""
+    rama = f"telemetria/{machine}"
+    rel = os.path.relpath(destino, HOME).replace("\\", "/")
+    try:
+        sucio = subprocess.run(["git", "status", "--porcelain"], cwd=HOME,
+                               capture_output=True, text=True, timeout=60).stdout.splitlines()
+        ajenos = [l for l in sucio if l[3:].strip() != rel]
+        if ajenos:
+            print(f"[export] --push ABORTADO: hay {len(ajenos)} cambio(s) sin commitear ajenos "
+                  f"al export. Commitealos o guardalos antes; este tool no empuja trabajo "
+                  f"a medias de nadie.")
+            for l in ajenos[:5]:
+                print(f"          {l}")
+            return 1
+        for cmd in (["git", "checkout", "-B", rama],
+                    ["git", "add", rel],
+                    ["git", "commit", "-m", f"telemetria: agregado de {machine}"],
+                    ["git", "push", "-u", "origin", rama]):
+            r = subprocess.run(cmd, cwd=HOME, capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                print(f"[export] fallo `{' '.join(cmd[:2])}`: "
+                      f"{(r.stderr or r.stdout).strip().splitlines()[-1][:120]}")
+                return 1
+        print(f"[export] empujado a la rama {rama}")
+        return 0
+    except Exception as e:
+        print(f"[export] --push no se pudo: {type(e).__name__}: {e}")
+        return 1
+
+
 def main():
     ap = argparse.ArgumentParser(description="Uso real de skills desde los transcripts.")
+    ap.add_argument("--export", action="store_true", help="escribe el agregado minimo (§8.2)")
+    ap.add_argument("--push", action="store_true",
+                    help="con --export: empuja a la rama telemetria/<machine_id>")
+    ap.add_argument("--salida", help="con --export: ruta del archivo")
     ap.add_argument("--desde", help="fecha ISO inclusive (YYYY-MM-DD)")
     ap.add_argument("--hasta", help="fecha ISO exclusiva (YYYY-MM-DD) — para backtest")
     ap.add_argument("--umbral", type=int, default=1,
@@ -248,6 +378,17 @@ def main():
     ap.add_argument("--guardia", action="store_true", help="solo el guardia de fragilidad")
     ap.add_argument("--json", action="store_true", help="salida procesable")
     a = ap.parse_args()
+
+    if a.export:
+        destino, payload = exportar(dias=a.dias if a.dias != 7 else 30, destino=a.salida)
+        if destino is None:
+            return 2
+        n = sum(1 for f in payload["skills"] if f["sesiones"])
+        print(f"[export] {os.path.relpath(destino, HOME)} · sensor={payload['sensor']} · "
+              f"{n}/{len(payload['skills'])} skills con uso · {len(payload['huecos'])} huecos")
+        if payload["sensor"] == "fired":
+            print("[export] AVISO: el sensor esta mudo — este export NO aporta ceros, aporta nada")
+        return _push_export(destino, payload["machine_id"]) if a.push else 0
 
     if a.guardia:
         cod, _, _ = guardia(a.dias)
@@ -323,4 +464,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # sys.exit(main()) y no main() a secas: sin esto, TODA ruta que termina con `return` sale
+    # con 0 y un fallo real se reporta como exito. Lo destapo la prueba de --push, que abortaba
+    # correctamente e igual devolvia rc 0 — un verificador que dependiera de ese codigo habria
+    # dado PASA sobre un push abortado.
+    sys.exit(main())

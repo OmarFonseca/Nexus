@@ -109,9 +109,21 @@ def _c_huecos_con_verificador():
 
 
 def _c_telemetria():
+    """Pasa solo con telemetria de OTRA maquina. El propio export no cuenta: el criterio es que
+    alguien mas haya instalado NEXUS y exportado, y contar el archivo propio lo daria por
+    cumplido en el momento exacto en que uno corre `--export`. Falso verde detectado al
+    exportar por primera vez: S5.4 salto a PASA con un solo archivo, el mio."""
     g = glob.glob(os.path.join(ROOT, "telemetria", "*.yaml"))
-    print(f"archivos de telemetria: {len(g)}")
-    return 0 if g else 1
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        from skill_metrics import machine_id
+        propio = machine_id()
+    except Exception:
+        propio = None
+    ajenos = [f for f in g if propio not in os.path.basename(f)] if propio else g
+    print(f"telemetria: {len(g)} archivo(s), {len(ajenos)} de otra maquina"
+          + (f" (propio: {propio})" if propio else ""))
+    return 0 if ajenos else 1
 
 
 def _c_inv004():
@@ -264,7 +276,29 @@ def _c_charter_sin_uso():
         return 1
 
 
-AUX = {"--frescura": _c_frescura,
+def _c_export_sin_fugas():
+    """La direccion que importa del export no es que el comando corra: es que NO FILTRE. Se busca
+    en el archivo lo que el SPEC §8.2 prohibe — rutas, hostname, usuario, nombres de proyecto,
+    ramas, cwd, transcripts. Un export que se escribe bien y filtra un path es peor que ninguno."""
+    import re as _re
+    g = glob.glob(os.path.join(ROOT, "telemetria", "*.yaml"))
+    if not g:
+        print("sin export: corre --export primero")
+        return 1
+    crudo = open(g[-1], encoding="utf-8", errors="replace").read()
+    prohibido = {
+        "ruta absoluta": r"[A-Za-z]:[\/]",
+        "usuario": _re.escape(os.path.basename(os.path.expanduser("~"))),
+        "nombre de proyecto": r"Proyectos_MOFV|asistente-voz|agents-template",
+        "cwd/rama/transcript": r"cwd|gitBranch|\.jsonl",
+    }
+    fugas = [n for n, pat in prohibido.items() if _re.search(pat, crudo, _re.I)]
+    print(f"{os.path.basename(g[-1])}: " + ("sin fugas" if not fugas else f"FUGA -> {fugas}"))
+    return 0 if not fugas else 1
+
+
+AUX = {"--export-sin-fugas": _c_export_sin_fugas,
+       "--frescura": _c_frescura,
        "--contar-charters": _c_charters,
        "--charter-sin-uso": _c_charter_sin_uso,
        "--contar-huecos-con-verificador": _c_huecos_con_verificador,
@@ -453,9 +487,12 @@ def anotar_regresion(plan_path, regresiones):
             __import__("datetime").timezone.utc).date().isoformat()
         for g in regresiones:
             pat = re.compile(rf"^(      - id: {re.escape(g['id'])}\n)", re.M)
-            if not pat.search(fm) or f"regresion: {{fecha: \"{hoy}\", id: {g['id']}" in fm:
+            if not pat.search(fm) or f"regresion: {{fecha: {hoy}, id: {g['id']}" in fm:
                 continue
-            fm = pat.sub(rf"\1        regresion: {{fecha: \"{hoy}\", "
+            # Sin comillas: en un rf-string el `\"` queda LITERAL y la fecha salia como
+            # '\"2026-08-27\"' dentro del YAML. Parseaba —por eso no reventó nada— pero el
+            # valor quedaba con las comillas adentro. Una fecha ISO no necesita comillas.
+            fm = pat.sub(rf"\1        regresion: {{fecha: {hoy}, "
                          rf"id: {g['id']}, antes: PASA, ahora: FALLA}}\n", fm, count=1)
         open(plan_path, "w", encoding="utf-8", newline="").write("---" + fm + "---" + cuerpo)
         return True
