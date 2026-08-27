@@ -23,7 +23,7 @@ GARANTIAS:
   - backup: copia settings.json a settings.json.bak-<timestamp>-proyecto-gate antes de escribir.
   - rutas con FORWARD SLASHES siempre (en Windows un `\\t` en la ruta se interpretaria como TAB).
 """
-import sys, os, json, shutil, tempfile, datetime
+import sys, os, json, shutil, tempfile, datetime, subprocess, time
 from pathlib import Path
 
 # hooks/install/install.py  ->  HOOKS_DIR = hooks/
@@ -119,6 +119,45 @@ def atomic_write(path, obj):
         except Exception: pass
         raise
 
+SMOKE_SCRIPT = HOOKS_DIR.parent / "nexus" / "tools" / "smoke_timeout.py"
+SMOKE_MARCA = Path.home() / ".claude" / ".smoke-timeout-ok"
+DEPENDE_DEL_SMOKE = {"verificador_sessionstart.py"}
+
+
+def _smoke_o_excluir(wiring):
+    """Corre el smoke test la PRIMERA vez en cada maquina (marca en disco con su plataforma).
+    Si no contiene el arbol, quita del cableado los hooks que disparan el runner."""
+    if not SMOKE_SCRIPT.is_file():
+        return wiring
+    plataforma = f"{os.name}-{sys.platform}"
+    try:
+        if SMOKE_MARCA.is_file() and plataforma in SMOKE_MARCA.read_text(encoding="utf-8"):
+            return wiring                     # ya validado en esta maquina y plataforma
+    except Exception:
+        pass
+    print("  smoke   : probando que el timeout mate el arbol de procesos (~6 s)...")
+    try:
+        r = subprocess.run([sys.executable, str(SMOKE_SCRIPT)],
+                           capture_output=True, text=True, timeout=180)
+        salida = (r.stdout or r.stderr).strip().splitlines()
+        ok = r.returncode == 0
+    except Exception as e:
+        salida, ok = [f"no se pudo correr: {e}"], False
+    for linea in salida[-2:]:
+        print(f"            {linea}")
+    if ok:
+        try:
+            SMOKE_MARCA.write_text(f"{plataforma} ok {time.strftime('%Y-%m-%d')}\n",
+                                   encoding="utf-8")
+        except Exception:
+            pass
+        return wiring
+    print("  !         el timeout NO contiene en esta maquina: NO se cablea el disparo del")
+    print("            runner en SessionStart. El resto del cableado sigue. Corre a mano")
+    print("            'python nexus/tools/smoke_timeout.py --verbose' para ver por que.")
+    return [f for f in wiring if f[2] not in DEPENDE_DEL_SMOKE]
+
+
 def main():
     argv = sys.argv[1:]
     uninstall = "--uninstall" in argv
@@ -138,6 +177,15 @@ def main():
             print(f"  ! faltan scripts en {HOOKS_DIR}: {faltan}. Abortando.")
             sys.exit(1)
 
+    # Smoke test de contencion: el timeout del runner depende del SO (taskkill /T en Windows,
+    # killpg en POSIX). Si en ESTA maquina no mata el arbol, un verificador colgado deja procesos
+    # vivos y el background de cada arranque se acumula. Se prueba antes de cablear y, si falla,
+    # se cablea todo MENOS el hook que dispara el runner. No abortamos la instalacion entera: el
+    # resto del enforcement es independiente y quitarlo por esto seria peor.
+    wiring = list(WIRING)
+    if not uninstall and not dry:
+        wiring = _smoke_o_excluir(wiring)
+
     settings = load_settings(settings_path)
     hooks = settings.setdefault("hooks", {})
 
@@ -154,7 +202,7 @@ def main():
         arr[:] = [e for e in arr if not is_ours(e) and not is_legacy(event, e)]
         removed += before - len(arr)
 
-    for event, matcher, script, timeout in WIRING:
+    for event, matcher, script, timeout in wiring:
         if not uninstall:
             hooks.setdefault(event, []).append(entry_for(matcher, script, timeout))
             added += 1

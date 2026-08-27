@@ -182,6 +182,54 @@ if os.path.isfile(GEN):
 else:
     warns.append("C6 diagrama: falta nexus/tools/gen_skill_diagram.py (parser)")
 
+# C7 — esquema de fichas (bugs y huecos): dos reglas que salieron de romperlas en vivo.
+#
+# C7a  Un verificador debe EMITIR SALIDA al pasar. `rc 0` sin nada escrito no distingue "el
+#      defecto no se reproduce" de "el comando no corrio": medido el 2026-08-27, un comando mal
+#      formado en Windows devuelve 0 con stdout y stderr vacios. El runner ya lo trata como
+#      NO_VERIFICABLE; aca se avisa al AUTOR, cuando todavia puede elegir otro comando.
+#
+# C7b  Una precondicion prueba la dependencia QUE CUELGA, no un proxy suyo. Caso real del mismo
+#      dia: `test -f .env` como guarda de un repro que se colgaba por Langfuse — el `.env` existia,
+#      la guarda pasaba y el verificador se colgaba igual. Una guarda que no mide lo que frena da
+#      la sensacion de estar protegido, que es peor que no tenerla.
+FORMAS_SILENCIOSAS = ("test -f", "test -d", "test -e", "grep -q", "[ -f", "[ -e", "[ -d")
+fichas_docs = os.path.join(ROOT, "docs", "bugs")
+if os.path.isdir(fichas_docs):
+    for _fn in sorted(os.listdir(fichas_docs)):
+        if not _fn.endswith(".md"):
+            continue
+        try:
+            _txt = rd(os.path.join(fichas_docs, _fn))
+        except Exception:
+            continue
+        _fm = _txt.split("---")[1] if _txt.startswith("---") else ""
+        _mv = re.search(r"^verificador:\s*(.+)$", _fm, re.M)
+        _ver = _mv.group(1).strip() if _mv else ""
+        if _ver and _ver != "null":
+            _base = _ver.split("#")[0].strip().strip('"')
+            if any(_base.startswith(f) or f" {f}" in _base for f in FORMAS_SILENCIOSAS):
+                warns.append(
+                    f"C7a ficha {_fn}: el verificador usa una forma tipicamente SILENCIOSA "
+                    f"({_base[:40]}...). Un verificador que pasa sin escribir nada es "
+                    f"indistinguible de uno que no corrio — el runner lo marcara NO_VERIFICABLE. "
+                    f"Usa un comando que imprima su resultado")
+        # C7b: la precondicion no puede ser solo presencia de archivo cuando el verificador
+        # sale a la red. No es mecanizable en general; si lo es este caso concreto y frecuente.
+        _pre = re.search(r"^precondiciones:[ \t]*$(.*?)(?=^[a-z_]+:|^---)", _txt, re.M | re.S)
+        if _pre and _ver:
+            _bloque = _pre.group(1)
+            _solo_archivo = ("cmd:" in _bloque and
+                             all(any(f in _l for f in ("test -f", "test -d", "test -e"))
+                                 for _l in _bloque.splitlines() if "cmd:" in _l))
+            _sale_a_red = any(k in _txt.lower() for k in
+                              ("langfuse", "llm real", "http", "socket", "api", "remoto"))
+            if _solo_archivo and _sale_a_red:
+                warns.append(
+                    f"C7b ficha {_fn}: sus precondiciones solo comprueban presencia de archivos, "
+                    f"pero el verificador depende de un servicio remoto. Prueba la dependencia "
+                    f"que cuelga (alcanzabilidad), no un proxy de ella")
+
 # ---------------------------------------------------------------- veredicto
 w = sys.stderr.write
 if warns:

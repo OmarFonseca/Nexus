@@ -216,11 +216,17 @@ def _precondiciones(ficha):
         # no-codicioso matchea la cadena vacia y devuelve precondiciones fantasma que el
         # runner ignora en silencio: la ficha declara una guarda y no se aplica ninguna.
         def _campo(linea, nombre):
-            for pat in (rf'{nombre}:\s*"([^"]+)"', rf"{nombre}:\s*'([^']+)'",
+            # `(?:[^"\\]|\\.)*` — admite comillas ESCAPADAS dentro del valor. Con `[^"]+` el
+            # valor se cortaba en el primer \" y una precondicion como
+            #   cmd: "python -c \"import yaml\""
+            # quedaba en `python -c \` : un comando roto que falla SIEMPRE. La ficha parecia
+            # tener guarda, la guarda parecia funcionar (cortaba rapido) y en realidad no medea
+            # nada — el falso verde exacto que las precondiciones vienen a evitar.
+            for pat in (rf'{nombre}:\s*"((?:[^"\\]|\\.)*)"', rf"{nombre}:\s*'((?:[^'\\]|\\.)*)'",
                         rf"{nombre}:\s*([^,}}\n]+)"):
                 mm = re.search(pat, linea)
                 if mm and mm.group(1).strip():
-                    return mm.group(1).strip()
+                    return mm.group(1).strip().replace('\\"', '"').replace("\\'", "'")
             return ""
         out = []
         for linea in m.group(1).splitlines():
@@ -238,6 +244,8 @@ def reabrir(res):
     """FALLA -> reabre la ficha LOCAL. Toca SOLO el front-matter; el cuerpo queda intacto."""
     if res["origen"] != "local":
         return False                        # §9 C1: nunca escribir en el clon de otro repo
+    if res["estado"] not in ("cerrado", "descartado", "verificado", "desplegado"):
+        return False                        # ya estaba abierto: no hay nada que reabrir
     try:
         txt = open(res["path"], encoding="utf-8", errors="replace").read()
         _, fm_txt, cuerpo = _fm(txt)
