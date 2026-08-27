@@ -240,6 +240,51 @@ def _precondiciones(ficha):
         return []
 
 
+def avanzar_ventana(res):
+    """Un hueco `verificado` cierra cuando su verificador siguio en PASA durante N sesiones.
+
+    Se cuenta con `evlog.sesiones_observadas(desde=<fecha del verificado>)`, que existe justo
+    para esto: distinguir "todavia no ocurrio" de "no pasa". El `desde` no es opcional — sin el,
+    un hueco verificado hoy heredaria toda la observacion de sesiones que no vivio y cerraria de
+    inmediato (la leccion W4-VENTANA-GLOBAL).
+
+    Solo avanza con el verificador en PASA. Un FALLA no decrementa: reabre, que es otra cosa."""
+    if res["clase"] != "PASA" or res["origen"] != "local" or res["estado"] != "verificado":
+        return None
+    try:
+        txt = open(res["path"], encoding="utf-8", errors="replace").read()
+        _, fm_txt, cuerpo = _fm(txt)
+        m = re.search(r"^ventana_cierre:\s*\{sesiones_requeridas:\s*(\d+),\s*observadas:\s*(\d+)\}",
+                      fm_txt, re.M)
+        if not m:
+            return None
+        req = int(m.group(1))
+        desde = None
+        d = re.search(r"^\s*fecha:\s*\"?(\d{4}-\d{2}-\d{2})", fm_txt[fm_txt.find("verificado_en:"):], re.M) \
+            if "verificado_en:" in fm_txt else None
+        if d:
+            desde = d.group(1)
+        sys.path.insert(0, os.path.join(HOME_NEXUS, "tools"))
+        from evlog import sesiones_observadas
+        obs = sesiones_observadas(HOME, desde=desde)
+        nuevo_fm = re.sub(r"^ventana_cierre:.*$",
+                          f"ventana_cierre: {{sesiones_requeridas: {req}, observadas: {obs}}}",
+                          fm_txt, count=1, flags=re.M)
+        cerro = obs >= req
+        if cerro:
+            nuevo_fm = re.sub(r"^estado:\s*verificado\s*$", "estado: cerrado",
+                              nuevo_fm, count=1, flags=re.M)
+            nuevo_fm += (f"cerrado:\n  fecha: {datetime.now(timezone.utc).date().isoformat()}\n"
+                         f"  por: ventana_de_observacion\n"
+                         f"  detalle: \"{obs}/{req} sesiones con el verificador en PASA desde "
+                         f"{desde or 'el inicio'}\"\n")
+        if nuevo_fm != fm_txt:
+            open(res["path"], "w", encoding="utf-8").write("---" + nuevo_fm + "---" + cuerpo)
+        return {"id": res["id"], "observadas": obs, "requeridas": req, "cerro": cerro}
+    except Exception:
+        return None
+
+
 def reabrir(res):
     """FALLA -> reabre la ficha LOCAL. Toca SOLO el front-matter; el cuerpo queda intacto."""
     if res["origen"] != "local":
@@ -340,15 +385,21 @@ def main():
             continue
         res.append(evaluar(f, repo, dry=a.dry_run))
 
-    reabiertas = []
+    reabiertas, ventanas = [], []
     if not a.dry_run and not a.no_reabrir:
         for r in res:
             if r["clase"] == "FALLA" and reabrir(r):
                 reabiertas.append(r["id"])
+    if not a.dry_run:
+        for r in res:
+            v = avanzar_ventana(r)
+            if v:
+                ventanas.append(v)
 
     payload = {"repo": repo, "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "completo": True, "solo_unitario": not a.all,
-               "resultados": res, "saltadas": saltadas, "reabiertas": reabiertas}
+               "resultados": res, "saltadas": saltadas, "reabiertas": reabiertas,
+               "ventanas": ventanas}
 
     if a.salida:
         # Escritura ATOMICA: tmp + replace. Si el proceso muere a la mitad, el archivo final
@@ -382,6 +433,9 @@ def main():
               f"{', '.join(f'{i} [{c}]' for i, c in saltadas[:6])}")
     if reabiertas:
         print(f"  *** REABIERTAS: {', '.join(reabiertas)}")
+    for v in ventanas:
+        print(f"  ventana {v['id']}: {v['observadas']}/{v['requeridas']} sesiones"
+              + ("  *** CERRADO" if v["cerro"] else ""))
     if any(r["origen"] == "nexus_remoto" for r in res):
         print("  (*) hueco de NEXUS: su resultado NO se escribe en la ficha; va al export (C1)")
     print(f"  tiempo total: {sum(r['seg'] for r in res):.1f}s")

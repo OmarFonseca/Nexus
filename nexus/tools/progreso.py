@@ -297,7 +297,26 @@ def _c_export_sin_fugas():
     return 0 if not fugas else 1
 
 
-AUX = {"--export-sin-fugas": _c_export_sin_fugas,
+def _c_hueco_cerrado():
+    """S4.3: un hueco recorrio la vuelta ENTERA y cerro por ventana cumplida. Falla mientras
+    ninguno haya llegado — que es lo correcto: la ventana la cierra el calendario, no un comando."""
+    import re as _re
+    cerrados, en_ventana = [], []
+    for f in glob.glob(os.path.join(HOME, "docs", "bugs", "HUECO-*.md")):
+        t = open(f, encoding="utf-8", errors="replace").read()
+        if _re.search(r"^estado:\s*cerrado", t, _re.M):
+            cerrados.append(os.path.basename(f)[:-3])
+        m = _re.search(r"observadas:\s*(\d+)\}", t)
+        r = _re.search(r"sesiones_requeridas:\s*(\d+)", t)
+        if m and r and not cerrados[-1:] == [os.path.basename(f)[:-3]]:
+            en_ventana.append(f"{os.path.basename(f)[:-3]} {m.group(1)}/{r.group(1)}")
+    print(f"huecos cerrados: {len(cerrados)}" + (f" -> {cerrados}" if cerrados else "")
+          + (f" · en ventana: {', '.join(en_ventana)}" if en_ventana else ""))
+    return 0 if cerrados else 1
+
+
+AUX = {"--hueco-cerrado": _c_hueco_cerrado,
+       "--export-sin-fugas": _c_export_sin_fugas,
        "--frescura": _c_frescura,
        "--contar-charters": _c_charters,
        "--charter-sin-uso": _c_charter_sin_uso,
