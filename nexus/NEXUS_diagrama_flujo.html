@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="generator" content="nexus/tools/gen_skill_diagram.py">
-<meta name="nexus-skill-signature" content="b6a2af630952553d">
+<meta name="nexus-skill-signature" content="51cd1e78032ba70d">
 <title>NEXUS — Diagrama de Flujo</title>
 <style>
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#30363d;--txt:#e6edf3;
@@ -71,7 +71,7 @@ border-top:1px solid var(--border);text-align:center}
 .sig{font-family:Consolas,monospace;color:#8b949e}
 </style>
 </head><body>
-<!-- nexus-skill-signature: b6a2af630952553d -->
+<!-- nexus-skill-signature: 51cd1e78032ba70d -->
 <header><div class='wrap'>
 <h1>NEXUS — Diagrama de Flujo</h1>
 <p>Refleja <b>en vivo</b> el estado de NEXUS: generado desde el inventario de skills (<code>skills/nexus*/SKILL.md</code>), sin Mermaid/JS/CDN. Se <b>autoregenera</b> cuando NEXUS cambia (hook pre-commit); <code>nexus-health</code> audita su frescura.</p>
@@ -111,5 +111,5 @@ border-top:1px solid var(--border);text-align:center}
 <table><tr><th>Elemento</th><th>Significado</th></tr><tr><td>banda de color</td><td>capa NEXUS (1 / 2 / 2-rev / 3 / K / meta / companion)</td></tr><tr><td>chip</td><td>skill instalada (hover = descripcion) · sub-label = runtime_mode</td></tr><tr><td>nodo en cadena</td><td>paso de un flujo estructural</td></tr><tr><td>nodo punteado</td><td>gate / decision del architect</td></tr><tr><td>nodo verde</td><td>estado terminal</td></tr></table>
 <p class="note" style="margin-top:14px"><b>Invariante central (CORE 3):</b> las skills <b>proponen</b>, el architect <b>dispone</b>. Ninguna skill commitea ni pushea; solo CORRECT-apply y BUILD escriben codigo productivo (working-tree, bajo gate).</p>
 </main>
-<footer>Diagrama determinista generado desde el inventario de skills · firma <span class="sig">b6a2af630952553d</span> · se autoregenera al cambiar NEXUS (pre-commit) · manual: <code>python nexus/tools/gen_skill_diagram.py --write</code></footer>
+<footer>Diagrama determinista generado desde el inventario de skills · firma <span class="sig">51cd1e78032ba70d</span> · se autoregenera al cambiar NEXUS (pre-commit) · manual: <code>python nexus/tools/gen_skill_diagram.py --write</code></footer>
 </body></html>

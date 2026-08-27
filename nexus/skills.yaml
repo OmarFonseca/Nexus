@@ -657,3 +657,39 @@ skills:
       - {con: nexus-create-skills, donde: S8, resolucion: fusion candidata — DIFERIDA al re-audit; activa hasta entonces}
     metricas: {disparos: no_computable, hallazgo: agentes derivados en uso}
     estado: activa
+
+  # ---------- EFIMERAS OBSERVADAS (nunca versionadas; se registran para cerrar el punto 6) ----------
+  # No son contraccion del catalogo: NUNCA tuvieron fila ni commit (`git log --all -- skills/<x>`
+  # vacio, verificado 2026-08-27). Corrieron de verdad en una sesion y se borraron sin pasar por el
+  # manifiesto. La fila existe para que el punto 6 del check distinga "skill efimera ya explicada"
+  # de "skill con uso real que nadie declaro", que es lo que ese punto debe cazar.
+
+  - id: graphify
+    tipo: efimera_externa
+    capa: n/a
+    runtime_mode: mechanical
+    puertas: []
+    proposito: herramienta externa (Graphify) instalada un dia para evaluarla sobre ~/.claude
+    requiere: []
+    produce: []
+    divergencia_invocacion: 'n/a — nunca declaro contrato'
+    solapes: []
+    metricas: {disparos: 57, ventana: "2026-08-23 (un dia)", fuente: transcripts}
+    estado: retirada
+    fecha_retiro: "2026-08-23"
+    razon: "instalada para la evaluacion de nexus/DESIGN_graphify-que-aporta-a-nexus.md y desinstalada al terminar. Nunca fue del catalogo NEXUS"
+
+  - id: medir-capa-c
+    tipo: efimera_local
+    capa: n/a
+    runtime_mode: mechanical
+    puertas: []
+    proposito: skill ad-hoc de una sesion de medicion; sin contrato ni artefacto declarado
+    requiere: []
+    produce: []
+    divergencia_invocacion: 'n/a — nunca declaro contrato'
+    solapes: []
+    metricas: {disparos: 31, ventana: "2026-08-25 (un dia)", fuente: transcripts}
+    estado: retirada
+    fecha_retiro: "2026-08-25"
+    razon: "creada y borrada en la misma sesion, sin commit. Se registra porque corrio, no porque haya sido catalogo"

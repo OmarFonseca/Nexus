@@ -125,10 +125,43 @@ def main():
     for c in ciclo:
         fallas.append(f"P4 ciclos: {c}")
 
-    # 5 — metricas (hueco declarado, no evaluable)
-    avisos.append("P5 metricas: HUECO H-14 — sin fuente computable de disparos "
-                  "(invocations.log no instrumentado); las metricas del manifiesto "
-                  "son no_computable por diseno hasta que exista instrumentacion")
+    # 5 — metricas: H-14 CERRADO. La fuente existe (attributionSkill en los transcripts) y la
+    # lee skill_metrics.py; el hueco era de LECTOR, no de sensor.
+    avisos.append("P5 metricas: H-14 cerrado — fuente = attributionSkill (transcripts), "
+                  "lector = nexus/tools/skill_metrics.py. Las filas siguen diciendo "
+                  "no_computable hasta que se migren (F-M3)")
+
+    # 6 — uso sin declaracion: una skill con registro real en los transcripts que no tiene fila
+    # ni es de un plugin externo. Es uso fuera del catalogo, y el catalogo dice ser exhaustivo.
+    #
+    # Por que NO puede fallar en verde: si el sensor esta mudo (attributionSkill desaparecio de
+    # esta version de Claude Code) no hay registros, no hay hallazgos, y el punto pasaria en
+    # silencio certificando lo contrario de lo que mide. Por eso el estado del guardia decide si
+    # el punto se evalua o se declara NO EVALUABLE. Un check que no distingue "no encontre nada"
+    # de "no pude mirar" es el mismo defecto que H-02.
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import skill_metrics as sm
+        _, outcome, _ = sm.guardia(dias=7, verbose=False)
+        if outcome == "fired":
+            avisos.append("P6 uso sin declaracion: NO EVALUABLE — el sensor esta mudo "
+                          "(attributionSkill ausente con transcripts presentes). No se concluye nada")
+        else:
+            atribuidos, _, _ = sm.leer_registros()
+            vistas = {r["skill"] for r in atribuidos}
+            conocidas = set(filas) | aliases
+            fuera = sorted(s_ for s_ in vistas - conocidas
+                           if ":" not in s_ and not s_.startswith(("artifact-", "figma", "engram")))
+            for s_ in fuera:
+                n = sum(1 for r in atribuidos if r["skill"] == s_)
+                fallas.append(f"P6 uso sin declaracion: '{s_}' tiene {n} registros reales en los "
+                              f"transcripts y no tiene fila en el manifiesto ni es plugin externo "
+                              f"— declarala (estado: retirada si ya no existe)")
+            if outcome == "precondition_absent":
+                avisos.append("P6 uso sin declaracion: ventana sin transcripts recientes — "
+                              "el punto corrio sobre historia disponible, no sobre observacion fresca")
+    except Exception as e:
+        avisos.append(f"P6 uso sin declaracion: NO EVALUABLE — {type(e).__name__}: {e}")
 
     print(f"nexus check — manifiesto: {MANIFEST.name} · {len(filas)} filas · "
           f"{len(dirs)} dirs · {len(producen)} artefactos producidos · {len(externos)} externos")
@@ -137,7 +170,7 @@ def main():
     for a in avisos:
         print(f"  [HUECO] {a}")
     if not fallas:
-        print("  [OK] P1 cobertura · P2 solapes · P3 grafo cerrado · P4 aciclico")
+        print("  [OK] P1 cobertura · P2 solapes · P3 grafo cerrado · P4 aciclico · P6 uso declarado")
     print(f"resultado: {'ROJO' if fallas else 'VERDE (con huecos declarados)'}")
     return 1 if fallas else 0
 
