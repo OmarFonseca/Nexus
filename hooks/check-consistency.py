@@ -214,6 +214,21 @@ if os.path.isdir(fichas_docs):
                     f"({_base[:40]}...). Un verificador que pasa sin escribir nada es "
                     f"indistinguible de uno que no corrio — el runner lo marcara NO_VERIFICABLE. "
                     f"Usa un comando que imprima su resultado")
+        # C7c — doctrina C5: un verificador se acepta con su prueba en AMBAS direcciones. La
+        # direccion "pasa" la ejerce el propio verificador al correr; la direccion "falla" solo
+        # queda registrada en `fallo_registrado`. Sin el, la ficha probo una sola direccion, y de
+        # ahi salieron los dos falsos del 2026-08-27 (el verde de las precondiciones truncadas y
+        # el rojo de --check-parte). Solo se avisa en fichas NUEVAS: exigirlo a las 27 existentes
+        # obligaria a reconstruir fallos de bugs cerrados hace meses, que cuesta mas de lo que dice.
+        if _ver and _ver != "null":
+            _tiene_fallo = re.search(r"^fallo_registrado:\s*(?!null\s*$)\S", _fm, re.M)
+            _es_hueco = re.search(r"^tipo:\s*hueco", _fm, re.M)
+            if not _tiene_fallo and _es_hueco:
+                warns.append(
+                    f"C7c ficha {_fn}: tiene verificador y no declara `fallo_registrado`. "
+                    f"Eso deja probada una sola direccion — que pasa hoy — y no que falle cuando "
+                    f"el defecto esta presente. Un verificador que nunca fallo no demostro que "
+                    f"sirva, solo que corre (doctrina C5)")
         # C7b: la precondicion no puede ser solo presencia de archivo cuando el verificador
         # sale a la red. No es mecanizable en general; si lo es este caso concreto y frecuente.
         _pre = re.search(r"^precondiciones:[ \t]*$(.*?)(?=^[a-z_]+:|^---)", _txt, re.M | re.S)

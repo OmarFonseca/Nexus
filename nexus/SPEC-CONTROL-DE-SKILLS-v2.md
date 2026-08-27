@@ -469,6 +469,30 @@ Validado en `hooks/check-consistency.py` (pre-commit, barato: lee YAML, no ejecu
 `fallo_registrado`, el estado `verificado` no cuenta** — la ficha puede cerrarse por la via 2 de
 observacion (v1 §5.1, marcada `[I]`), nunca por la via fuerte.
 
+### C5 — Un verificador se acepta con su prueba en AMBAS direcciones (doctrina, 2026-08-27)
+
+Todo verificador —de ficha o de checkpoint— se acepta solo si al crearlo se ejecutaron **las dos**
+pruebas: **pasa contra lo real** y **falla contra su ausencia**. Una sola direccion no distingue un
+verificador que mide de uno que siempre dice lo mismo.
+
+Van dos casos propios, uno de cada signo, y ninguno lo habria pasado esta regla:
+
+| | que se creyo | que pasaba |
+|---|---|---|
+| **falso verde** | las precondiciones cortaban en 0.1 s, "funcionaban" | el parser truncaba el comando en la comilla escapada: `python -c \` falla SIEMPRE, y nunca se ejecuto la guarda. Faltaba probar que **pasa** cuando el servicio esta arriba |
+| **falso rojo** | `--check-parte` decia "falta el bloque de skills" | el bloque existia; el checker buscaba `"skills sin registro"` y el parte emite `"skills sin uso en 30d"`. Faltaba probar que **falla** cuando el bloque no esta |
+
+Los dos son la misma omision con distinto signo: se probo una direccion y se dio por buena la otra.
+
+**Como se registra.** El campo `fallo_registrado` (C4) cubre la direccion "falla": documenta el
+fallo previo con fecha, sha y salida. La direccion "pasa" queda en el `verificador` mismo, que el
+runner ejecuta. Una ficha con `verificador` y sin `fallo_registrado` tiene una sola direccion
+probada, y `check-consistency` lo avisa (C7c).
+
+**Alcance.** Se exige a fichas y checkpoints NUEVOS. Las 27 existentes no lo llevan
+retroactivamente (C4): reconstruir el fallo de un bug cerrado hace meses cuesta mas de lo que
+informa. El aviso las distingue, no las bloquea.
+
 ### 9.5 No bloqueantes de esta pasada
 
 **Parte de guardia — vocabulario y contradicciones.** Nunca dice "muerta": dice

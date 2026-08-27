@@ -43,6 +43,10 @@ WIRING = [
     ("UserPromptSubmit", "",                                       "knowledge_first.py",       10),
     ("PostToolUse",      "Write|Edit|MultiEdit|NotebookEdit",      "lexico_guard.py",          15),
     ("PostToolUse",      "Write|Edit|MultiEdit",                   "procedencia_gate.py",      15),
+    # Pre bloquea el Write completo (tiene el contenido antes de tocar disco); Post caza el Edit,
+    # cuyo resultado no viaja en el input del tool. Dos eventos porque son dos alcances distintos.
+    ("PreToolUse",       "Write",                                  "yaml_guard.py",            10),
+    ("PostToolUse",      "Edit|MultiEdit",                         "yaml_guard.py",            10),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia
