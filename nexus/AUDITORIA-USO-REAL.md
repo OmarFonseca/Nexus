@@ -228,6 +228,82 @@ del mismo día, sobre el contenido de ese archivo, encontró que **el 58% de sus
 
 ---
 
+## 4.5 ¿Y funcionan? — cuatro pruebas, tres medibles hoy sin instrumentar nada
+
+La versión anterior de este reporte decía que no se podía responder «¿funciona?» sin
+instrumentar. **Era una conclusión apresurada:** hay evidencia acumulada que no se había
+mirado. «Funciona» tiene cuatro significados distintos, y tres se pueden medir ya.
+
+### Prueba 1 — ¿produce un artefacto válido?
+
+La más básica: la skill corre y lo que escribe se puede leer.
+
+`[D]` 11 artefactos principales de `adv`, verificados: **9 parsean sin problema**. Los 2
+restantes —`inventory.yaml` y `validation.yaml`— parsean pero **no traen los campos que yo
+esperaba**, y esa expectativa la inventé sin leer el contrato: **no cuentan como fallo, cuentan
+como prueba mal construida.** *(Tercera vez en esta sesión que un verificador propio fabrica su
+criterio. Declarado, no escondido.)*
+
+**Esta prueba tiene un fallo real documentado en el ledger:** `nexus-extract` llegó a escribir
+`flows.yaml` con código sin escapar, dejándolo **no parseable**. La skill «corrió bien» y
+produjo un artefacto roto. **Sin esta prueba, eso pasa inadvertido.**
+
+### Prueba 2 — ¿discrimina? *(la que más informa)*
+
+**Una skill de verificación que siempre dice «verde» no está funcionando: está decorando.**
+Funciona la que **a veces dice que no**. Medible hoy en todas las que dejan histórico:
+
+| Skill | Corridas con histórico | ¿Alguna vez dijo que no? | Lectura |
+|---|---|---|---|
+| **`nexus-sentinel`** | **18** snapshots | **sí**: 4 clasificaciones distintas, deuda de **0 a 443** | **discrimina bien** |
+| **`nexus-audit`** | 5 artefactos | **sí**: **82 hallazgos** acumulados | **discrimina** |
+| **`nexus-code-review`** | 3 reportes | **sí**: 3 + 3 + 5 hallazgos | **discrimina** |
+| **`nexus-health`** | **63** corridas | **sí, poco**: 1 UNHEALTHY, 1 DEGRADED, 1 con notas — **3 de 63 (4.8%)** | discrimina, pero rara vez |
+| **`nexus-testing`** | 6 reportes | **no**: 3 con `fail: 0`, 3 sin hallazgos | **nunca falló nada aún** |
+
+**La serie de `sentinel` es la mejor evidencia de funcionamiento del framework entero:**
+
+```
+2026-06-02  score   0  healthy      2026-08-08  score 165  critical_debt
+2026-07-15  score 272  critical_debt 2026-08-17  score 443  critical_debt
+2026-07-27  score   5  healthy      2026-08-20  score  26  elevated
+```
+
+Sube y baja **siguiendo el estado real del proyecto**. Un instrumento que se mueve con la
+realidad no es papelería, es un termómetro.
+
+**Y `nexus-testing` es la contracara honesta:** 6 corridas, cero fallos encontrados. Su propósito
+declarado es *detectar el fix que no arregló nada*. **Nunca detectó uno.** Puede ser que los
+fixes fueran buenos, o que no esté mirando donde debe. Con 6 corridas no alcanza para saberlo —
+pero es la única de las cinco que no tiene ni un «no» en su haber.
+
+### Prueba 3 — ¿alguien consume su salida?
+
+Un artefacto que nadie lee es papelería aunque sea correcto. Medible por referencias cruzadas
+entre artefactos. **No la corrí en esta pasada** — queda declarada como hueco, no como
+resultado.
+
+### Prueba 4 — ¿atrapó algo que sin ella no se habría visto?
+
+La definición fuerte, y **la única que no se puede automatizar**: exige un caso concreto con su
+fecha. El ledger tiene varios (`nexus-fix` y el bug del formulario, `nexus-explorar` y la guarda
+que suprimía al dispatcher), pero **están escritos por quien los vivió**, no medidos.
+
+### Qué se puede afirmar ahora, y qué sigue faltando
+
+| Nivel | Estado |
+|---|---|
+| «no está rota» | **medible hoy** — 9 de 11 artefactos válidos |
+| «discrimina» | **medible hoy** — 4 de 5 skills con histórico dijeron «no» alguna vez |
+| «su salida se consume» | medible, no corrido |
+| «aportó valor» | **no automatizable**, exige caso por caso |
+
+**El nivel que sigue faltando no es «¿funciona?» sino «¿cuántas veces corrió y con qué
+resultado?».** Para eso sí hace falta instrumentar: hoy sé que `sentinel` produjo 18 snapshots,
+pero no si corrió 18 veces o 40 con 22 corridas que no dejaron nada.
+
+---
+
 ## 5. Veredicto
 
 **NEXUS no es papelería, y tampoco está sano.**
@@ -251,6 +327,13 @@ Y hay un problema mayor que todo lo anterior: **los guardias automáticos casi n
 3,588 evaluaciones para un 3.8% de utilidad, con tres de ellos en cero absoluto tras miles de
 corridas. Cuestan tiempo en cada operación y devuelven «no me tocaba».
 
+**Y sobre si funcionan, que era el hueco:** cuatro de las cinco skills que dejan histórico
+**han dicho «no» alguna vez** — `sentinel` con una serie de deuda que va de 0 a 443, `audit` con
+82 hallazgos, `code-review` con 11, `health` con 3 no-verdes en 63. Eso es lo que distingue un
+instrumento de un sello: **que a veces se niegue.** La excepción es `nexus-testing`: 6 corridas,
+cero fallos detectados, y su razón de existir es cazar el fix que no arregló nada. **Nunca cazó
+uno.**
+
 ### Lo único que arreglaría primero
 
 **Que las skills registren que corrieron.** No los hooks —esos ya lo hacen, y por eso pude
@@ -268,7 +351,10 @@ responder la pregunta que hoy quedó sin respuesta: **no cuáles se usan, sino c
 
 ## 6. Lo que esta auditoría no puede responder
 
-- **Si una skill aportó valor.** Solo si dejó archivo.
+- **Si una skill aportó valor** en un caso concreto. La prueba 4 de §4.5 no es automatizable.
+- **Cuántas veces corrió cada skill y con qué resultado.** Sé que `sentinel` dejó 18 snapshots,
+  no si corrió 18 veces o 40 con 22 que no dejaron nada. **Ese es el hueco que solo se cierra
+  instrumentando.**
 - **Cuántas veces corrió cada skill.** 401 invocaciones escritas ≠ 401 ejecuciones.
 - **A cuál de `refine-hu`/`rule-validator`/`bootstrap` pertenecen sus 10 archivos compartidos.**
 - **Nada sobre la calidad del contenido producido.** Ver §4.4.
