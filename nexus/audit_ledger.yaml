@@ -2216,6 +2216,8 @@ hallazgos_de_uso_real:
       sesionizacion: "heuristica por hueco de 30 minutos, no session-id real. El framework TIENE hooks de SessionStart pero apenas registran (11 eventos de map_sessionstart), asi que no sirven de denominador. Estable ante el umbral: 20/30/60 min dan 6.7 / 8.3 / 7.1 por ciento."
       un_operador: "una persona en una maquina, y las sesiones de `.claude` incluyen a las que produjeron esta medicion."
     leccion_general: "Un enforcement puede estar impecable y no servir para nada si su precondicion depende de un acto explicito que nadie ejecuta. Antes de rediseñar un guard que no dispara, hay que medir cuantas veces se le dio la oportunidad — y ese denominador casi nunca esta en el log del guard, hay que construirlo."
+  - {id: USO-010, fecha: "2026-08-27", severity: low, status: resolved, familia: CHECK-ABURRIDO-QUE-PAGO, caso: "C2 del manifiesto (validar el parse post-write de todo artefacto estructurado) atrapo un audit_ledger.yaml no parseable antes de commitear — la seccion vivos_con_gatillo mezclaba una clave de mapping con items de secuencia. El check nacio porque un artefacto entro roto una vez (flows.yaml de nexus-extract) y esta vez corrio sobre el archivo de GOBERNANZA del framework. Es la clase de evidencia que justifica tener checks aburridos: su valor no se ve hasta el dia que evita el commit."}
+
 # =============================================================================
 # VIVOS CON GATILLO — lo unico que sobrevive al cierre de DECISIONES-SIN-PRUEBA
 # =============================================================================
