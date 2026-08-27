@@ -183,3 +183,94 @@ Propuesta para la entrega siguiente, con plan propio:
 - `C-A2` se evaluó sobre el remedio aplicado, que no era el que la instrucción suponía. Su
   fallo no dice que el re-extract no funcionaría: dice que **la corrección de procedencia no
   repara frescura**, que era predecible y no se predijo.
+
+---
+
+# ADENDA — el control de L5, corrido. Y mi estimación del confound era falsa
+
+> Instrucción del architect (2026-08-26): correr el auditor nuevo sobre la muestra **original**
+> de 48, para separar los dos efectos que la aritmética no separaba. **Mismo prompt, mismo
+> dossier, mismo commit `59689ad`** — cambia solo quién audita. Trayecto append-only: la línea
+> base se **corrige**, no se reescribe.
+
+## A1. El efecto auditor, aislado — 3 citas, no ~61
+
+**Misma muestra, dos auditores:**
+
+| Clase | Yo (línea base) | Auditor independiente | Δ |
+|---|---|---|---|
+| vigente | 22 | **19** | **−3** |
+| rota | 12 | **15** | +3 |
+| nunca fue cierta | 14 | **14** | **0** |
+
+**Discrepamos en 3 citas de 48**, las tres «yo vigente → auditor rota». Las tres son la misma
+clase, y es la que el propio auditor nombró: **presencia textual sin vigencia semántica** —
+`intent_change_detector.py:217` y `fixed_replies.py:370` apuntan a un **docstring** que
+menciona el símbolo sin ejecutarlo.
+
+### La corrección que me toca
+
+**En §3 escribí que quedaban «~61 inseparables». Es falso, y el control lo demuestra: son 3.**
+
+El error fue de método, no de aritmética: comparé dos muestras **distintas** (48 originales
+contra 48 frescas) y atribuí al auditor todo el residuo que el muestreo no explicaba. Un
+residuo entre muestras distintas no es un efecto: es varianza más efecto, sin separar.
+
+`[D]` **Estimé el confound en ~61 y eran 3: un factor de 20.**
+
+## A2. La línea base, corregida con trayecto
+
+| Clase | Publicado | **Re-auditado** | IC95 |
+|---|---|---|---|
+| vigente | 243 (45%) | **211 (39%)** | [158–264] |
+| rota | 146 (27%) | **178 (33%)** | [125–231] |
+| nunca fue cierta | 147 (27%) | **147 (27%)** | — |
+
+**El 45% estaba inflado, pero en 6 puntos, no en 11.** La línea base honesta es **39%**.
+
+## A3. La comparación limpia — mismo instrumento en las dos puntas
+
+| Clase | Antes de corregir | Después | Δ |
+|---|---|---|---|
+| **vigente** | 19 (40%) | 16 (33%) | **−6 pts** |
+| **rota** | 15 (31%) | 27 (56%) | **+12** |
+| **nunca fue cierta** | 14 (29%) | 5 (10%) | **−9** |
+
+**La diferencia en vigencia (−6 puntos, SE 10) está dentro del ruido de muestreo.** No hay
+evidencia de que la corrección haya mejorado ni empeorado la vigencia.
+
+**Lo que sí se mueve, y mucho, es lo otro:** «nunca fue cierta» cae de 14 a 5 y «rota» sube de
+15 a 27. Con instrumento constante y sin confound que lo explique:
+
+> **La corrección hizo exactamente lo que podía hacer, y nada más: convirtió citas
+> no-falsables en citas falsables. Al hacerlas falsables, se vio que estaban rotas.**
+>
+> No creó deriva: la **destapó**. La deriva ya estaba ahí, escondida detrás de una ambigüedad
+> que impedía medirla.
+
+## A4. Qué le pasa al veredicto
+
+**CORRECCIÓN INSUFICIENTE se confirma y se fortalece.** Antes se podía sospechar que la caída
+venía de un auditor más duro; ahora está medido que no. Con el mismo instrumento en las dos
+puntas, la vigencia no se movió — y el criterio sellado pedía **≥80%**, contra un 33% que ni
+siquiera es peor que el 40% de partida de forma significativa.
+
+**Y C-A3 se fortalece igual:** el efecto de la corrección de procedencia es real, grande y
+medido con instrumento constante — **de 29% a 10%** de citas no falsables.
+
+**El diagnóstico de §3 no cambia**, y ahora se sostiene sin apoyarse en un confound
+sobrestimado: el remedio quirúrgico preserva la línea y la rotura dominante es de línea.
+**Falta el re-extract, con la regla de anclaje puesta antes** (`nexus/SPEC-ANCLAJE-DE-CITAS.md`).
+
+## A5. Lo que esto le agrega a L5
+
+L5 nació de este caso diciendo que los efectos eran **inseparables sin el control**. Eso sigue
+siendo cierto. Lo que el control agrega es más incómodo y más útil:
+
+> **La estimación a ojo de la magnitud de un confound puede errar por un factor de 20.**
+> No solo no se puede separar aritméticamente: tampoco se puede *estimar* y seguir adelante.
+> O se corre el control, o el confound queda sin tamaño — y un confound sin tamaño se usa,
+> sin querer, para explicar cualquier resultado incómodo.
+
+El control costó **una corrida de agente**. La conclusión errónea habría costado un re-extract
+completo, justificado sobre una comparación que no significaba lo que yo dije que significaba.

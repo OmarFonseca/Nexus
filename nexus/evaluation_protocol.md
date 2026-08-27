@@ -258,11 +258,22 @@ la había auditado el operador leyendo un dossier, y la re-medición la auditó 
 independiente que **verificaba cada cita por comando** y rechazaba coincidencias parciales. Dos
 cambios simultáneos, un solo delta.
 
-**La aritmética que lo demuestra, y que es la razón de que la lección exista:** «nunca fue
-cierta» bajó 102 citas y «rota» subió 163. Si las 102 recién desambiguadas se hubieran ido
-todas a «rota», explicarían 102 del aumento. **Quedan ~61 inseparables**: citas que el primer
-auditor llamó vigentes y el segundo llama rotas. Ningún cálculo las reparte, porque el diseño
-no dejó por dónde.
+**Lo que se creyó, y lo que midió el control.** Al detectar el defecto se estimó la magnitud
+del confound por aritmética: «nunca fue cierta» bajó 102 y «rota» subió 163, así que **~61
+citas** parecían atribuibles al cambio de auditor. Después se corrió el control —el auditor
+nuevo sobre la muestra **original**, mismo prompt, mismo commit— y el efecto real fue de
+**3 citas de 48**.
+
+`[D]` **La estimación erró por un factor de 20.** El error no fue de cuentas sino de método:
+se compararon dos muestras **distintas** y se atribuyó al instrumento todo el residuo que el
+muestreo no explicaba. Un residuo entre muestras distintas es varianza **más** efecto, sin
+separar.
+
+**Ese es el filo de la lección, y es peor que «no se puede separar»:**
+
+> Un confound sin control corrido **no tiene tamaño**, y un confound sin tamaño se usa —sin
+> querer— para explicar cualquier resultado incómodo. La estimación a ojo no es una
+> aproximación: en el caso fundador fue 20 veces la magnitud real.
 
 **Regla, en cualquiera de sus dos formas — las dos valen:**
 
@@ -273,8 +284,13 @@ no dejó por dónde.
    comparar**. Una pasada más del auditor separa lo que ninguna aritmética separa.
 
 La segunda es casi siempre barata: la muestra original ya está identificada y el instrumento ya
-existe. **El costo de no hacerlo es un delta que no significa nada**, y ese costo se paga al
-final, cuando ya no se puede corregir.
+existe. En el caso fundador el control costó **una corrida de agente**; la conclusión errónea
+habría costado un re-extract completo del pipeline, justificado sobre una comparación que no
+significaba lo que se dijo que significaba.
+
+**Y el control paga aunque confirme el confound:** acá lo redujo de sospecha grande a 3 citas, y
+con eso **fortaleció** el veredicto adverso en vez de debilitarlo — ya no se podía atribuir el
+resultado a un instrumento más duro.
 
 **Corolario:** un instrumento **mejor** no arregla la comparación — la rompe igual. La mejora
 del instrumento y la mejora del objeto se miden por separado o no se miden.
