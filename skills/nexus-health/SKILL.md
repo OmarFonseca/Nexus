@@ -121,7 +121,7 @@ objective_check:
 failure_gates:
   - core_unreadable
   - missing_framework_files
-  - missing_skills                              # falta alguna de las 25 canonical en ~/.claude/skills/nexus-*/ (companion NO cuentan)
+  - missing_skills                              # falta en ~/.claude/skills/ alguna canonical de CORE 16.1+16.2 (companion NO cuentan). Sin cifra: se cuenta en la corrida
   - version_mismatch
   - vocabulary_inconsistency_critical
   - project_isolation_leak_detected
@@ -232,8 +232,16 @@ DISCOVER cubre, CORE §20.5, pero un registry vacío es señal).
 Lista canónica del framework: **derivarla de CORE §16.1 + §16.2** (las filas de las dos
 tablas — CORE ya está leído en P.1). CORE es la fuente única del catálogo (Knowledge-First
 §2.2, mismo patrón que companions/§16.3); HEALTH la audita contra el filesystem, no la
-define. A la fecha: 25 canonical (10 pipeline + 15 Capa K). El alias `nexus` figura en
-§16.3 y queda exento como las companion.
+define. El alias `nexus` figura en §16.3 y queda exento como las companion.
+
+**El conteo se cuenta en la corrida — acá NO va una cifra.** Hasta el 2026-08-27 esta línea
+decía "25 canonical (10 pipeline + 15 Capa K)" mientras §16.2 ya tenía 17 y el total era 27:
+la Capa K creció y el número quedó viejo en silencio. Es el MISMO defecto que los dos párrafos
+de abajo documentan para la lista de companions, repetido en el conteo — una cifra de ejemplo
+dentro de algo que se declara "leído de otra fuente" es una segunda fuente de verdad esperando
+divergir, y da igual que sea una lista o un número. Si hace falta un orden de magnitud para
+detectar un parseo absurdo, el rango honesto es "decenas, no centenas"; el número exacto sale
+de contar las filas.
 
 **Companion skills (NEXUS-aware, fuera del pipeline).** Skills de Claude Code standalone
 que cooperan con NEXUS pero NO son del pipeline ni de la Capa K formal: frontmatter sólo
