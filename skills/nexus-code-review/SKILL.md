@@ -45,7 +45,6 @@ runtime_mode: interactive
 requires: [nexus-inventory]
 produces:
   - .nexus/code_review_reports/<ISO-8601>_code_review.yaml
-  - .nexus/quality_history/<YYYY-MM-DD>_quality.yaml
   # Pérdida declarada: serie temporal en .nexus/ (borrable con git clean). Perderla degrada la TENDENCIA, no decisiones — nada aquí se asume persistente.
 inputs:
   scope:        {required: false, default: full}   # full | diff | module:<path> | file:<path>
@@ -513,7 +512,10 @@ el reporte completo. Nunca silenciar hallazgos CRITICAL sin importar el `max_fin
 
 **11.5 — Atomic write** a:
 - `.nexus/code_review_reports/<ISO-8601>_code_review.yaml`
-- `.nexus/quality_history/<YYYY-MM-DD>_quality.yaml`
+
+`quality_history/` quedó **retirado el 2026-08-26** (0 lectores por ruta y por nombre). No se
+pierde nada: el score vigente lo lleva `_state.yaml#code_quality` (11.6) y la serie histórica
+ya vive en `code_review_reports/`, que sí tiene lector.
 
 **11.6 — Actualizar `_state.yaml#code_quality`:**
 ```yaml
@@ -625,5 +627,5 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 - [x] Output prioritization — max_findings evita ruido; nunca silencia CRITICAL.
 - [x] Distinción explícita con nexus-testing: scope reactivo vs proactivo (§24 nota).
 - [x] OOP como risk detector, no compliance checker.
-- [x] Atomic write a `.nexus/code_review_reports/` + `quality_history/`. INV-007.
+- [x] Atomic write a `.nexus/code_review_reports/`. INV-007. (`quality_history/` retirado 2026-08-26.)
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}`.

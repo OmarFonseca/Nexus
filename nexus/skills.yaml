@@ -223,7 +223,7 @@ skills:
       - {artefacto: parte_bug, patron: '.nexus/_parte-bug-*.yaml', condicion: 'puerta roto con contrato activo', si_falta: avisa, producido_por: nexus-explorar, enforcado_por: hooks/parte_bug_guard.py, nota: 'verdad de 2026-08-24: guard cableado en PreToolUse, AVISANDO con evento en evlog. Promocion a `bloquea` cuando la metrica junte >=2 avisos ignorados-y-dolidos de uso normal (PROMOTION.md). Declararlo `bloquea` hoy seria declarado-sin-implementar.'}
     produce:
       - {artefacto: fix_log, patron: ".nexus/fix_log.yaml"}
-      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", nota: "productor real desde 2026-08-18 (P.4.5 mejoras adyacentes); antes estaba declarado sin ninguna fase que lo escribiera"}
+      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", nota: "fue productor real 2026-08-18 -> 2026-08-26. La CLASIFICACION de deuda estructural en P.4.5 se conserva; lo que se retira es su persistencia — ver el SKILL.md de nexus-fix"}
     divergencia_invocacion: 'requires: [nexus-registry]; MODO RESOLUCION invoca debug/correct por nombre; deriva a design/build, sentinel, bugs, entrypoint (hub: ~21 aristas)'
     solapes:
       - {con: nexus-bugs, donde: dos maquinas de estado del mismo defecto (S5), resolucion: formalizar sincronia como contrato de artefacto — no fusionar}
@@ -319,7 +319,7 @@ skills:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
     produce:
       - {artefacto: code_review_report, patron: ".nexus/code_review_reports/<ISO>.yaml"}
-      - {artefacto: quality_history, patron: ".nexus/quality_history/<fecha>.yaml"}
+      - {artefacto: quality_history, patron: ".nexus/quality_history/<fecha>.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", nota: "nada se pierde: el score vigente vive en _state.yaml#code_quality y la serie historica en code_review_reports/, que SI tiene lector"}
     divergencia_invocacion: 'requires: [nexus-inventory]; "todo fix_package entra por /nexus-fix" por nombre'
     solapes:
       - {con: nexus-audit, donde: forma reviewer adversarial (codigo vs conocimiento), resolucion: dominios distintos, no se fusiona}
@@ -374,7 +374,7 @@ skills:
     requiere:
       - {artefacto: design, condicion: "status == approved", si_falta: bloquea, producido_por: nexus-design, aprobacion: architect}
     produce:
-      - {artefacto: build_log, patron: ".nexus/builds/BUILD-<id>.yaml"}
+      - {artefacto: build_log, patron: ".nexus/builds/BUILD-<id>.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", consecuencia_declarada: "con este retiro nexus-build queda SIN artefacto durable: su unica salida pasa a ser working_tree_changes. Nada operativo se rompe (el halt already_built de P.2 se decide LEYENDO EL CODIGO, no este archivo), pero el enlace auditable DESIGN -> construido desaparece y nada lo reemplaza. Alternativa barata si el architect la quiere: un campo built_at/build_outcome en el propio DESIGN, que ya tiene lector"}
       - {artefacto: working_tree_changes}
     divergencia_invocacion: 'requires: [nexus-design]; handoff -> validate/testing/registry por nombre'
     solapes:

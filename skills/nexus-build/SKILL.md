@@ -37,8 +37,7 @@ layer: K
 runtime_mode: interactive
 requires: [nexus-design]              # solo construye desde un plan verificado
 produces:
-  - .nexus/builds/BUILD-<YYYYMMDD>-NNN.yaml
-  - working-tree-changes
+  - working-tree-changes            # unico artefacto: builds/ retirado 2026-08-26
 inputs:
   design_id: {required: true}         # el DESIGN-<id> aprobado a construir
   confirm:   {required: false}        # pre-autoriza el gate de preview de P.3 (el architect ya revisó el DESIGN)
@@ -169,8 +168,18 @@ trae `confirm`/`--confirm`, el gate se resuelve sin preguntar (el architect ya a
 
 ## P.5 — Registro y handoff
 
-Guardar lo construido en `.nexus/builds/BUILD-<YYYYMMDD>-NNN.yaml`, vinculado al DESIGN, con
-este schema mínimo:
+`.nexus/builds/BUILD-<id>.yaml` quedó **retirado el 2026-08-26**: 8 archivos en disco y 0
+lectores, ni por ruta ni por nombre. **No se escribe.**
+
+**Consecuencia declarada, porque es real:** con esto BUILD queda sin artefacto durable —
+su única salida es el working-tree. Nada operativo se rompe (el halt `already_built` de P.2
+se decide **leyendo el código**, nunca este archivo), pero **el enlace auditable
+DESIGN → construido desaparece y nada lo reemplaza**. Si el architect lo quiere de vuelta, lo
+barato no es reabrir el archivo sino un campo `built_at`/`build_outcome` en el propio DESIGN,
+que ya tiene lector.
+
+El handoff de esta fase se rinde en la Tarjeta de Skill, con el mismo contenido que antes
+iba al archivo:
 
 ```yaml
 build_id: BUILD-<YYYYMMDD>-NNN

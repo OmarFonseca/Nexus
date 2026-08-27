@@ -552,10 +552,10 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   captures/                 # conocimiento tácito del architect (nexus-capture)
   testing_reports/          # reportes de validación adversarial (nexus-testing)
   code_review_reports/      # reportes de revisión técnica adversarial (nexus-code-review)
-  quality_history/          # histórico de code_quality_score por corrida (nexus-code-review)
+  quality_history/          # RETIRADO 2026-08-26 (0 lectores) — el score vivo esta en _state.yaml#code_quality
   remediation_plans/        # planes de remediación ordenados topológicamente (nexus-rpe)
   designs/                  # planes verificados de función nueva (nexus-design) — DESIGN-<fecha>-NNN.md
-  builds/                   # registro de construcción de función nueva (nexus-build) — BUILD-<fecha>-NNN.yaml
+  builds/                   # RETIRADO 2026-08-26 (0 lectores) — BUILD queda sin artefacto durable
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
   bootstrap/refined/        # nexus-refine-hu — reglas candidatas de una HU (greenfield, §0 modo bootstrap)
