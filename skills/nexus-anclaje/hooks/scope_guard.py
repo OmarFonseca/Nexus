@@ -164,7 +164,7 @@ def main():
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         fp = ti.get("file_path") or ti.get("notebook_path") or ""
         if not fp:
-            out_allow()
+            out_allow(root)
         rel = rel_of(fp, root)
         if scope_out and matches(rel, scope_out):
             out_deny(f"scope-guard: '{rel}' está en scope_out del contrato. "
@@ -172,7 +172,7 @@ def main():
         if scope_in and not matches(rel, scope_in):
             out_deny(f"scope-guard: '{rel}' fuera de scope_in {scope_in}. "
                      f"Tarea: {task}. Si de verdad hace falta, expandí scope con confirmación del architect.")
-        out_allow()
+        out_allow(root)
 
     if tool == "Bash":
         # Comparacion POSITIVA contra la desactivacion. Antes era `!= "block_in_scoped"`, o sea
@@ -181,16 +181,16 @@ def main():
         # esto es la segunda linea de defensa, no un duplicado: si alguien agrega una politica
         # nueva al enum y olvida esta rama, el guard sigue bloqueando en vez de abrirse.
         if norm(contract.get("bash_write_policy", "block_in_scoped")) == "off":
-            out_allow()
+            out_allow(root)
         cmd = ti.get("command", "") or ""
         if WRITE_SIG.search(cmd):
             out_deny("scope-guard: Bash con capacidad de escritura de archivos bloqueado en tarea "
                      "scoped — toda edición debe pasar por Edit/Write (que el guard sí acota). "
                      f"Tarea: {task}. Escotilla: pedí al architect expandir scope o poner "
                      f"bash_write_policy:off. cmd: {cmd[:90]}")
-        out_allow()  # Bash de solo-ejecución/lectura (tests, build, git status, grep): permitido
+        out_allow(root)  # Bash de solo-ejecución/lectura (tests, build, git status, grep): permitido
 
-    out_allow()
+    out_allow(root)
 
 if __name__ == "__main__":
     main()
