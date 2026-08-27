@@ -77,6 +77,7 @@ exus"`) — mismo patrón ya usado para `$HooksRoot` | `$env:TEMP` puede resolve
 | B18 | Agregas, quitas o **cambias de evento** cualquier fila de un `WIRING` | corre `python nexus/tools/check_wiring.py` (W1 el script existe · W2 está cableado en tu `settings.json` · W3 no quedaron residuos huérfanos del evento viejo). Es la contraparte mecánica de B14, y la Fase 2b de `nexus-health` lo ejecuta | B14 dice "mecanismo versionado NO implica mecanismo activo" pero nadie lo verificaba: HEALTH no miraba `settings.json` en ninguna de sus 9 fases. **Ojo con lo que el check NO prueba:** que el evento *dispare*. Un contador quieto no prueba un evento muerto — H-02 diagnosticó un hook como "muerto 10 semanas" cuando en realidad salía temprano por su precondición (contrato inactivo); al activarla, disparó. Para ese grado de garantía: activar la precondición y medir |
 | B17 | Un evento del `WIRING` pasa a tener **más de un script** (p.ej. H-02: `PostToolUse` ahora tiene `track_touched.py` Y `reanchor.py`) | confirma que la purga sea **por evento, una sola vez, ANTES de anexar** — nunca dentro del mismo bucle que agrega filas | si la purga ocurre fila-por-fila del `WIRING` (patrón viejo), la segunda fila del mismo evento purga —y pierde— la primera que ya se había anexado. Ya corregido una vez en `hooks/install/install.py` (comentario propio lo documenta) pero `nexus-anclaje/install/install.py` todavía tenía el patrón viejo hasta F-M2 |
 | B35 | **`nexus/GUIA-DEPURACION.md`** — el núcleo compartido del protocolo E-I-A-C (handle de correlación, disciplina de evidencia, umbral anti-drift, contenido no confiable, discriminadores de hipótesis, los 4 gates, la doble pasada) | las **dos** skills que lo referencian: `skills/las-4/SKILL.md` y `skills/nexus-debug/SKILL.md`. Cambia **ahí**, nunca en una skill. Verifica las dos puntas: (a) `grep -c GUIA-DEPURACION` en ambos SKILL.md sigue siendo `>0`; (b) el texto del núcleo **no reapareció** copiado en ninguna. Si una skill necesita apartarse de la guía, que lo **declare con su razón** en el punto donde se aparta — ya hay dos precedentes: la consecuencia del handle faltante (§1) y la escala de confianza (§6.1) | Nacieron como el **mismo** protocolo escrito dos veces, ambas en uso (15 y 17 invocaciones), y **divergieron sin que nadie se enterara**: medido el 2026-08-26, `nexus-debug` exigía una "segunda pasada" cuyo procedimiento solo existía en `las-4`, y no tenía una sola línea sobre contenido no confiable en una fase cuyo trabajo es abrir logs y respuestas de API ajenas — ausencia de **seguridad**, no de estilo. Este acoplamiento **no estaba en este manifiesto**: la auditoría predijo el modo de fallo (*"cuando alguien corrija uno, el otro queda viejo y nadie se va a enterar"*) y la medición mostró que ya había ocurrido. Y ojo con el otro extremo: el diff también mostró **especialización legítima** (A-08 y la cláusula M2 exigen `fix_log` y `registry`, que `las-4` no puede suponer). Centralizar eso también hubiera roto las dos: la §7 de la guía es la lista explicita de lo que **no** se muda |
+| B36 | El **protocolo de pruebas de skills** (`nexus/PROTOCOLO-PRUEBAS-SKILLS.md`) o cualquier material del **buzón sellado** (`Downloads/Pruebas_nexus/`) | **Nunca las dos cosas.** El protocolo es conocimiento firmado y vive **versionado en `nexus/`, en una sola copia**; la instrucción del constructor y el answer-key viven en el buzón y **no se versionan jamás**. Antes de mover un archivo entre los dos, aplica la pregunta de `§0-bis` del protocolo: *¿esto gobierna cómo se corre la prueba, o contiene lo que la prueba busca?* Lo primero al repo, lo segundo al buzón | Las dos direcciones rompen algo distinto, y ninguna avisa. **Versionar el sellado** pone las siembras al alcance de cualquier sesión de examen y **anula la corrida** por `§0` — el daño se descubre cuando ya no hay prueba válida. **Dejar el protocolo fuera del repo** lo saca de git: no viaja, `git clean -fd` lo borra, y una segunda copia «de trabajo» reproduce el S2 que este arco pagó (`las-4` ~ `nexus-debug`: el mismo documento en dos residencias, ambos en uso, divergiendo en silencio). Por eso el archivo del buzón quedó como **puntero y no como copia**: un puntero no puede divergir |
 
 ---
 
@@ -208,7 +209,20 @@ medición.
 
 ### Todo detector declara el universo que cubre — y el que no
 
-**Cuatro instancias `[D]`, todas propias, en cuatro capas distintas.** No es anecdota: es el modo de fallo mas repetido del framework, y el mas barato de cometer porque **produce un resultado con toda la papeleria en regla** — comando citado, salida pegada, conclusion derivada.
+> **Texto canónico de la familia** (adoptado 2026-08-27). Hay dos maneras de que un sensor
+> del framework mienta, y **son familias distintas que piden acciones opuestas**:
+> 
+> **INSTRUMENTO-CIEGO** *(equivalente en el código: `presente-e-inalcanzable`)* — **no puede
+> reportar, y calla.** Su cero es del registro, no del comportamiento.
+> 
+> **UNIVERSO-EQUIVOCADO** — **reporta bien sobre el universo equivocado, y afirma.**
+> 
+> **La segunda es peor, y esa es toda la doctrina: una afirmación cierra la investigación que
+> un silencio habría abierto.** Ante un silencio uno sospecha; ante un `[D]` con su comando
+> citado y su salida pegada, uno cierra el caso. Por eso el detector ciego cuesta tiempo y el
+> detector de universo equivocado cuesta decisiones.
+
+**Cinco instancias `[D]`, todas propias, en cinco capas distintas.** No es anecdota: es el modo de fallo mas repetido del framework, y el mas barato de cometer porque **produce un resultado con toda la papeleria en regla** — comando citado, salida pegada, conclusion derivada.
 
 | # | Detector | Universo que creia cubrir | El que cubria de verdad | Que produjo |
 |---|---|---|---|---|
@@ -216,12 +230,15 @@ medición.
 | 2 | `check_wiring` W4, version por string | ¿este hook esta instrumentado? | si el texto `"evlog"` aparece en el archivo | `track_touched.py` declarado instrumentado: importaba evlog, definia `_ev` y **nunca lo llamaba** |
 | 3 | barrido de referencias a skills retiradas | ¿quien nombra a `nexus-impact`? | las menciones **con** el prefijo `nexus-` | la fila **B1 de este mismo archivo** quedo mandando a sincronizar dos skills retiradas, porque las nombra `impact, trace` |
 | 4 | `gen_skill_diagram.signature()` | ¿el diagrama esta al dia? | los `SKILL.md`, no `skills.yaml` | cambiar el `estado` de una skill no movia la firma: `--check` respondia **CURRENT** sobre un diagrama que ya mentia |
+| 5 | discriminador «¿la sesion edito codigo?» (USO-009) | ¿esta sesion edito? | las sesiones **posteriores** al cableado del hook, que fue en fechas distintas por campo | reporto «no edito» sobre las 2 sesiones mas largas del corpus. La respuesta correcta era `indeterminado`. **Cometida y cazada el mismo dia en que se escribio esta regla**, por la regla misma |
 
 La regla ya estaba enunciada para el caso 1 (`GREP-DE-LA-CADENA-EQUIVOCADA-PRODUCE-D-FALSO` en el ledger): *la salida de un comando solo delimita si el comando cubre el universo de la pregunta*. Los otros tres muestran que no es una regla sobre `grep`: es sobre **detectores**.
 
 > **Regla de diseno.** Todo detector —check, gate, firma de staleness, barrido, consulta que sostenga un `[D]`— **declara en su docstring cual es el universo que su entrada cubre y cual queda fuera**. Dos frases: *"cubre X"* y *"NO cubre Y"*. Sin la segunda no vale: un detector que solo declara lo que ve invita a leer su silencio como ausencia.
 
-Y el corolario que separa esta familia de la de arriba: los cuatro estados de la instrumentacion hablan de un sensor **que no puede reportar**; esta habla de uno **que reporta bien sobre el universo equivocado**. El primero calla; el segundo **afirma**, y por eso es peor — un silencio invita a investigar, una afirmacion cierra la investigacion. Precedente ya escrito en `check_lexico.py`, que declara su no-cubierto en el docstring y es el unico check del framework que lo hacia antes de esta regla.
+**Precedente, anterior a la regla:** `check_lexico.py` ya declaraba su no-cubierto en el docstring (*HONESTIDAD DE GARANTIA — QUE NO VERIFICA*). Era el único check del framework que lo hacía, y sirve de molde.
+
+**Y la mejor evidencia de que la regla hace falta es la instancia 5:** se escribió esta sección y, diez minutos después, un discriminador nuevo la violó en el mismo trabajo. No se corrigió por revisión ni por suerte: se corrigió porque **la regla obligó a preguntar qué universo cubría**, y la respuesta fue «solo las sesiones posteriores al cableado». Una regla que caza a su propio autor el día que se escribe está validada.
 
 ### Las tres reglas de construcción de un guard
 
