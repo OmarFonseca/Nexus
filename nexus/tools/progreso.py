@@ -167,6 +167,58 @@ def _c_parte():
     return 0 if not falta else 1
 
 
+def _c_frescura():
+    """--frescura <glob> [--dias N] [--contra-core]
+
+    ¿El ultimo artefacto de una skill sigue vigente? Dos preguntas distintas y ambas importan:
+      - ANTIGUEDAD: cuantos dias hace que se produjo.
+      - VERSION: contra que `nexus_core_version` se produjo, comparado con el CORE de hoy.
+
+    Un artefacto de hace dos semanas y tres versiones no esta "mal estampado" — esta VIEJO, y la
+    diferencia importa: nadie corrio la skill. Es la misma forma del aviso de mapa viejo que el
+    parte ya emite, generalizada a cualquier skill que deje historico fechado (health, sentinel,
+    audit, code-review, testing).
+    """
+    args = sys.argv
+    try:
+        patron = args[args.index("--frescura") + 1]
+    except (ValueError, IndexError):
+        print("uso: --frescura <glob> [--dias N] [--contra-core]")
+        return 1
+    dias_max = 14
+    if "--dias" in args:
+        try:
+            dias_max = int(args[args.index("--dias") + 1])
+        except (ValueError, IndexError):
+            pass
+    archivos = sorted(glob.glob(os.path.join(HOME, patron)), key=os.path.getmtime)
+    if not archivos:
+        print(f"sin artefactos para {patron}: la skill nunca produjo, o su salida cambio de ruta")
+        return 1
+    ultimo = archivos[-1]
+    import datetime as _dt
+    edad = (_dt.datetime.now() - _dt.datetime.fromtimestamp(os.path.getmtime(ultimo))).days
+    problemas = []
+    if edad > dias_max:
+        problemas.append(f"{edad} dias sin correr (umbral {dias_max})")
+    if "--contra-core" in args:
+        try:
+            txt = open(ultimo, encoding="utf-8", errors="replace").read(4000)
+            m = re.search(r"nexus_core_version:\s*[\"']?(\d+\.\d+\.\d+)", txt)
+            core = re.search(r"^version:\s*(\d+\.\d+\.\d+)",
+                             open(os.path.join(ROOT, "CORE.md"), encoding="utf-8").read(4000), re.M)
+            if m and core and m.group(1) != core.group(1):
+                problemas.append(f"se produjo contra CORE {m.group(1)}, hoy es {core.group(1)}")
+        except Exception as e:
+            problemas.append(f"no se pudo comparar la version: {type(e).__name__}")
+    nom = os.path.basename(ultimo)
+    if problemas:
+        print(f"{nom}: " + " · ".join(problemas))
+        return 1
+    print(f"{nom}: al dia ({edad} dias, {len(archivos)} artefactos)")
+    return 0
+
+
 def _c_charters():
     """Cuantos proyectos del registry tienen PROYECTO.md. Falla mientras sea 1 de 9 — el hueco
     esta presente y el verificador lo dice. Pasa cuando el ratio mejore o el registry cambie."""
@@ -212,7 +264,8 @@ def _c_charter_sin_uso():
         return 1
 
 
-AUX = {"--contar-charters": _c_charters,
+AUX = {"--frescura": _c_frescura,
+       "--contar-charters": _c_charters,
        "--charter-sin-uso": _c_charter_sin_uso,
        "--contar-huecos-con-verificador": _c_huecos_con_verificador,
        "--hay-telemetria": _c_telemetria,
