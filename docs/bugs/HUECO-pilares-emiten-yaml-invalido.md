@@ -3,7 +3,7 @@ id: HUECO-pilares-emiten-yaml-invalido
 tipo: hueco
 ambito: framework
 titulo: Los pilares escriben YAML sin validar que parsee, y el artefacto roto no avisa
-estado: registrado
+estado: cubierto
 clase: skill_aplico_mal
 skills: [nexus-inventory, nexus-extract]
 familia: pilar-escribe-yaml-sin-validar-el-parse
@@ -19,6 +19,12 @@ detectado:
     reporto exito y dejo el registro global del framework ilegible para cualquier lector.
 verificador: python -c "import yaml,sys; yaml.safe_load(open('nexus/registry_of_projects.yaml',encoding='utf-8')); print('registry_of_projects.yaml parsea')"
 verificador_clase: unitario
+cubierto:
+  version: "1.29.0"
+  commit: "3162867"
+  piezas:
+    - "hooks/yaml_guard.py — PreToolUse/Write deniega, PostToolUse/Edit avisa"
+    - "hooks/check-encoding.py — yaml.safe_load sobre todo .yaml STAGED en el commit; cierra la via Bash que yaml_guard declara no ver"
 fallo_registrado:
   fecha: "2026-08-27"
   sha: sin-commitear
@@ -88,5 +94,10 @@ familia y no la instancia.
 - **2026-08-27** — detectado durante los commits de la capa de control de skills, al intentar
   leer el registro por otro motivo.
 - **2026-08-27** — `registrado`. Cobertura implementada (`yaml_guard.py`) y probada en ambas
-  direcciones. **NO se estampa `cubierto` todavia**: el verificador de esta ficha sigue en FALLA
-  porque `registry_of_projects.yaml` aun no parsea — su correccion es del architect.
+  direcciones.
+- **2026-08-27** — `cubierto` en **1.29.0** (commit 3162867). DOS piezas, una sola cobertura:
+  `yaml_guard.py` ataja Write y Edit; el punto nuevo de `check-encoding.py` valida el parse de
+  todo `.yaml` **staged** y cierra la via Bash (heredoc, `cat >>`) que la guarda declara no ver
+  — la misma via por la que entro el defecto que origino esta ficha. Ambas probadas en las dos
+  direcciones (C5). **`verificado` no se alcanza todavia**: exige que el runner, en su corrida
+  ordinaria, encuentre el verificador en PASA, y `registry_of_projects.yaml` sigue sin parsear.
