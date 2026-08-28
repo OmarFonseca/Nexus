@@ -131,13 +131,15 @@
     <a href="#origen"><b>01</b>Por qué nació</a>
     <a href="#que-es"><b>02</b>Qué es y qué gana el equipo</a>
     <a href="#puertas"><b>03</b>Cómo se usa: 4 puertas</a>
-    <a href="#flujos"><b>04</b>Los flujos, uno por uno</a>
-    <a href="#catalogo"><b>05</b>Las 34 skills</a>
-    <a href="#metodos"><b>06</b>Cómo razona</a>
-    <a href="#tec"><b>07</b>Con qué está hecho</a>
-    <a href="#medicion"><b>08</b>Medido por sí mismo</a>
-    <a href="#limites"><b>09</b>Cuándo no conviene</a>
-    <a href="#aportar"><b>10</b>Cómo aportar</a>
+    <a href="#sesion"><b>04</b>Una sesión, de punta a punta</a>
+    <a href="#flujos"><b>05</b>Los flujos, uno por uno</a>
+    <a href="#catalogo"><b>06</b>Las 34 skills</a>
+    <a href="#metodos"><b>07</b>Cómo razona</a>
+    <a href="#tec"><b>08</b>Con qué está hecho</a>
+    <a href="#medicion"><b>09</b>Medido por sí mismo</a>
+    <a href="#limites"><b>10</b>Qué cuesta y cuándo no conviene</a>
+    <a href="#faq"><b>11</b>Las preguntas que van a hacer</a>
+    <a href="#aportar"><b>12</b>Cómo instalarlo y aportar</a>
   </div>
 </section>
 
@@ -161,6 +163,19 @@
   <p>NEXUS es una <strong>capa de conocimiento persistente y auditable</strong> sobre Claude Code. No es un agente ni un servicio: son 34 skills, un núcleo normativo y un conjunto de artefactos que viven en el repo, versionados junto al código.</p>
   <p>Lo que produce no es documentación en prosa: son <strong>artefactos estructurados donde cada afirmación cita su evidencia</strong> con archivo y línea, lleva su grado de confianza, y caduca cuando el código que la sostiene cambia.</p>
 
+  <h4>Qué no es <span class="chip">para ubicarlo entre lo que ya usas</span></h4>
+  <p>La pregunta útil no es "qué hace" sino "qué hace que lo demás no". Cada fila compara contra algo que probablemente ya tienes encendido.</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Ya existe</th><th>Qué resuelve bien</th><th>Qué no resuelve, y aquí sí</th></tr></thead>
+    <tbody>
+      <tr><td><span class="k">CLAUDE.md / reglas de Cursor</span></td><td>Instrucciones estables escritas a mano: estilo, convenciones, qué no tocar.</td><td>No saben nada del código: no citan evidencia, no tienen grado y no caducan cuando el archivo que describían cambió. NEXUS las usa como puerta de entrada, pero el conocimiento vive en artefactos con <code>archivo:línea</code> y hash por archivo. <span class="tag e">[E]</span></td></tr>
+      <tr><td><span class="k">Memoria del asistente</span> <em>(auto-memory, engram)</em></td><td>Recordar entre sesiones lo que una conversación concluyó.</td><td>Es por persona y por máquina, guarda conclusiones sin evidencia ni grado, y no viaja con el repo. Lo de NEXUS se commitea, se revisa en un PR y lleva <span class="tag e">[E]</span><span class="tag i">[I]</span><span class="tag h">[H]</span>. Se complementan: la memoria recuerda <em>qué pasó</em>; NEXUS sostiene <em>qué es cierto del sistema</em>.</td></tr>
+      <tr><td><span class="k">RAG / índice del código</span> <em>(embeddings, grafo de llamadas)</em></td><td>Responder "dónde está X" rápido y barato.</td><td>Localiza; no dice qué regla de negocio implementa X, si contradice otra, ni si alguien la verificó. Se reconstruye, no se audita. NEXUS evaluó un grafo de código sobre el piloto (12.919 nodos en 3,4 s, cero tokens) y lo adoptó como <strong>capa computada</strong> del atlas: cálculo al servicio del conocimiento, no conocimiento. <span class="tag e">[E]</span></td></tr>
+      <tr><td><span class="k">Un agente autónomo</span></td><td>Ejecutar una tarea de punta a punta sin intervención.</td><td>NEXUS es lo contrario en un punto: <strong>falla cerrado</strong>. Si falta conocimiento o la decisión es tuya, se detiene y lo dice. No commitea, no pushea, no borra — es un invariante del núcleo, no una preferencia de prompt.</td></tr>
+      <tr><td><span class="k">Un servicio / un MCP</span></td><td>Capacidad externa detrás de una API.</td><td>No hay servidor ni red: skills en Markdown, hooks en Python con la librería estándar, conocimiento en YAML dentro del repo. Se instala con un clon y se desinstala borrando una carpeta.</td></tr>
+    </tbody>
+  </table></div>
+
   <h4>Qué gana el equipo</h4>
   <div class="grid g2">
     <div class="card">
@@ -169,7 +184,7 @@
     </div>
     <div class="card">
       <h3>Se sabe qué está probado y qué no</h3>
-      <p>Cada regla trae su grado. Podés decidir con una inferencia si querés, pero sabiendo que lo es. Eso cambia qué se revisa antes de un deploy.</p>
+      <p>Cada regla trae su grado. Puedes decidir con una inferencia si quieres, pero sabiendo que lo es. Eso cambia qué se revisa antes de un deploy.</p>
     </div>
     <div class="card">
       <h3>Onboarding sobre un mapa, no sobre archivos</h3>
@@ -202,7 +217,7 @@
           <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
           <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#B86E0C"/></marker>
         </defs>
-        <text x="0" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LO QUE DECÍS</text>
+        <text x="0" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LO QUE DICES</text>
         <text x="300" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LA PUERTA</text>
         <text x="560" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LO QUE EL SISTEMA HACE</text>
         <g font-family="ui-monospace,monospace" font-size="12.5" fill="currentColor">
@@ -241,15 +256,52 @@
   </figure>
 </section>
 
+<section id="sesion">
+  <p class="eyebrow">04 — Una sesión</p>
+  <h2>Cómo se ve, de punta a punta</h2>
+  <p>Lo anterior es la idea. Esto es lo que pasa en la terminal, con salidas reales de una sesión sobre el propio framework — nada de lo que sigue se redactó para la presentación.</p>
+  <div class="flow">
+    <div class="step"><span class="n">00</span><b>abres Claude Code</b><span>Antes de tu primer mensaje, los hooks de <code>SessionStart</code> inyectan el parte de guardia. No es el modelo hablando: es un script leyendo archivos, y por eso no gasta tokens de razonamiento.</span></div>
+  </div>
+<pre>verificacion de fichas: 1 FALLA · 1 abierto_sin_verificador · resultado de 2026-08-27
+huecos abiertos: 2 — HUECO-health-sin-corrida-no-avisa, HUECO-pilares-emiten-yaml-invalido
+skills sin uso en 30d: 3 — atlas, nexus-charter, nexus-code-review · dato de 2026-08-27
+solapes activos: 14 de 28 pares · sin resolucion: nexus-create-agents~nexus-create-skills
+iniciativa control-de-skills: 19/22 checkpoints en verde · sin regresiones
+enforcement: 7283 evaluaciones · 393 disparos · 9 sesiones · 16 de 16 declarados con eventos
+nexus check (skills.yaml): VERDE (con huecos declarados) · check-wiring: VERDE
+
+-> Parti de .nexus/ (flows.yaml, registry/, audit.yaml), no de grep. Si el mapa esta
+   desfasado, dilo antes de apoyarte en el.</pre>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>"esto falla al guardar"</b><span>Cada mensaje tuyo pasa por <code>UserPromptSubmit</code>, que recuerda la regla Knowledge-First: antes de tocar código, leer lo que <code>.nexus/</code> ya sabe. La frase entra por la puerta <strong>roto</strong> y activa <code>nexus-fix</code> por descripción, sin que teclees el comando.</span></div>
+    <div class="step"><span class="n">02</span><b>contrato de tarea</b><span><code>nexus-anclaje</code> escribe <code>.nexus/_task_contract.json</code>: qué se va a tocar (<code>scope_in</code>), qué no, y por qué puerta se entró. A partir de aquí los hooks tienen algo que hacer cumplir.</span></div>
+    <div class="step"><span class="n">03</span><b>conjetura → refutación</b><span><code>fix</code> formula la hipótesis más barata y cada lectura declara qué intenta refutar. La ficha del bug nace en <code>docs/bugs/</code> con su <code>verificador:</code> — un comando que fallará si el defecto vuelve.</span></div>
+    <div class="step gate"><span class="n">04</span><b>PreToolUse: deny</b><span>El asistente intenta editar un archivo que no está en el contrato. El hook lo frena <em>antes</em> de tocar disco, con un JSON que Claude Code respeta sin discusión. Así se ve, con rutas de ejemplo:</span></div>
+  </div>
+<pre>{"hookSpecificOutput": {"hookEventName": "PreToolUse",
+  "permissionDecision": "deny",
+  "permissionDecisionReason": "scope-guard: 'src/auth.py' fuera de scope_in
+     ['src/loader.py', 'tests/test_loader.py', '.nexus/*']. Tarea: el guardado falla.
+     Si de verdad hace falta, se expande el scope con confirmación del architect."}}</pre>
+  <div class="flow">
+    <div class="step"><span class="n">05</span><b>corrección y prueba adversarial</b><span><code>correct</code> aplica el cambio en el working tree con preview; <code>testing</code> busca el <em>false fix</em>: el cambio que silencia el error sin corregirlo. El commit lo haces tú.</span></div>
+    <div class="step"><span class="n">06</span><b>PostToolUse: aviso</b><span>Otros hooks no bloquean pero no callan: <code>yaml_guard</code> avisa si un YAML editado dejó de parsear, <code>lexico_guard</code> marca registro fuera de norma, <code>procedencia_gate</code> exige que una cita <code>archivo:línea</code> nueva exista de verdad.</span></div>
+    <div class="step"><span class="n">07</span><b>sentinel</b><span>Con el código cambiado, compara hashes y baja a <em>obsoleto</em> lo que citaba las líneas tocadas. Nada se borra: queda marcado como lo que dejó de ser cierto.</span></div>
+    <div class="step"><span class="n">08</span><b>la sesión siguiente</b><span>El parte muestra la ficha nueva y, en segundo plano, corre su verificador. Si un día vuelve a fallar, aparece arriba como <code>FALLA (el defecto volvió)</code> sin que nadie lo pida.</span></div>
+  </div>
+  <p>Eso es lo que quiere decir <strong>enforcement estructural</strong>: las reglas que importan no dependen de que el modelo se acuerde de ellas. En la ventana medida los hooks evaluaron 7.283 veces y bloquearon o avisaron 393. <span class="tag e">[E]</span></p>
+</section>
+
 <section id="flujos">
-  <p class="eyebrow">04 — Los flujos</p>
+  <p class="eyebrow">05 — Los flujos</p>
   <h2>Qué skills entran en juego, y en qué orden</h2>
   <p>Seis recorridos cubren prácticamente todo el uso. En cada uno, qué hace cada skill y qué deja escrito.</p>
 
   <h4>Flujo A — Proyecto nuevo, desde una historia de usuario</h4>
   <p>El caso invertido: acá no hay código del cual extraer nada. El conocimiento se siembra <em>antes</em>, y cuando el código aparece se reconcilia contra él.</p>
   <div class="flow">
-    <div class="step"><span class="n">01</span><b>/nexus-charter</b><span>Detecta que el repo está vacío y siembra <code>PROYECTO.md</code>: la necesidad, el criterio de éxito, los riesgos. Lo que solo vos sabés queda marcado como pregunta abierta, no inventado.</span></div>
+    <div class="step"><span class="n">01</span><b>/nexus-charter</b><span>Detecta que el repo está vacío y siembra <code>PROYECTO.md</code>: la necesidad, el criterio de éxito, los riesgos. Lo que solo tú sabes queda marcado como pregunta abierta, no inventado.</span></div>
     <div class="step"><span class="n">02</span><b>/nexus-refine-hu</b><span>Toma la HU (de Jira o pegada) y extrae candidatos: criterios de aceptación, reglas de negocio candidatas, glosario, huecos. <strong>Su valor real es detectar ambigüedad</strong>, no extraer — lo que la HU no dice es el output más útil.</span></div>
     <div class="step gate"><span class="n">03</span><b>/nexus-rule-validator</b><span>Gate adversarial. Juzga cada regla candidata con los seis sombreros: ¿es verificable? ¿testeable? ¿contradice a otra? Devuelve <code>pass</code>, <code>reject</code> o <code>needs_architect</code> por regla. <strong>No congela nada</strong> — juzga.</span></div>
     <div class="step"><span class="n">04</span><b>/nexus-bootstrap</b><span>Siembra el conocimiento inicial con el set aprobado: reglas marcadas como <em>intención sin confirmar</em>, glosario, decisiones de arquitectura, flujos de dominio. Todo declarado como lo que es: intención, no verdad.</span></div>
@@ -265,7 +317,7 @@
     <div class="step gate"><span class="n">—</span><b>gate 0.85</b><span>Hasta que el mapa no cubra el 85% del esqueleto operacional, <strong>no se permite profundizar</strong>. Es el invariante que impide la falsa sensación de comprensión.</span></div>
     <div class="step"><span class="n">04</span><b>/nexus-extract</b><span>Un flujo por vez, end-to-end: entrada, validaciones, ramas, lógica, efectos, salida. Cada regla citando archivo y línea.</span></div>
     <div class="step"><span class="n">05</span><b>/nexus-audit</b><span>Revisa el conocimiento producido y clasifica los problemas en cinco dimensiones excluyentes, con seis sombreros.</span></div>
-    <div class="step"><span class="n">06</span><b>/nexus-registry</b><span>Congela lo descriptivo como <strong>contrato</strong>: reglas de negocio, criterios de aceptación, invariantes. Está dormido por defecto: solo corre si lo activás a propósito.</span></div>
+    <div class="step"><span class="n">06</span><b>/nexus-registry</b><span>Congela lo descriptivo como <strong>contrato</strong>: reglas de negocio, criterios de aceptación, invariantes. Está dormido por defecto: solo corre si lo activas a propósito.</span></div>
   </div>
   <p><em>Los seis los orquesta <code>/nexus-prepare</code>, que verifica el traspaso entre etapas y se detiene solo en las decisiones que son tuyas.</em></p>
 
@@ -274,7 +326,7 @@
     <div class="step"><span class="n">01</span><b>/nexus-fix</b><span><strong>Conjetura primero.</strong> Con el síntoma y una lectura mínima, formula la explicación más simple que lo produciría — barata, marcada como hipótesis y <em>escrita para ser matada</em>. Recién entonces investiga, y cada lectura declara qué hipótesis intenta refutar: sin ese blanco, "investigar" no tiene borde.</span></div>
     <div class="step"><span class="n">02</span><b>ciclo de refutación</b><span>Busca lo que <em>mata</em> la hipótesis, no lo que la confirma. Cuando muere, se registra con la evidencia que la mató y sigue la próxima. <strong>Tope de 3:</strong> al cuarto intento para y escala — seguir conjeturando después de tres refutaciones no converge, falta reproducir.</span></div>
     <div class="step"><span class="n">03</span><b>hipótesis formal</b><span>La que sobrevive a su propio kill-check pasa con grados <span class="tag e">[E]</span><span class="tag i">[I]</span><span class="tag h">[H]</span> y un <strong>ejemplo antes/después</strong>: con esta entrada, hoy pasa X, con el fix debería pasar Y. Eso es lo que la vuelve falsable.</span></div>
-    <div class="step"><span class="n">04</span><b>/nexus-debug</b><span>Somete la hipótesis a runtime: automático con tests, o en vivo — donde vos sos los ojos en el sistema corriendo. <strong>Una causa que depende del runtime no puede declararse probada sin reproducir.</strong> Si <code>fix</code> escaló sin hipótesis, corre en modo exploratorio: el objetivo pasa a ser reproducir, que no exige conjetura previa.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus-debug</b><span>Somete la hipótesis a runtime: automático con tests, o en vivo — donde tú eres los ojos en el sistema corriendo. <strong>Una causa que depende del runtime no puede declararse probada sin reproducir.</strong> Si <code>fix</code> escaló sin hipótesis, corre en modo exploratorio: el objetivo pasa a ser reproducir, que no exige conjetura previa.</span></div>
     <div class="step"><span class="n">05</span><b>/nexus-fix --confirm</b><span>Absorbe la evidencia de runtime y sella el alcance real: qué archivos, qué reglas quedan en riesgo.</span></div>
     <div class="step"><span class="n">06</span><b>/nexus-correct</b><span>Entrega la corrección: como prompt universal —usable en cualquier IA o IDE— o aplicándola él mismo al working tree, con preview y verificación de que el diff no se salga del alcance.</span></div>
     <div class="step"><span class="n">07</span><b>/nexus-testing</b><span>Actúa como enemigo del cambio. Su aporte único: cazar <em>false fixes</em> — cambios que aparentan corregir pero no alteran el comportamiento, silencian el error o contradicen una regla.</span></div>
@@ -285,7 +337,7 @@
   <h4>Flujo D — Una función nueva</h4>
   <div class="flow">
     <div class="step"><span class="n">01</span><b>/nexus-design</b><span>Antes de planear, arma el andamiaje: los flujos y reglas reales del área donde caería la función. Te dice si <strong>ya existe</strong>, si existe parcial, o si choca con una regla congelada. Prohibido inventar IDs de reglas: si no está en el registro, es un hallazgo de código, no una regla.</span></div>
-    <div class="step gate"><span class="n">02</span><b>vos aprobás</b><span>El diseño queda como documento con estado. Nada se construye hasta que lo apruebes.</span></div>
+    <div class="step gate"><span class="n">02</span><b>tú apruebas</b><span>El diseño queda como documento con estado. Nada se construye hasta que lo apruebes.</span></div>
     <div class="step"><span class="n">03</span><b>/nexus-build</b><span>Re-verifica el plan contra el código real —porque pudo cambiar desde que se diseñó— y construye. Escribe solo en el working tree: el commit y el push siguen siendo tuyos.</span></div>
     <div class="step"><span class="n">04</span><b>/nexus-validate + /nexus-testing</b><span>Se anota la intención detrás de lo nuevo y se valida que no rompió nada.</span></div>
   </div>
@@ -293,7 +345,7 @@
   <h4>Flujo E — Explorar antes de tocar</h4>
   <div class="flow">
     <div class="step"><span class="n">01</span><b>/nexus-explorar</b><span>Declara un nivel de triage según la clase del cambio y <strong>enumera el territorio por comando</strong>, no de memoria. La regla que lo gobierna: <em>el testimonio localiza, jamás delimita</em> — lo que te contaron sirve para saber dónde mirar, nunca para decidir el alcance.</span></div>
-    <div class="step"><span class="n">02</span><b>/nexus-anclaje</b><span>Para sesiones largas: escribe el contrato de la tarea que los hooks hacen cumplir. Si intentás editar fuera del alcance acordado, <strong>el hook bloquea la edición</strong>.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-anclaje</b><span>Para sesiones largas: escribe el contrato de la tarea que los hooks hacen cumplir. Si intentas editar fuera del alcance acordado, <strong>el hook bloquea la edición</strong>.</span></div>
   </div>
 
   <h4>Flujo F — El ciclo vivo (lo que evita que todo esto se pudra)</h4>
@@ -303,10 +355,14 @@
     <div class="step"><span class="n">03</span><b>/nexus-prepare (ciclo)</b><span>Re-corre solo lo mínimo necesario para volver a poner el conocimiento al día.</span></div>
     <div class="step"><span class="n">04</span><b>/nexus (dashboard)</b><span>Al abrir sesión, un parte de guardia dice qué hay abierto: deuda de conocimiento, bugs sin cerrar, mapa desactualizado.</span></div>
   </div>
+  <div class="note">
+    <p><strong>Cuánto envejece el conocimiento si nadie lo vigila.</strong> Se midió sobre el repo piloto, con los criterios sellados antes de mirar: de <strong>536 citas</strong> <code>archivo:línea</code>, el 45% seguía vigente, el <strong>27% estaba rota</strong> por deriva del código, y otro <strong>27% nunca fue cierta</strong> — la cita ya nacía apuntando a otra cosa. <span class="tag e">[E]</span></p>
+    <p>Menos de la mitad era verdad. Y las dos mitades malas son enfermedades distintas: la deriva la ve <code>sentinel</code> por hash; la procedencia falsa no la ve ningún detector de drift, porque nunca hubo un estado sano contra el cual comparar. De ahí salió <code>procedencia_gate</code>: una cita nueva tiene que existir en el momento en que se escribe.</p>
+  </div>
 </section>
 
 <section id="catalogo">
-  <p class="eyebrow">05 — Catálogo</p>
+  <p class="eyebrow">06 — Catálogo</p>
   <h2>Las 34 skills, y qué hace cada una</h2>
   <p>27 son canónicas —gobernadas por el núcleo, con contrato y verificación— y 7 son acompañantes: cooperan con NEXUS pero no forman parte del pipeline. El conteo no se escribe a mano en ningún lado del framework: sale de contar las filas del núcleo y compararlas contra el disco, y hay un check que falla si difieren.</p>
 
@@ -335,7 +391,7 @@
   <div class="scroller"><table>
     <tbody>
       <tr><td><span class="k">fix</span></td><td>Conjetura primero y usa la investigación para matar la conjetura; tope de 3 hipótesis muertas antes de escalar. Segunda pasada: absorbe el runtime y sella el alcance real.</td></tr>
-      <tr><td><span class="k">debug</span></td><td>Somete la hipótesis a evidencia real: automático con tests, o en vivo con vos como observador del sistema corriendo.</td></tr>
+      <tr><td><span class="k">debug</span></td><td>Somete la hipótesis a evidencia real: automático con tests, o en vivo contigo como observador del sistema corriendo.</td></tr>
       <tr><td><span class="k">correct</span></td><td>Entrega la corrección (prompt universal o aplicada), valida con tests y verifica que el diff no se haya salido del alcance.</td></tr>
       <tr><td><span class="k">testing</span></td><td>Validación adversarial post-cambio en 6 modos. Su núcleo irreemplazable: detectar fixes que aparentan corregir sin hacerlo.</td></tr>
       <tr><td><span class="k">bugs</span></td><td>Máquina de estados del defecto sobre <code>docs/bugs/</code> versionado, con un script que gatea cada transición.</td></tr>
@@ -381,9 +437,9 @@
 </section>
 
 <section id="metodos">
-  <p class="eyebrow">06 — Razonamiento</p>
+  <p class="eyebrow">07 — Razonamiento</p>
   <h2>Cómo razona: los métodos que están dentro de los prompts</h2>
-  <p>Esta es la parte que no se ve desde afuera y es la que hace la diferencia. Las skills no son prompts que piden "analizá bien": aplican protocolos de razonamiento explícitos, con reglas de verificación propias.</p>
+  <p>Esta es la parte que no se ve desde afuera y es la que hace la diferencia. Las skills no son prompts que piden "analiza bien": aplican protocolos de razonamiento explícitos, con reglas de verificación propias.</p>
 
   <h4>La teoría de la hipótesis <span class="chip">principio central</span></h4>
   <p><strong>Toda afirmación, hallazgo, corrección o decisión es una hipótesis</strong> hasta que exista evidencia que la confirme o la refute. La familiaridad y la experiencia previa no convierten una hipótesis en hecho, y la ausencia de evidencia no es evidencia de verdad.</p>
@@ -402,20 +458,20 @@
   <h4>Los seis sombreros <span class="chip">donde hay juicio</span></h4>
   <p>Se aplican <strong>secuencialmente y sin mezclarse</strong> — una perspectiva por vez, con su propia lógica. El negro no opina de beneficios; el amarillo no minimiza riesgos.</p>
   <div class="scroller"><table>
-    <thead><tr><th>Sombrero</th><th>Qué hace acá</th></tr></thead>
+    <thead><tr><th>Sombrero</th><th>Qué hace aquí</th></tr></thead>
     <tbody>
       <tr><td><span class="k">Blanco</span> hechos</td><td>Solo evidencia objetiva y verificable, con archivo:línea. Qué se sabe y qué falta saber. <strong>Prohibido opinar.</strong></td></tr>
       <tr><td><span class="k">Rojo</span> intuición</td><td>El malestar percibido y todavía no probado. Se nombra como hipótesis, sin justificarlo y sin afirmarlo.</td></tr>
       <tr><td><span class="k">Negro</span> riesgo</td><td>Qué puede fallar y con qué consecuencia, respetando la taxonomía de dimensiones (deuda ≠ fallo funcional ≠ fragilidad).</td></tr>
       <tr><td><span class="k">Amarillo</span> beneficio</td><td>Qué puede salir muy bien. <strong>Obligatorio</strong> — evita las evaluaciones puramente negativas; "no hay nada bueno" no es justificación válida.</td></tr>
       <tr><td><span class="k">Verde</span> alternativas</td><td>Enfoques distintos, sin filtrar. Expandir opciones antes de cerrar.</td></tr>
-      <tr><td><span class="k">Azul</span> síntesis</td><td>Integra los cinco anteriores y elimina contradicciones. <strong>Integra, no decide por vos</strong> — mejora la calidad del pensamiento, no delega la decisión.</td></tr>
+      <tr><td><span class="k">Azul</span> síntesis</td><td>Integra los cinco anteriores y elimina contradicciones. <strong>Integra, no decide por ti</strong> — mejora la calidad del pensamiento, no delega la decisión.</td></tr>
     </tbody>
   </table></div>
   <p>Lo usan <code>audit</code>, <code>rule-validator</code>, <code>fix</code>, <code>debug</code> y <code>validate</code>. <span class="tag e">[E]</span></p>
 
   <h4>Conjeturar primero <span class="chip">medir sin hipótesis es divagar</span></h4>
-  <p>Una investigación sin hipótesis que la acote <strong>no termina: se abandona</strong>. Por eso el análisis arranca conjeturando —la explicación más simple del síntoma, barata y escrita para ser matada— y recién después investiga, con una regla dura: <strong>cada lectura declara qué hipótesis intenta refutar</strong>. Si no podés nombrarla, no hagas la lectura.</p>
+  <p>Una investigación sin hipótesis que la acote <strong>no termina: se abandona</strong>. Por eso el análisis arranca conjeturando —la explicación más simple del síntoma, barata y escrita para ser matada— y recién después investiga, con una regla dura: <strong>cada lectura declara qué hipótesis intenta refutar</strong>. Si no puedes nombrarla, no hagas la lectura.</p>
   <p>El lazo busca lo que <em>mata</em> la conjetura, no lo que la confirma. Cada hipótesis muerta se guarda con la evidencia que la mató. Y hay tope: <strong>tres refutaciones y se para</strong> — un cuarto intento no converge, lo que falta es reproducir.</p>
 
   <h4>El abogado del diablo <span class="chip">condicional, no siempre</span></h4>
@@ -425,7 +481,7 @@
     <p>La causa era estructural: <strong>un escéptico sin objeto se vuelve sobre lo único disponible.</strong> De ahí salió una regla que ahora vale para todo el framework: <strong>un paso adversarial siempre va después de lo que va a atacar</strong>. Si va antes, ataca al proceso.</p>
   </div>
   <div class="note">
-    <p><strong>Y acá hay una lección medida que vale más que el método.</strong> Correr el aparato adversarial completo por defecto se probó contra sesiones sin él: no mejoró ningún fix, costó hasta 3× más tokens, y en un caso <em>desvió hacia la respuesta incorrecta</em>. <span class="tag e">[E]</span></p>
+    <p><strong>Y aquí hay una lección medida que vale más que el método.</strong> Correr el aparato adversarial completo por defecto se probó contra sesiones sin él: no mejoró ningún fix, costó hasta 3× más tokens, y en un caso <em>desvió hacia la respuesta incorrecta</em>. <span class="tag e">[E]</span></p>
     <p>Resultado: el aparato pesado pasó de obligatorio a <strong>condicional</strong>, disparado por señales de riesgo concretas. Lo que quedó siempre activo es lo barato — el kill-check y la declaración honesta de confianza. Un framework que se mide a sí mismo puede darse el lujo de sacar lo que no funciona.</p>
   </div>
 
@@ -437,7 +493,7 @@
 </section>
 
 <section id="tec">
-  <p class="eyebrow">07 — Implementación</p>
+  <p class="eyebrow">08 — Implementación</p>
   <h2>Con qué está hecho</h2>
   <p>Deliberadamente simple: <strong>no hay servidor, base de datos ni dependencias de red</strong>. Todo vive en archivos dentro del repo.</p>
   <div class="grid g2">
@@ -458,7 +514,7 @@
 </section>
 
 <section id="medicion">
-  <p class="eyebrow">08 — Medición</p>
+  <p class="eyebrow">09 — Medición</p>
   <h2>Medido por sí mismo</h2>
   <p>Un framework que exige evidencia y no puede responder <em>"¿esto se usa?"</em> sobre sí mismo se está pidiendo un permiso que no da. Hasta hace poco NEXUS estaba en esa posición: sus 33 filas declaraban <code>disparos: no_computable</code>. Lo que sigue es lo que cambió, con la salida real de cada comando.</p>
 
@@ -476,7 +532,7 @@ nexus-charter                 0     0     0   2,198           -  sin_registro
 
 LIMITE: 'sin_registro' = no visto por esta via, NO 'muerta'. Una skill puede actuar
 por hook, por regla de CLAUDE.md, leida como referencia o dentro de un subagente.</pre>
-  <p>Ese límite escrito en la salida no es adorno. El sensor mira una ventana de <strong>30 días</strong> —los transcripts se purgan solos— así que un cero puede significar "no se usó" o "se usó antes del horizonte". Decir cuál de las dos exige mirar; el reporte no elige por vos.</p>
+  <p>Ese límite escrito en la salida no es adorno. El sensor mira una ventana de <strong>30 días</strong> —los transcripts se purgan solos— así que un cero puede significar "no se usó" o "se usó antes del horizonte". Decir cuál de las dos exige mirar; el reporte no elige por ti.</p>
 
   <div class="card" style="margin:22px 0">
     <h3>El caso que justifica todo esto</h3>
@@ -499,8 +555,22 @@ por hook, por regla de CLAUDE.md, leida como referencia o dentro de un subagente
 </section>
 
 <section id="limites">
-  <p class="eyebrow">09 — Honestidad</p>
-  <h2>Cuándo <em>no</em> conviene usarlo</h2>
+  <p class="eyebrow">10 — Costos y límites</p>
+  <h2>Qué cuesta, y cuándo <em>no</em> conviene</h2>
+  <h4>Qué cuesta <span class="chip">números, no adjetivos</span></h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Concepto</th><th>Costo</th><th>Grado</th></tr></thead>
+    <tbody>
+      <tr><td>Cargar una skill al contexto</td><td>Entre ~2.200 y ~5.300 tokens según la skill (SKILL.md más sus referencias). Se paga cuando se activa, no por tenerla instalada.</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Una sesión de trabajo con NEXUS</td><td>2× a 4× los tokens de una sesión equivalente sin él.</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Los hooks</td><td>Python con librería estándar, milisegundos por evento. Ningún hook llama al modelo.</td><td><span class="tag i">[I]</span></td></tr>
+      <tr><td>Verificadores de fichas</td><td>3,6 minutos la corrida completa, en segundo plano; la sesión no espera.</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Primera corrida del pipeline en un repo grande</td><td>No está medida en tiempo ni en tokens. Lo honesto: reserva una tarde, y no la hagas en una demo.</td><td><span class="tag h">[H]</span></td></tr>
+      <tr><td>Red y servicios externos</td><td>Cero. Nada sale de tu máquina, salvo que corras <code>--push</code> de telemetría: abre una rama propia con un YAML sin rutas ni nombres de proyecto, y hay un check que falla si los tiene.</td><td><span class="tag e">[E]</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Cuándo pierde</h4>
   <p>Esto está medido, no supuesto. Se corrió un experimento A/B contra sesiones sin el framework, y el resultado no lo favorece en todos los casos:</p>
   <div class="scroller"><table>
     <thead><tr><th>Situación</th><th>Resultado</th><th>Grado</th></tr></thead>
@@ -514,30 +584,61 @@ por hook, por regla de CLAUDE.md, leida como referencia o dentro de un subagente
     </tbody>
   </table></div>
   <div class="note">
-    <p>Ese cuadro está acá a propósito. Un framework cuya tesis es <em>"no afirmes lo que no podés probar"</em> no puede venderse escondiendo su propia medición. <strong>El valor no está en cargar conocimiento en cada tarea: está en la gobernanza</strong> — que lo aprendido no se pierda, no se pudra, y que alguien se entere cuando deja de ser cierto.</p>
+    <p>Ese cuadro está aquí a propósito. Un framework cuya tesis es <em>"no afirmes lo que no puedes probar"</em> no puede venderse escondiendo su propia medición. <strong>El valor no está en cargar conocimiento en cada tarea: está en la gobernanza</strong> — que lo aprendido no se pierda, no se pudra, y que alguien se entere cuando deja de ser cierto.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <p class="eyebrow">11 — Preguntas</p>
+  <h2>Las preguntas que van a hacer</h2>
+  <p>Respondidas antes, con el mismo criterio que el resto de la página: si no está medido, lo dice.</p>
+  <div class="grid g2">
+    <div class="card"><h3>¿Por qué no basta con un buen CLAUDE.md?</h3><p>Porque un CLAUDE.md es lo que alguien creyó cierto el día que lo escribió. No cita, no tiene grado y no se entera cuando el código cambia. NEXUS lo mantiene como puerta de entrada y pone debajo artefactos que sí caducan: cada regla con <code>archivo:línea</code>, cada archivo con hash, y una skill cuya única función es invalidar lo que quedó viejo.</p></div>
+    <div class="card"><h3>¿Cómo sé que lo que dice es verdad?</h3><p>No lo sabes por su tono: lo sabes por el grado. Todo lleva <span class="tag e">[E]</span>, <span class="tag i">[I]</span> o <span class="tag h">[H]</span>, y la única marca de "verificado por un humano" la pone <code>validate</code> cuando tú la pones. Ninguna skill puede auto-asignársela: está prohibido por contrato y hay un check que lo busca.</p></div>
+    <div class="card"><h3>¿Puede romper mi código?</h3><p>No por diseño y no por accidente. El pipeline de conocimiento es de solo lectura sobre tu código. Las dos skills que escriben (<code>build</code>, <code>correct</code>) lo hacen en el working tree, con preview; el commit y el push son tuyos. Borrar es <em>propose_only</em> para todas: el invariante 7 se llama "no destrucción autónoma".</p></div>
+    <div class="card"><h3>¿Manda algo fuera de mi máquina?</h3><p>Nada, en ningún momento del uso normal. La telemetría de uso existe, es opcional (<code>--push</code>), abre una rama propia en el repo del framework y sube un YAML de conteos por skill con un id de máquina — sin rutas, sin nombres de proyecto, sin ramas. Hay un check que falla si el archivo contiene cualquiera de esas cosas. <span class="tag e">[E]</span></p></div>
+    <div class="card"><h3>¿Y los secretos del repo?</h3><p>El invariante 5 obliga a limpiar credenciales antes de que cualquier artefacto se escriba, y el inventario nunca copia valores: enumera estructura. El conocimiento que va a <code>.nexus/</code> se revisa en PR como cualquier archivo, así que tiene la misma segunda mirada que el código.</p></div>
+    <div class="card"><h3>¿Funciona con mi stack?</h3><p>Hay perfiles para FastAPI, Flask y Express. Fuera de eso el inventario degrada a lo genérico —archivos, módulos, hashes— y lo declara. El invariante 6 prohíbe patrones de un lenguaje hardcodeados en el núcleo: agregar un stack es escribir un perfil, no tocar el framework. Es el aporte más valioso hoy.</p></div>
+    <div class="card"><h3>¿Sirve con Cursor, Copilot u otro modelo?</h3><p>A medias, y conviene decirlo. El conocimiento (YAML en el repo) lo lee cualquiera, y <code>correct</code> puede entregar la corrección como un prompt universal. Pero las skills y los hooks son el formato nativo de Claude Code: en otro cliente pierdes el enforcement y la activación por descripción. <span class="tag i">[I]</span></p></div>
+    <div class="card"><h3>¿Y en un monorepo?</h3><p>El vocabulario del núcleo lo contempla como patrón, pero no hay medición en uno grande: todo lo medido viene de repos de un servicio. Trátalo como hipótesis y, si lo pruebas, es exactamente el dato que falta. <span class="tag h">[H]</span></p></div>
+    <div class="card"><h3>¿Por qué hooks en Python y no instrucciones en el prompt?</h3><p>Porque una instrucción se olvida y un hook no. Se midió sobre el propio framework: en nueve sesiones los hooks evaluaron 7.283 veces y actuaron 393. Un prompt que dijera "no edites fuera del alcance" no produce ese número. <span class="tag e">[E]</span> La regla del diseño es <em>enforcement estructural antes que convención</em>.</p></div>
+    <div class="card"><h3>¿Qué pasa cuando me discute y tengo prisa?</h3><p>Se puede apagar por tarea: el contrato tiene <code>active: false</code>, y sin contrato el guard no bloquea nada. Lo que no se puede es apagarlo sin que quede escrito: el estado del contrato es un archivo. Y si el pipeline se detiene con un <code>halt</code>, siempre nombra qué falta y qué skill lo produce; no es un error, es la rama ámbar del diagrama.</p></div>
+    <div class="card"><h3>¿Quién decide qué es una regla de negocio?</h3><p>Tres pasos y ninguno es el modelo solo: <code>rule-validator</code> juzga cada candidata (verificable, testeable, no contradice otra); el architect aprueba; <code>validate</code> sella. Hasta el sello, la regla es intención, y así se llama en el registro.</p></div>
+    <div class="card"><h3>¿Cuánto tarda la primera corrida?</h3><p>No está medido en tiempo, y no se va a inventar aquí. Lo que sí: recorre el árbol completo, es la corrida más cara, y se paga una vez porque el resultado se commitea. Quien clona después hereda el mapa.</p></div>
+    <div class="card"><h3>¿Puedo desinstalarlo limpio?</h3><p>Sí. <code>python ~/.claude/hooks/install/install.py --uninstall</code> quita solo los hooks del framework y preserva los ajenos; borrar <code>~/.claude/nexus</code> y <code>~/.claude/skills/nexus-*</code> termina el trabajo. En tus repos, <code>.nexus/</code> se borra sin consecuencias: tu código no cambió.</p></div>
+    <div class="card"><h3>¿Esto es un producto o un experimento?</h3><p>Un framework en uso real sobre ocho repos registrados, con un solo evaluador. Se mide a sí mismo y publica cuándo pierde. La muestra chica está declarada como el límite principal en su propio registro: no es modestia, es el tamaño de la evidencia.</p></div>
   </div>
 </section>
 
 <section id="aportar">
-  <p class="eyebrow">10 — Participar</p>
+  <p class="eyebrow">12 — Participar</p>
   <h2>Probarlo cuesta una tarde; aportar, menos</h2>
 
-  <h4>Empezar <span class="chip">15 minutos</span></h4>
-  <p>Requisito único: Claude Code instalado. NEXUS no tiene servidor, base de datos ni dependencias de red — es un clon y un script.</p>
-<pre>git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus ~/.claude-nexus
-cd ~/.claude-nexus && ./install.sh          <i># o install.ps1 en Windows</i>
-python hooks/install/install.py             <i># cablea los hooks a tu settings.json</i>
+  <h4>Instalar <span class="chip">15 minutos</span></h4>
+  <p>Requisitos: Claude Code, git y Python 3. El instalador aborta si falta Python: sin él las skills responden pero ningún gate corre, que es el modo de fallo que no avisa. El repo es privado, así que se instala clonando con tus credenciales de git.</p>
+<pre><i># Windows (PowerShell)</i>
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git $env:TEMP\nexus_install
+&amp; "$env:TEMP\nexus_install\install.ps1"
 
-<i># en el repo donde quieras probarlo:</i>
-/nexus                                      <i># qué sabe NEXUS de este proyecto (read-only)</i>
-/nexus-prepare                              <i># corre el pipeline completo</i></pre>
-  <p>La primera corrida en un repo grande es la más cara: recorre el árbol completo. <strong>No escribe una línea de tu código</strong> — todo lo que produce cae en <code>.nexus/</code>, y podés borrarlo sin consecuencias.</p>
+<i># macOS / Linux / WSL</i>
+git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git /tmp/nexus_install
+bash /tmp/nexus_install/install.sh
+
+<i># verificar que quedó bien</i>
+/nexus-health                                    <i># en Claude Code: debe dar HEALTHY</i>
+python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
+
+<i># en el repo donde quieras probarlo</i>
+/nexus                                           <i># qué sabe NEXUS de este proyecto (read-only)</i>
+/nexus-prepare                                   <i># corre el pipeline completo</i></pre>
+  <p>El instalador copia el framework a <code>~/.claude/</code>, cablea los hooks en tu <code>settings.json</code> y te pide reiniciar Claude Code. Tu registro de proyectos arranca vacío: lo que el framework sabe de otros repos no viaja con la instalación.</p>
+  <p>La primera corrida en un repo grande es la más cara: recorre el árbol completo. <strong>No escribe una línea de tu código</strong> — todo lo que produce cae en <code>.nexus/</code>, y puedes borrarlo sin consecuencias.</p>
   <p>El instalador es idempotente y no destructivo: corre dos veces y no duplica nada, y preserva los hooks que ya tuvieras de otras herramientas. Antes de cablear, corre un smoke test en tu máquina —que el timeout mate de verdad el árbol de procesos— y si falla, <strong>excluye del cableado solo la pieza que depende de eso</strong> en vez de instalar algo que no funciona ahí. <span class="tag e">[E]</span></p>
 
   <h4>Qué esperar la primera vez</h4>
-  <p>Que te discuta. La primera corrida sobre un repo real suele terminar con el pipeline <em>detenido</em> pidiendo una decisión que solo vos podés tomar — no con un informe completo. Eso es el diseño funcionando: prefiere frenar a inventar. Si ves un <code>halt</code> con el nombre del artefacto que falta y la skill que lo produce, está haciendo exactamente lo que debe.</p>
+  <p>Que te discuta. La primera corrida sobre un repo real suele terminar con el pipeline <em>detenido</em> pidiendo una decisión que solo tú puedes tomar — no con un informe completo. Eso es el diseño funcionando: prefiere frenar a inventar. Si ves un <code>halt</code> con el nombre del artefacto que falta y la skill que lo produce, está haciendo exactamente lo que debe.</p>
   <div class="grid g3">
-    <div class="card"><h3>Usarlo</h3><p>Instalás, corrés <code>/nexus-prepare</code> en un repo y mirás qué sale. El pipeline es de solo lectura sobre tu código: no escribe una línea. Lo que produce queda en <code>.nexus/</code>.</p></div>
+    <div class="card"><h3>Usarlo</h3><p>Instalas, corres <code>/nexus-prepare</code> en un repo y miras qué sale. El pipeline es de solo lectura sobre tu código: no escribe una línea. Lo que produce queda en <code>.nexus/</code>.</p></div>
     <div class="card"><h3>Romperlo</h3><p>El aporte más valioso hoy: correrlo en un stack que no sea FastAPI, Flask o Express y reportar dónde se rompe. Los perfiles son adaptadores — agregar uno no toca el núcleo.</p></div>
     <div class="card"><h3>Discutirlo</h3><p>Las decisiones de diseño están registradas con su razón, incluidas las que se decidió <em>no</em> hacer. Si algo te parece mal diseñado, probablemente ya esté anotado — y si no, anotarlo es el aporte.</p></div>
   </div>
