@@ -36,7 +36,7 @@ done
 if [ -z "$PY" ]; then
   echo "ERROR: Python no está disponible (probé: python3, python, py)." >&2
   echo "NEXUS lo necesita para el enforcement: los 10 hooks y los checks del framework son Python." >&2
-  echo "Instalá Python 3 y volvé a correr este instalador." >&2
+  echo "Instala Python 3 y vuelve a correr este instalador." >&2
   exit 1
 fi
 
@@ -167,11 +167,11 @@ echo "    /nexus-entrypoint"
 echo ""
 if [ "$WIRING_FAILED" -ne 0 ]; then
   echo "  ATENCIÓN: el cableado de hooks no quedó completo (ver avisos arriba)."
-  echo "  Sin eso NEXUS responde pero no aplica ningún gate. Corregí y re-corré este instalador."
+  echo "  Sin eso NEXUS responde pero no aplica ningún gate. Corrige y vuelve a correr este instalador."
   echo ""
 else
   echo "  Enforcement : hooks cableados en settings.json"
   echo ""
-  echo "  REINICIÁ Claude Code para que los hooks tomen efecto."
+  echo "  REINICIA Claude Code para que los hooks tomen efecto."
   echo ""
 fi

@@ -6,7 +6,7 @@ ser el stub de WSL (medido: fallaba tras 17 s). stdout con exit 0 se inyecta com
 contexto, igual que el echo original.
 
 Para activarlo, en settings.json -> hooks.UserPromptSubmit.hooks[0].command:
-  python "C:/Users/mixtli.fonseca/.claude/hooks/knowledge_first.py"
+  python "<ruta-a>/.claude/hooks/knowledge_first.py"   # hooks/install/install.py lo cablea solo
 """
 import sys, json, os
 
