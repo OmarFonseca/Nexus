@@ -1,10 +1,10 @@
 machine_id: dd7212
-generado: '2026-08-27'
+generado: '2026-08-28'
 sensor: passed
 nexus_core_version: 1.29.0
 claude_code_version: 2.1.225
 ventana:
-  desde: '2026-07-28'
+  desde: '2026-07-29'
   dias: 30
 skills:
 - id: atlas
@@ -18,10 +18,10 @@ skills:
   proyectos: 1
   ultimo: '2026-08-06'
 - id: nexus-anclaje
-  sesiones: 16
-  episodios: 31
+  sesiones: 17
+  episodios: 32
   proyectos: 7
-  ultimo: '2026-08-25'
+  ultimo: '2026-08-28'
 - id: nexus-audit
   sesiones: 4
   episodios: 4
@@ -88,8 +88,8 @@ skills:
   proyectos: 4
   ultimo: '2026-08-27'
 - id: nexus-entrypoint
-  sesiones: 15
-  episodios: 23
+  sesiones: 14
+  episodios: 22
   proyectos: 5
   ultimo: '2026-08-26'
 - id: nexus-explorar

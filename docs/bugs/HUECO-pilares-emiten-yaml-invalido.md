@@ -38,7 +38,7 @@ verificado_en:
     commit: "a32c973"
     salida: "registry_of_projects.yaml parsea"
     por: "corrida ordinaria de verificador_runner, sin invocacion especial"
-ventana_cierre: {sesiones_requeridas: 5, observadas: 1}
+ventana_cierre: {sesiones_requeridas: 5, observadas: 2}
 condicion_activacion:
   forma: atribucion
   valor: nexus-inventory
