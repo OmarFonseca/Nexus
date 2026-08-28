@@ -132,11 +132,12 @@
     <a href="#que-es"><b>02</b>Qué es y qué gana el equipo</a>
     <a href="#puertas"><b>03</b>Cómo se usa: 4 puertas</a>
     <a href="#flujos"><b>04</b>Los flujos, uno por uno</a>
-    <a href="#catalogo"><b>05</b>Las 33 skills</a>
+    <a href="#catalogo"><b>05</b>Las 34 skills</a>
     <a href="#metodos"><b>06</b>Cómo razona</a>
     <a href="#tec"><b>07</b>Con qué está hecho</a>
-    <a href="#limites"><b>08</b>Cuándo no conviene</a>
-    <a href="#aportar"><b>09</b>Cómo aportar</a>
+    <a href="#medicion"><b>08</b>Medido por sí mismo</a>
+    <a href="#limites"><b>09</b>Cuándo no conviene</a>
+    <a href="#aportar"><b>10</b>Cómo aportar</a>
   </div>
 </section>
 
@@ -157,7 +158,7 @@
 <section id="que-es">
   <p class="eyebrow">02 — Definición</p>
   <h2>Qué es</h2>
-  <p>NEXUS es una <strong>capa de conocimiento persistente y auditable</strong> sobre Claude Code. No es un agente ni un servicio: son 33 skills, un núcleo normativo y un conjunto de artefactos que viven en el repo, versionados junto al código.</p>
+  <p>NEXUS es una <strong>capa de conocimiento persistente y auditable</strong> sobre Claude Code. No es un agente ni un servicio: son 34 skills, un núcleo normativo y un conjunto de artefactos que viven en el repo, versionados junto al código.</p>
   <p>Lo que produce no es documentación en prosa: son <strong>artefactos estructurados donde cada afirmación cita su evidencia</strong> con archivo y línea, lleva su grado de confianza, y caduca cuando el código que la sostiene cambia.</p>
 
   <h4>Qué gana el equipo</h4>
@@ -192,7 +193,7 @@
 <section id="puertas">
   <p class="eyebrow">03 — Uso diario</p>
   <h2>Cuatro puertas, no treinta y tres comandos</h2>
-  <p>Hay 33 skills, pero nadie necesita recordarlas. Se entra por una de cuatro intenciones y el sistema resuelve el resto: verifica qué conocimiento existe, y si falta algo dice qué falta y quién lo produce.</p>
+  <p>Hay 34 skills, pero nadie necesita recordarlas. Se entra por una de cuatro intenciones y el sistema resuelve el resto: verifica qué conocimiento existe, y si falta algo dice qué falta y quién lo produce.</p>
 
   <figure>
     <div class="figbox">
@@ -292,9 +293,7 @@
   <h4>Flujo E — Explorar antes de tocar</h4>
   <div class="flow">
     <div class="step"><span class="n">01</span><b>/nexus-explorar</b><span>Declara un nivel de triage según la clase del cambio y <strong>enumera el territorio por comando</strong>, no de memoria. La regla que lo gobierna: <em>el testimonio localiza, jamás delimita</em> — lo que te contaron sirve para saber dónde mirar, nunca para decidir el alcance.</span></div>
-    <div class="step"><span class="n">02</span><b>/nexus-impact</b><span>Radio de impacto de un cambio <em>antes</em> de hacerlo, sin tocar nada. Responde qué se rompería si tocás esto.</span></div>
-    <div class="step"><span class="n">03</span><b>/nexus-trace</b><span>Dónde está implementada una regla y qué tests la cubren. Si no puede verificar que un test existe, dice <em>"no analizado"</em> en vez de inventar cobertura.</span></div>
-    <div class="step"><span class="n">04</span><b>/nexus-anclaje</b><span>Para sesiones largas: escribe el contrato de la tarea que los hooks hacen cumplir. Si intentás editar fuera del alcance acordado, <strong>el hook bloquea la edición</strong>.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-anclaje</b><span>Para sesiones largas: escribe el contrato de la tarea que los hooks hacen cumplir. Si intentás editar fuera del alcance acordado, <strong>el hook bloquea la edición</strong>.</span></div>
   </div>
 
   <h4>Flujo F — El ciclo vivo (lo que evita que todo esto se pudra)</h4>
@@ -308,8 +307,8 @@
 
 <section id="catalogo">
   <p class="eyebrow">05 — Catálogo</p>
-  <h2>Las 33 skills, y qué hace cada una</h2>
-  <p>27 son canónicas —gobernadas por el núcleo, con contrato y verificación— y 6 son acompañantes: cooperan con NEXUS pero no forman parte del pipeline.</p>
+  <h2>Las 34 skills, y qué hace cada una</h2>
+  <p>27 son canónicas —gobernadas por el núcleo, con contrato y verificación— y 7 son acompañantes: cooperan con NEXUS pero no forman parte del pipeline. El conteo no se escribe a mano en ningún lado del framework: sale de contar las filas del núcleo y compararlas contra el disco, y hay un check que falla si difieren.</p>
 
   <h4>Construir el conocimiento <span class="chip">pipeline</span></h4>
   <div class="scroller"><table>
@@ -359,8 +358,8 @@
   <h4>Consultar y verificar <span class="chip">capa K</span></h4>
   <div class="scroller"><table>
     <tbody>
-      <tr><td><span class="k">impact</span></td><td>Radio de impacto de un cambio hipotético, sin modificar nada.</td></tr>
-      <tr><td><span class="k">trace</span></td><td>Vista regla ↔ código ↔ test, ensamblada de datos dispersos. No inventa cobertura: dice "no analizado".</td></tr>
+      <tr><td><span class="k">impact</span> <span class="tag h">retirada</span></td><td><s>Radio de impacto de un cambio hipotético.</s> Retirada el 2026-08-26: cero invocaciones en toda su vida, y su función la cubría <code>entrypoint</code> de facto. La fila se conserva en el manifiesto — retirar no es borrar.</td></tr>
+      <tr><td><span class="k">trace</span> <span class="tag h">retirada</span></td><td><s>Vista regla ↔ código ↔ test.</s> Retirada el mismo día y por lo mismo. Ambas eran el lado no usado de un solape que llevaba meses sin decidirse.</td></tr>
       <tr><td><span class="k">capture</span></td><td>Persiste conocimiento tácito tuyo —escenarios, decisiones, restricciones— para que fix, debug y design lo consulten.</td></tr>
       <tr><td><span class="k">validate</span></td><td>Anota las reglas con tu intención. Es el único camino al sello humano, la única verdad no generada por un modelo.</td></tr>
       <tr><td><span class="k">code-review</span></td><td>Contrasta el código contra las reglas documentadas. Invocación explícita: para revisión genérica, el análisis nativo alcanza y es más barato.</td></tr>
@@ -444,22 +443,63 @@
   <div class="grid g2">
     <div class="card"><h3>Skills en Markdown</h3><p>Cada skill es un <code>SKILL.md</code> con frontmatter YAML — el formato nativo de Claude Code. La description es lo que decide cuándo se activa.</p></div>
     <div class="card"><h3>Conocimiento en YAML, versionado</h3><p>Los artefactos viven en <code>.nexus/</code> del proyecto —inventario, mapa operacional, flujos, registro de reglas— y <strong>se commitean</strong>: legibles, diffeables, revisables en PR. Solo el estado de sesión de cada persona (contratos de tarea, planes, logs) queda fuera de git.</p></div>
-    <div class="card"><h3>Hooks en Python</h3><p>13 scripts cableados a eventos de sesión y a git: bloquean ediciones fuera de alcance, inyectan estado al abrir sesión, cierran contratos al terminar.</p></div>
+    <div class="card"><h3>Hooks en Python</h3><p>17 scripts cableados a eventos de sesión y a git: bloquean ediciones fuera de alcance, inyectan estado al abrir sesión, validan que un YAML parsee <em>antes</em> de escribirlo, cierran contratos al terminar.</p></div>
     <div class="card"><h3>Verificadores mecánicos</h3><p>Scripts que validan el framework contra sí mismo: consistencia de versiones, cobertura del manifiesto, cableado real de los hooks, encoding.</p></div>
     <div class="card"><h3>git como fuente de verdad</h3><p>El drift se detecta comparando hashes de contenido contra el último snapshot. El historial del repo es el que manda.</p></div>
     <div class="card"><h3>Perfiles de stack</h3><p>Las reglas de detección viven en perfiles (hoy: FastAPI, Flask, Express), no hardcodeadas. Agregar un stack no toca el núcleo.</p></div>
   </div>
   <div class="stats" style="margin-top:30px">
-    <div class="stat"><b>33</b><span>skills</span></div>
-    <div class="stat"><b>5</b><span>gates que bloquean</span></div>
+    <div class="stat"><b>34</b><span>skills</span></div>
+    <div class="stat"><b>7</b><span>gates que bloquean</span></div>
     <div class="stat"><b>7</b><span>invariantes</span></div>
-    <div class="stat"><b>13</b><span>hooks</span></div>
-    <div class="stat"><b>1.26.0</b><span>versión del núcleo</span></div>
+    <div class="stat"><b>17</b><span>hooks cableados</span></div>
+    <div class="stat"><b>1.29.0</b><span>versión del núcleo</span></div>
   </div>
 </section>
 
+<section id="medicion">
+  <p class="eyebrow">08 — Medición</p>
+  <h2>Medido por sí mismo</h2>
+  <p>Un framework que exige evidencia y no puede responder <em>"¿esto se usa?"</em> sobre sí mismo se está pidiendo un permiso que no da. Hasta hace poco NEXUS estaba en esa posición: sus 33 filas declaraban <code>disparos: no_computable</code>. Lo que sigue es lo que cambió, con la salida real de cada comando.</p>
+
+  <h4>Qué skills se usan de verdad <span class="chip">y cuáles no</span></h4>
+  <p>Claude Code deja en cada transcript el campo <code>attributionSkill</code>. Nadie lo había mirado para esto: el hueco no era de sensor, era de lector. De ahí salen sesiones, proyectos y coste de contexto por skill, <strong>retroactivamente y sin instrumentar nada</strong>. <span class="tag e">[E]</span></p>
+<pre>$ python nexus/tools/skill_metrics.py
+
+skill                       ses  epis  proy   carga      ultimo  estado
+nexus-anclaje                16    31     7   4,514  2026-08-25  con_uso
+nexus-entrypoint             14    24     4   4,644  2026-08-25  con_uso
+nexus-sentinel                9    20     3   5,296  2026-08-25  con_uso
+...
+atlas                         0     0     0   4,665           -  sin_registro
+nexus-charter                 0     0     0   2,198           -  sin_registro
+
+LIMITE: 'sin_registro' = no visto por esta via, NO 'muerta'. Una skill puede actuar
+por hook, por regla de CLAUDE.md, leida como referencia o dentro de un subagente.</pre>
+  <p>Ese límite escrito en la salida no es adorno. El sensor mira una ventana de <strong>30 días</strong> —los transcripts se purgan solos— así que un cero puede significar "no se usó" o "se usó antes del horizonte". Decir cuál de las dos exige mirar; el reporte no elige por vos.</p>
+
+  <div class="card" style="margin:22px 0">
+    <h3>El caso que justifica todo esto</h3>
+    <p>Una auditoría manual clasificó <code>nexus-rpe</code> como <strong>MUERTA</strong> —cero usos, nada producido— y era candidata a retiro junto a <code>impact</code> y <code>trace</code>. El sensor la refutó: <strong>23 registros del 25 de agosto</strong>, un día antes del veredicto. Había leído <code>.nexus/</code>, consultado el <code>git log</code>, hecho una pregunta al architect y lanzado un subagente.</p>
+    <p>¿Por qué no la vio la auditoría? Porque contaba <em>comandos escritos</em>, y <code>rpe</code> se activó por descripción, sin que nadie tecleara <code>/nexus-rpe</code>. <strong>Contar invocaciones escritas subcuenta el uso real ~16×.</strong> <span class="tag e">[E]</span> Una skill útil estuvo a un día de retirarse por un método de medición equivocado.</p>
+  </div>
+
+  <h4>Los verificadores que nadie corría</h4>
+  <p>Cada ficha de defecto declara un <code>verificador:</code> — un comando que debería fallar si el bug volvió. Había <strong>27 fichas con su comando escrito y ninguna se había ejecutado jamás</strong>. Al correrlas por primera vez:</p>
+<pre>18 PASA · 0 FALLA · 5 NO_VERIFICABLE · 4 sin verificador (bugs descartados)</pre>
+  <p>El <code>0 FALLA</code> parece la buena noticia y es la incómoda: esos 18 son tests escritos junto al fix, y <strong>nadie registró que fallaran antes</strong>. Un verificador que nunca falló no demostró que sirva — solo que corre. De ahí salió una regla que ahora gobierna todo el framework: <strong>un verificador se acepta con su prueba en las dos direcciones</strong> — pasa contra lo real y falla contra su ausencia.</p>
+  <p>Y el <code>NO_VERIFICABLE</code> no es un caso raro: es el <strong>22%</strong> del registro, justo los bugs más difíciles. Colapsarlo en verde habría certificado como sano un cuarto del registro.</p>
+
+  <h4>Solapes: cuáles importan de verdad</h4>
+  <p>El manifiesto declara 28 pares de skills que se pisan. Cruzarlos con el uso real separa la deuda del ruido: <strong>14 activos</strong> —las dos partes se usan, así que cuando una se corrija la otra queda vieja en silencio— y 14 teóricos, donde una de las dos nunca corrió. <span class="tag e">[E]</span></p>
+
+  <h4>Lo que cuesta medir</h4>
+  <p>Nada de esto es gratis y conviene decir el precio. La corrida completa de los verificadores tardaba <strong>26,8 minutos</strong>, y el <strong>91,5%</strong> de ese tiempo se lo llevaban los 5 que no verificaban nada. Con precondiciones baratas —<em>¿responde el servicio antes de invocarlo?</em>— y matando el árbol de procesos en el timeout, bajó a <strong>3,6 minutos</strong> con el mismo veredicto. <span class="tag e">[E]</span></p>
+  <p>Por eso nada de esto corre en el arranque de sesión: se dispara en segundo plano y el resultado lo lee la sesión siguiente, con su fecha. Un número fresco que cuesta dos minutos de espera vale menos que uno de ayer que no cuesta nada.</p>
+</section>
+
 <section id="limites">
-  <p class="eyebrow">08 — Honestidad</p>
+  <p class="eyebrow">09 — Honestidad</p>
   <h2>Cuándo <em>no</em> conviene usarlo</h2>
   <p>Esto está medido, no supuesto. Se corrió un experimento A/B contra sesiones sin el framework, y el resultado no lo favorece en todos los casos:</p>
   <div class="scroller"><table>
@@ -479,8 +519,23 @@
 </section>
 
 <section id="aportar">
-  <p class="eyebrow">09 — Participar</p>
+  <p class="eyebrow">10 — Participar</p>
   <h2>Probarlo cuesta una tarde; aportar, menos</h2>
+
+  <h4>Empezar <span class="chip">15 minutos</span></h4>
+  <p>Requisito único: Claude Code instalado. NEXUS no tiene servidor, base de datos ni dependencias de red — es un clon y un script.</p>
+<pre>git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus ~/.claude-nexus
+cd ~/.claude-nexus && ./install.sh          <i># o install.ps1 en Windows</i>
+python hooks/install/install.py             <i># cablea los hooks a tu settings.json</i>
+
+<i># en el repo donde quieras probarlo:</i>
+/nexus                                      <i># qué sabe NEXUS de este proyecto (read-only)</i>
+/nexus-prepare                              <i># corre el pipeline completo</i></pre>
+  <p>La primera corrida en un repo grande es la más cara: recorre el árbol completo. <strong>No escribe una línea de tu código</strong> — todo lo que produce cae en <code>.nexus/</code>, y podés borrarlo sin consecuencias.</p>
+  <p>El instalador es idempotente y no destructivo: corre dos veces y no duplica nada, y preserva los hooks que ya tuvieras de otras herramientas. Antes de cablear, corre un smoke test en tu máquina —que el timeout mate de verdad el árbol de procesos— y si falla, <strong>excluye del cableado solo la pieza que depende de eso</strong> en vez de instalar algo que no funciona ahí. <span class="tag e">[E]</span></p>
+
+  <h4>Qué esperar la primera vez</h4>
+  <p>Que te discuta. La primera corrida sobre un repo real suele terminar con el pipeline <em>detenido</em> pidiendo una decisión que solo vos podés tomar — no con un informe completo. Eso es el diseño funcionando: prefiere frenar a inventar. Si ves un <code>halt</code> con el nombre del artefacto que falta y la skill que lo produce, está haciendo exactamente lo que debe.</p>
   <div class="grid g3">
     <div class="card"><h3>Usarlo</h3><p>Instalás, corrés <code>/nexus-prepare</code> en un repo y mirás qué sale. El pipeline es de solo lectura sobre tu código: no escribe una línea. Lo que produce queda en <code>.nexus/</code>.</p></div>
     <div class="card"><h3>Romperlo</h3><p>El aporte más valioso hoy: correrlo en un stack que no sea FastAPI, Flask o Express y reportar dónde se rompe. Los perfiles son adaptadores — agregar uno no toca el núcleo.</p></div>
@@ -498,7 +553,7 @@
 
 <footer>
   <div class="wrap" style="padding:0">
-    NEXUS-CORE v1.26.0 · <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis
+    NEXUS-CORE v1.29.0 · <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis
   </div>
 </footer>
 
