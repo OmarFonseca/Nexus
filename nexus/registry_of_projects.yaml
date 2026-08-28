@@ -127,10 +127,6 @@ projects:
       extract: done
       audit: done
       registry: dormant
-      map: not_started
-      extract: not_started
-      audit: not_started
-      registry: dormant
       sentinel: not_started
     stack_profiles_applied:
       - python-fastapi
