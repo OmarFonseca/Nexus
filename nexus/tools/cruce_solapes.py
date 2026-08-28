@@ -43,16 +43,21 @@ HOME = os.path.dirname(ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 
-def cruzar(desde=None, hasta=None):
-    """-> dict con sensor, pares clasificados y skills sin registro."""
+def cruzar(desde=None, hasta=None, _uso=None):
+    """-> dict con sensor, pares clasificados y skills sin registro.
+    `_uso` ({skill: sesiones}) reemplaza la lectura de transcripts: es para el autotest, que
+    prueba la clasificacion y no el historial de la maquina donde corre."""
     import yaml
     import skill_metrics as sm
 
-    _, outcome, _ = sm.guardia(dias=7, verbose=False)
-    atribuidos, _, _ = sm.leer_registros(desde, hasta)
-    m = sm.agregar(atribuidos)
-    sesiones = {k: len(v["sesiones"]) for k, v in m.items()}
-    ultimo = {k: (v["ultimo"].date().isoformat() if v["ultimo"] else None) for k, v in m.items()}
+    if _uso is not None:
+        outcome, sesiones, ultimo = "inyectado", dict(_uso), {}
+    else:
+        _, outcome, _ = sm.guardia(dias=7, verbose=False)
+        atribuidos, _, _ = sm.leer_registros(desde, hasta)
+        m = sm.agregar(atribuidos)
+        sesiones = {k: len(v["sesiones"]) for k, v in m.items()}
+        ultimo = {k: (v["ultimo"].date().isoformat() if v["ultimo"] else None) for k, v in m.items()}
 
     data = yaml.safe_load(open(os.path.join(ROOT, "skills.yaml"), encoding="utf-8"))
     filas = {s["id"]: s for s in data.get("skills", [])}
@@ -90,27 +95,32 @@ def cruzar(desde=None, hasta=None):
 
 
 def autotest():
-    """Dos pruebas: que el par vivo se clasifique con su uso real, y que quitar un par del
-    manifiesto se refleje sin tocar nada mas — que es lo que distingue un cruce calculado de un
-    artefacto generado que envejece."""
+    """Tres pruebas: que un par con uso en AMBAS partes sea activo y con uso en UNA sea teorico
+    (uso inyectado: la version anterior exigia que el par fuera activo en el historial de la
+    maquina del autor, y fallaba en cualquier otra), y que quitar un par del manifiesto se
+    refleje sin tocar nada mas — lo que distingue un cruce calculado de un artefacto que envejece."""
     import shutil
     import tempfile
     fallos = []
+    A, B = "nexus-create-skills", "nexus-create-agents"
 
     def ok(c, m):
         print(("  OK    " if c else "  *FALLA* ") + m)
         if not c:
             fallos.append(m)
 
-    r = cruzar()
-    par = next((p for p in r["pares"]
-                if {p["a"], p["b"]} == {"nexus-create-skills", "nexus-create-agents"}), None)
+    def par_de(res):
+        return next((p for p in res["pares"] if {p["a"], p["b"]} == {A, B}), None)
+
+    r = cruzar(_uso={A: 3, B: 2})
+    par = par_de(r)
     ok(par is not None, "el par create-skills ~ create-agents aparece")
     if par:
-        ok(par["clase"] == "activo",
-           f"clasificado ACTIVO ({par['sesiones_a']}/{par['sesiones_b']} sesiones) — "
-           f"dio '{par['clase']}'")
+        ok(par["clase"] == "activo", f"uso en ambas partes -> ACTIVO (dio '{par['clase']}')")
         ok(par["sin_resolver"], "marcado sin resolucion declarada (DIFERIDA al re-audit)")
+    solo_a = par_de(cruzar(_uso={A: 3}))
+    ok(solo_a is not None and solo_a["clase"] == "teorico",
+       f"uso en una sola parte -> TEORICO (dio '{solo_a and solo_a['clase']}')")
     antes = len(r["pares"])
 
     # quitar ese par del manifiesto y ver si el cruce lo refleja, sin tocar nada mas
@@ -124,15 +134,14 @@ def autotest():
                                   if not ("{con: nexus-create-agents," in l
                                           or "{con: nexus-create-skills," in l))
             open(man, "w", encoding="utf-8", newline="").write(recortado + "\n")
-            r2 = cruzar()
-            sigue = any({p["a"], p["b"]} == {"nexus-create-skills", "nexus-create-agents"}
-                        for p in r2["pares"])
+            r2 = cruzar(_uso={})
+            sigue = par_de(r2) is not None
             ok(not sigue, "al quitar el par del manifiesto, desaparece del cruce")
             ok(len(r2["pares"]) == antes - 1,
                f"queda exactamente un par menos ({antes} -> {len(r2['pares'])})")
         finally:
             shutil.copy(bak, man)
-    r3 = cruzar()
+    r3 = cruzar(_uso={})
     ok(len(r3["pares"]) == antes, f"restaurado el manifiesto, vuelven los {antes} pares")
     print(f"[cruce autotest] {'OK' if not fallos else str(len(fallos)) + ' FALLAS'}")
     return 1 if fallos else 0
