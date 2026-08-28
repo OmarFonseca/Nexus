@@ -56,6 +56,7 @@ Los scripts copian desde el repo a `~/.claude/`:
 │   └── probe_history/            # vacío — lo puebla /nexus-health cross_project
 │
 └── skills/
+    ├── nexus/                    # alias: /nexus abre el dashboard (entrypoint)
     ├── nexus-inventory/SKILL.md  # Capa 1
     ├── nexus-discover/SKILL.md   # Capa 2
     ├── nexus-map/SKILL.md        # Capa 2
@@ -76,16 +77,25 @@ Los scripts copian desde el repo a `~/.claude/`:
     ├── nexus-rpe/SKILL.md        # Capa K
     ├── nexus-design/SKILL.md     # Capa K
     ├── nexus-build/SKILL.md      # Capa K
-    ├── nexus-impact/SKILL.md     # Capa K
-    ├── nexus-trace/SKILL.md      # Capa K
+    ├── nexus-impact/SKILL.md     # Capa K — retirada 2026-08-26, sigue instalada
+    ├── nexus-trace/SKILL.md      # Capa K — retirada 2026-08-26, sigue instalada
     ├── nexus-refine-hu/SKILL.md  # Capa K (eje bootstrap)
     ├── nexus-rule-validator/SKILL.md # Capa K (eje bootstrap)
-    └── nexus-bootstrap/SKILL.md  # Capa K (eje bootstrap)
+    ├── nexus-bootstrap/SKILL.md  # Capa K (eje bootstrap)
+    ├── nexus-anclaje/            # acompañante — contrato de tarea + sus 5 hooks e instalador
+    ├── nexus-explorar/           # acompañante — triage por clase de cambio
+    ├── nexus-create-skills/      # acompañante
+    ├── nexus-create-agents/      # acompañante
+    ├── atlas/                    # acompañante — documentar repos sin NEXUS
+    └── las-4/                    # acompañante — depuración en vivo
+
+~/.claude/hooks/                  # 12 hooks de framework + instalador del cableado (hooks/install/)
 ```
 
 **No se sobreescribe:**
 - `health_reports/` y `probe_history/` si ya existen (datos del usuario)
-- `registry_of_projects.yaml` si ya tiene entradas
+- `registry_of_projects.yaml` si ya tiene entradas; si no existe, se escribe uno **vacío**
+  (el del repo lleva los proyectos y rutas de quien lo publicó y nunca se copia)
 
 ---
 
@@ -203,7 +213,7 @@ El architect decide si archivarlos por repo.
 ## 7. Requisitos
 
 - `git` instalado (NEXUS usa `git rev-parse --show-toplevel` internamente)
-- **Python 3** en el PATH (`python`, `py` o `python3`) — **no es opcional**: los 10 hooks
+- **Python 3** en el PATH (`python`, `py` o `python3`) — **no es opcional**: los 17 hooks
   de enforcement y todos los checks del framework son Python. Sin intérprete, las skills
   responden pero no se aplica ningún gate, y nada avisa. Los instaladores abortan si no
   lo encuentran. En Windows, si `python` abre la Microsoft Store, desactiva el alias en
