@@ -86,9 +86,20 @@ find "$REPO/nexus" -type f | while read -r file; do
   case "$rel" in
     *.bak_*|*/health_reports/*|*/probe_history/*) continue ;;
     *)
-      # No sobreescribir registry_of_projects si ya existe con datos
-      if [[ "$rel" == "/registry_of_projects.yaml" && -s "$CLAUDE_DIR/nexus/registry_of_projects.yaml" ]]; then
-        echo "  (conservando registry_of_projects.yaml existente)"
+      # El registry es estado de ESTA máquina (qué proyectos hay y dónde): nunca se copia el
+      # del repo, que lleva los proyectos y rutas de quien lo publicó. Se conserva el existente
+      # o se escribe uno vacío.
+      if [[ "$rel" == "/registry_of_projects.yaml" ]]; then
+        if [[ -s "$CLAUDE_DIR/nexus/registry_of_projects.yaml" ]]; then
+          echo "  (conservando registry_of_projects.yaml existente)"
+        else
+          printf 'schema_version: 1
+artifact_type: registry_of_projects
+last_updated: %s
+projects: []
+'             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$CLAUDE_DIR/nexus/registry_of_projects.yaml"
+          echo "  (registry_of_projects.yaml nuevo, vacío)"
+        fi
         continue
       fi
       cp "$file" "$CLAUDE_DIR/nexus$rel"

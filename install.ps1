@@ -83,9 +83,18 @@ try {
         if ($_.PSIsContainer) {
             New-Item -ItemType Directory -Force -Path $Dest | Out-Null
         } else {
-            # No sobreescribir registry_of_projects si ya existe con datos
-            if ($_.Name -eq "registry_of_projects.yaml" -and (Test-Path $Dest) -and (Get-Item $Dest).Length -gt 50) {
-                Write-Host "  (conservando registry_of_projects.yaml existente)"
+            # El registry es estado de ESTA maquina (que proyectos hay y donde): nunca se copia
+            # el del repo, que lleva los proyectos y rutas de quien lo publico. Se conserva el
+            # existente o se escribe uno vacio.
+            if ($_.Name -eq "registry_of_projects.yaml") {
+                if ((Test-Path $Dest) -and (Get-Item $Dest).Length -gt 50) {
+                    Write-Host "  (conservando registry_of_projects.yaml existente)"
+                } else {
+                    $Stamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+                    $Vacio = "schema_version: 1`nartifact_type: registry_of_projects`nlast_updated: $Stamp`nprojects: []`n"
+                    [System.IO.File]::WriteAllText($Dest, $Vacio, (New-Object System.Text.UTF8Encoding $false))
+                    Write-Host "  (registry_of_projects.yaml nuevo, vacio)"
+                }
                 return
             }
             Copy-Item $_.FullName $Dest -Force
