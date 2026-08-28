@@ -140,18 +140,41 @@ def _c_inv004():
     return 0 if n == len(fs) else 1
 
 
+def _proyectos_registrados():
+    """Los proyectos que el registry conoce. El framework ya sabe cuales son y donde viven: una
+    lista fija adentro del check media la maquina de quien lo escribio, no el invariante."""
+    try:
+        import yaml
+        d = yaml.safe_load(open(os.path.join(ROOT, "registry_of_projects.yaml"), encoding="utf-8"))
+        return [p for p in (d.get("projects") or []) if isinstance(p, dict)]
+    except Exception:
+        return []
+
+
 def _c_inv004_proyectos():
-    fs = [r"C:\Proyectos_MOFV\asistente-voz\.gitignore",
-          r"C:\Proyectos_MOFV\Agentes-bigdata\agents-template\.gitignore"]
+    todos = _proyectos_registrados()
+    roots = [str(p["repo_root"]) for p in todos if p.get("repo_root")]
+    aqui = [r for r in roots if os.path.isfile(os.path.join(r, ".gitignore"))]
+    if not aqui:
+        # "no puedo ver tus proyectos" no es "tus proyectos no migraron": sin esta rama, otra
+        # maquina leia FALLA sobre un invariante que el check nunca llego a mirar.
+        print(f"no evaluable: {len(roots)} proyecto(s) en el registry, ninguno alcanzable aqui")
+        return 2
     n = 0
-    for f in fs:
+    for r in aqui:
         try:
-            if "_verificacion.json" in open(f, encoding="utf-8").read():
+            if "_verificacion.json" in open(os.path.join(r, ".gitignore"), encoding="utf-8").read():
                 n += 1
         except Exception:
             pass
-    print(f"proyectos migrados con el 8.o item: {n}/{len(fs)}")
-    return 0 if n == len(fs) else 1
+    # todo detector declara el universo que cubre y el que no: un proyecto sin repo_root salia
+    # del conteo sin dejar rastro, y el denominador parecia el registry entero.
+    omitidos = [f"{len(roots) - len(aqui)} no estan en esta maquina" if len(aqui) < len(roots) else "",
+                f"{len(todos) - len(roots)} sin repo_root" if len(roots) < len(todos) else ""]
+    detalle = ", ".join(x for x in omitidos if x)
+    print(f"proyectos migrados con el 8.o item: {n}/{len(aqui)}"
+          + (f" (de {len(todos)} en el registry: {detalle})" if detalle else ""))
+    return 0 if n == len(aqui) else 1
 
 
 def _c_parte():
@@ -276,6 +299,20 @@ def _c_charter_sin_uso():
         return 1
 
 
+def _patron_proyectos():
+    """Nombres que el export no debe contener: los ids del registry y cada tramo de sus repo_root.
+    Con la lista fija, una fuga de los proyectos de OTRA persona pasaba como "sin fugas"."""
+    nombres = set()
+    for p in _proyectos_registrados():
+        if p.get("project_id"):
+            nombres.add(str(p["project_id"]))
+        for tramo in re.split(r"[\\/]+", str(p.get("repo_root") or "").strip("\\/")):
+            if tramo and ":" not in tramo:
+                nombres.add(tramo)
+    # sin nombres, una alternacion vacia matchea la cadena vacia y TODO export seria fuga
+    return "|".join(re.escape(n) for n in sorted(nombres)) if nombres else r"(?!)"
+
+
 def _c_export_sin_fugas():
     """La direccion que importa del export no es que el comando corra: es que NO FILTRE. Se busca
     en el archivo lo que el SPEC §8.2 prohibe — rutas, hostname, usuario, nombres de proyecto,
@@ -289,7 +326,7 @@ def _c_export_sin_fugas():
     prohibido = {
         "ruta absoluta": r"[A-Za-z]:[\/]",
         "usuario": _re.escape(os.path.basename(os.path.expanduser("~"))),
-        "nombre de proyecto": r"Proyectos_MOFV|asistente-voz|agents-template",
+        "nombre de proyecto": _patron_proyectos(),
         "cwd/rama/transcript": r"cwd|gitBranch|\.jsonl",
     }
     fugas = [n for n, pat in prohibido.items() if _re.search(pat, crudo, _re.I)]
