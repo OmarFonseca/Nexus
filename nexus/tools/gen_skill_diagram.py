@@ -40,6 +40,46 @@ def toplevel():
 
 ROOT = toplevel()
 
+# ------------------------------------------------------- estado del manifiesto
+# Las cadenas de flows_html() nombraban skills en constantes de codigo. Una skill
+# retirada seguia dibujada como paso vivo y ningun gate lo veia: el diagrama es el
+# unico artefacto del framework que no se compara contra nada. Se parametriza desde
+# skills.yaml. Regex y no yaml a proposito -- este tool corre en pre-commit y no
+# puede depender de un paquete que la maquina del otro quiza no tenga.
+MANIFIESTO_REL = os.path.join("nexus", "skills.yaml")
+
+def estados_del_manifiesto():
+    """{skill_id: (estado, hereda)} desde skills.yaml. Vacio si no se puede leer."""
+    ruta = os.path.join(ROOT, MANIFIESTO_REL)
+    if not os.path.isfile(ruta):
+        return {}
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            txt = f.read()
+    except Exception:
+        return {}
+    out, actual, hereda = {}, None, None
+    for linea in txt.splitlines():
+        m = re.match(r"\s*-\s+id:\s*(\S+)\s*$", linea)
+        if m:
+            actual, hereda = m.group(1), None
+            continue
+        if actual is None:
+            continue
+        h = re.match(r"\s+hereda:\s*(\S+)\s*$", linea)
+        if h:
+            hereda = h.group(1)
+            if actual in out:      # `estado:` se lee ANTES que `retiro.hereda:`
+                out[actual][1] = hereda
+            continue
+        e = re.match(r"\s+estado:\s*(\w+)", linea)
+        if e:
+            out[actual] = [e.group(1), hereda]
+    return {k: tuple(v) for k, v in out.items()}
+
+ESTADOS = estados_del_manifiesto()
+RETIRADAS_DIBUJADAS = []
+
 # --------------------------------------------------------------------- parsing
 def read(p):
     with open(p, encoding="utf-8") as f:
@@ -106,6 +146,13 @@ def signature(skills):
         items.append("|".join([
             s["name"], s["kind"], s["layer"] or "", s["runtime_mode"] or "",
             s["role"] or "", ",".join(s["requires"])]))
+    # El estado del manifiesto es INSUMO del diagrama desde 2026-08-26, asi que entra
+    # en la firma. Sin esto, retirar una skill no movia la firma y `--check` respondia
+    # CURRENT sobre un diagrama que ya mentia -- el detector de staleness ciego al
+    # unico input que puede cambiar sin tocar un SKILL.md.
+    for sid in sorted(ESTADOS):
+        estado, hereda = ESTADOS[sid]
+        items.append("@estado|%s|%s|%s" % (sid, estado, hereda or ""))
     blob = "\n".join(sorted(items))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
@@ -160,6 +207,11 @@ def overview_html(skills):
     return "\n".join(parts)
 
 # --------------------------------------------------------------------- flows (estructura CORE)
+def _id_de_skill(texto):
+    """El id de skill que un nodo de cadena nombra, si nombra alguno."""
+    m = re.search(r"\b(nexus-[a-z0-9-]+|las-4|atlas)\b", texto)
+    return m.group(1) if m else None
+
 def chain(*nodes):
     cells = []
     for i, n in enumerate(nodes):
@@ -168,7 +220,18 @@ def chain(*nodes):
         elif n.startswith(">>"):     # estado terminal
             cells.append('<span class="node term">%s</span>' % esc(n[2:]))
         else:
-            cells.append('<span class="node">%s</span>' % esc(n))
+            sid = _id_de_skill(n)
+            estado, hereda = ESTADOS.get(sid, ("activa", None)) if sid else ("activa", None)
+            if estado == "retirada":
+                # No se borra el nodo: borrarlo acorta la cadena en silencio y pierde
+                # el paso. Se marca, se nombra al heredero, y se avisa por stderr.
+                RETIRADAS_DIBUJADAS.append((sid, hereda))
+                cells.append('<span class="node retirada" title="%s"><s>%s</s>%s</span>'
+                             % (esc("retirada -- " + ("hereda: " + hereda if hereda else "sin heredero")),
+                                esc(n),
+                                esc(" -> " + hereda) if hereda else " (retirada)"))
+            else:
+                cells.append('<span class="node">%s</span>' % esc(n))
         if i < len(nodes) - 1:
             cells.append('<span class="arr">&rarr;</span>')
     return '<div class="chain">%s</div>' % "".join(cells)
@@ -265,6 +328,8 @@ background:var(--panel);border:1px solid var(--border);border-radius:10px;paddin
 padding:6px 11px;font-size:13px;white-space:nowrap}
 .node.gate{border-color:var(--gate);color:#f0d48a;border-style:dashed}
 .node.term{border-color:var(--term);color:#9ff0b6}
+.node.retirada{opacity:.55;border-style:dashed}
+.node.retirada s{text-decoration:line-through}
 .arr{color:var(--accent);font-weight:700;font-size:15px}
 .note{color:var(--muted);font-size:13px;max-width:920px;margin:8px 0 0}
 code{background:#22272e;color:#f778ba;padding:1px 6px;border-radius:5px;font-size:.88em;
@@ -368,6 +433,10 @@ def main():
     os.replace(tmp, out)
     print("[gen_skill_diagram] escrito %s -- %d skills -- firma %s"
           % (OUT_REL, len(skills), sig))
+    if RETIRADAS_DIBUJADAS:
+        for sid, hereda in sorted(set(RETIRADAS_DIBUJADAS)):
+            sys.stderr.write("[gen_skill_diagram] AVISO: una cadena nombra `%s`, retirada en skills.yaml%s. Queda marcada, no borrada.\n"
+                             % (sid, " (hereda: %s)" % hereda if hereda else ""))
     return 0
 
 if __name__ == "__main__":

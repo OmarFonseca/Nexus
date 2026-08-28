@@ -1,0 +1,560 @@
+<title>NEXUS — framework de conocimiento verificado para Claude Code</title>
+<style>
+  :root{
+    --ground:#F1F3F1; --surface:#FAFBFA; --sunk:#E7EBE8;
+    --ink:#0D2B30; --ink-soft:#3E5A5E; --ink-faint:#6E8589;
+    --rule:#C6CFC9; --rule-soft:#DDE4E0;
+    --signal:#B86E0C; --signal-ink:#8A5209; --signal-wash:#F7E9D3;
+    --verified:#2E6F52; --verified-wash:#DCEBE2;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --measure:66ch;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#081214; --surface:#0E1D20; --sunk:#132A2E;
+      --ink:#DDE7E3; --ink-soft:#9FB4B2; --ink-faint:#7A908F;
+      --rule:#2A4145; --rule-soft:#1C3236;
+      --signal:#EFA53F; --signal-ink:#F5BC6C; --signal-wash:#2A1F0F;
+      --verified:#63AE86; --verified-wash:#12271E;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#081214; --surface:#0E1D20; --sunk:#132A2E;
+    --ink:#DDE7E3; --ink-soft:#9FB4B2; --ink-faint:#7A908F;
+    --rule:#2A4145; --rule-soft:#1C3236;
+    --signal:#EFA53F; --signal-ink:#F5BC6C; --signal-wash:#2A1F0F;
+    --verified:#63AE86; --verified-wash:#12271E;
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--ground); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.65; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1140px; margin:0 auto; padding:0 28px}
+  section{padding:72px 0; border-top:1px solid var(--rule-soft)}
+  section:first-of-type{border-top:0}
+
+  h1,h2,h3,h4,.eyebrow,.tag,code,th,.data,.step b,.chip{font-family:var(--mono)}
+  h1{font-size:clamp(30px,4.4vw,52px); line-height:1.08; letter-spacing:-.02em; font-weight:700; margin:0 0 22px; text-wrap:balance}
+  h2{font-size:clamp(21px,2.5vw,29px); line-height:1.2; letter-spacing:-.01em; font-weight:700; margin:0 0 10px; text-wrap:balance}
+  h3{font-size:16px; letter-spacing:0; font-weight:700; margin:0 0 8px}
+  h4{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); font-weight:700; margin:34px 0 14px}
+  p{margin:0 0 18px; max-width:var(--measure)}
+  .lede{font-size:20px; line-height:1.6; color:var(--ink-soft); max-width:62ch}
+  .eyebrow{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-faint); margin:0 0 18px; display:flex; align-items:center; gap:12px}
+  .eyebrow::after{content:""; flex:1; height:1px; background:var(--rule-soft)}
+  a{color:var(--signal-ink)}
+  em{font-style:italic; color:var(--ink-soft)}
+
+  .tag{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:1px 6px; border-radius:2px; vertical-align:.08em; white-space:nowrap}
+  .tag.e{background:var(--verified); color:var(--ground)}
+  .tag.i{background:var(--signal-wash); color:var(--signal-ink); box-shadow:inset 0 0 0 1px var(--signal)}
+  .tag.h{background:transparent; color:var(--ink-faint); box-shadow:inset 0 0 0 1px var(--rule)}
+
+  .grid{display:grid; gap:22px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+  .card{background:var(--surface); border:1px solid var(--rule-soft); border-radius:3px; padding:20px 22px}
+  .card p{font-size:15.5px; line-height:1.58; margin-bottom:0}
+  .card h3{margin-bottom:7px}
+
+  figure{margin:32px 0; padding:0}
+  figure svg{display:block; width:100%; height:auto; max-width:100%; color:var(--ink)}
+  figcaption{font-family:var(--mono); font-size:12.5px; line-height:1.55; color:var(--ink-faint); margin-top:14px; max-width:74ch; border-left:2px solid var(--rule); padding-left:12px}
+  .figbox{background:var(--surface); border:1px solid var(--rule-soft); border-radius:3px; padding:26px 24px 20px; overflow-x:auto}
+
+  /* cadena de pasos de un flujo */
+  .flow{display:flex; flex-direction:column; gap:0; margin:24px 0 8px; border:1px solid var(--rule-soft); border-radius:3px; overflow:hidden}
+  .step{display:grid; grid-template-columns:34px 190px 1fr; gap:16px; align-items:start; padding:15px 20px; background:var(--surface); border-top:1px solid var(--rule-soft)}
+  .step:first-child{border-top:0}
+  .step .n{font-family:var(--mono); font-size:11px; font-weight:700; color:var(--ink-faint); padding-top:3px; font-variant-numeric:tabular-nums}
+  .step b{font-size:13.5px; font-weight:700; color:var(--signal-ink); word-break:break-word}
+  .step span{font-size:15px; line-height:1.55; color:var(--ink)}
+  .step.gate{background:var(--signal-wash)}
+  .step.gate b{color:var(--signal-ink)}
+  @media (max-width:620px){ .step{grid-template-columns:26px 1fr; gap:10px} .step b{display:block; margin-bottom:4px} .step span{grid-column:2} }
+
+  table{border-collapse:collapse; width:100%; font-size:15px}
+  th,td{text-align:left; padding:10px 13px; border-bottom:1px solid var(--rule-soft); vertical-align:top}
+  th{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); font-weight:700}
+  .scroller{overflow-x:auto; margin-bottom:18px}
+  td .k{font-family:var(--mono); font-size:13px; font-weight:700; white-space:nowrap}
+
+  code{font-size:.88em; background:var(--sunk); padding:1px 5px; border-radius:2px; white-space:nowrap}
+  pre{font-family:var(--mono); font-size:13px; line-height:1.6; background:var(--sunk); border:1px solid var(--rule-soft); border-radius:3px; padding:18px 20px; overflow-x:auto; margin:0 0 18px; color:var(--ink)}
+  pre b{color:var(--signal-ink); font-weight:700}
+  pre i{color:var(--ink-faint); font-style:normal}
+
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:2px; background:var(--rule-soft); border:1px solid var(--rule-soft); border-radius:3px; overflow:hidden}
+  .stat{background:var(--surface); padding:17px 19px}
+  .stat b{display:block; font-family:var(--mono); font-size:26px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1}
+  .stat span{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-top:6px}
+
+  .note{border-left:3px solid var(--signal); background:var(--signal-wash); padding:17px 21px; border-radius:0 3px 3px 0; margin:26px 0}
+  .note p{margin:0; max-width:66ch; font-size:15.5px}
+  .note p + p{margin-top:11px}
+
+  ul{max-width:var(--measure); padding-left:22px; margin:0 0 18px}
+  li{margin-bottom:8px}
+  li::marker{color:var(--ink-faint)}
+
+  .hero{padding:84px 0 60px}
+  .hero .rule{height:3px; background:var(--ink); width:74px; margin-bottom:28px}
+  .claimlist{list-style:none; padding:0; max-width:70ch; margin:24px 0 0}
+  .claimlist li{display:flex; gap:12px; align-items:baseline; margin-bottom:11px; font-size:16px}
+  .claimlist .tag{flex:none; min-width:26px; text-align:center}
+
+  .toc{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1px; background:var(--rule-soft); border:1px solid var(--rule-soft); border-radius:3px; overflow:hidden; margin-top:34px}
+  .toc a{background:var(--surface); padding:13px 16px; text-decoration:none; color:var(--ink); font-family:var(--mono); font-size:12.5px; display:block}
+  .toc a:hover{background:var(--sunk)}
+  .toc a b{display:block; color:var(--ink-faint); font-size:10.5px; letter-spacing:.1em; margin-bottom:3px; font-weight:700}
+
+  .chip{display:inline-block; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:2px; background:var(--sunk); color:var(--ink-faint); font-weight:700; margin-left:8px; vertical-align:.12em}
+  footer{padding:42px 0 70px; color:var(--ink-faint); font-family:var(--mono); font-size:12.5px}
+  @media (max-width:640px){ body{font-size:16px} section{padding:54px 0} }
+</style>
+
+<div class="wrap">
+
+<section class="hero">
+  <div class="rule"></div>
+  <h1>NEXUS</h1>
+  <p class="lede">Un framework para que Claude Code trabaje sobre <em>conocimiento verificado</em> del proyecto en vez de re-leer el código y adivinar en cada sesión. Su regla central es incómoda a propósito: <strong>no afirma nada que no pueda anclar en evidencia</strong>.</p>
+
+  <p style="margin-top:24px">Esta presentación se aplica su propia regla. Cada afirmación lleva su grado:</p>
+  <ul class="claimlist">
+    <li><span class="tag e">[E]</span><span><strong>Evidencia</strong> — medido, o verificable ahora mismo en el repo.</span></li>
+    <li><span class="tag i">[I]</span><span><strong>Inferido</strong> — se deduce de algo medido, pero no se midió directo.</span></li>
+    <li><span class="tag h">[H]</span><span><strong>Hipótesis</strong> — todavía no se probó. Se dice igual, marcado.</span></li>
+  </ul>
+
+  <div class="toc">
+    <a href="#origen"><b>01</b>Por qué nació</a>
+    <a href="#que-es"><b>02</b>Qué es y qué gana el equipo</a>
+    <a href="#puertas"><b>03</b>Cómo se usa: 4 puertas</a>
+    <a href="#flujos"><b>04</b>Los flujos, uno por uno</a>
+    <a href="#catalogo"><b>05</b>Las 34 skills</a>
+    <a href="#metodos"><b>06</b>Cómo razona</a>
+    <a href="#tec"><b>07</b>Con qué está hecho</a>
+    <a href="#medicion"><b>08</b>Medido por sí mismo</a>
+    <a href="#limites"><b>09</b>Cuándo no conviene</a>
+    <a href="#aportar"><b>10</b>Cómo aportar</a>
+  </div>
+</section>
+
+<section id="origen">
+  <p class="eyebrow">01 — Origen</p>
+  <h2>Por qué nació</h2>
+  <p>La idea salió de un dolor repetido trabajando con asistentes sobre un proyecto real: <strong>cada sesión arrancaba de cero</strong>. El asistente volvía a leer el código, volvía a inferir por qué las cosas eran como eran, y volvía a equivocarse en los mismos lugares. Lo aprendido ayer no existía hoy.</p>
+  <p>El segundo dolor fue peor y más sutil: cuando el asistente <em>sí</em> tenía contexto, no distinguía entre lo que había comprobado y lo que había supuesto. Un <em>"el bug está en el validador"</em> dicho con la misma seguridad que un <em>"el archivo tiene 200 líneas"</em>. Quien confía, paga.</p>
+  <p>Hubo un primer intento que se descartó entero — la decisión fundacional del framework es literalmente un reinicio conceptual del diseño anterior. Lo que sobrevivió de esa primera versión fue el diagnóstico, no la solución: <strong>el problema no era que el asistente supiera poco, era que no había forma de auditar lo que creía saber.</strong></p>
+
+  <div class="grid g3" style="margin-top:28px">
+    <div class="card"><h3>Sin memoria</h3><p>El entendimiento se reconstruye cada vez y nunca mejora. Nadie audita lo que el asistente cree saber.</p></div>
+    <div class="card"><h3>Sin grados</h3><p>Todo suena igual de cierto. Una inferencia frágil y un hecho medido se presentan con el mismo tono.</p></div>
+    <div class="card"><h3>Sin caducidad</h3><p>El código cambia y la documentación no se entera. Un mapa viejo no se siente viejo: se razona sobre él como si fuera cierto.</p></div>
+  </div>
+</section>
+
+<section id="que-es">
+  <p class="eyebrow">02 — Definición</p>
+  <h2>Qué es</h2>
+  <p>NEXUS es una <strong>capa de conocimiento persistente y auditable</strong> sobre Claude Code. No es un agente ni un servicio: son 34 skills, un núcleo normativo y un conjunto de artefactos que viven en el repo, versionados junto al código.</p>
+  <p>Lo que produce no es documentación en prosa: son <strong>artefactos estructurados donde cada afirmación cita su evidencia</strong> con archivo y línea, lleva su grado de confianza, y caduca cuando el código que la sostiene cambia.</p>
+
+  <h4>Qué gana el equipo</h4>
+  <div class="grid g2">
+    <div class="card">
+      <h3>El conocimiento deja de ser de una persona</h3>
+      <p>Lo que alguien entendió del sistema <strong>se commitea junto al código</strong>: quien clona el repo hereda el mapa, las reglas y los flujos ya modelados en vez de arrancar de cero. Se revisa en un pull request como cualquier otro archivo. <span class="tag e">[E]</span></p>
+    </div>
+    <div class="card">
+      <h3>Se sabe qué está probado y qué no</h3>
+      <p>Cada regla trae su grado. Podés decidir con una inferencia si querés, pero sabiendo que lo es. Eso cambia qué se revisa antes de un deploy.</p>
+    </div>
+    <div class="card">
+      <h3>Onboarding sobre un mapa, no sobre archivos</h3>
+      <p>Quien entra al proyecto lee el mapa operacional —comandos, caminos, handlers reales— en vez de abrir carpetas a ver qué encuentra. <span class="tag i">[I]</span></p>
+    </div>
+    <div class="card">
+      <h3>El drift se detecta solo</h3>
+      <p>Cuando el código cambia, el framework compara hashes e invalida lo que quedó viejo. La documentación no miente en silencio: avisa que dejó de ser cierta.</p>
+    </div>
+    <div class="card">
+      <h3>Las reglas del negocio se vuelven contrato</h3>
+      <p>Lo que hoy vive en la cabeza del que lleva más tiempo pasa a ser una regla con ID, evidencia y responsable — verificable contra el código.</p>
+    </div>
+    <div class="card">
+      <h3>Los bugs dejan rastro reutilizable</h3>
+      <p>Se guardan las hipótesis <em>descartadas</em>, no solo la que ganó. Es el conocimiento que más se pierde y el más caro de regenerar.</p>
+    </div>
+  </div>
+</section>
+
+<section id="puertas">
+  <p class="eyebrow">03 — Uso diario</p>
+  <h2>Cuatro puertas, no treinta y tres comandos</h2>
+  <p>Hay 34 skills, pero nadie necesita recordarlas. Se entra por una de cuatro intenciones y el sistema resuelve el resto: verifica qué conocimiento existe, y si falta algo dice qué falta y quién lo produce.</p>
+
+  <figure>
+    <div class="figbox">
+      <svg viewBox="0 0 900 330" role="img" aria-label="Diagrama: la intención del desarrollador entra por una de cuatro puertas; el sistema verifica qué artefactos de conocimiento existen y, si falta alguno, responde qué falta y qué lo produce en vez de seguir a ciegas.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+          <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#B86E0C"/></marker>
+        </defs>
+        <text x="0" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LO QUE DECÍS</text>
+        <text x="300" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LA PUERTA</text>
+        <text x="560" y="16" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.4" fill="currentColor" opacity=".55">LO QUE EL SISTEMA HACE</text>
+        <g font-family="ui-monospace,monospace" font-size="12.5" fill="currentColor">
+          <text x="0" y="60">"esto falla"</text><text x="0" y="118">"quiero agregar X"</text>
+          <text x="0" y="176">"¿cómo funciona?"</text><text x="0" y="234">"¿está bien?"</text>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45">
+          <line x1="150" y1="56" x2="288" y2="56" marker-end="url(#ar)"/><line x1="150" y1="114" x2="288" y2="114" marker-end="url(#ar)"/>
+          <line x1="150" y1="172" x2="288" y2="172" marker-end="url(#ar)"/><line x1="150" y1="230" x2="288" y2="230" marker-end="url(#ar)"/>
+        </g>
+        <g>
+          <rect x="296" y="38" width="150" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="371" y="60" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="currentColor">roto</text>
+          <rect x="296" y="96" width="150" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="371" y="118" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="currentColor">construir</text>
+          <rect x="296" y="154" width="150" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="371" y="176" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="currentColor">entender</text>
+          <rect x="296" y="212" width="150" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="371" y="234" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="currentColor">revisar</text>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45">
+          <line x1="446" y1="56" x2="548" y2="120" marker-end="url(#ar)"/><line x1="446" y1="114" x2="548" y2="128" marker-end="url(#ar)"/>
+          <line x1="446" y1="172" x2="548" y2="136" marker-end="url(#ar)"/><line x1="446" y1="230" x2="548" y2="144" marker-end="url(#ar)"/>
+        </g>
+        <rect x="556" y="104" width="200" height="56" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="656" y="128" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="currentColor">¿existe el conocimiento</text>
+        <text x="656" y="146" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="currentColor">que esto requiere?</text>
+        <line x1="756" y1="120" x2="836" y2="70" stroke="currentColor" stroke-width="1.2" opacity=".5" marker-end="url(#ar)"/>
+        <text x="770" y="60" font-family="ui-monospace,monospace" font-size="11.5" fill="currentColor" opacity=".75">sí</text>
+        <text x="770" y="78" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="currentColor">procede</text>
+        <line x1="756" y1="146" x2="836" y2="212" stroke="#B86E0C" stroke-width="1.6" marker-end="url(#ars)"/>
+        <text x="762" y="238" font-family="ui-monospace,monospace" font-size="11.5" fill="#B86E0C">no</text>
+        <text x="762" y="256" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="#B86E0C">dice qué falta</text>
+        <text x="762" y="274" font-family="ui-monospace,monospace" font-size="12.5" font-weight="700" fill="#B86E0C">y qué lo produce</text>
+        <line x1="0" y1="300" x2="900" y2="300" stroke="currentColor" stroke-width="1" opacity=".18"/>
+        <text x="0" y="322" font-family="ui-monospace,monospace" font-size="11.5" fill="currentColor" opacity=".6">olvidar un paso no rompe nada — el sistema falla cerrado y señala la puerta</text>
+      </svg>
+    </div>
+    <figcaption>La rama ámbar es la que importa: cuando falta conocimiento, el sistema no improvisa ni sigue de largo — nombra el artefacto ausente y la skill que lo produce. <span class="tag e">[E]</span> verificable corriendo <code>/nexus</code> en cualquier repo.</figcaption>
+  </figure>
+</section>
+
+<section id="flujos">
+  <p class="eyebrow">04 — Los flujos</p>
+  <h2>Qué skills entran en juego, y en qué orden</h2>
+  <p>Seis recorridos cubren prácticamente todo el uso. En cada uno, qué hace cada skill y qué deja escrito.</p>
+
+  <h4>Flujo A — Proyecto nuevo, desde una historia de usuario</h4>
+  <p>El caso invertido: acá no hay código del cual extraer nada. El conocimiento se siembra <em>antes</em>, y cuando el código aparece se reconcilia contra él.</p>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>/nexus-charter</b><span>Detecta que el repo está vacío y siembra <code>PROYECTO.md</code>: la necesidad, el criterio de éxito, los riesgos. Lo que solo vos sabés queda marcado como pregunta abierta, no inventado.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-refine-hu</b><span>Toma la HU (de Jira o pegada) y extrae candidatos: criterios de aceptación, reglas de negocio candidatas, glosario, huecos. <strong>Su valor real es detectar ambigüedad</strong>, no extraer — lo que la HU no dice es el output más útil.</span></div>
+    <div class="step gate"><span class="n">03</span><b>/nexus-rule-validator</b><span>Gate adversarial. Juzga cada regla candidata con los seis sombreros: ¿es verificable? ¿testeable? ¿contradice a otra? Devuelve <code>pass</code>, <code>reject</code> o <code>needs_architect</code> por regla. <strong>No congela nada</strong> — juzga.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus-bootstrap</b><span>Siembra el conocimiento inicial con el set aprobado: reglas marcadas como <em>intención sin confirmar</em>, glosario, decisiones de arquitectura, flujos de dominio. Todo declarado como lo que es: intención, no verdad.</span></div>
+    <div class="step"><span class="n">05</span><b>/nexus-prepare</b><span>Promueve lo sembrado desde el área de sombra al conocimiento oficial del proyecto.</span></div>
+    <div class="step gate"><span class="n">06</span><b>al aparecer el código</b><span>El pipeline detecta que ya hay código real y dispara la <strong>reconciliación</strong>: cada regla de intención se contrasta contra lo construido — confirmada, implementada a medias, contradicha o nunca implementada.</span></div>
+  </div>
+
+  <h4>Flujo B — Repo existente que nadie termina de entender</h4>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>/nexus-inventory</b><span>Escaneo mecánico exhaustivo: qué archivos, módulos, endpoints, handlers y flags existen, con un hash por archivo. No interpreta nada — enumera.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-discover</b><span>Identidad del proyecto: stack, frameworks, y el patrón arquitectónico <em>verificado contra todos los entrypoints</em>, no supuesto por la estructura de carpetas.</span></div>
+    <div class="step"><span class="n">03</span><b>/nexus-map</b><span>El mapa operacional: comandos, caminos, plugins activos, handlers alcanzables, loops y componentes desconectados. Es el mapa del bosque, antes de mirar los árboles.</span></div>
+    <div class="step gate"><span class="n">—</span><b>gate 0.85</b><span>Hasta que el mapa no cubra el 85% del esqueleto operacional, <strong>no se permite profundizar</strong>. Es el invariante que impide la falsa sensación de comprensión.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus-extract</b><span>Un flujo por vez, end-to-end: entrada, validaciones, ramas, lógica, efectos, salida. Cada regla citando archivo y línea.</span></div>
+    <div class="step"><span class="n">05</span><b>/nexus-audit</b><span>Revisa el conocimiento producido y clasifica los problemas en cinco dimensiones excluyentes, con seis sombreros.</span></div>
+    <div class="step"><span class="n">06</span><b>/nexus-registry</b><span>Congela lo descriptivo como <strong>contrato</strong>: reglas de negocio, criterios de aceptación, invariantes. Está dormido por defecto: solo corre si lo activás a propósito.</span></div>
+  </div>
+  <p><em>Los seis los orquesta <code>/nexus-prepare</code>, que verifica el traspaso entre etapas y se detiene solo en las decisiones que son tuyas.</em></p>
+
+  <h4>Flujo C — Un bug</h4>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>/nexus-fix</b><span><strong>Conjetura primero.</strong> Con el síntoma y una lectura mínima, formula la explicación más simple que lo produciría — barata, marcada como hipótesis y <em>escrita para ser matada</em>. Recién entonces investiga, y cada lectura declara qué hipótesis intenta refutar: sin ese blanco, "investigar" no tiene borde.</span></div>
+    <div class="step"><span class="n">02</span><b>ciclo de refutación</b><span>Busca lo que <em>mata</em> la hipótesis, no lo que la confirma. Cuando muere, se registra con la evidencia que la mató y sigue la próxima. <strong>Tope de 3:</strong> al cuarto intento para y escala — seguir conjeturando después de tres refutaciones no converge, falta reproducir.</span></div>
+    <div class="step"><span class="n">03</span><b>hipótesis formal</b><span>La que sobrevive a su propio kill-check pasa con grados <span class="tag e">[E]</span><span class="tag i">[I]</span><span class="tag h">[H]</span> y un <strong>ejemplo antes/después</strong>: con esta entrada, hoy pasa X, con el fix debería pasar Y. Eso es lo que la vuelve falsable.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus-debug</b><span>Somete la hipótesis a runtime: automático con tests, o en vivo — donde vos sos los ojos en el sistema corriendo. <strong>Una causa que depende del runtime no puede declararse probada sin reproducir.</strong> Si <code>fix</code> escaló sin hipótesis, corre en modo exploratorio: el objetivo pasa a ser reproducir, que no exige conjetura previa.</span></div>
+    <div class="step"><span class="n">05</span><b>/nexus-fix --confirm</b><span>Absorbe la evidencia de runtime y sella el alcance real: qué archivos, qué reglas quedan en riesgo.</span></div>
+    <div class="step"><span class="n">06</span><b>/nexus-correct</b><span>Entrega la corrección: como prompt universal —usable en cualquier IA o IDE— o aplicándola él mismo al working tree, con preview y verificación de que el diff no se salga del alcance.</span></div>
+    <div class="step"><span class="n">07</span><b>/nexus-testing</b><span>Actúa como enemigo del cambio. Su aporte único: cazar <em>false fixes</em> — cambios que aparentan corregir pero no alteran el comportamiento, silencian el error o contradicen una regla.</span></div>
+    <div class="step"><span class="n">08</span><b>/nexus-sentinel</b><span>Detecta qué conocimiento quedó inválido por el cambio y lo marca. Es la única skill con autoridad para hacerlo.</span></div>
+  </div>
+  <p><em>En paralelo, <code>/nexus-bugs</code> lleva la máquina de estados del defecto sobre <code>docs/bugs/</code> —reportado, replicado, diagnosticado, corregido, desplegado, cerrado— con un script que bloquea las transiciones sin evidencia. Y si hay muchos hallazgos, <code>/nexus-rpe</code> los ordena por dependencias para que ninguno invalide el trabajo de otro.</em></p>
+
+  <h4>Flujo D — Una función nueva</h4>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>/nexus-design</b><span>Antes de planear, arma el andamiaje: los flujos y reglas reales del área donde caería la función. Te dice si <strong>ya existe</strong>, si existe parcial, o si choca con una regla congelada. Prohibido inventar IDs de reglas: si no está en el registro, es un hallazgo de código, no una regla.</span></div>
+    <div class="step gate"><span class="n">02</span><b>vos aprobás</b><span>El diseño queda como documento con estado. Nada se construye hasta que lo apruebes.</span></div>
+    <div class="step"><span class="n">03</span><b>/nexus-build</b><span>Re-verifica el plan contra el código real —porque pudo cambiar desde que se diseñó— y construye. Escribe solo en el working tree: el commit y el push siguen siendo tuyos.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus-validate + /nexus-testing</b><span>Se anota la intención detrás de lo nuevo y se valida que no rompió nada.</span></div>
+  </div>
+
+  <h4>Flujo E — Explorar antes de tocar</h4>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>/nexus-explorar</b><span>Declara un nivel de triage según la clase del cambio y <strong>enumera el territorio por comando</strong>, no de memoria. La regla que lo gobierna: <em>el testimonio localiza, jamás delimita</em> — lo que te contaron sirve para saber dónde mirar, nunca para decidir el alcance.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-anclaje</b><span>Para sesiones largas: escribe el contrato de la tarea que los hooks hacen cumplir. Si intentás editar fuera del alcance acordado, <strong>el hook bloquea la edición</strong>.</span></div>
+  </div>
+
+  <h4>Flujo F — El ciclo vivo (lo que evita que todo esto se pudra)</h4>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><b>cambia el código</b><span>Un merge, un fix, un refactor.</span></div>
+    <div class="step"><span class="n">02</span><b>/nexus-sentinel</b><span>Compara hashes contra el último snapshot, clasifica el cambio y <strong>deriva qué conocimiento quedó inválido</strong> a partir de las citas archivo:línea. Baja a "obsoleto" lo afectado y abre una reconciliación con los pasos pendientes.</span></div>
+    <div class="step"><span class="n">03</span><b>/nexus-prepare (ciclo)</b><span>Re-corre solo lo mínimo necesario para volver a poner el conocimiento al día.</span></div>
+    <div class="step"><span class="n">04</span><b>/nexus (dashboard)</b><span>Al abrir sesión, un parte de guardia dice qué hay abierto: deuda de conocimiento, bugs sin cerrar, mapa desactualizado.</span></div>
+  </div>
+</section>
+
+<section id="catalogo">
+  <p class="eyebrow">05 — Catálogo</p>
+  <h2>Las 34 skills, y qué hace cada una</h2>
+  <p>27 son canónicas —gobernadas por el núcleo, con contrato y verificación— y 7 son acompañantes: cooperan con NEXUS pero no forman parte del pipeline. El conteo no se escribe a mano en ningún lado del framework: sale de contar las filas del núcleo y compararlas contra el disco, y hay un check que falla si difieren.</p>
+
+  <h4>Construir el conocimiento <span class="chip">pipeline</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">inventory</span></td><td>Escaneo determinista del repo: 7 tipos de elemento estructural más un hash por archivo. Inicializa el registro de cobertura.</td></tr>
+      <tr><td><span class="k">discover</span></td><td>Identidad: stack, frameworks, módulos y el patrón arquitectónico verificado contra todo el grafo, no solo los entrypoints.</td></tr>
+      <tr><td><span class="k">map</span></td><td>Mapa operacional global: comandos, caminos, handlers, validadores, loops, desconectados, más un ranking de criticidad.</td></tr>
+      <tr><td><span class="k">extract</span></td><td>Comportamiento end-to-end de un flujo, con evidencia archivo:línea por cada regla encontrada.</td></tr>
+      <tr><td><span class="k">audit</span></td><td>Clasifica problemas del conocimiento en 5 dimensiones excluyentes vía seis sombreros. No produce conocimiento nuevo: lo revisa.</td></tr>
+      <tr><td><span class="k">registry</span></td><td>Congela lo descriptivo como contrato: reglas, criterios de aceptación, invariantes, contratos técnicos. Dormido salvo activación explícita.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Gobernar el ciclo <span class="chip">capa 3</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">prepare</span></td><td>Orquesta la cadena completa verificando cada traspaso, y se detiene solo en las decisiones del architect.</td></tr>
+      <tr><td><span class="k">sentinel</span></td><td>Detecta drift por hash e invalida el conocimiento afectado. Única skill con esa autoridad — por eso el registro es auditable.</td></tr>
+      <tr><td><span class="k">entrypoint</span></td><td>Dashboard de solo lectura: qué sabe NEXUS del proyecto y cuál es la siguiente acción razonable. Se invoca con <code>/nexus</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Corregir <span class="chip">capa K</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">fix</span></td><td>Conjetura primero y usa la investigación para matar la conjetura; tope de 3 hipótesis muertas antes de escalar. Segunda pasada: absorbe el runtime y sella el alcance real.</td></tr>
+      <tr><td><span class="k">debug</span></td><td>Somete la hipótesis a evidencia real: automático con tests, o en vivo con vos como observador del sistema corriendo.</td></tr>
+      <tr><td><span class="k">correct</span></td><td>Entrega la corrección (prompt universal o aplicada), valida con tests y verifica que el diff no se haya salido del alcance.</td></tr>
+      <tr><td><span class="k">testing</span></td><td>Validación adversarial post-cambio en 6 modos. Su núcleo irreemplazable: detectar fixes que aparentan corregir sin hacerlo.</td></tr>
+      <tr><td><span class="k">bugs</span></td><td>Máquina de estados del defecto sobre <code>docs/bugs/</code> versionado, con un script que gatea cada transición.</td></tr>
+      <tr><td><span class="k">rpe</span></td><td>Ordena un conjunto de fixes por dependencias: grafo, orden topológico y camino crítico. Responde "en qué orden", no "cuál es más urgente".</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Construir capacidad nueva <span class="chip">capa K</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">design</span></td><td>Planea lo que no existe, anclado en flujos y reglas reales. Prohibido fabricar IDs de reglas.</td></tr>
+      <tr><td><span class="k">build</span></td><td>Construye desde un diseño aprobado, re-verificando las anclas contra el código actual antes de tocar nada.</td></tr>
+      <tr><td><span class="k">refine-hu</span></td><td>De una HU extrae criterios, reglas candidatas, glosario y huecos. Su valor es detectar la ambigüedad, no completar el texto.</td></tr>
+      <tr><td><span class="k">rule-validator</span></td><td>Gate adversarial de seis sombreros sobre las reglas candidatas: veredicto por regla, más contradicciones del conjunto.</td></tr>
+      <tr><td><span class="k">bootstrap</span></td><td>Siembra el conocimiento inicial sin código: reglas de intención, glosario, decisiones, flujos de dominio.</td></tr>
+      <tr><td><span class="k">charter</span></td><td>Detecta el modo del repo y siembra el documento de proyecto con lo que NEXUS ya sabe, dejando lo demás como pregunta abierta.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Consultar y verificar <span class="chip">capa K</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">impact</span> <span class="tag h">retirada</span></td><td><s>Radio de impacto de un cambio hipotético.</s> Retirada el 2026-08-26: cero invocaciones en toda su vida, y su función la cubría <code>entrypoint</code> de facto. La fila se conserva en el manifiesto — retirar no es borrar.</td></tr>
+      <tr><td><span class="k">trace</span> <span class="tag h">retirada</span></td><td><s>Vista regla ↔ código ↔ test.</s> Retirada el mismo día y por lo mismo. Ambas eran el lado no usado de un solape que llevaba meses sin decidirse.</td></tr>
+      <tr><td><span class="k">capture</span></td><td>Persiste conocimiento tácito tuyo —escenarios, decisiones, restricciones— para que fix, debug y design lo consulten.</td></tr>
+      <tr><td><span class="k">validate</span></td><td>Anota las reglas con tu intención. Es el único camino al sello humano, la única verdad no generada por un modelo.</td></tr>
+      <tr><td><span class="k">code-review</span></td><td>Contrasta el código contra las reglas documentadas. Invocación explícita: para revisión genérica, el análisis nativo alcanza y es más barato.</td></tr>
+      <tr><td><span class="k">health</span></td><td>Valida el framework a sí mismo: archivos, inventario de skills, vocabulario, aislamiento entre proyectos, los 7 invariantes.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Disciplina de trabajo <span class="chip">acompañantes</span></h4>
+  <div class="scroller"><table>
+    <tbody>
+      <tr><td><span class="k">anclaje</span></td><td>Anti-drift en sesiones largas: escribe el contrato de tarea que los hooks hacen cumplir bloqueando ediciones fuera de alcance.</td></tr>
+      <tr><td><span class="k">explorar</span></td><td>Triage por clase de cambio y parte de exploración que delimita el diff, enumerando por comando.</td></tr>
+      <tr><td><span class="k">atlas</span></td><td>Documenta comportamiento por evidencia en repos <em>sin</em> NEXUS. Avisa si detecta que el pipeline ya está activo.</td></tr>
+      <tr><td><span class="k">las-4</span></td><td>Protocolo de depuración en vivo, 4 fases y 8 reglas duras. En proyectos con NEXUS, prefiere fix → debug.</td></tr>
+      <tr><td><span class="k">create-skills</span></td><td>Deriva del conocimiento ya extraído qué skills propias necesita ese repo, y construye la aprobada.</td></tr>
+      <tr><td><span class="k">create-agents</span></td><td>Lo mismo para subagentes: qué trabajo conviene aislar en su propio contexto, con permisos mínimos.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="metodos">
+  <p class="eyebrow">06 — Razonamiento</p>
+  <h2>Cómo razona: los métodos que están dentro de los prompts</h2>
+  <p>Esta es la parte que no se ve desde afuera y es la que hace la diferencia. Las skills no son prompts que piden "analizá bien": aplican protocolos de razonamiento explícitos, con reglas de verificación propias.</p>
+
+  <h4>La teoría de la hipótesis <span class="chip">principio central</span></h4>
+  <p><strong>Toda afirmación, hallazgo, corrección o decisión es una hipótesis</strong> hasta que exista evidencia que la confirme o la refute. La familiaridad y la experiencia previa no convierten una hipótesis en hecho, y la ausencia de evidencia no es evidencia de verdad.</p>
+  <p>Antes de actuar sobre una afirmación, la skill responde cinco preguntas explícitas:</p>
+  <div class="scroller"><table>
+    <thead><tr><th>#</th><th>Pregunta</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><span class="k">1</span></td><td>¿Qué afirmación estamos haciendo?</td><td>Obliga a enunciarla; muchas se caen solas al escribirlas.</td></tr>
+      <tr><td><span class="k">2</span></td><td>¿Es hecho o hipótesis?</td><td>Si es hipótesis, no se actúa como si fuera verdad.</td></tr>
+      <tr><td><span class="k">3</span></td><td>¿Qué evidencia existe y de qué nivel?</td><td>Fuerza a citar, no a recordar.</td></tr>
+      <tr><td><span class="k">4</span></td><td>¿Qué falta para confirmarla?</td><td>Convierte la duda en una tarea concreta.</td></tr>
+      <tr><td><span class="k">5</span></td><td>¿Qué la refutaría?</td><td>La más importante: una afirmación que nada podría refutar no es una afirmación útil.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Los seis sombreros <span class="chip">donde hay juicio</span></h4>
+  <p>Se aplican <strong>secuencialmente y sin mezclarse</strong> — una perspectiva por vez, con su propia lógica. El negro no opina de beneficios; el amarillo no minimiza riesgos.</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Sombrero</th><th>Qué hace acá</th></tr></thead>
+    <tbody>
+      <tr><td><span class="k">Blanco</span> hechos</td><td>Solo evidencia objetiva y verificable, con archivo:línea. Qué se sabe y qué falta saber. <strong>Prohibido opinar.</strong></td></tr>
+      <tr><td><span class="k">Rojo</span> intuición</td><td>El malestar percibido y todavía no probado. Se nombra como hipótesis, sin justificarlo y sin afirmarlo.</td></tr>
+      <tr><td><span class="k">Negro</span> riesgo</td><td>Qué puede fallar y con qué consecuencia, respetando la taxonomía de dimensiones (deuda ≠ fallo funcional ≠ fragilidad).</td></tr>
+      <tr><td><span class="k">Amarillo</span> beneficio</td><td>Qué puede salir muy bien. <strong>Obligatorio</strong> — evita las evaluaciones puramente negativas; "no hay nada bueno" no es justificación válida.</td></tr>
+      <tr><td><span class="k">Verde</span> alternativas</td><td>Enfoques distintos, sin filtrar. Expandir opciones antes de cerrar.</td></tr>
+      <tr><td><span class="k">Azul</span> síntesis</td><td>Integra los cinco anteriores y elimina contradicciones. <strong>Integra, no decide por vos</strong> — mejora la calidad del pensamiento, no delega la decisión.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Lo usan <code>audit</code>, <code>rule-validator</code>, <code>fix</code>, <code>debug</code> y <code>validate</code>. <span class="tag e">[E]</span></p>
+
+  <h4>Conjeturar primero <span class="chip">medir sin hipótesis es divagar</span></h4>
+  <p>Una investigación sin hipótesis que la acote <strong>no termina: se abandona</strong>. Por eso el análisis arranca conjeturando —la explicación más simple del síntoma, barata y escrita para ser matada— y recién después investiga, con una regla dura: <strong>cada lectura declara qué hipótesis intenta refutar</strong>. Si no podés nombrarla, no hagas la lectura.</p>
+  <p>El lazo busca lo que <em>mata</em> la conjetura, no lo que la confirma. Cada hipótesis muerta se guarda con la evidencia que la mató. Y hay tope: <strong>tres refutaciones y se para</strong> — un cuarto intento no converge, lo que falta es reproducir.</p>
+
+  <h4>El abogado del diablo <span class="chip">condicional, no siempre</span></h4>
+  <p>Antes de cerrar una hipótesis se corre un <strong>kill-check</strong>: en vez de enumerar riesgos, se intenta <em>matar</em> la propia conclusión. ¿Qué contraevidencia la disolvería? ¿Estoy anclado en una regla que el código actual ya refuta?</p>
+  <div class="note">
+    <p><strong>Una lección que salió de usarlo, no de auditarlo.</strong> Durante un tiempo el kill-check quedó ubicado <em>antes</em> de la hipótesis que debía atacar. El resultado observado en uso real fue que el asistente se ponía a auditar su propio proceso en vez de diagnosticar el bug — su autodiagnóstico textual fue: <em>"me quedé auditando el instrumento y nunca formulé la hipótesis"</em>. <span class="tag e">[E]</span></p>
+    <p>La causa era estructural: <strong>un escéptico sin objeto se vuelve sobre lo único disponible.</strong> De ahí salió una regla que ahora vale para todo el framework: <strong>un paso adversarial siempre va después de lo que va a atacar</strong>. Si va antes, ataca al proceso.</p>
+  </div>
+  <div class="note">
+    <p><strong>Y acá hay una lección medida que vale más que el método.</strong> Correr el aparato adversarial completo por defecto se probó contra sesiones sin él: no mejoró ningún fix, costó hasta 3× más tokens, y en un caso <em>desvió hacia la respuesta incorrecta</em>. <span class="tag e">[E]</span></p>
+    <p>Resultado: el aparato pesado pasó de obligatorio a <strong>condicional</strong>, disparado por señales de riesgo concretas. Lo que quedó siempre activo es lo barato — el kill-check y la declaración honesta de confianza. Un framework que se mide a sí mismo puede darse el lujo de sacar lo que no funciona.</p>
+  </div>
+
+  <h4>Reproducir antes de concluir</h4>
+  <p>Una causa que depende del runtime <strong>no puede declararse probada por análisis estático</strong>, por convincente que parezca. Como máximo queda como inferencia hasta que se reproduzca. Y "no tengo supuestos sin verificar" no prueba que el análisis estático haya alcanzado — la pregunta que cierra es otra: <em>¿qué no analicé?</em></p>
+
+  <h4>Divide el problema</h4>
+  <p>Un hallazgo grande se parte en afirmaciones independientes, cada una con su propia evidencia y su propio grado. Evita el veredicto monolítico donde una parte sólida arrastra tres partes flojas.</p>
+</section>
+
+<section id="tec">
+  <p class="eyebrow">07 — Implementación</p>
+  <h2>Con qué está hecho</h2>
+  <p>Deliberadamente simple: <strong>no hay servidor, base de datos ni dependencias de red</strong>. Todo vive en archivos dentro del repo.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Skills en Markdown</h3><p>Cada skill es un <code>SKILL.md</code> con frontmatter YAML — el formato nativo de Claude Code. La description es lo que decide cuándo se activa.</p></div>
+    <div class="card"><h3>Conocimiento en YAML, versionado</h3><p>Los artefactos viven en <code>.nexus/</code> del proyecto —inventario, mapa operacional, flujos, registro de reglas— y <strong>se commitean</strong>: legibles, diffeables, revisables en PR. Solo el estado de sesión de cada persona (contratos de tarea, planes, logs) queda fuera de git.</p></div>
+    <div class="card"><h3>Hooks en Python</h3><p>17 scripts cableados a eventos de sesión y a git: bloquean ediciones fuera de alcance, inyectan estado al abrir sesión, validan que un YAML parsee <em>antes</em> de escribirlo, cierran contratos al terminar.</p></div>
+    <div class="card"><h3>Verificadores mecánicos</h3><p>Scripts que validan el framework contra sí mismo: consistencia de versiones, cobertura del manifiesto, cableado real de los hooks, encoding.</p></div>
+    <div class="card"><h3>git como fuente de verdad</h3><p>El drift se detecta comparando hashes de contenido contra el último snapshot. El historial del repo es el que manda.</p></div>
+    <div class="card"><h3>Perfiles de stack</h3><p>Las reglas de detección viven en perfiles (hoy: FastAPI, Flask, Express), no hardcodeadas. Agregar un stack no toca el núcleo.</p></div>
+  </div>
+  <div class="stats" style="margin-top:30px">
+    <div class="stat"><b>34</b><span>skills</span></div>
+    <div class="stat"><b>7</b><span>gates que bloquean</span></div>
+    <div class="stat"><b>7</b><span>invariantes</span></div>
+    <div class="stat"><b>17</b><span>hooks cableados</span></div>
+    <div class="stat"><b>1.29.0</b><span>versión del núcleo</span></div>
+  </div>
+</section>
+
+<section id="medicion">
+  <p class="eyebrow">08 — Medición</p>
+  <h2>Medido por sí mismo</h2>
+  <p>Un framework que exige evidencia y no puede responder <em>"¿esto se usa?"</em> sobre sí mismo se está pidiendo un permiso que no da. Hasta hace poco NEXUS estaba en esa posición: sus 33 filas declaraban <code>disparos: no_computable</code>. Lo que sigue es lo que cambió, con la salida real de cada comando.</p>
+
+  <h4>Qué skills se usan de verdad <span class="chip">y cuáles no</span></h4>
+  <p>Claude Code deja en cada transcript el campo <code>attributionSkill</code>. Nadie lo había mirado para esto: el hueco no era de sensor, era de lector. De ahí salen sesiones, proyectos y coste de contexto por skill, <strong>retroactivamente y sin instrumentar nada</strong>. <span class="tag e">[E]</span></p>
+<pre>$ python nexus/tools/skill_metrics.py
+
+skill                       ses  epis  proy   carga      ultimo  estado
+nexus-anclaje                16    31     7   4,514  2026-08-25  con_uso
+nexus-entrypoint             14    24     4   4,644  2026-08-25  con_uso
+nexus-sentinel                9    20     3   5,296  2026-08-25  con_uso
+...
+atlas                         0     0     0   4,665           -  sin_registro
+nexus-charter                 0     0     0   2,198           -  sin_registro
+
+LIMITE: 'sin_registro' = no visto por esta via, NO 'muerta'. Una skill puede actuar
+por hook, por regla de CLAUDE.md, leida como referencia o dentro de un subagente.</pre>
+  <p>Ese límite escrito en la salida no es adorno. El sensor mira una ventana de <strong>30 días</strong> —los transcripts se purgan solos— así que un cero puede significar "no se usó" o "se usó antes del horizonte". Decir cuál de las dos exige mirar; el reporte no elige por vos.</p>
+
+  <div class="card" style="margin:22px 0">
+    <h3>El caso que justifica todo esto</h3>
+    <p>Una auditoría manual clasificó <code>nexus-rpe</code> como <strong>MUERTA</strong> —cero usos, nada producido— y era candidata a retiro junto a <code>impact</code> y <code>trace</code>. El sensor la refutó: <strong>23 registros del 25 de agosto</strong>, un día antes del veredicto. Había leído <code>.nexus/</code>, consultado el <code>git log</code>, hecho una pregunta al architect y lanzado un subagente.</p>
+    <p>¿Por qué no la vio la auditoría? Porque contaba <em>comandos escritos</em>, y <code>rpe</code> se activó por descripción, sin que nadie tecleara <code>/nexus-rpe</code>. <strong>Contar invocaciones escritas subcuenta el uso real ~16×.</strong> <span class="tag e">[E]</span> Una skill útil estuvo a un día de retirarse por un método de medición equivocado.</p>
+  </div>
+
+  <h4>Los verificadores que nadie corría</h4>
+  <p>Cada ficha de defecto declara un <code>verificador:</code> — un comando que debería fallar si el bug volvió. Había <strong>27 fichas con su comando escrito y ninguna se había ejecutado jamás</strong>. Al correrlas por primera vez:</p>
+<pre>18 PASA · 0 FALLA · 5 NO_VERIFICABLE · 4 sin verificador (bugs descartados)</pre>
+  <p>El <code>0 FALLA</code> parece la buena noticia y es la incómoda: esos 18 son tests escritos junto al fix, y <strong>nadie registró que fallaran antes</strong>. Un verificador que nunca falló no demostró que sirva — solo que corre. De ahí salió una regla que ahora gobierna todo el framework: <strong>un verificador se acepta con su prueba en las dos direcciones</strong> — pasa contra lo real y falla contra su ausencia.</p>
+  <p>Y el <code>NO_VERIFICABLE</code> no es un caso raro: es el <strong>22%</strong> del registro, justo los bugs más difíciles. Colapsarlo en verde habría certificado como sano un cuarto del registro.</p>
+
+  <h4>Solapes: cuáles importan de verdad</h4>
+  <p>El manifiesto declara 28 pares de skills que se pisan. Cruzarlos con el uso real separa la deuda del ruido: <strong>14 activos</strong> —las dos partes se usan, así que cuando una se corrija la otra queda vieja en silencio— y 14 teóricos, donde una de las dos nunca corrió. <span class="tag e">[E]</span></p>
+
+  <h4>Lo que cuesta medir</h4>
+  <p>Nada de esto es gratis y conviene decir el precio. La corrida completa de los verificadores tardaba <strong>26,8 minutos</strong>, y el <strong>91,5%</strong> de ese tiempo se lo llevaban los 5 que no verificaban nada. Con precondiciones baratas —<em>¿responde el servicio antes de invocarlo?</em>— y matando el árbol de procesos en el timeout, bajó a <strong>3,6 minutos</strong> con el mismo veredicto. <span class="tag e">[E]</span></p>
+  <p>Por eso nada de esto corre en el arranque de sesión: se dispara en segundo plano y el resultado lo lee la sesión siguiente, con su fecha. Un número fresco que cuesta dos minutos de espera vale menos que uno de ayer que no cuesta nada.</p>
+</section>
+
+<section id="limites">
+  <p class="eyebrow">09 — Honestidad</p>
+  <h2>Cuándo <em>no</em> conviene usarlo</h2>
+  <p>Esto está medido, no supuesto. Se corrió un experimento A/B contra sesiones sin el framework, y el resultado no lo favorece en todos los casos:</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Situación</th><th>Resultado</th><th>Grado</th></tr></thead>
+    <tbody>
+      <tr><td>Violación de una regla documentada</td><td>Gana NEXUS: cruza el código contra el contrato y detecta lo que un análisis fresco no ve</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Drift entre lo documentado y lo real</td><td>Gana NEXUS: es su terreno propio</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Bug nuevo, sin relación con lo modelado</td><td>Empata o pierde: el conocimiento previo puede anclar la hipótesis hacia el lugar equivocado</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>Costo en tokens</td><td>Siempre mayor: entre 2× y 4× una sesión equivalente</td><td><span class="tag e">[E]</span></td></tr>
+      <tr><td>La primera corrida en un repo grande</td><td>Es la más cara de todas: se recorre el árbol completo. Se amortiza si el repo se sigue trabajando</td><td><span class="tag i">[I]</span></td></tr>
+      <tr><td>Script de una tarde, prototipo desechable</td><td>No conviene: la ceremonia no se amortiza</td><td><span class="tag i">[I]</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">
+    <p>Ese cuadro está acá a propósito. Un framework cuya tesis es <em>"no afirmes lo que no podés probar"</em> no puede venderse escondiendo su propia medición. <strong>El valor no está en cargar conocimiento en cada tarea: está en la gobernanza</strong> — que lo aprendido no se pierda, no se pudra, y que alguien se entere cuando deja de ser cierto.</p>
+  </div>
+</section>
+
+<section id="aportar">
+  <p class="eyebrow">10 — Participar</p>
+  <h2>Probarlo cuesta una tarde; aportar, menos</h2>
+
+  <h4>Empezar <span class="chip">15 minutos</span></h4>
+  <p>Requisito único: Claude Code instalado. NEXUS no tiene servidor, base de datos ni dependencias de red — es un clon y un script.</p>
+<pre>git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus ~/.claude-nexus
+cd ~/.claude-nexus && ./install.sh          <i># o install.ps1 en Windows</i>
+python hooks/install/install.py             <i># cablea los hooks a tu settings.json</i>
+
+<i># en el repo donde quieras probarlo:</i>
+/nexus                                      <i># qué sabe NEXUS de este proyecto (read-only)</i>
+/nexus-prepare                              <i># corre el pipeline completo</i></pre>
+  <p>La primera corrida en un repo grande es la más cara: recorre el árbol completo. <strong>No escribe una línea de tu código</strong> — todo lo que produce cae en <code>.nexus/</code>, y podés borrarlo sin consecuencias.</p>
+  <p>El instalador es idempotente y no destructivo: corre dos veces y no duplica nada, y preserva los hooks que ya tuvieras de otras herramientas. Antes de cablear, corre un smoke test en tu máquina —que el timeout mate de verdad el árbol de procesos— y si falla, <strong>excluye del cableado solo la pieza que depende de eso</strong> en vez de instalar algo que no funciona ahí. <span class="tag e">[E]</span></p>
+
+  <h4>Qué esperar la primera vez</h4>
+  <p>Que te discuta. La primera corrida sobre un repo real suele terminar con el pipeline <em>detenido</em> pidiendo una decisión que solo vos podés tomar — no con un informe completo. Eso es el diseño funcionando: prefiere frenar a inventar. Si ves un <code>halt</code> con el nombre del artefacto que falta y la skill que lo produce, está haciendo exactamente lo que debe.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Usarlo</h3><p>Instalás, corrés <code>/nexus-prepare</code> en un repo y mirás qué sale. El pipeline es de solo lectura sobre tu código: no escribe una línea. Lo que produce queda en <code>.nexus/</code>.</p></div>
+    <div class="card"><h3>Romperlo</h3><p>El aporte más valioso hoy: correrlo en un stack que no sea FastAPI, Flask o Express y reportar dónde se rompe. Los perfiles son adaptadores — agregar uno no toca el núcleo.</p></div>
+    <div class="card"><h3>Discutirlo</h3><p>Las decisiones de diseño están registradas con su razón, incluidas las que se decidió <em>no</em> hacer. Si algo te parece mal diseñado, probablemente ya esté anotado — y si no, anotarlo es el aporte.</p></div>
+  </div>
+
+  <div class="note">
+    <p><strong>Por qué tu uso vale más que otra auditoría.</strong> El hallazgo más importante del último ciclo no lo produjo ninguna revisión interna: salió de alguien corrigiendo bugs reales que notó que la skill se desviaba. Eso destapó que el paso adversarial estaba mal ubicado —un defecto estructural que dos auditorías completas no habían visto— y de paso otros tres huecos al corregirlo. <span class="tag e">[E]</span></p>
+    <p>La razón es simple: <strong>una auditoría mira el artefacto; el uso mira el comportamiento.</strong> Son cosas distintas, y la segunda no se puede simular. Por eso los reportes de uso tienen su propia sección en el registro, separada de los hallazgos de auditoría.</p>
+  </div>
+  <div class="note">
+    <p><strong>Lo que más falta hoy <span class="tag h">[H]</span>:</strong> uso real fuera del proyecto donde nació. Todo lo medido viene de un solo repo piloto con un solo evaluador. Está declarado como límite en su propio registro de auditoría — no es falsa modestia, es el tamaño de muestra que hay.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding:0">
+    NEXUS-CORE v1.29.0 · <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis
+  </div>
+</footer>
+
+</div>

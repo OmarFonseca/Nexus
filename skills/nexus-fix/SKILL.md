@@ -36,13 +36,13 @@ Corre dos veces en el pipeline:
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-fix
 layer: K
 runtime_mode: interactive
 executes: MODO_RESOLUCION
 requires: [nexus-registry]
-produces: [.nexus/fix_log.yaml, .nexus/structural_debts.yaml, _state.yaml#knowledge_layer.fix, _state.yaml#resolution]
+produces: [.nexus/fix_log.yaml, _state.yaml#knowledge_layer.fix, _state.yaml#resolution]
 inputs: {bug_id: {required: false}, request: {required: false}, confirm: {required: false}, all: {required: false}, skip_debug: {required: false}, update: {required: false}}
 preconditions:                        # gates AUTO-ENFORCED — no por PREPARE
   - bug_source_present                # si ninguna fuente tiene bugs → halt no_bugs_found
@@ -79,7 +79,7 @@ scope_limits:
 
 ```
 ====================================================
-  NEXUS-FIX  v1.28.0  |  Capa K - analisis y confirmacion
+  NEXUS-FIX  v1.29.0  |  Capa K - analisis y confirmacion
   proyecto : <basename(repo_root)>  |  modo: <MODO RESOLUCION | Modo 1 | Modo 2 | update | skip-debug>
 ====================================================
 ```
@@ -580,9 +580,19 @@ Reglas que la acotan (sin esto, FIX se convierte en un motor de refactor):
 - **Nada de estilo sin consecuencia.** Si no puedes nombrar qué falla concreta evita, no es
   una mejora: es una preferencia.
 
-Persistir en `.nexus/structural_debts.yaml` (append-only, con `fix_id` de origen, fecha y
-clase). Este archivo ya estaba declarado en `produces` pero ninguna fase lo escribía —
-P.4.5 es su productor.
+**No se persiste.** `.nexus/structural_debts.yaml` quedó **retirado el 2026-08-26**: en
+todos los campos medidos no lo leía ninguna skill, ningún hook y ningún check — ni por ruta
+ni por nombre. Escribir deuda que nadie consulta es papelería aunque la deuda sea real.
+
+**Lo que NO cambia:** la clasificación de esta fase sigue siendo obligatoria, porque decide
+el destino de cada mejora adyacente. Lo que cambia es dónde termina la rama
+`deuda estructural`: se **nombra en la Tarjeta de Skill** de esta corrida y muere ahí, en vez
+de ir a un archivo sin lector. Las otras dos ramas conservan su destino real
+(`defecto latente` → su propio FIX-ID; `cambio` → `/nexus-design`).
+
+**Declarado, no resuelto:** que la deuda estructural no tenga consumidor es un hueco de
+diseño, no una consecuencia deseada del retiro. Si merece uno, es decisión del architect —
+y entonces el artefacto se reabre con lector, que es su condición de reapertura.
 
 ### P.6 — Registro en fix_log.yaml (Modo 1)
 

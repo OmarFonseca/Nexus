@@ -1,8 +1,8 @@
-# NEXUS-CORE v1.28.0 — Especificación Fundacional Compartida
+# NEXUS-CORE v1.29.0 — Especificación Fundacional Compartida
 
 ```yaml
 spec: nexus-core
-version: 1.28.0
+version: 1.29.0
 status: active
 activated_at: 2026-05-19
 changelog_completo: migrations/MINOR_CHANGES.md   # historial 1.1.0-1.18.0 movido (anti-acrecion §19)
@@ -117,6 +117,27 @@ solo crecen sus traducciones.
 ---
 
 ## 2. Las reglas no-negociables
+
+> **Por qué se mecanizan en vez de confiarse — la tesis del framework.**
+>
+> Estas reglas no están escritas porque falte convicción, ni porque quien las incumple sea
+> descuidado. Están mecanizadas porque **la disciplina no se sostiene con autoría ni con
+> convicción**.
+>
+> La evidencia es propia y es la más fuerte que el framework tiene. La regla anti-teatro
+> —*una afirmación de cardinalidad exige el comando que la produjo*— la escribió el architect.
+> El gate de procedencia se construyó para volverla mecánica. Y la spec que formaliza el
+> parte-bug **la incumplió en su propia §5**, declarando cinco piezas de enforcement
+> existentes cuando tres no existían: `[I]` de diseño presentado como `[D]` de repo, **por el
+> autor de la regla**. Segunda instancia del mismo architect en el mismo track.
+>
+> **Quien escribió la regla la incumple igual.** Por eso NEXUS no pide cuidado: pide comando y
+> salida, y lo verifica una máquina. Un framework que dependiera de que su autor recuerde sus
+> propias reglas ya habría fallado — y la fila que registra ese incumplimiento vale más que
+> cualquier declaración de principios, porque es la única que se midió.
+>
+> *Fuente: `nexus/audit_ledger.yaml#SPEC-PARTE-BUG.trayecto_de_la_premisa` (2026-08-24), con
+> su trayecto append-only de tres estados.*
 
 Toda skill NEXUS las cumple sin excepción:
 
@@ -531,10 +552,10 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   captures/                 # conocimiento tácito del architect (nexus-capture)
   testing_reports/          # reportes de validación adversarial (nexus-testing)
   code_review_reports/      # reportes de revisión técnica adversarial (nexus-code-review)
-  quality_history/          # histórico de code_quality_score por corrida (nexus-code-review)
+  quality_history/          # RETIRADO 2026-08-26 (0 lectores) — el score vivo esta en _state.yaml#code_quality
   remediation_plans/        # planes de remediación ordenados topológicamente (nexus-rpe)
   designs/                  # planes verificados de función nueva (nexus-design) — DESIGN-<fecha>-NNN.md
-  builds/                   # registro de construcción de función nueva (nexus-build) — BUILD-<fecha>-NNN.yaml
+  builds/                   # RETIRADO 2026-08-26 (0 lectores) — BUILD queda sin artefacto durable
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
   bootstrap/refined/        # nexus-refine-hu — reglas candidatas de una HU (greenfield, §0 modo bootstrap)
@@ -579,8 +600,10 @@ captures, designs, builds, fix_log, drift, `_state.yaml`, `_decision_log.yaml`, 
 `invocations_archive/`, `.nexus_preview/` completo y los respaldos de edición (`*.backup`,
 `*.bak*`, `*.pre_*`, etc.)— **SE VERSIONA**: es el producto del framework y su valor depende
 de que viaje con el repo. Solo el **estado de sesión** va a `.gitignore` — lista corta y
-cerrada de 7 items: `.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
-`_plan-*.md`, `_parte-*.yaml`, `invocations.log`.
+cerrada de 8 items: `.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
+`_plan-*.md`, `_parte-*.yaml`, `invocations.log`, `_verificacion.json`.
+El 8.º entró el 2026-08-27: lo reescribe el runner de verificadores en cada arranque, y
+un archivo que se regenera solo en cada sesión no es conocimiento, es caché.
 
 *Por qué cambió:* ignorar `.nexus/` en bloque dejaba el conocimiento en una sola máquina —
 `git clean -fd` lo borraba y quien clonaba el repo arrancaba de cero, corriendo otra vez el
@@ -601,7 +624,7 @@ viajar entre proyectos, lo hace compartible dentro del suyo.
 ```yaml
 schema_version: <int>
 artifact_type: <tipo>
-nexus_core_version: 1.28.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
+nexus_core_version: 1.29.0   # se re-estampa a la versión activa en cada MINOR migration (§19)
 last_updated: <ISO-8601>
 repo_hash_at_update: <git HEAD>
 ```
@@ -713,7 +736,7 @@ registra el architect vía re-invocación, que propaga la resolución al artefac
 Cada SKILL.md declara:
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-<x>
 layer: 1 | 2 | 2-rev | 3 | K | meta
 runtime_mode: mechanical | cognitive | hybrid | read_only | governance | promote | interactive
@@ -766,7 +789,7 @@ Las skills de la Capa K (las 17 de §16.2) son **interactivas y
 architect-in-the-loop**. Su contrato es más ligero que el del pipeline principal:
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-<k>
 layer: K
 runtime_mode: interactive

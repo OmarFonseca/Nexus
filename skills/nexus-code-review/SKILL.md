@@ -5,7 +5,7 @@ description: NEXUS Capa K — revisión técnica adversarial de código CONTRA E
 
 # NEXUS-CODE-REVIEW v1.27.0 (Capa K — revisión técnica adversarial)
 
-> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.29.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 CODE-REVIEW responde **una sola pregunta**: *"¿está bien escrito este código?"*
 
@@ -38,14 +38,13 @@ Secuencia natural: `/nexus-code-review` → `/nexus-fix` o `/nexus-correct` → 
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-code-review
 layer: K
 runtime_mode: interactive
 requires: [nexus-inventory]
 produces:
   - .nexus/code_review_reports/<ISO-8601>_code_review.yaml
-  - .nexus/quality_history/<YYYY-MM-DD>_quality.yaml
   # Pérdida declarada: serie temporal en .nexus/ (borrable con git clean). Perderla degrada la TENDENCIA, no decisiones — nada aquí se asume persistente.
 inputs:
   scope:        {required: false, default: full}   # full | diff | module:<path> | file:<path>
@@ -513,7 +512,10 @@ el reporte completo. Nunca silenciar hallazgos CRITICAL sin importar el `max_fin
 
 **11.5 — Atomic write** a:
 - `.nexus/code_review_reports/<ISO-8601>_code_review.yaml`
-- `.nexus/quality_history/<YYYY-MM-DD>_quality.yaml`
+
+`quality_history/` quedó **retirado el 2026-08-26** (0 lectores por ruta y por nombre). No se
+pierde nada: el score vigente lo lleva `_state.yaml#code_quality` (11.6) y la serie histórica
+ya vive en `code_review_reports/`, que sí tiene lector.
 
 **11.6 — Actualizar `_state.yaml#code_quality`:**
 ```yaml
@@ -618,12 +620,12 @@ reporte_completo      : .nexus/code_review_reports/<ISO>_code_review.yaml
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.28.0` — cumple RULES.md.
+- [x] `nexus_core_version: 1.29.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive` — Capa K §7.1.
 - [x] No modifica código ni produce conocimiento nuevo.
 - [x] Clasificación epistemológica [E/I/H] en todos los hallazgos (CORE §4 / NEXUS-INV-003).
 - [x] Output prioritization — max_findings evita ruido; nunca silencia CRITICAL.
 - [x] Distinción explícita con nexus-testing: scope reactivo vs proactivo (§24 nota).
 - [x] OOP como risk detector, no compliance checker.
-- [x] Atomic write a `.nexus/code_review_reports/` + `quality_history/`. INV-007.
+- [x] Atomic write a `.nexus/code_review_reports/`. INV-007. (`quality_history/` retirado 2026-08-26.)
 - [x] `deletion: propose_only` + `git_actions: {commit: gated, push: forbidden}`.

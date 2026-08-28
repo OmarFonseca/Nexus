@@ -1,6 +1,6 @@
 schema_version: 1
 artifact_type: audit_ledger
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 last_updated: "2026-08-18"
 maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
 
@@ -684,9 +684,1325 @@ instrumentacion_c2:
     - "falsos positivos evitados: veces que la ventana o el outcome cuaternario impidieron acusar un mecanismo sano (linea base: 8 — los 8 hooks que W4 habria marcado fantasmas el primer dia)"
     - "costo real acumulado: ms totales y lineas de contexto x sesiones"
   criterio_de_retiro: "Si al cerrar N los tres primeros dan ~0, el instrumento no gana su costo: se recorta a los hooks que bloquean (scope_guard, proyecto_gate) y se declara el resultado negativo en este mismo ledger. Mismo mecanismo por el que B2 degrado el aparato adversarial de obligatorio a condicional."
+  actores_incorporados_a_mitad_de_ventana:
+    # No contaminan la ventana —el costo por append es por evento, no por actor— pero el
+    # reporte de cierre lo declara igual: el costo por sesion de las ultimas sesiones incluye
+    # hooks que las primeras no tenian, asi que la serie NO es homogenea y su pendiente no se
+    # lee como tendencia. Sin esta nota, "el costo subio" seria un artefacto leido como senal.
+    - {actor: lexico_guard, cableado: "2026-08-24", nota: "firma como 'check_lexico' — ver HOOK-FIRMA-CON-NOMBRE-DEL-CHECK"}
+    - {actor: procedencia_gate, cableado: "2026-08-24"}
+  verificacion_de_vida_2026-08-24:
+    # Cableado != vivo. La escalera no se sube por haber corrido el instalador: el criterio es
+    # el primer evento en el log, no la presencia en settings.json.
+    lexico_guard: >-
+      [D] VIVO. Primer evento post-cableado 2026-08-24T15:55:50, outcome=passed, sobre
+      .nexus/_plan-reconciliacion-sensores.md — disparo solo, con estimulo real de la tarea
+      en curso, no fabricado.
+    procedencia_gate: >-
+      [D] VIVO desde 2026-08-24. Estaba en "cableado, no vivo" —cero eventos, precondicion
+      no dada— y no se le fabrico estimulo. Disparo solo, con el primer `_parte-*.yaml` que
+      existio en este repo: BLOQUEO la plantilla `_parte-bug.yaml` recien escrita, con 28
+      afirmaciones sin procedencia. Estaba en lo cierto sobre el archivo y equivocado sobre
+      su NATURALEZA — ver PARTE-BUG-PLANTILLA-NO-ES-PARTE. La espera valio: el primer evento
+      llego de uso real y trajo un hallazgo, que es exactamente lo que no habria dado un
+      parte de prueba fabricado.
 
 candidatos_backlog:
+  - id: W4-VENTANA-GLOBAL
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: defecto_de_mecanismo
+    familia: GATILLO-FANTASMA
+    hallazgo: >-
+      [D] La ventana de W4 (check_wiring) es GLOBAL — usa `sesiones_observadas(repo)`, el
+      contador del repo entero — no POR HOOK desde su cableado. Un hook recien cableado
+      hereda una ventana ya vencida (5/5) y es acusado de ENFORCEMENT-FANTASMA el primer
+      dia, antes de tener la primera oportunidad de disparar. Verificado 2026-08-24:
+      lexico_guard.py y procedencia_gate.py, cableados minutos antes, aparecen como
+      "5 sesiones despues sigue SIN NINGUN evento".
+    por_que_es_la_misma_familia: >-
+      Es GATILLO-FANTASMA invertido. Alla la condicion no se podia disparar por falta de
+      sensor; aca se dispara SIEMPRE porque el sensor mide la ventana equivocada. Ambos
+      comparten la raiz: la condicion se escribio sin verificar contra que se evalua.
+    ironia_registrada: >-
+      W4 existe precisamente para NO reproducir el error de H-02 (acusar a reanchor.py de
+      muerto cuando su precondicion no se habia dado). Su comentario lo dice: "un guard
+      acusado en falso se desactiva". Y acusa en falso a todo hook nuevo.
+    consecuencia_hoy: >-
+      check_wiring da ROJO con 5 falsos positivos. Un check que grita en falso se ignora,
+      y un check ignorado es peor que ausente — el mismo argumento que su propio comentario.
+    CORRECCION_2026-08-24: >-
+      [D] La atribucion de arriba era ERRONEA y la reconciliacion de sensores la refuto por
+      medicion: de los 5 falsos positivos, la ventana global explica UNO SOLO
+      (procedencia_gate.py, cableado el mismo dia). Los otros dos falsos tenian causa
+      distinta —desajuste entre el nombre del script y el _ACTOR con que el hook firma— y
+      dos quedaron indeterminados. Diagnosticar "5 falsos positivos por ventana global" y
+      arreglar solo eso habria dejado 4 de 5 vivos, con la sensacion de haberlo cerrado.
+      Es el valor concreto de reconciliar ANTES de arreglar: el sintoma agrupaba tres
+      defectos distintos bajo una sola causa plausible.
+    estado_final: resuelto
+    resolved_at: "2026-08-24"
+    fix_aplicado: >-
+      Ventana POR HOOK en check_wiring W4, anclada al mtime del script via
+      `sesiones_observadas(repo, desde=...)` (parametro nuevo en evlog, default None =
+      comportamiento previo intacto para el parte de guardia). El ancla es un PROXY
+      declarado, no la fecha exacta del cableado: settings.json no guarda por-entrada
+      cuando se escribio. Es cota inferior — si se equivoca, acorta la ventana y degrada
+      la falla a aviso, que es la unica direccion segura (H-02).
+    verificado_por: >-
+      Prueba negativa contra el backup del instalador previo al cableado
+      (settings.json.bak-20260824-093950): procedencia_gate pasa de FALLA a AVISO con
+      ventana propia 1/5. Regresion de evlog: sesiones_observadas(repo) sigue dando 5, y
+      desde='1970-01-01' == global.
+
+  - id: GATILLO-FANTASMA
+    fecha: "2026-08-24"
+    estado: abierto_como_clase
+    categoria: defecto_de_metodo
+    hallazgo: >-
+      [D] Se registro un backlog (CODEQL-DATAFLOW) con condicion de activacion automatica
+      (">=5 ocurrencias por trimestre") para la cual NO existe sensor: evlog registra
+      actor/event/outcome, no la clase de pregunta que el architect formula. El gatillo
+      nunca se habria disparado y el backlog habria envejecido pareciendo vivo.
+    la_clase: >-
+      GATILLO FANTASMA — una condicion de activacion escrita sin verificar que exista el
+      sensor capaz de evaluarla. Es prima del ENFORCEMENT-FANTASMA (hook cableado que nunca
+      dispara) y del mismo linaje que B14: mecanismo declarado != mecanismo activo.
+    regla: >-
+      Al escribir un gatillo, la pregunta obligatoria es "¿que sensor lo evalua, y existe
+      hoy?". Si no existe: el gatillo se declara MANUAL y explicito. Un gatillo automatico
+      sin sensor es peor que uno manual, porque simula vigilancia que nadie ejerce.
+    doctrina: >-
+      TODA CONDICION DE ACTIVACION DECLARA SENSOR Y ANCLA. El sensor responde "¿que mide
+      esto?"; el ancla, "¿desde cuando cuenta?". Un gatillo sin sensor no se dispara nunca
+      (CODEQL-DATAFLOW); un gatillo sin ancla se dispara siempre y contra quien no debe
+      (W4-VENTANA-GLOBAL). Son los dos modos de fallo de la misma omision, y ninguno se ve
+      leyendo la condicion: hay que preguntar contra que se evalua.
+    CORRECCION_2026-08-24_contador: >-
+      El contador se habia subido a 2 declarando a W4-VENTANA-GLOBAL segunda instancia. La
+      correccion del architect: ese 2 MEZCLABA DOS FIXES DISTINTOS. Lo que W4-VENTANA-GLOBAL
+      prueba es el bug concreto del ancla —ya resuelto—, no que haga falta expandir evlog
+      para instrumentar condiciones de activacion. La clase queda registrada con su doctrina;
+      la EXPANSION DE EVLOG vuelve a esperar su propia evidencia. Un contador que suma
+      instancias de fixes distintos fabrica un umbral que nadie cruzo.
+    contador_para_expansion_de_evlog: 1
+    instancias_de_la_clase:
+      - {id: CODEQL-DATAFLOW, modo: "sin sensor — no se dispara nunca"}
+      - {id: W4-VENTANA-GLOBAL, modo: "sin ancla — se dispara siempre", estado: resuelto}
+    condicion_para_expandir_evlog: >-
+      Una instancia mas cuyo fix REQUIERA instrumentar la condicion de activacion en si
+      —no el ancla, no el nombre del actor—. Gatillo MANUAL: no existe sensor que cuente
+      instancias de esta clase, que es exactamente lo que la clase describe.
+
+  - id: RECONCILIACION-DE-SENSORES-001
+    fecha: "2026-08-24"
+    estado: cerrado_con_fix_parcial
+    categoria: defecto_de_metodo
+    titulo: >-
+      Primera prueba de fuego real de propiocepcion: los sensores existian, la deteccion
+      fue humana.
+    contexto: >-
+      Dos hallazgos de la sesion previa (lexico_guard declarado y no cableado; W4 con
+      ventana global) se descubrieron CONSTRUYENDO, no midiendo. Para ambos existia sensor.
+      El architect ordeno reconciliar ANTES de arreglar, porque la causa decide el fix.
+    metodo: >-
+      Reproduccion, no lectura. El instalador deja backup del settings previo a cablear
+      (settings.json.bak-20260824-093950), asi que el estado exacto del hallazgo se pudo
+      re-medir con `check_wiring --settings <backup>` en vez de razonar sobre el.
+    hallazgo_A_cableado_ausente:
+      sensor_existia: "W2 de check_wiring — y ACERTO. Emitio el aviso exacto, textual."
+      por_que_no_sirvio:
+        - "[D] El sensor no se ejecuta solo: check_wiring no esta en .git/hooks/pre-commit
+           ni en .github/workflows/. Unico invocador: Fase 2b de nexus-health, manual."
+        - "[D] Su hallazgo no cambia el veredicto: W2 emite `avisos`, y el check cierra con
+           `return 1 if fallas else 0`. Un hook declarado y NO cableado cierra en VERDE."
+        - "[D] El sensor no deja rastro: check_wiring no esta instrumentado con evlog. La
+           pregunta '¿el aviso salio y no se leyo?' NO es contestable por registro."
+      cuarta_causa_no_prevista: >-
+        [D] El unico sensor que SI corre en cada sesion —el parte de guardia— es CIEGO A LA
+        AUSENCIA por construccion. nexus_map_sessionstart.py:382 calcula
+        `actores = len({a for (a,_e,_o) in agg})`: actores CON eventos. Medido: 12 hooks
+        declarados en el WIRING, 9 actores con eventos. Un hook no cableado nunca emite,
+        luego nunca aparece, luego es invisible — y sin denominador, "9 hooks" se lee como
+        el total. Es el modo de fallo del track de exploracion aplicado al propio sensor:
+        "9 hooks que eran 12" es la misma frase que "7 guardas que eran 8".
+    hallazgo_B_ventana_global:
+      causa: "alcance — W4 no se audita a si mismo. Ver W4-VENTANA-GLOBAL."
+    defectos_destapados:
+      - id: W4-NO-CONSULTA-W2
+        estado: resuelto
+        desc: >-
+          [D] W4 acusaba de ENFORCEMENT-FANTASMA a hooks que W2 sabia NO CABLEADOS. Un hook
+          sin cablear no PUEDE tener eventos: falso positivo garantizado, no ocasional. Peor,
+          las FALLAS se imprimen antes que los AVISOS, asi que el diagnostico equivocado se
+          lee primero y la causa correcta queda debajo. Los dos sensores no se hablaban.
+      - id: W4-ACTOR-POR-NOMBRE-DE-ARCHIVO
+        estado: resuelto
+        desc: >-
+          [D] W4 derivaba el actor de `script[:-3]`, ignorando el `_ACTOR` que el hook
+          declara. Dos desajustes reales en produccion: nexus_map_sessionstart.py firma
+          'map_sessionstart' y lexico_guard.py firma 'check_lexico'. Ambos CON eventos,
+          ambos acusados de fantasma.
+      - id: HOOK-FIRMA-CON-NOMBRE-DEL-CHECK
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        por_que_ahora: >-
+          Argumento de DERIVADA, no de nivel: el costo de la discontinuidad estaba en su minimo
+          historico y crecia cada dia que el hook corria, mientras el riesgo era retroactivo e
+          irreversible. Esperar solo compraba riesgo con costo. La misma forma de argumento
+          sirve para cualquier renombre de identidad en un log append-only.
+        fix: >-
+          hooks/lexico_guard.py firma `_ACTOR = "lexico_guard"`. El log NO se reescribio —ese
+          precedente no se sienta: un log append-only que se edita deja de ser evidencia—.
+        costura_en_el_log: >-
+          [D] Evento `actor_renamed` (actor=lexico_guard, outcome=fired,
+          2026-08-24T16:40:50) con el conteo congelado ANTES del cambio: 16 huerfanos
+          (1 fired, 15 passed), rango 2026-08-23T05:21:54 .. 2026-08-24T16:40:22. Emitido
+          ANTES de renombrar, a proposito, para que sea el PRIMER evento del actor nuevo —
+          que es lo primero que se consulta al preguntar "¿por que este actor arranca despues
+          que su hook?".
+        consecuencia_esperada_que_NO_ocurrio: >-
+          [D] Se predijo ~5 avisos W4 ("lexico_guard sin eventos, ventana propia desde su
+          mtime") y se pidio pre-declararlos como consecuencia conocida. NO OCURRIERON:
+          check_wiring da VERDE y lexico_guard no aparece ni como aviso. Causa: el evento de
+          costura lleva outcome `fired`, asi que el actor nuevo tiene actividad desde el
+          instante cero y jamas entra en la rama "instrumentado y sin eventos".
+        regla_derivada: >-
+          **Todo renombre de actor emite su costura, y la costura no solo documenta: repara.**
+          El evento que explica la discontinuidad es tambien el que impide el falso positivo
+          que la discontinuidad habria producido. Dos objetivos, un evento — por eso la costura
+          va ANTES del renombre y con outcome `fired`, no despues ni como `passed`.
+        verificado_por: >-
+          [D] Primer evento del actor nuevo = la costura; segundo = operacion real
+          (lexico_check passed sobre _plan-hook-firma-y-taxonomia.md). Huerfanos congelados
+          en 16, no crecieron. check_wiring VERDE.
+        estado_anterior: abierto_con_medicion
+        desc: >-
+          [D] hooks/lexico_guard.py declara `_ACTOR = "check_lexico"`, el nombre del CHECK,
+          no del hook.
+        evidencia_2026-08-24: >-
+          [D] 11 eventos historicos firmados como 'check_lexico' (1 fired, 10 passed), emisor
+          UNICO y sin rollup rotado. La colision es hoy IMPOSIBLE porque nexus/tools/
+          check_lexico.py no usa evlog. El riesgo es diferido y retroactivo: el dia que se
+          instrumente el check —y B19 lo pide para todo hook— las dos fuentes quedan
+          inseparables hacia atras, porque no hay campo que distinga quien emitio.
+        costo_2026-08-24: >-
+          [D] 1 linea de codigo. El precio real no es el cambio sino la discontinuidad: los 11
+          eventos quedan huerfanos bajo un actor que ya nadie emite, y lexico_guard renace con
+          cero — 5 sesiones en aviso W4 y nombrado en "SIN EVENTOS" del parte. La alternativa
+          sin pérdida seria migrar el log reescribiendolo, que contradice su naturaleza
+          append-only y sienta un precedente peor que el defecto.
+        decision: pendiente del architect
+      - id: INSTRUMENTACION-PARCIAL
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: >-
+          [D] Un hook que no emite en su ruta de salida temprana es INDISTINGUIBLE de uno
+          muerto. Eran las 2 fallas W4 que quedaban, ambas [H].
+        lo_que_se_encontro_al_arreglarlo: >-
+          [D] Peor que "parcial" en los dos casos, y por razones distintas.
+          (a) track_touched.py DEFINIA `_ev` y NUNCA lo invocaba: instrumentacion presente y
+          muerta. W4 lo daba por instrumentado porque detecta con `"evlog" in texto` — un test
+          de PRESENCIA DE STRING, no de uso.
+          (b) proyecto_gate.py tenia la rama correcta y elegida (`out_allow(root,
+          "sin_charter")` -> precondition_absent) pero INALCANZABLE: find_charter devuelve
+          (None, None) sin charter, y out_allow no registra sin root. El outcome mas
+          informativo del gate no podia llegar al log jamas.
+        fix: >-
+          Ambos emiten los 4 outcomes del contrato en todas sus salidas. proyecto_gate y
+          track_touched ganan `repo_log()` para tener raiz de log antes de conocer la del
+          contrato o del charter.
+        verificado_por: >-
+          [D] Eventos reales en el log: proyecto_gate 9x precondition_absent motivo=sin_charter
+          (sano: este repo no tiene PROYECTO.md) y 1x fuera_de_alcance; track_touched fired
+          motivo=archivo_agregado y passed motivo=archivo_ya_registrado. check_wiring pasa de
+          2 fallas a 0 — VERDE. Los 2 indeterminados son ahora [D].
+      - id: W2-ES-AVISO-NO-FALLA
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: >-
+          [D] Un hook declarado y no cableado es ENFORCEMENT-FANTASMA por definicion y B14
+          literal, y salia como aviso sin tocar el exit code: el caso cerraba en VERDE con el
+          hallazgo adentro. El veredicto estaba invertido justo en la razon de ser del check.
+        fix: "W2 pasa de `avisos` a `fallas`."
+        verificado_por: >-
+          [D] Prueba negativa contra settings.json.bak-20260824-093950: dos [FALLA] W2,
+          resultado ROJO, exit 1. Antes: dos [AVISO], VERDE.
+      - id: PARTE-DE-GUARDIA-SIN-DENOMINADOR
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: "[D] Ver cuarta_causa_no_prevista. El parte contaba actores del log y lo llamaba 'hooks'."
+        fix: >-
+          La linea reporta "N de M declarados con eventos" con el DENOMINADOR leido del WIRING
+          —no contado del log, que era el defecto— y NOMBRA a los declarados sin eventos: la
+          ausencia visible es el punto entero. Reusa check_wiring (wiring_de/actor_de) en vez
+          de reimplementar, para que B27 no diverja entre los dos lectores.
+        verificado_por: >-
+          [D] Linea emitida: "enforcement: 2003 evaluaciones · 79 disparos · 5 sesiones ·
+          11 de 12 declarados con eventos · SIN EVENTOS: procedencia_gate".
+      - id: W4-INSTRUMENTADO-POR-PRESENCIA-DE-STRING
+        estado: abierto
+        desc: >-
+          [D] W4 decide si un hook esta instrumentado con `"evlog" in ruta.read_text()`. Es un
+          test de PRESENCIA DE STRING, no de uso: track_touched.py importaba evlog, definia
+          `_ev` y NUNCA lo llamaba, y aun asi contaba como instrumentado. La consecuencia es
+          la peor posible para un meta-check: el hook cae en la rama "instrumentado y sin
+          eventos", o sea que se lo acusa de FANTASMA cuando el defecto real es que su
+          instrumentacion esta muerta. Diagnostico invertido, no solo impreciso.
+        por_que_no_se_arregla_aqui: >-
+          El fix honesto es detectar la LLAMADA, no el import (AST: buscar una invocacion a
+          log/_ev alcanzable desde main). Es mas caro que el resto de W4 junto y merece su
+          propia decision. Registrado con evidencia: 1 instancia [D].
+        estado_escalon: APLICADO
+        aplicado_at: "2026-08-24"
+        razon_para_tomarlo_ahora: >-
+          Nueva desde que se registro: las metricas de evlog AHORA DECIDEN promociones de
+          enforcement (aviso -> bloqueo con >=2 disparos ignorados). Un W4 que lee
+          instrumentacion muerta como fantasma no solo diagnostica mal: CONTAMINA LA EVIDENCIA
+          QUE GOBIERNA esas decisiones. Dejo de ser un defecto de reporte para ser un defecto
+          del instrumento de gobierno.
+        trampa_hallada_al_construirlo: >-
+          [D] La primera version del regex incluia `log\(\s*(root|repo)`, y NO DISTINGUIA NADA:
+          esa llamada vive DENTRO del wrapper `_ev`, asi que la tiene hasta el hook que nunca
+          usa su instrumentacion. El caso de prueba dio el mismo veredicto que el import.
+          Solo la invocacion del WRAPPER (`_ev(` fuera de su `def`) separa vivo de muerto.
+        verificado_por: >-
+          [D] Caso sintetico de la clase: hook con `_ev` definido y nunca llamado ->
+          viejo("evlog" in texto)=True, nuevo(invocacion)=False. Hook que si lo llama ->
+          True en ambos. Los 13 hooks reales siguen VERDE, ninguno cae en SIN INSTRUMENTAR.
+        escalon_intermedio: >-
+          Opcion de UNA LINEA que no exige la decision del AST: buscar la INVOCACION
+          (`_ev(` / `log(`) en vez del IMPORT (`"evlog" in texto`). NO prueba alcanzabilidad
+          —una llamada en codigo muerto sigue pasando— pero mueve el error de SISTEMATICO
+          (todo hook que importe evlog pasa) a RARO (solo el que llama desde una rama
+          inalcanzable). Queda escrito para que la decision no tenga que redescubrirlo; el
+          costo decide cual se toma cuando se autorice.
+        gatillo: >-
+          MANUAL. No hay sensor que cuente hooks con instrumentacion muerta — es exactamente
+          la clase GATILLO-FANTASMA. Reabrir si aparece una segunda instancia.
+        pertenece_a_clase: DETECTAR-EXISTENCIA-NO-ES-DETECTAR-OPERACION
+      - id: W2-FUERA-DEL-LAZO
+        estado: resuelto
+        resolved_at: "2026-08-24"
+        desc: >-
+          [D] W2 acertaba y era inutil por las TRES propiedades del lazo cerrado: no corria
+          solo, su hallazgo no mutaba veredicto, no dejaba rastro.
+        fix: >-
+          (1) corre solo: el parte de guardia ejecuta check_wiring en cada SessionStart, por la
+          misma puerta que check_manifest; (2) muta veredicto: W2 es falla -> ROJO -> exit 1,
+          y levanta alerta en el parte; (3) deja rastro: el evento parte_de_guardia registra
+          los veredictos en su detail, no solo cuantas lineas imprimio.
+          Explicitamente SIN pre-commit: con el lazo cerrado por estas tres, no hace falta todavia.
+        costo_medido: >-
+          [D] check_wiring 177-208 ms (mediana ~192), del mismo orden que check_manifest
+          199-223 ms que ya corria. Parte completo: 603 ms, 1x por sesion.
+        residencia_de_la_doctrina: "nexus/framework_coupling.md, doctrina de la escalera — W2 es el caso fundador de la terna."
+    leccion: >-
+      Los sensores no fallaron por no existir ni por estar mal escritos: W2 acerto y lo dijo
+      con todas las letras. Fallaron por lo que los rodea — no corren solos, su hallazgo no
+      cambia el veredicto, no dejan rastro de haber corrido, y el unico que si corre siempre
+      mide presencia y no ausencia. Un sensor correcto dentro de un lazo que no se cierra
+      produce exactamente el mismo resultado que no tenerlo.
+    resultado_medido: >-
+      check_wiring pasa de 5 fallas a 2. Las 3 eliminadas eran falsas y estan probadas como
+      falsas. Las 2 restantes son INDETERMINADAS, no confirmadas — ver INSTRUMENTACION-PARCIAL.
+
+  - id: CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR
+    fecha: "2026-08-24"
+    estado: CERRADA_3_de_3
+    cerrada_at: "2026-08-24"
+    como_se_cerro: >-
+      En DOS tareas y con la familia declarada de por medio: `puerta` en el piloto 1, y
+      `bash_write_policy` + `active` en el piloto 2/3 — el fix del segundo cerro los dos
+      restantes porque §6 CITO la familia ya declarada en vez de re-descubrirla. Es la
+      primera vez que el formato consume una familia existente, que es el comportamiento
+      que la spec pide y que solo puede ejercerse cuando hay familia depositada.
+    categoria: defecto_de_mecanismo
+    origen: "primer bug real del piloto de SPEC-PARTE-BUG. Parte: .nexus/_parte-bug-contrato-sin-validacion.yaml"
+    hallazgo_que_el_architect_pidio_reportar: >-
+      [D] "Si existe un camino de escritura del contrato que no pasa por el schema, ese camino
+      es el hallazgo." LO HAY, Y ES EL UNICO QUE EXISTE: ningun codigo escribe
+      _task_contract.json — lo escribe el modelo con Write/Edit directo. El "schema" de
+      nexus-anclaje/SKILL.md era PROSA QUE NADIE VALIDABA. scope_guard.py:108 lo confirma
+      desde el otro lado: detectaba el contrato CORRUPT (JSON invalido) con escotilla de
+      reparacion, o sea que VALIDABA SINTAXIS Y NUNCA CONTENIDO.
+    la_familia:
+      # El testimonio nombraba UN campo. El barrido devolvio TRES, y el mas grave no era el
+      # reportado — que es exactamente lo que el §6 del parte-bug existe para producir.
+      poblacion: 3
+      resolver: 'grep -rhn "contract\.get(\|contrato\.get(" --include=*.py hooks/ skills/ | grep -oE ''\.get\("[a-z_]+"'' | sort -u'
+      criterio: "campo del contrato con DOMINIO RESTRINGIDO leido sin validar su valor"
+      miembros:
+        - campo: puerta
+          estado: RESUELTO
+          modo_de_fallo: "typo -> el guard que lo lee queda MUDO. Falla hacia NO enforcar."
+        - campo: bash_write_policy
+          estado: RESUELTO
+          resolved_at: "2026-08-24"
+          parte: ".nexus/_parte-bug-bash-write-policy.yaml (piloto 2/3)"
+          modo_de_fallo: >-
+            [D] scope_guard evaluaba `!= "block_in_scoped"`, asi que CUALQUIER valor distinto
+            caia en la rama permisiva: UN TYPO APAGA EL BLOQUEO DE BASH. Es el mas grave de los
+            tres y NADIE lo habia reportado.
+          el_barrido_supero_al_testimonio: >-
+            [D] El ledger decia "typo". La replica encontro CUATRO formas de apagarlo por
+            accidente: typo, MAYUSCULAS, cadena vacia, y el default implicito de cualquier
+            valor no previsto — todas indistinguibles del `off` deliberado. La mas enganosa era
+            `BLOCK_IN_SCOPED`: el valor correcto, solo en mayusculas, invertia la politica de
+            seguridad.
+          fix: >-
+            Enum POLITICAS_BASH validado en escritura + normalizacion (.strip().lower(), que
+            `puerta` ya tenia y este campo no — asimetria interna del mismo artefacto) +
+            comparacion POSITIVA contra "off". Lo ultimo es la causa raiz: la rama insegura era
+            el DEFAULT de lo desconocido; ahora hay que pedir explicitamente que se apague.
+        - campo: active
+          estado: RESUELTO
+          resolved_at: "2026-08-24"
+          fix: >-
+            Se exige booleano REAL en escritura. NO se unifico la semantica de los 7 lectores:
+            con el valor garantizado bool, truthy e `is not True` coinciden — el defecto estaba
+            en el valor que llegaba, no en como se leia.
+          modo_de_fallo: >-
+            [D] 7 lectores con DOS semanticas: 6 usan truthy y poe_close.py:34 usa
+            `is not True`. Un `"active": "false"` (string) es truthy -> 6 hooks lo creen
+            ACTIVO y uno lo cree inactivo. Falla en dos direcciones a la vez e incoherente
+            entre lectores del mismo campo.
+    asimetria_declarada: >-
+      Los 3 no fallan igual, y esa es la parte que el testimonio no podia dar: dos fallan hacia
+      NO enforcar (silencio que parece salud) y uno falla en ambas direcciones. Un fix uniforme
+      seria incorrecto.
+    por_que_la_familia_sigue_viva: >-
+      DECISION DE ALCANCE, NO OLVIDO. El architect autorizo el enum de `puerta` ("B31 se cierra
+      ya"); los otros 2 se reportan y no se tocan. Registrado aqui para que el descubrimiento
+      sobreviva a la sesion — este repo no tiene familias.yaml, el ledger es su equivalente.
+    fix_aplicado_al_miembro_1: >-
+      scope_guard valida el enum de `puerta` cuando el campo esta PRESENTE (ausente = valido:
+      retrocompatibilidad con contratos previos), con la MISMA escotilla que ya usaba para
+      CORRUPT — si no, un contrato con puerta invalida no se podria reparar.
+    verificado_por: >-
+      [D] Regresion completa: puerta invalida -> DENY · sin campo -> allow · puerta valida ->
+      allow · escotilla (editar el contrato) -> allow · las 4 del enum -> allow · "Roto " con
+      mayuscula y espacios -> allow (normalizado).
+
+  - id: RESOLVER-EN-YAML-FOLDED
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: defecto_de_artefacto
+    proyecto_afectado: "adv (docs/nexus/familias.yaml) — hallado desde NEXUS, es de ellos"
+    hallazgo: >-
+      [D] 6 de los 8 resolvers de familias.yaml NO SON EJECUTABLES tal como estan guardados.
+      Usan el escalar YAML `>-` (FOLDED), que convierte los saltos de linea en ESPACIOS. Un
+      resolver de una linea sobrevive; uno multilinea queda colapsado en Python invalido
+      (SyntaxError). Debia ser `|-` (LITERAL), que preserva los saltos.
+    probado_no_supuesto: >-
+      [D] Leyendo el archivo CRUDO y restaurando los saltos, 5 de 6 corren y devuelven su
+      poblacion. Los resolvers estan bien escritos: el artefacto los inutilizo al guardarlos.
+    por_que_no_se_habia_notado: >-
+      Los 2 resolvers que SI corren son justamente los de una sola linea — los mismos que
+      cualquiera probaria primero. El defecto se esconde detras de un control positivo que pasa.
+    misma_clase_que_un_bug_propio: >-
+      Es el mismo defecto que NEXUS tuvo con flows.yaml (nexus-extract escribia excerpts de
+      codigo sin escapar y el YAML quedaba no parseable): CODIGO GUARDADO EN YAML CON EL ESTILO
+      DE ESCALAR EQUIVOCADO. Alla rompia el parseo; aca parsea perfecto y rompe la EJECUCION,
+      que es peor: el artefacto se ve sano.
+    regla_derivada: >-
+      Todo campo de un artefacto que contenga CODIGO EJECUTABLE se guarda con `|` o `|-`
+      (literal), nunca con `>` o `>-` (folded). El folded es para prosa. Si el valor se va a
+      correr, los saltos de linea son sintaxis, no formato.
+    dueno: "architect de adv — NO se corrigio desde aqui: es su artefacto y sus poblaciones"
+
+  - id: FAMILIAS-ADV-DERIVA-DE-POBLACION
+    fecha: "2026-08-24"
+    estado: abierto
+    categoria: deriva_de_conocimiento
+    proyecto_afectado: adv
+    hallazgo: >-
+      [D] De 7 familias con poblacion medible, 4 COINCIDEN exactamente con lo declarado y 3
+      DERIVAN: `regex-de-slot-que-reclama-lo-ajeno` declara 22 y mide 24 (el codigo crecio);
+      `regex-de-slot-que-rechaza-lo-propio` y `ofrecer-y-actuar-con-nociones-distintas-de-validez`
+      declaran 2 y miden 0 — el defecto que describian PARECE RESUELTO y su registro no lo dice.
+    es_la_tercera_vez_en_la_misma_sesion: >-
+      El conocimiento de adv aparecio desfasado del codigo tres veces: (1) fix_log con
+      FIX-20260527-002 en `proposed` con el cambio aplicado hace meses; (2) el bug de la suite
+      nombrando UNA guarda de TRES; (3) estas 3 poblaciones. No es descuido puntual: es que
+      NADA RECONCILIA el registro contra el codigo salvo que alguien corra el resolver.
+    dueno: "architect de adv — las poblaciones son suyas; aqui solo se midieron"
+    limite_del_mecanismo_declarado: >-
+      2 de las 10 familias (`bucket-router-ignora-contenido-si-hay-contexto-operativo`,
+      `response-leido-como-id-sin-mirar-state`) NO TIENEN RESOLVER ni poblacion: existen, estan
+      bien declaradas, y NINGUN comando puede enumerarlas. Es el limite honesto del mecanismo,
+      no un hueco del registro.
+
+  - id: VF-CICLO-COMPLETO-EN-REPO-AJENO
+    fecha: "2026-08-24"
+    estado: cerrado_confirmed
+    categoria: verificacion
+    que_es: >-
+      La verificacion final que el piloto declaro pendiente: el ciclo integrado corrido de punta
+      a punta sobre un bug REAL de adv QUE SI REPRODUCE.
+    bug: "BUG-SUITE-NO-COLECTA-CON-ENV-STRICT (adv) — la suite abortaba en coleccion y corria 0 tests"
+    recorrido_completo:
+      - "[D] intake con replica: `uv run pytest src/tests` -> Interrupted, 2 errors, 0 tests"
+      - "[D] MODO 1 -> §1-§7 con 4 barridos; §6 CITO la familia del ledger de adv"
+      - "[D] render EN PANTALLA (F-3), no 'esta en el archivo'"
+      - "[D] aprobacion del architect sobre ESE render, eligiendo entre las 2 opciones que el ledger de adv dejo abiertas"
+      - "[D] §8 y §9; feed_scope --dry-run confirmo 1 archivo y EXCLUYO el punto que declara 'no se toca'"
+      - "[D] correct acotado: el diff son 2 lineas de logica en el unico archivo de §8"
+      - "[D] §10 re-verifico la familia; §11 CONFIRMADO"
+    el_hallazgo_central:
+      que_paso: >-
+        [D] §10 NO confirmo el fix: lo EXTENDIO. Al arreglar la guarda 1, la coleccion avanzo y
+        la guarda 2 (ADV_SUBCENTRO_SCOPE) TOMO SU LUGAR — mismo abort, misma suite, 0 tests. No
+        disparaba antes porque la primera abortaba primero.
+      por_que_importa: >-
+        Es el valor de §6 demostrado EN VIVO. El ledger de adv nombraba UNA guarda; el barrido
+        devolvio TRES; hubo que arreglar DOS. Un fix a la instancia reportada habria dado
+        "arreglado" con la suite todavia en 0 tests — y el propio ledger de adv advertia que un
+        exit 2 con 0 tests no se distingue a ojo de "sin fallos".
+      escalamiento_por_dato: >-
+        §8 declaraba "el miembro 2 NO se toca: no hay medicion". La medicion llego en §10, y el
+        alcance lo extendio EL DATO, no el juicio del turno. Registrado como correccion
+        append-only DENTRO de §8, sin reescribir lo anterior.
+    resultado_medido: "[D] de 0 tests colectados a 10224, 0 errores de coleccion."
+    regresion_negativa: >-
+      [D] Con ADV_COMMANDS_ENABLED real en os.environ + ID invalido + strict=1, la guarda SIGUE
+      abortando. El fix no la debilito: dejo de castigar valores que no vienen del ambiente —
+      que es lo unico que su mensaje ("revisar el contrato del ambiente") puede pedir.
+    familia_al_cierre: "2 de 3 resueltos · config.py:821 VIVO y declarado (nunca disparo, sin medicion que lo justifique)"
+    limite_del_lazo_confirmado:
+      clase: anclaje-multi-repo
+      desc: >-
+        [D] NO se corrio feed_scope contra adv: su _task_contract.json pertenece a otra tarea, y
+        scope_guard resuelve el contrato subiendo desde cwd = ~/.claude, asi que el de adv no
+        habria gobernado estas ediciones — alimentarlo seria escribir un artefacto que nada
+        consume. El acotamiento se hizo en el contrato que SI gobierna, con el mismo §8. El lazo
+        feed_scope -> scope_guard queda verificado DENTRO de un repo (piloto 2), NO entre repos.
+        El hallazgo ya estaba abierto; aqui se manifesto bloqueando un paso.
+    dos_defectos_del_ciclo_hallados_en_uso:
+      - "NO_REPRODUCIBLE se trataba como cierre y exigia §8/§9/§10 — lo hallo el BANCO (caso A4)"
+      - "con aprobacion y sin fix aplicado se exigian §10/§11, o sea verificar un fix que aun no paso. Lo hallo ESTE parte al escribir §8; el banco NO lo cubria porque su caso A2 es L2, donde §10/§11 no son obligatorias. Se arreglo el check Y se agrego el caso A6 al banco, para que el hueco no quede"
+    lo_que_esta_VF_no_prueba: >-
+      El operador fue el mismo que construyo el ciclo. La corrida no dice nada sobre si otro
+      obtendria lo mismo — limite ya declarado en el reporte integral, que ningun banco resuelve.
+
+  - id: BANCO-CICLO-ROTO
+    fecha: "2026-08-24"
+    estado: verde_y_cableado
+    categoria: verificacion
+    que_es: >-
+      Banco del CICLO de la puerta «roto» — no de sus piezas. Cerrado en
+      nexus/EVAL_banco-ciclo-roto.md ANTES de implementar el runner
+      (nexus/tools/test_ciclo_roto.py), como manda F-G0.
+    por_que_hacia_falta: >-
+      [D] Los fixtures prueban cada pieza por separado y estaban TODOS VERDES cuando aparecieron
+      los 4 falsos positivos del piloto. Esos salieron de usar las piezas JUNTAS: el check con
+      el molde, el molde con el feeder, el feeder con el guard. Un fixture por pieza no ve el
+      conjunto.
+    resultado_por_clase:
+      # L1 de F-G0: nunca promediado. "17 de 20" no describiria a ninguna de las tres.
+      A_camino_feliz_control_positivo: "5/5 — bloqueante; si falla, el resto no se lee"
+      B_gates_que_frenan: "9/9"
+      C_falsos_positivos_regresion: "6/6 — los 4 que ya costaron, mas 2 del arco"
+    hallazgo_real_del_banco:
+      id: A4-NO-REPRODUCIBLE-TRATADO-COMO-CIERRE
+      desc: >-
+        [D] El check trataba NO_REPRODUCIBLE como un CIERRE y por eso exigia §8, §9 y §10. Pero
+        la tabla §2b lo declara TERMINAL: lo que sigue es corregir el REGISTRO, jamas hacer un
+        fix. Un parte no-reproducible NO TIENE plan ni regresion ni familia re-verificada que
+        declarar — exigirselos empujaba a inventarle secciones para poder decir que el bug no
+        existe.
+      por_que_no_lo_vio_el_piloto_3: >-
+        El parte del piloto 3/3 llevaba §8 y §9 rellenas con "no aplica", asi que pasaba por
+        cortesia del redactor. El banco lo construye MINIMO y ahi el defecto aparece.
+      fix: "NO_REPRODUCIBLE exime §8/§9/§10; solo se le exige el diagnostico."
+    distincion_que_el_banco_obligo_a_hacer: >-
+      De los 3 fallos de la primera corrida, UNO era defecto del CICLO (A4) y DOS eran defectos
+      del RUNNER (su constructor no generaba §3/§4 para L3). Separarlos importa: arreglar el
+      ciclo por un caso mal construido habria degradado una garantia real.
+    cableado:
+      donde: "hooks/pre-commit (paso 3) y .github/workflows/consistencia.yml"
+      por_que_no_solo_correrlo: >-
+        [D] Antes de esto, el pre-commit corria check-encoding, check-consistency y
+        gen_skill_diagram; el CI, los mismos tres. NINGUNO de los 7 tools del arco estaba en
+        ninguno de los dos: check_procedencia tenia fixtures que prueban 6 defectos y JAMAS se
+        ejecutaba solo. Es W2 otra vez — el defecto con el que abrio esta sesion. Un banco sin
+        cablear repetiria el error un nivel mas arriba: pruebas correctas que nadie corre.
+      terna_del_lazo: "corre sin humano (pre-commit + CI) · tiñe el veredicto (exit 1 falla el commit) · deja rastro (reporte por clase en el log)"
+      verificado_por: >-
+        [D] Prueba negativa del cableado: se rompio A5 a proposito -> exit 1 (el commit
+        fallaria); restaurado -> exit 0.
+    de_paso: "el CI gana tambien check_manifest, que cierra el grafo requiere/produce y tampoco corria solo."
+    limite_declarado: >-
+      El banco NO mide que el diagnostico sea correcto (el gate verifica procedencia, no verdad)
+      ni que un operador distinto del autor obtenga lo mismo — ese limite del reporte integral
+      ningun banco lo resuelve. Tampoco mide el render: no hay verificador de "¿pinto el arbol?"
+      y es deliberado (SPEC §4).
+
+  - id: SPEC-PARTE-BUG
+    fecha: "2026-08-24"
+    estado: implementado_parcial
+    categoria: formato_de_artefacto
+    que_es: >-
+      Formato del parte de exploracion cuando la puerta es «roto». Extension tipada de
+      _parte.yaml, NO skill nueva. Spec: nexus/SPEC-PARTE-BUG.md.
+    premisa_falsa_corregida: >-
+      [D] La spec declaraba en §5 "Enforcement — todo con piezas que ya existen". Se barrieron
+      las cinco por comando ANTES de construir: DOS existian, TRES no. Es la misma clase que
+      esta sesion nombro —detectar existencia no es detectar operacion— aplicada a la spec que
+      existe para impedirla. Haberla verificado en vez de asumirla es lo que evito construir
+      sobre tres piezas inexistentes.
+    segunda_premisa_falsa_de_la_misma_spec:
+      fecha: "2026-08-24"
+      afirmacion: >-
+        §0 declaraba que el parte era "la misma pieza que nexus-fix ya exige como precondicion
+        (piso L2)".
+      medido: >-
+        [D] FALSO. `nexus-fix.requiere` era [bug_source_present, sentinel_freshness]. Nunca
+        exigio el parte. Es la SEGUNDA premisa de esta spec afirmada sin barrer — la primera
+        fue §5 ("todo con piezas que ya existen", 3 de 5 inexistentes).
+      la_consecuencia_va_mas_hondo_que_la_afirmacion: >-
+        [D] `nexus-fix` declara `no_runtime_execution: true`: NO PUEDE REPRODUCIR. Y §1 del
+        formato exigia `reproducida: true`. EL PARTE LE PEDIA A LA SKILL QUE LO CONSUME QUE
+        VIOLARA SU PROPIO CONTRATO. No fue un desajuste de forma: el formato se disenio SIN
+        LEER EL CONTRATO DE SU CONSUMIDOR — el mismo defecto que el formato existe para
+        impedir, cometido un nivel mas arriba.
+      correccion: >-
+        De doctrina, no de campo. "Reproducir antes de teorizar" pasa a ser gate de ACTUAR, no
+        de CONJETURAR: `replica: pendiente` es admisible en MODO 1, y la replica [D] se exige
+        para la aprobacion L3, §8 y CONFIRMADO. El limite `no_runtime_execution` NO se relaja:
+        la replica llega del intake o de nexus-debug, que si ejecuta.
+      patron_repetido: >-
+        Dos premisas falsas en la misma spec, ambas del mismo tipo: afirmar sobre OTRO
+        artefacto sin abrirlo. Refuerza la tesis de CORE §2 con una forma nueva — no basta con
+        barrer el codigo propio; hay que barrer el CONTRATO DE QUIEN TE CONSUME.
+
+    trayecto_de_la_premisa:
+      # Append-only (patron H-02): el diagnostico evoluciono y NO se reescribe. Declarado por
+      # el architect en sus terminos, no parafraseado.
+      - estado: 1
+        quien: architect
+        que: >-
+          La spec entrego §5 como "Enforcement — todo con piezas que ya existen", con cinco
+          filas afirmativas. Formalmente es una afirmacion de COMPLETITUD sobre el repo.
+      - estado: 2
+        quien: claude
+        que: >-
+          [D] Barrido por comando antes de construir: procedencia_gate y evlog existen; el
+          hook pre-edicion, el post-diff y el `requires` de nexus-fix NO. Ademas nexus-fix
+          declara `no_code_modification: true`, asi que el gate que la spec colgaba de esa
+          skill no tenia donde engancharse.
+      - estado: 3
+        quien: architect
+        que: >-
+          Diagnostico propio, textual: **"[I] de diseno presentado como [D] de repo, por el
+          autor de la regla"**. SEGUNDA INSTANCIA del architect en este track; `familias.yaml`
+          fue la primera.
+    por_que_la_fila_importa_mas_que_el_error: >-
+      La regla anti-teatro la escribio el architect, el gate de procedencia se construyo para
+      hacerla mecanica, y la spec que formaliza el parte-bug incumplio la regla en su propia
+      §5. No es ironia: es la evidencia mas fuerte de que la disciplina no se sostiene con
+      autoria ni con conviccion. Quien escribio la regla la incumple igual — por eso el
+      framework la mecaniza en vez de confiarla. Contador de la clase para el architect: 2.
+    construido:
+      - "skills/nexus-explorar/assets/_parte-bug.yaml — 11 secciones, cada campo con su clase"
+      - "check_procedencia.verificar_parte_bug() — estructura por nivel L2/L3, replica, familia"
+      - "nexus/tools/fixtures/parte_bug_{verde,rojo}.yaml — 6 defectos + 4 controles negativos"
+      - "nexus/tools/render_parte_bug.py — YAML -> Markdown, con modo --diagnostico (§1-§7)"
+    NO_construido_y_por_que:
+      - id: PARTE-BUG-SIN-GATE-DE-ENTRADA
+        estado: resuelto_parcial
+        resolved_at: "2026-08-24"
+        desc: >-
+          [D] No existia el hook que exija el parte-bug antes de implementar, ni el post-diff
+          que verifique diff ⊆ §8. La spec los daba por hechos. CONSECUENCIA HONESTA: el
+          formato se validaba CUANDO SE ESCRIBIA, pero NADA OBLIGABA A ESCRIBIRLO.
+        correccion_del_architect: >-
+          "La omision honesta quedo en el PEOR ESTADO ESTABLE. Declararla en spec y ledger es
+          correcto y no alcanza: el sistema tiene formulario perfecto con puerta abierta —
+          ilusion de avance sin lazo cerrado, y el problema fundacional del arco (protocolo,
+          no virtud) sigue abierto para la puerta que mas importa."
+        de_donde_salio_el_diseno: >-
+          Del propio hallazgo que reportaba el hueco: se dijo que "bug en curso" no era un
+          estado que el framework representara. Lo es — es un campo de `_task_contract.json`,
+          que ya existe y que 6 hooks ya leen. El diseno estaba dentro de la queja.
+        fix_aplicado:
+          - "El contrato gana `puerta` (roto|construir|entender|revisar): residencia EJECUTABLE
+             para las 4 puertas de GUIA-PUERTAS.md, que se declaraban a si mismas 'doctrina, no
+             codigo... no motor que ejecuta'."
+          - "hooks/parte_bug_guard.py: puerta=roto + contrato activo + sin parte-bug valido ->
+             AVISA. Nunca bloquea."
+        por_que_avisa_y_no_bloquea: >-
+          hooks/PROMOTION.md exige >=2 avisos ignorados-y-dolidos antes de promover. Un guard
+          que estrena bloqueando lo primero que ve se desactiva por friccion antes de probar su
+          valor, y un guard desactivado enforza 0%. El aviso ES el instrumento que junta la
+          evidencia para decidir el bloqueo.
+        decision_de_evento: >-
+          Cableado en PreToolUse AUNQUE HOY SOLO AVISE. Si naciera en PostToolUse, promoverlo
+          exigiria MIGRAR DE EVENTO — y esa migracion es la que deja residuos huerfanos en
+          settings.json (B16, el bug que W3 tuvo que aprender a cazar). El evento se elige por
+          donde TERMINA el mecanismo, no por lo que hace en su primera version.
+        anti_ruido: >-
+          El EVENTO se emite siempre (es la metrica); el TEXTO se muestra una vez por tarea,
+          sellado contra el texto de `task`. Un aviso en cada Edit es la via mas rapida a que
+          se lo ignore, y "ignorado por ruidoso" contaminaria justo la evidencia que junta.
+        verificado_por: >-
+          [D] 5 caminos probados en repo aislado: puerta no vigilada -> precondition_absent sin
+          aviso · roto sin parte -> fired + aviso · segunda edicion misma tarea -> fired SIN
+          texto · parte valido -> passed · parte invalido -> fired con motivo distinto.
+        criterio_de_promocion_a_bloqueo: >-
+          >=2 avisos `fired` que hayan sido IGNORADOS y hayan DOLIDO (bug cerrado en la
+          instancia con la familia viva). La metrica sale del piloto: cuantas veces disparo y
+          QUE SE HIZO. Sin ese dato no se promueve.
+        pendiente: "el hook post-diff (diff ⊆ §8) sigue sin existir."
+        costo_estimado: >-
+          [I] Dos hooks nuevos + 2 filas de WIRING en los dos instaladores + su cableado. El
+          pre-implementacion necesita ademas una definicion que la spec no tiene: "tarea
+          activa con bug" no es un estado que el framework represente hoy — nexus-fix declara
+          `no_code_modification: true`, asi que el gate no puede colgar de esa skill y tendria
+          que ir sobre Edit/Write con un marcador de bug abierto.
+      - id: REQUIRES-DE-NEXUS-FIX
+        desc: >-
+          NO se declaro el artefacto en skills.yaml ni en el `requires` de nexus-fix, a
+          proposito: declararlo sin mecanismo que lo verifique es "declarado sin implementar",
+          el defecto que la escalera nombra. Se declara cuando exista el gate de entrada.
+    hallazgos_del_fixture:
+      # El fixture verde fue el PRIMER consumidor rico del gate, como la spec predijo — y lo
+      # que probo es que el gate no estaba listo para uno. Seis clases de falso positivo que
+      # un parte simple nunca habria mostrado. Un formato sin fixture que lo tuerza es un
+      # formato sin garantia.
+      - "[D] campos internos del bloque (comando/salida/exit_code/salida_vacia_declarada) se evaluaban como afirmaciones: el gate pedia la evidencia de la evidencia"
+      - "[D] lista de dicts tratada como enumeracion: exigia que cada FILA de una tabla apareciera en la salida, imposible cuando la clasificacion la pone el que diagnostica"
+      - "[D] `n: 0` CON salida no vacia exigia `salida_vacia_declarada`: el gate pedia declarar vacia una salida que no lo estaba"
+      - "[D] bloque con comando y salida sin claim numerico se rechazaba: 'se re-corrio y esto devolvio' ES una afirmacion valida"
+      - "[D] tras validar una seccion, el `return` cortaba y dejaba sin ver los sub-bloques con procedencia propia — una AUSENCIA entera invisible"
+      - "[D] enumeracion con `n` y `elementos`: solo se validaba `n`, asi que los nombres podian no aparecer en la salida con el numero correcto al lado"
+    mejora_derivada: >-
+      Las secciones declaran `_clase` y el check la respeta (`juicio`/`plan`/`registro` eximen
+      a los campos sueltos). El check no adivina la naturaleza de un campo: la plantilla la
+      declara. Un gate que exige procedencia al diagnostico es un obstaculo al diagnostico, y
+      un obstaculo se desactiva.
+    piloto_bug_1_de_3:
+      fecha: "2026-08-24"
+      bug: CAMPO-DE-DOMINIO-RESTRINGIDO-SIN-VALIDAR
+      rama_de_disparo_verificada: >-
+        [D] Los 7 eventos previos eran todos `precondition_absent` — probaban el SILENCIO. El
+        architect exigio la otra rama con estimulo real: edicion deliberada bajo puerta «roto»
+        sin parte previo -> `fired` motivo=sin_parte_bug sobre un archivo real, con el texto
+        mostrado UNA VEZ y sello puesto. AMBAS RAMAS corridas: el guard esta vivo por la
+        propia doctrina de verificacion de vida, aplicada completa.
+      valor_medido_del_formato: >-
+        [D] El testimonio nombraba 1 campo (`puerta`). El §6 devolvio 3, y el mas grave NO era
+        el reportado: un typo en `bash_write_policy` apaga el bloqueo de Bash en silencio.
+        Sin el barrido, ese defecto seguia vivo sin que nadie lo hubiera nombrado nunca.
+      ronda_de_ajuste_del_check:
+        # Presupuestada en la spec §6 ANTES de correr, no descubierta despues.
+        falsos_positivos_hallados: 1
+        clase: >-
+          [D] Un valor STRING sin clase determinada caia al default "enumeracion", y
+          `for x in valor` sobre un string recorre sus CARACTERES: el gate exigia que cada
+          letra apareciera en la salida capturada ("7 de 25 elementos: !, =, P, U").
+        por_que_el_fixture_no_lo_mostro: >-
+          LO OCULTO POR COINCIDENCIA. En parte_bug_verde.yaml el campo era
+          `operacion: "transaction.status.code"` y TODOS sus caracteres aparecian en la salida,
+          asi que el fixture paso por casualidad y no por correccion. Es el limite estructural
+          de todo fixture: lo escribe quien conoce el check, y prueba las clases que se le
+          ocurrieron. El primer consumidor NO FABRICADO fue el que lo destapo.
+        fix: 'clase "texto" para strings: se exige salida no vacia, nunca correspondencia literal — la operacion que falla se DESCRIBE, no se transcribe.'
+        no_regresion: "[D] las 4 puntas de fixtures intactas: parte_bug_verde 0 · parte_bug_rojo 1 · parte_verde 0 · parte_rojo 1"
+    piloto_bug_2_de_3:
+      fecha: "2026-08-24"
+      bug: BUG-BASH-WRITE-POLICY-SIN-VALIDAR
+      primero_en_citar_familia: >-
+        [D] §5/§6 CITARON la familia declarada y su resolver en vez de reinventar el barrido.
+        Es el comportamiento que la spec pide y que solo puede ejercerse con familia
+        depositada — o sea que el piloto 1 pago el costo y el 2 cobro el beneficio, que es
+        exactamente la tesis del deposito.
+      valor_medido_del_formato: >-
+        [D] El ledger (testimonio ya escrito) decia "typo". La replica encontro CUATRO formas
+        de apagar el bloqueo por accidente, y la mas enganosa era `BLOCK_IN_SCOPED` — el valor
+        correcto en mayusculas. El barrido supero a un testimonio que YA ERA un hallazgo
+        registrado: no solo gana contra la memoria, gana contra el registro previo.
+      familia_cerrada: "3 de 3 en el mismo fix"
+      lazo_completo_verificado:
+        # La cadena entera, con estimulo real y sin construir enforcement nuevo.
+        - "[D] aviso al editar sin parte -> parte_bug_guard fired"
+        - "[D] parte-bug escrito y validado por check_procedencia"
+        - "[D] aprobacion declarada en el parte"
+        - "[D] feed_scope enciende el contrato: §8 -> scope_in (2 archivos + escotilla)"
+        - "[D] scope_guard deniega audit_ledger.yaml por estar fuera de §8 — el diff quedo acotado"
+      ronda_de_ajuste_del_check:
+        falsos_positivos_hallados: 2
+        fp1:
+          clase: "string tratado como enumeracion de caracteres (heredado del piloto 1, ya corregido)"
+          estado: "no reaparecio"
+        fp2:
+          clase: >-
+            [D] El check exigia `declarada_en_familias_yaml: true` para cerrar CONFIRMADO con
+            familia >1. Pero la regla es "el descubrimiento se DEPOSITA en un artefacto
+            versionado", no "se escribe en familias.yaml": ese archivo es el destino en un
+            proyecto con .nexus/ poblado y NO EXISTE en todos — el framework mismo deposita en
+            audit_ledger.yaml. Exigir el archivo en vez del ACTO convertia una regla correcta
+            en un falso positivo para cualquier repo sin familias.yaml.
+          fix: "se acepta `depositada_en: <artefacto>` como alternativa. Campo agregado tambien a la plantilla."
+          relevancia_para_el_3_de_3: >-
+            Es justo el eje de la prueba de portabilidad: `adv` SI tiene familias.yaml, asi que
+            alli el camino original aplica. Este FP se hallo porque el primer repo era el caso
+            raro, no el comun — suerte de orden, no de diseno.
+        no_regresion: "[D] 4 puntas de fixtures + el parte del piloto 1, todos en su exit esperado"
+      defecto_de_atadura_hallado_y_resuelto:
+        clase: >-
+          [D] `parte_bug_guard` buscaba CUALQUIER `_parte-bug-*.yaml` valido: el parte del
+          piloto 1 satisfacia la tarea del piloto 2 sin tener nada que ver con ella. El guard
+          preguntaba "¿hay un parte?" cuando la pregunta es "¿hay un parte DE ESTO?".
+        observado_en_produccion: "el guard no aviso al escribir el plan del 2/3, porque el parte del 1/3 lo satisfacia"
+        fix: "el contrato gana `parte_bug` con la ruta; lo escribe feed_scope al alimentar. Sin el campo, se mantiene el glob (retrocompatible) y se marca `atado: false` en el evento."
+    piloto_bug_3_de_3:
+      fecha: "2026-08-24"
+      repo: "adv (C:/Proyectos_MOFV/asistente-voz) — REPO AJENO, prueba de portabilidad"
+      bug: "BUG-20260527-001 / FIX-20260527-002, status `proposed` en su fix_log"
+      parte: ".nexus/_parte-bug-final-interpreter-formato.yaml (en adv)"
+      resultado: NO_REPRODUCIBLE
+      hallazgo_principal: >-
+        [D] EL BUG YA NO EXISTE. La instruccion abierta que el fix cita como evidencia
+        (`Prompts.py:46`, "DECIDE el mejor formato") fue reemplazada por un template obligatorio
+        en los commits 88218d1 y d3812ee. El `proposed_change` del fix_log ESTA APLICADO y el
+        ledger sigue diciendo `proposed`. Es DERIVA entre el ledger y el codigo: el fix se hizo
+        a mano, fuera del pipeline, y el registro nunca se entero. El artefacto se actualizo
+        despues (last_updated 2026-08-18) sin corregir ese status.
+      por_que_lo_atrapo_el_formato: >-
+        §1 exige REPRODUCIR antes de teorizar. La replica fue un grep y fallo. Sin esa
+        exigencia se habria escrito un parte entero —arbol, matriz, familia, plan— de un
+        defecto arreglado hace meses. El costo del diagnostico completo se evito con UN comando.
+      falso_positivo_3_de_la_ronda:
+        clase: >-
+          [D] El formato NO MODELABA "intente reproducir y no se reproduce". El check exigia
+          `reproducida: true`, asi que el parte honesto de este caso era IMPOSIBLE de escribir —
+          el gate bloqueaba justo el resultado mas valioso y empujaba a diagnosticar un bug
+          inexistente.
+        fix: >-
+          `no_reproducible: true` como estado valido de §1, con la MISMA exigencia de evidencia
+          (el comando que se intento) y §11 declarando NO_REPRODUCIBLE. No reproducir y no haber
+          intentado se escriben igual; solo el comando los separa.
+      verdadero_positivo_del_gate_sobre_mi:
+        # El mas incomodo de reportar y el mas valioso de registrar.
+        que_paso: >-
+          [D] El gate BLOQUEO mi propio parte: declare `Prompts.py` en `nodos.elementos` y la
+          salida del comando que cite no lo contenia. Lo puse DE MEMORIA, sabiendolo por la
+          evidencia del bug. Es exactamente el defecto que el formato existe para impedir, y me
+          lo hizo a mi, escribiendo el piloto que mide el formato.
+        leccion: >-
+          Refuerza la tesis de CORE §2 desde el otro lado: no solo el autor de la regla la
+          incumple — la incumple MIENTRAS mide la regla. El gate no distingue autores.
+      hallazgo_de_portabilidad_del_ANCLAJE:
+        clase: >-
+          [D] `scope_guard` compara rutas RELATIVAS al root del contrato. Un patron absoluto a
+          otro repo (`C:/Proyectos_MOFV/.../.nexus/*`) NO matchea, porque el path llega como
+          `../../../Proyectos_MOFV/...`. El contrato de anclaje es POR-REPO y no modela
+          multi-repo.
+        estado: abierto
+        workaround_usado: "declarar tambien el patron relativo. Fragil: depende de la profundidad del cwd."
+        nota: >-
+          NO es un defecto del parte-bug sino del anclaje, y solo aparece trabajando entre
+          repos — que es exactamente lo que esta prueba hacia. Se registra sin arreglar.
+      veredicto_de_portabilidad: >-
+        El FORMATO es portable: el parte corrio en un repo ajeno, con sus barridos, su
+        familias.yaml y su fix_log, y produjo un resultado accionable a la primera. Lo que NO
+        es portable todavia es el ANCLAJE (ver arriba). La distincion importa: el artefacto
+        viaja, el contrato de scope no.
+    pendiente: "ninguno — piloto 3/3 completo"
+
+  - id: PARTE-BUG-PLANTILLA-NO-ES-PARTE
+    fecha: "2026-08-24"
+    estado: resuelto
+    categoria: defecto_de_mecanismo
+    hallazgo: >-
+      [D] procedencia_gate bloqueo la PLANTILLA `_parte-bug.yaml` con 28 afirmaciones sin
+      procedencia. Correcto sobre el archivo, equivocado sobre su naturaleza: los bloques de
+      un molde estan vacios POR DEFINICION.
+    fix: >-
+      check_procedencia omite lo que vive bajo `assets/`. Se detecta por RUTA y no por una
+      marca dentro del archivo, y la diferencia es la que importa: copiar la plantilla a
+      .nexus/ la saca de assets/ automaticamente, asi que no hay nada que acordarse de
+      desactivar. Una marca `_plantilla: true` que el usuario olvida borrar al llenarla
+      desactivaria el gate justo en el parte real — el agujero peor.
+    verificado_por: "[D] plantilla exit 0 como molde; fixture rojo sigue exit 1."
+
+  - id: DETECTAR-EXISTENCIA-NO-ES-DETECTAR-OPERACION
+    fecha: "2026-08-24"
+    estado: abierto_como_clase
+    categoria: defecto_de_metodo
+    la_clase: >-
+      Se mide que algo ESTE y se concluye que FUNCIONA. Son preguntas distintas y la primera es
+      siempre la facil de responder — por eso se la sustituye sin notarlo. Es la clase que
+      atraviesa casi todos los defectos de esta sesion.
+    instancias:
+      - id: H-02
+        fecha: "2026-08-18"
+        desc: >-
+          [D] Un contador CONGELADO se leyo como hook MUERTO. El contador existia y se consulto
+          correctamente; lo que no se midio fue si el hook llegaba a incrementarlo. Salia
+          temprano por su precondicion apagada.
+      - id: W4-INSTRUMENTADO-POR-PRESENCIA-DE-STRING
+        fecha: "2026-08-24"
+        desc: >-
+          [D] La PRESENCIA del texto "evlog" en un archivo se leyo como instrumentacion VIVA.
+          track_touched.py importaba evlog, definia _ev y nunca lo llamaba.
+    por_que_son_la_misma: >-
+      Es la misma sustitucion en los dos sentidos: existencia leida como operacion (W4) y
+      ausencia de senal leida como ausencia de mecanismo (H-02). Ninguna de las dos midio EL ACTO.
+      Que aparezcan separadas por meses y en capas distintas —una en el diagnostico de un hook,
+      otra en el meta-check que existe para no repetir ese diagnostico— es lo que la vuelve clase
+      y no coincidencia.
+    regla: >-
+      Al escribir un detector, nombra en una frase que EVENTO OBSERVABLE prueba la operacion. Si
+      la respuesta es "el simbolo esta definido", "el archivo lo menciona" o "el contador existe",
+      estas detectando existencia.
+    residencia_de_la_doctrina: "nexus/framework_coupling.md, doctrina de la escalera."
+    contador: 2
+
+  - id: CODEQL-DATAFLOW
+    fecha: "2026-08-24"
+    estado: backlog_con_gatillo
+    categoria: herramienta_externa
+    que_es: >-
+      CodeQL como motor de dataflow para la clase de pregunta "quien escribe a este estado
+      compartido". Es la tercera categoria, distinta de forma (ast-grep) y de vecindad (grafo).
+    por_que_no_se_evalua_ahora: >-
+      La categoria es correcta pero la FRECUENCIA de la pregunta no esta medida. Evaluar una
+      herramienta pesada por una pregunta cuya recurrencia se supone es el mismo error que
+      construir sin evidencia. La violacion fundadora (CAD_9, "5 escritores que eran 13") es
+      UNA ocurrencia documentada; una no hace frecuencia.
+    gatillo: >-
+      MANUAL Y EXPLICITO. El architect abre la evaluacion cuando juzgue que la pregunta
+      "quien escribe a este estado compartido" se volvio recurrente. NO es automatico:
+      ver GATILLO-FANTASMA — no existe sensor que lo dispare, y no se expande evlog por
+      un solo caso.
+    gatillo_automatico_descartado: >-
+      La condicion deseable seria ">=5 ocurrencias por trimestre", pero evlog registra
+      actor/event/outcome, NO la clase de pregunta del architect. Un gatillo sin sensor es
+      una intencion, no un mecanismo. Se convierte a manual en vez de fingir automatismo.
+    metodo_hasta_entonces: >-
+      Barrido AST casero por ocurrencia. Se paga el costo por caso en vez de adoptar una
+      dependencia por adelantado.
+
+  - id: F-G0-SIN-RESIDENCIA
+    fecha: "2026-08-24"
+    estado: resuelto
+    resuelto_en: "nexus/evaluation_protocol.md — seccion F-G0, 2026-08-24"
+    categoria: doctrina_sin_residencia
+    hallazgo: >-
+      [D] `F-G0` se cita como regla vinculante de diseno de bancos ("prueba unica elegida por
+      quien ya sabe la respuesta es invalida") y NO tiene residencia en el repo: cero
+      ocurrencias en nexus/, skills/, hooks/ o .nexus/. Verificado por grep 2026-08-24.
+    por_que_importa: >-
+      Una regla que gobierna el diseno de evaluaciones pero vive solo en la memoria de quien
+      la enuncia es exactamente el modo de fallo que el track de exploracion combate: el mapa
+      hablado sin territorio escrito. Si el architect no esta, la regla no existe.
+    resolucion: >-
+      Residencia dada en evaluation_protocol.md (mismo archivo que gobierna el JUICIO; F-G0
+      gobierna la MEDICION que lo alimenta). Incluye las 6 exigencias de banco valido, las
+      dos lecciones de la evaluacion de Graphify (L1 no promediar entre clases · L2 control
+      positivo obligatorio), la limitacion del juez ciego con sus mitigaciones ordenadas, y
+      la tabla de casos resueltos. Toda evaluacion futura lo cita.
+
+  - id: BANCO-PROMEDIO-ENTRE-CLASES
+    fecha: "2026-08-24"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    hallazgo: >-
+      [D] El banco de `_plan-experimento-grafo-familias.md` declaro 3 casos bajo el rotulo
+      unico "familias" y los promedio a 1/3. Los 3 pertenecian a DOS clases distintas de
+      pregunta (destino estructural compartido vs repeticion de patron). El promedio no
+      describia a ninguna: por clase el resultado real fue 100% y 0%.
+    consecuencia: >-
+      La lectura inicial concluyo que la prediccion registrada habia fallado. Falso: la
+      prediccion era sobre llamadores, el unico caso de llamadores dio 100%. El banco midio
+      otra cosa bajo esos nombres.
+    correccion_permanente: >-
+      Veredicto POR CLASE, nunca promedio entre clases heterogeneas. Aplicado en
+      EVAL_graphify-reporte-formal.md §1 y en el diseno de EVAL_ast-grep-banco-cerrado.md.
+    trayecto: "Registrado append-only en EVAL_graphify-reporte-formal.md §2 (patron H-02)."
+
+  - id: BANCO-CONTROL-POSITIVO-CONTAMINADO
+    fecha: "2026-08-26"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, clase C1)"
+    hallazgo: >-
+      [D] El control positivo del banco de codegraph (C1.1, wrappers de evlog) contenia el
+      reto discriminante de OTRA clase: reanchor.py:94 obtiene la funcion por valor
+      (`ev = _evlog()`) en vez de llamarla. codegraph dio 12/13 y el criterio mandaba
+      detener el banco por instrumento invalido. La evidencia refuto esa premisa: el archivo
+      y el simbolo SI estaban indexados y 12 de 13 salieron — el instrumento funcionaba.
+    consecuencia: >-
+      El criterio de L2 no distingue "la herramienta pierde un caso duro" de "el banco esta
+      mal construido" cuando el control positivo es duro. Aplicado al pie de la letra habria
+      descartado un banco sano y perdido las mediciones de C2, C3, C4, C5 y C6.
+    resolucion: >-
+      RESIDENTE como L4 en evaluation_protocol.md, con su corolario (un control positivo que
+      falla obliga a distinguir por evidencia entre instrumento roto y perdida real) y cableada
+      en la lista de verificacion de banco. Aplicada de inmediato: el caso contaminado se
+      reclasifico a C3.3 —donde suma evidencia en vez de contaminarla— y C1 se cerro con un
+      caso puro (classify_plugin, 0 usos por valor verificados por comando).
+
+  - id: BANCO-CRITERIO-INGANABLE
+    fecha: "2026-08-26"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §9)"
+    hallazgo: >-
+      [D] La condicion de adopcion "costo por consulta menor" se fijo contra una linea base
+      cuyo costo de contexto es el minimo posible: la salida de un grep (124 tokens en C2.1).
+      Toda herramienta que devuelva MAS informacion —tipo de nodo, linea exacta, profundidad
+      transitiva— cuesta mas. Medido: 179 tokens en el formato mas barato de codegraph, 1.44x.
+    consecuencia: >-
+      Un criterio que ningun candidato puede cumplir no discrimina entre candidatos: mide como
+      se escribio el criterio. Es el mismo defecto de forma que L1 y L2 corrigieron, en un
+      lugar nuevo — no en la eleccion de casos ni en el promedio, sino en la CONDICION DE
+      VICTORIA.
+    resolucion: >-
+      RESIDENTE como L3 en evaluation_protocol.md y cableada en la lista de verificacion de
+      banco. La condicion quedo enunciada como "costo comparable a INFORMACION EQUIVALENTE":
+      se compara contra lo que cuesta obtener la MISMA informacion con el metodo actual (grep
+      mas interpretacion mas consultas adicionales), nunca contra la salida cruda de un comando
+      que responde una pregunta mas pobre. Calculada en la re-medicion: 2,020 tokens de
+      codegraph contra 12,087 del metodo actual — seis veces menos, y menos incluso que el grep
+      crudo (3,180) que ni siquiera contesta la pregunta.
+    trayecto: >-
+      Estado 1: RETIRO firmado aplicando el criterio como estaba escrito, sin apelacion previa.
+      Estado 2: la objecion se presenta DESPUES de la firma — L3 y L4, defectos de metodo y no
+      de resultado. Estado 3: el architect ordena opcion 2 acotada; se corrige el criterio, se
+      re-mide UNA vez con regla firmada antes de medir, y el veredicto final es ADOPTA. La
+      objecion vino despues de la firma, no en lugar de ella.
+
+  - id: VERDAD-BLAST-RADIUS-SIN-IMPORTADORES
+    fecha: "2026-08-26"
+    estado: resuelto
+    categoria: defecto_de_metodo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, caso C2.2)"
+    hallazgo: >-
+      [D] La verdad base de C2.2 se derivo contando solo sitios de llamada (ast.Call) y dio 27
+      archivos. codegraph devolvio 33. Auditados a mano uno por uno: los 6 extra son REALES —
+      cinco hacen `from src.Utils import get_config_value` y el sexto, src/Utils/__init__.py,
+      es el punto de re-export del que dependen los otros cinco.
+    consecuencia: >-
+      Contar llamadores sin contar IMPORTADORES subestima el radio de impacto. Un archivo que
+      importa un simbolo y no lo invoca en su cuerpo igual se rompe si el simbolo cambia de
+      firma o desaparece. El defecto estaba en el derivador propio, no en el candidato.
+    resolucion: >-
+      Verdad [D] corregida de 27 a 33 y trayecto declarado en el reporte (patron H-02). La
+      leccion sobrevive al retiro del candidato: todo blast radius derivado a mano cuenta
+      llamadores MAS importadores, y el re-export es un nodo de primera clase.
+
+  - id: ADV-FLOWS-YAML-41-POR-CIENTO-ROTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    dueno: architect de adv
+    desc: >-
+      [D] De 536 citas file:line del conocimiento de adv, se estima que 146 (27%) estan ROTAS y
+      147 (27%) NUNCA FUERON CIERTAS. Muestra estratificada de 48 auditadas a mano. Reporte:
+      nexus/EVAL_conocimiento-desfasado-reporte.md
+    concentracion: >-
+      [D] La deriva NO esta distribuida: 124 de las 146 rotas (85%) viven en .nexus/flows.yaml,
+      que tiene 41% de sus citas rotas. Los partes de exploracion estan al 66% vigente y 12%
+      roto. La causa medida es la antiguedad del ancla: flows.yaml ancla en decd8f0, a 74
+      commits de HEAD; los partes son de agosto.
+    accion: >-
+      Re-correr nexus-extract sobre flows.yaml. NO montar vigilancia continua: la deriva esta
+      concentrada en un artefacto sin re-extraer, no distribuida — un lazo periodico seria
+      apparatus. Las citas concretas quedan en el reporte.
+
+  - id: CITAS-SIN-PROCEDENCIA-27-POR-CIENTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: defecto_de_procedencia
+    desc: >-
+      [D] 147 de 536 citas (27%) del conocimiento de adv NO SON FALSABLES y no lo fueron nunca:
+      la ruta no identifica un archivo. `Agent.py:229` tiene 9 candidatos; `Pipeline.py:1942`
+      tiene 4. No es deriva y ningun mapa vivo lo arregla.
+    por_que_importa: >-
+      Es la clase mas grande junto con la deriva, y su numero NO baja con frescura. Va a seguir
+      creciendo mientras se puedan escribir citas ambiguas. Sin distinguirla, el numero diria
+      "54% roto" mezclando dos problemas con dueños y remedios distintos.
+    accion_propuesta: >-
+      Entrega aparte con su propio plan: gate de procedencia sobre escrituras de conocimiento —
+      una cita file:line no se acepta si su ruta no resuelve a un archivo unico desde la raiz
+      del repo. Mecanico y barato.
+
+  - id: ANCLAR-A-SIMBOLOS-NO-A-LINEAS-INTERIORES
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: regla_de_escritura_de_conocimiento
+    origen: "PRUEBA-A, observacion del auditor independiente (EVAL_prueba-A-reporte.md §4)"
+    hallazgo: >-
+      [D] Lo que distingue a una cita que sobrevive al refactor NO es el artefacto ni su edad:
+      es A QUE se ancla. Las que sobreviven citan una DEFINICION DE SIMBOLO
+      (`_RELIABLE_PATTERNS:38`, `_backend_pending:471`) o un LITERAL DISTINTIVO
+      (`"input_grounding_shadow"`, `limit=10000`). Las que mueren citan una LINEA INTERIOR de
+      una funcion larga.
+    evidencia: >-
+      [D] familias.yaml —que cita definiciones de simbolo— dio 100% vigente sobre 19 citas.
+      flows.yaml —que cita lineas interiores de Pipeline.py (3623 lineas) y main.py (1660)—
+      dio 23% vigente sobre 303. Los corrimientos medidos van de +100 a +800 lineas: el simbolo
+      sigue existiendo, el ancla ya no apunta ahi.
+    por_que_importa_mas_que_el_veredicto: >-
+      Es mas barata y mas duradera que cualquier lazo de verificacion: CAMBIA LO QUE SE ESCRIBE,
+      NO LO QUE SE VIGILA. Y explica que el 58% de rotura no es descuido de nadie — es la
+      consecuencia previsible de anclar por numero de linea en archivos que crecen.
+    accion_propuesta: >-
+      Regla de anclaje en el GENERADOR (nexus-extract): preferir `archivo.py:def_simbolo` o un
+      literal distintivo sobre `archivo.py:NNN` cuando el sitio este dentro de una funcion.
+      ORDEN IMPORTANTE: primero el generador, DESPUES el re-extract. Al reves se paga dos veces
+      — re-extraer sin cambiar como se ancla compra dos años de vigencia al precio del pipeline
+      completo.
+
+  - id: CORRECTOR-DE-CONOCIMIENTO-ES-ESCRITOR-DE-CONOCIMIENTO
+    fecha: "2026-08-26"
+    severity: high
+    status: abierto
+    categoria: defecto_de_metodo
+    origen: "PRUEBA-A P3 — el fallo se atrapo en seco, antes de escribir"
+    hallazgo: >-
+      [D] La v1 del corrector de citas desambiguaba la ruta Y ADEMAS movia la linea al primer
+      sitio de un simbolo tomado del contexto. Con simbolos genericos (`memory`, `data_json`,
+      `intent`) proponia citas apuntando a lugares arbitrarios: 202 ediciones sobre el
+      conocimiento de otro proyecto. La regla R2 fallaba igual por otra via — colapsaba las
+      citas 285, 320 y 323 a la misma linea 330 (`class ResponseBuilder`).
+    por_que_es_peor_que_el_defecto_que_venia_a_limpiar: >-
+      Habrian sido citas fabricadas CON SELLO DE VERIFICADAS, salidas del proceso que existe
+      para limpiar la fabricacion. Una cita rota se detecta; una cita fabricada por el corrector
+      viene con la papeleria en regla.
+    como_se_atrapo: >-
+      Corriendo el corrector EN SECO y auditando a mano la muestra de propuestas antes de
+      aplicar nada. No lo atrapo ningun gate: lo atrapo no confiar en el propio instrumento.
+    regla_derivada: >-
+      UN CORRECTOR DE CONOCIMIENTO ES UN ESCRITOR DE CONOCIMIENTO y hereda los gates de
+      cualquier escritor. Correccion masiva automatizada sobre conocimiento ajeno es L3 con
+      aprobacion previa, sin excepcion por venir de un instrumento. Lo aplicado quedo reducido
+      a procedencia pura: ruta resuelta, LINEA PRESERVADA, desambiguacion por
+      unico-candidato-con-esa-linea (criterio objetivo, resuelve 81% sin heuristica de texto).
+
+  - id: GREP-DE-LA-CADENA-EQUIVOCADA-PRODUCE-D-FALSO
+    fecha: "2026-08-26"
+    severity: medium
+    status: abierto
+    categoria: defecto_de_metodo
+    origen: "PRUEBA-A P0 — la retractacion de REGISTRY-ADV-ANCLADO-AL-CLON-EQUIVOCADO"
+    hallazgo: >-
+      [D] Un hallazgo de severidad ALTA se emitio, se commiteo y se pusheo sobre la base de
+      `grep -rn "adv" registry_of_projects.yaml`. La linea que lo refutaba
+      (`repo_root: C:/Proyectos_MOFV/asistente-voz`) NO CONTIENE la cadena "adv", asi que el
+      grep la descarto; lo unico que devolvio fueron menciones al clon viejo dentro de un
+      comentario que explicaba lo contrario de lo que se concluyo.
+    regla_derivada: >-
+      LA SALIDA DE UN COMANDO SOLO DELIMITA SI EL COMANDO CUBRE EL UNIVERSO DE LA PREGUNTA.
+      Un grep de la cadena equivocada produce un [D] falso CON TODA LA PAPELERIA EN REGLA:
+      comando citado, salida pegada, conclusion derivada. Es la regla del track de exploracion
+      —el testimonio localiza, jamas delimita— aplicada al propio instrumento de verificacion.
+      Un hallazgo sobre el ESTADO de un artefacto exige LEER el artefacto.
+    costo_real: >-
+      La entrada falsa sobrevivio en el ledger, viajo en un push, y se cito como precondicion
+      de una prueba posterior. Se retira, no se borra: un hallazgo falso borrado se vuelve a
+      cometer.
+
+  - id: DESALINEACION-DE-ANCLAS-ENTRE-ARTEFACTOS
+    fecha: "2026-08-26"
+    severity: medium
+    status: registrado_sin_accion
+    categoria: defecto_estructural_de_mecanismo
+    titulo_del_mecanismo: >-
+      Frescura medida desde el ancla del LEDGER != vigencia de afirmaciones escritas en OTRO
+      momento.
+    mecanismo: >-
+      nexus-sentinel responde "que archivo cambio desde el snapshot" comparando content_hash
+      contra UN ancla: el del coverage_ledger. Pero cada artefacto de conocimiento se escribio
+      contra SU PROPIO commit, y esos commits no coinciden. Todo lo que cambio entre el ancla de
+      un artefacto y el ancla del ledger es simultaneamente POSTERIOR a la escritura del
+      artefacto (asi que sus afirmaciones pueden estar rotas) y ANTERIOR al snapshot de sentinel
+      (asi que sentinel no lo mira). Esa ventana no la vigila nadie, y su ancho crece cada vez
+      que un artefacto se queda sin re-extraer.
+    medicion: >-
+      [D] En adv, 2026-08-26: coverage_ledger ancla en 7e26440 (30 commits de HEAD) y flows.yaml
+      en decd8f0 (74 commits). La ventana entre ambos es de 44 commits.
+    evidencia: >-
+      [D] Sobre la muestra de 48 citas auditadas a mano, sentinel declaro VIGENTES 11 de las 12
+      que estaban ROTAS. Son falsos-vigentes: el unico error que el banco declaro descalificante,
+      porque absolver de mas destruye el valor del veredicto.
+    los_11_casos:
+      - "flows.yaml -> DataRouter/Agent.py:2376 — afirma _grounding_verdict; hoy hay un logger.warning de _try_resolve_input_disambig"
+      - "flows.yaml -> config.py:102 — afirma commands_CAD..commands_CDD hardcoded; hoy es ('ai_models','base_url')"
+      - "flows.yaml -> main.py:691 — afirma excluded_paths; hoy es configuracion de Sentry"
+      - "flows.yaml -> main.py:847 — afirma import os local en el cuerpo; hoy es excluded_paths=[...]"
+      - "flows.yaml -> main.py:1204 — afirma catch HTTPException re-raise; hoy es un logger.error de InvalidAction"
+      - "flows.yaml -> DiscoveryReplies.py:382 — afirma menu estatico; hoy es display = template_rules.get('display_name')"
+      - "flows.yaml -> main.py:691 — afirma PUT /adv/frontend/update; hoy es configuracion de Sentry"
+      - "flows.yaml -> main.py:828 — afirma delegacion sin try/except; hoy es el comentario de Middleware CORS"
+      - "flows.yaml -> search_by_input_handler.py:86 — afirma NONE_OF_ABOVE_LABEL appended; hoy es la asignacion de options"
+      - "_parte-input-provided-basura.yaml -> DataRouter/Agent.py:678 — afirma _TEMPORAL_DERIVATION_PATTERNS; hoy es attempted_value=attempted_value"
+      - "_parte-flight-recorder.yaml -> DataRouter/Agent.py:2208 — afirma log_rechazo/input_value_rejected; hoy es un comentario de form rebuild"
+    no_es_un_defecto_de_sentinel: >-
+      Sentinel hace exactamente lo que declara y lo hace bien: detecta cambios de archivo. La
+      pregunta "que afirmacion dejo de ser cierta" es OTRA pregunta, y nunca prometio
+      contestarla. El defecto es del MECANISMO COMPLETO — que nadie cierre esa ventana—, no de
+      la pieza.
+    por_que_NO_se_arregla_ahora: >-
+      Sentinel es la unica skill con autoridad INVALIDATE sobre el ledger, y esa exclusividad es
+      lo que hace el ledger auditable (CORE). Cualquier cambio ahi es entrega mayor con su
+      propio plan, no un arreglo de paso. Se registra para que el hueco quede NOMBRADO con su
+      [D]: es la clase de defecto que sin registro se re-descubre caro, y ya costo una auditoria
+      completa descubrirlo la primera vez.
+    alternativa_evaluada_no_implementada: >-
+      Que cada artefacto declare su propio ancla y sentinel compare contra la MAS VIEJA de todas
+      en vez de contra la del ledger. Barata en apariencia; toca la semantica de INVALIDATE y por
+      eso no se decide aca.
+    aviso_proporcionado_que_SI_se_hizo: >-
+      El parte de guardia (sessionstart) muestra la distancia en commits del ancla de cada
+      artefacto mayor. No cierra el hueco: lo hace visible cada sesion en vez de esperar a una
+      auditoria. Ver instruccion 2 del architect, 2026-08-26.
+
+  - id: CODEGRAPH-NO-SIRVE-PARA-VERIFICAR-CITAS
+    fecha: "2026-08-26"
+    severity: low
+    status: registrado
+    categoria: alcance_de_adopcion
+    desc: >-
+      [D] Medido contra un script AST propio de ~80 lineas: codegraph detecta 7 de 12 citas
+      rotas contra 12 de 12 del script, no confirma NINGUNA de las 22 vigentes, y tarda 8x mas
+      (13.7s contra 1.6s). Cero falsos-vigentes en ambos.
+    causa: >-
+      Estructural, no defecto: `codegraph query` busca por nombre y devuelve nodos rankeados; el
+      AST propio tiene la ubicacion EXACTA de cada simbolo. Para "donde esta este simbolo hoy"
+      la indirección del indice pierde precision y no aporta.
+    consecuencia: >-
+      La adopcion de F-G1 SE SOSTIENE y su alcance se recorta con dato: codegraph NO es el
+      instrumento para verificar citas. Su rol medido sigue siendo llamadores/blast radius (C1 y
+      C2) mas verificacion cruzada. Tercera vez que el alcance se recorta midiendo, no opinando.
+
+  - id: CODEGRAPH-CEGUERA-SILENCIOSA
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: limite_de_herramienta
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, clases C3 y C6)"
+    hallazgo: >-
+      [D] codegraph v1.6.0 no indexa JSON ni Markdown. En ~/.claude los lenguajes indexados
+      son exactamente javascript, python, yaml — cero archivos .json. settings.json y
+      catalog_routing.json (97 KB, el archivo que decide que comando se resuelve en adv) no
+      existen en el indice. Las consultas devuelven `0 resultados`, indistinguible de "no
+      existe".
+    consecuencia: >-
+      Un agente que consulte y reciba cero puede concluir AUSENCIA donde hay CEGUERA. La
+      informacion es obtenible por comando (`codegraph files --json` lista los lenguajes),
+      pero hay que saber preguntarla — la respuesta no la declara.
+    por_que_no_es_bug_reportable: >-
+      Es una frontera del modelo de aristas, declarada por omision y no por error. Se registra
+      como limite conocido de cualquier capa computada, no como defecto del candidato.
+
+  - id: FRONTERA-CAPA-COMPUTADA-TERCERA-CONFIRMACION
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: conocimiento_pagado
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §9)"
+    hallazgo: >-
+      [D] Tres herramientas independientes fallan en las mismas tres clases: "escribe a" (C3),
+      datos evaluados en runtime (C4) y familias definidas por posicion en el flujo (C5).
+      Graphify lo mostro, ast-grep lo confirmo, codegraph lo confirma por tercera vez.
+    consecuencia: >-
+      Ya no es hipotesis: es un limite estructural de la capa computada, no un defecto de
+      implementacion de ningun candidato. Cualquier candidato con modelo de aristas
+      equivalente fallara igual, y el candidato 2 no necesita volver a pagar esta medicion.
+    corolario: >-
+      La capa declarada de .nexus/ (responsabilidades, familias, contratos) existe justamente
+      para cubrir estas tres clases. Un futuro "tenemos mapa" NO significa "vemos todo".
+
+  - id: EXPECTATIVA-INCUMPLIDA-GEMELOS
+    fecha: "2026-08-26"
+    estado: registrado
+    categoria: expectativa_incumplida_en_positivo
+    origen: "F-G1-CODEGRAPH (EVAL_codegraph-reporte.md §3, caso C5.2)"
+    hallazgo: >-
+      [D] C5 (familias por comportamiento) se esperaba CIEGA. codegraph dio 2/2 en los
+      instaladores gemelos — exactamente donde Graphify dio 0%. Se documenta con el mismo
+      cuidado que una perdida, como exige la instruccion.
+    matiz_que_impide_inflarlo: >-
+      Los encontro porque AMBOS definen una funcion con el mismo nombre (`hook_command`), no
+      porque detectara que son gemelos. Con nombres distintos no los habria enlazado — que es
+      precisamente la limitacion que hundio a Graphify en esta clase. Gana la pregunta, no la
+      capacidad.
+
   # Registrados, SIN accion. Se atienden cuando toque la revision del artefacto que los contiene.
+  - id: LEDGER-FILA-ASTGREP-DESACTUALIZADA
+    fecha: "2026-08-26"
+    severity: low
+    desc: "La tabla de casos resueltos de evaluation_protocol.md declara ast-grep como 'banco cerrado, pendiente de correr', pero EVAL_ast-grep-banco-cerrado.md contiene la corrida F-G1 del 2026-08-24 con veredicto NO SE ADOPTA y tabla por clase completa. La tabla de casos miente sobre un caso ya cerrado — misma clase que regla_sincronizar_el_instrumento documenta arriba, esta vez en el protocolo de evaluacion."
+    accion_cuando_toque: "Actualizar la fila al veredicto real. Detectado al agregar la fila de codegraph; NO corregido en esa tarea por REGLA: ALCANCE DE EDICION — la tarea era evaluar codegraph, no auditar filas ajenas."
+
+  - id: ADV-WORKTREES-INFLAN-CONTEO
+    fecha: "2026-08-26"
+    severity: low
+    status: mitigado_en_los_instrumentos
+    desc: >-
+      [D] El repo adv contiene .claude/worktrees/ con DOS copias completas del repo (13 MB:
+      competent-dubinsky-cb6ff9 y kind-curie-d165a8). Un barrido que no las excluya cuenta cada
+      simbolo tres veces.
+    cifra_corregida_2026-08-26: >-
+      La entrada original decia "inflan cualquier conteo global por 20x". Medido con el conteo
+      antes/despues que exigio la Prueba A P0.2, la descomposicion real de archivos .py es:
+      14,093 sin excluir nada -> 1,674 excluyendo .venv -> 1,099 excluyendo tambien worktrees ->
+      664 excluyendo ademas solo_temporal. El factor 21x TOTAL lo aporta casi todo `.venv`
+      (12,419 archivos de terceros); los worktrees aportan 575 archivos, un factor de ~1.5x.
+      Atribuir el 20x a los worktrees era una cifra con fuente y sin significado — el defecto
+      que el architect nombro el 2026-08-26.
+    mitigacion_verificada: >-
+      [D] nexus/tools/check_citas.py:58 excluye `/.venv/`, `/worktrees/` y `solo_temporal/` en
+      una sola condicion, y es el instrumento que usa esta prueba. No hace falta accion nueva.
+    accion_pendiente: >-
+      Ninguna del lado del framework. Si esos worktrees son residuo de sesiones terminadas, los
+      limpia el architect de adv; si estan vivos, la exclusion ya esta puesta donde importa.
+
+  - id: REGISTRY-ADV-ANCLADO-AL-CLON-EQUIVOCADO
+    fecha: "2026-08-26"
+    severity: high
+    status: RETIRADO_POR_FALSO
+    retirado_el: "2026-08-26"
+    desc_original: >-
+      Se reporto que nexus/registry_of_projects.yaml anclaba el proyecto adv al clon viejo
+      (C:/Proyectos_MOFV/adv-gto/asistente-voz, .nexus/ de 4 archivos) en vez del vivo. Se le
+      puso severity high y se cuantifico "16 MB de conocimiento colgados del clon equivocado".
+    refutacion: >-
+      [D] FALSO, verificado por comando el 2026-08-26 al abrir la Prueba A: el registry declara
+      `repo_root: C:/Proyectos_MOFV/asistente-voz` — el clon VIVO — y ademas lista el otro bajo
+      `otros_clones_locales` con un comentario que explica la absorcion del duplicado
+      (`asistente_voz`, registrado 2026-06-03) y dice literalmente "El pipeline completo vive en
+      esta ruta". El registro estaba BIEN, y estaba mejor documentado que mi hallazgo.
+    causa_raiz_del_error: >-
+      [D] Un grep filtrado leido como enumeracion. El comando fue
+      `grep -rn "adv" nexus/registry_of_projects.yaml`: la linea del repo_root correcto
+      (`repo_root: C:/Proyectos_MOFV/asistente-voz`) NO contiene la cadena "adv", asi que el
+      grep la descarto — y las unicas lineas que devolvio eran las que mencionan al clon viejo,
+      en un comentario que explicaba lo contrario de lo que conclui. El filtro elimino
+      exactamente la evidencia que refutaba la hipotesis.
+    leccion: >-
+      Es la misma regla que el track de exploracion enuncia y que este error viola:
+      EL TESTIMONIO LOCALIZA, JAMAS DELIMITA. Un grep localiza donde mirar; no autoriza a
+      concluir sobre lo que NO devolvio. Un hallazgo de severidad alta sobre el estado de un
+      artefacto exige LEER el artefacto, no inferirlo de un filtro — y el costo de no hacerlo
+      fue una entrada high falsa que sobrevivio en el ledger y viajo en un push.
+    consecuencia_registrada: >-
+      La entrada se RETIRA, no se borra (mismo mecanismo que un resultado negativo declarado).
+      Un hallazgo falso borrado se vuelve a cometer; declarado, es la evidencia de por que la
+      regla existe. Lo que SI queda vigente y es otra cosa: last_seen del registry es
+      2026-05-23 y last_inventory_hash es de mayo — el registro esta DESACTUALIZADO en su
+      metadata de seguimiento, que no es lo mismo que estar mal anclado.
+
+  - id: BUG-8.3-TRES-INSTANCIAS-VIGENTES
+    fecha: "2026-08-26"
+    severity: medium
+    desc: "[D] Re-medido hoy como parte de la verdad base de C5.1: las 3 instancias del bug 8.3 short-name siguen sin arreglar — hooks/proyecto_gate.py:117, skills/nexus-anclaje/hooks/scope_guard.py:91, skills/nexus-anclaje/hooks/track_touched.py:95. Las tres comparan una ruta de tool_input contra una raiz de abspath(cwd) sin canonicalizar. Ya estaban reportadas en _plan-experimento-grafo-familias.md (2026-08-24); esta entrada solo confirma que siguen vivas dos dias despues."
+    accion_cuando_toque: "Corregir las tres juntas — son una familia, y arreglarlas de a una reproduce el defecto que la familia describe. Fuera del alcance de una tarea de evaluacion."
+
   - id: CONTEOS-EN-PROSA
     fecha: "2026-08-19"
     severity: medium
@@ -749,6 +2065,251 @@ hallazgos_de_uso_real:
       - "La enumeracion es incompleta por construccion: el espanol tiene miles de verbos -ar. El lexicon crece REACTIVAMENTE (se agrega la forma cuando se observa), igual que familias.yaml — no por enumeracion preventiva."
     leccion_general: "Una regla que gobierna 'lo que respondes' no gobierna 'lo que redactas'. Y un lexicon de formas es dato con trazabilidad, no una lista de opiniones: cada forma declara donde se observo, y las que NO se pueden enumerar se declaran igual de explicitamente que las que si."
 
+  - id: USO-003
+    fecha: "2026-08-26"
+    severity: high
+    status: resolved
+    familia: INSTRUMENTO-CIEGO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D3.3 (ejecucion de la instruccion DECISIONES-SIN-PRUEBA)"
+    reporte: "scope_guard aparece con 1542 evaluaciones y 0 disparos en 16 logs agregados, y la auditoria de uso lo reporto como 0% de utilidad. La cifra no describe al guard: describe a su registro."
+    causa_raiz: "[E] skills/nexus-anclaje/hooks/scope_guard.py: de las 6 llamadas a out_allow(), solo la de L156 pasa `root`, y esa es justo la de sin_contrato. Las 5 rutas que corresponden a un contrato ACTIVO (L167 sin file_path, L175 in-scope, L184 bash policy off, L191 bash de lectura, L193 fallthrough) llaman out_allow() sin root, asi que _ev() no corre. La rama passed de L54 es codigo muerto: inalcanzable. El guard solo puede emitir precondition_absent o fired."
+    evidencia_discriminante: "[E] En el campo agents-template el 2026-08-26 el contrato estaba ACTIVO: reanchor 11 passed + 2 fired, proyecto_gate 13 passed, track_touched 1 passed, parte_bug_guard 1 fired. scope_guard: CERO lineas en ese campo. No precondition_absent, ausencia total. Es el patron exacto que predice el defecto de logging."
+    por_que_es_la_clase_mas_peligrosa: "Un instrumento ciego se ve identico a un guard muerto, y la accion natural ante un guard muerto (apagarlo) es la peor posible si estaba funcionando. check_wiring W4 tampoco lo distingue: reporta 'puede ser sano o umbral mal puesto' cuando la respuesta correcta es 'no se puede saber'."
+    accion_propuesta: "pasar `root` en las 5 llamadas de L167/175/184/191/193. NO ejecutada: la instruccion DECISIONES-SIN-PRUEBA prohibe explicitamente desactivar o recablear guards en esa entrega. Decision del architect."
+    leccion_general: "Una metrica de enforcement solo vale si la ruta de EXITO registra. Un guard que solo loguea cuando no le toca y cuando bloquea produce una serie que parece medicion y no lo es. Todo guard nuevo debe demostrar que emite passed antes de que su cero signifique algo."
+    decision_del_architect: "2026-08-26 — correccion AUTORIZADA como excepcion explicita a la moratoria: pasar `root` en las 5 llamadas de contrato activo, nada mas. Con verificacion de vida obligatoria: sin un `passed` real en evlog bajo contrato activo queda «corregido, no verificado»."
+    aplicado: "[D] 2026-08-26. scope_guard.py L167/175/184/191/193 ahora pasan `root`. B33 (banco del ciclo roto) VERDE: (A) 6/6 (B) 9/9 (C) 6/6."
+    verificacion_de_vida: "[D] CUMPLIDA para `passed`. Se invoco el hook real por stdin contra un repo temporal con `_task_contract.json` activo: 4 casos, 2 permitidos y 2 denegados correctamente, y el log recibio 2 eventos {actor: scope_guard, event: edit_gate, outcome: passed, motivo: in_scope}. Antes del fix ese log quedaba vacio. SALVEDAD DECLARADA: es una invocacion por harness del script real, no un evento de sesion organica — mas fuerte que leer el fuente, mas debil que un evento espontaneo. El organico llegara cuando una sesion ancle contrato, y USO-009 mide que eso pasa en el 8.3% de las sesiones."
+    la_clase_YA_EXISTIA: "[D] CORRECCION AL PROPIO HALLAZGO. INSTRUMENTO-CIEGO no es una clase nueva: framework_coupling.md ya tenia `presente-e-inalcanzable` en la tabla de los cuatro estados de la instrumentacion, con `proyecto_gate.py` como caso fundador — MISMO idioma `out_allow(root=None, motivo=...)`, MISMO defecto. Y ese caso fundador YA HABIA SIDO CORREGIDO: proyecto_gate pasa `root` en sus 8 de 8 call sites y por eso tiene 13 `passed` reales. Lo que fallo no fue nombrar la clase: fue BARRER LA FAMILIA. El fix se detuvo en el archivo donde se descubrio. INSTRUMENTO-CIEGO queda como el nombre del mismo defecto visto desde el LOG (donde un auditor lo encuentra), no como cuarta clase."
+    amplificacion_hallada_al_verificar: "[D] El test de vida destapo que el defecto es MAS GRANDE de lo medido en D3.3. De los 9 call sites de out_allow(), 8 omitian `root` (no 5): quedan sin registrar L115 (stdin ilegible — ahi `root` aun no existe; proyecto_gate lo resuelve con repo_log()) y L121/L148, que son las DOS ESCOTILLAS para reparar un contrato corrupto o con dominio invalido, o sea los bypass del guard, que es lo que mas conviene tener registrado. Y peor: `out_deny` NO pasa `root` en sus 5 de 5 call sites, mientras proyecto_gate si lo pasa en sus 2 de 2. CONSECUENCIA: **scope_guard tampoco puede registrar que BLOQUEO**. Su `0 fired` es tan artefactual como era su `0 passed`, y check_wiring W4 seguira diciendo «disparo 0» por construccion. NO SE CORRIGIO: fuera del alcance autorizado («las 5 llamadas, nada mas»). Decision del architect."
+    nota_de_alcance: "Las 5 llamadas corregidas emiten todas `motivo: in_scope`, que conflaciona tres situaciones distintas (edit dentro de scope, bash con policy off, bash de solo lectura). Diferenciarlas es una palabra por linea y vuelve el log utilizable en vez de un blob. Fuera del «nada mas»; queda propuesto."
+    correccion_de_un_numero_propio: "[D] Se reporto que `out_deny` omitia `root` en sus 5 de 5 call sites. Es 4 de 5: L151 (contrato con dominio fuera de enum) SI lo pasaba. La consecuencia no cambia — los tres denies mas frecuentes (scope_out, scope_in, Bash con escritura) no registraban, asi que el `0 fired` seguia siendo artefactual — pero el conteo estaba mal y se corrige donde se dijo."
+    cierre: "[D] 2026-08-26, segunda pasada AUTORIZADA por el architect. Ahora 13 de 14 salidas del guard registran. (1) `out_deny` pasa `root` en sus 4 call sites que lo omitian. (2) Los dos BYPASS de reparacion de contrato (L137 corrupto, L164 dominio invalido) dejan de ser silencio y emiten `fired` con motivo propio, via un mapa OUTCOME por motivo — el mismo idioma del gemelo ya corregido, `proyecto_gate.py` L168-170. Un bypass es `fired` y no `passed` porque el guard ACTUO: reconocio un contrato inutilizable y abrio una escotilla, y eso tiene que caer en el conteo de disparos. (3) UNICA salida que sigue muda: L131, stdin ilegible — ahi no hay `cwd` y por lo tanto no hay root desde donde resolver el log; queda declarada EN EL CODIGO, no olvidada."
+    verificacion_de_vida_por_outcome: "[D] Tres corridas por harness contra repos temporales, una por outcome. (a) Contrato activo y sano, 5 casos: 2 `passed` + **3 `fired` reales** (fuera de scope_in, dentro de scope_out, Bash con escritura), cada uno con su motivo distinguible. (b) Contrato CORRUPTO: el bypass emite `fired`/`bypass_contrato_corrupto` y el deny a terceros emite su propio `fired` — antes los dos eran silencio. (c) Contrato con dominio invalido: idem con `bypass_dominio_invalido`. B33 VERDE tras el cambio."
+    lo_que_W4_va_a_seguir_diciendo: "[D] `check_wiring` W4 sigue reportando «scope_guard evaluado 1249 veces, disparo 0», y es CORRECTO: el fix no crea eventos retroactivos y el log historico solo tiene precondition_absent. Deja de ser cierto POR CONSTRUCCION —que era el defecto— pero la linea no se movera hasta que una sesion real ancle contrato. USO-009 mide que eso ocurre en el 8.3% de las sesiones, asi que la confirmacion organica puede tardar. Declarado para que nadie lea esa linea como que el fix no funciono."
+
+  - id: USO-004
+    fecha: "2026-08-26"
+    severity: medium
+    status: open
+    familia: CONTRATO-DE-FORMATO-AUSENTE
+    origen: "DECISIONES-AUDITORIA-2026-08.md D3.4"
+    reporte: "La auditoria concluyo que '0 de 33 skills estan instrumentadas' y que lo primero a arreglar es que las skills registren que corrieron. La primera afirmacion es cierta hoy; la segunda apunta al lado equivocado."
+    causa_raiz: "[E] La instrumentacion de skills EXISTIO: 106 registros de invocacion de 9 skills (inventory 22, extract 19, sentinel 19, discover 11, map 11, audit 9, prepare 8, correct 4, registry 3) en 13 campos distintos. Lo que nunca existio fue un contrato de formato: se instrumento cuatro veces (TSV, prosa con version, pipe con parent=, corchete) y cogniqa-clean ademas volco 252 lineas de documentos YAML dentro del .log. El evlog.py JSON actual escribe en el mismo archivo append-only y dejo las cuatro ilegibles."
+    metrica: "[D] 4253 registros totales en 16 logs: 3894 JSON parseables, 359 no-JSON, de los cuales 106 nombran una skill."
+    riesgo: "[I] Instrumentar las 33 skills sin fijar y versionar el schema de invocations.log produce el quinto formato. H-14 pide instrumentacion; este hallazgo dice que el prerequisito es el schema, no el codigo."
+    accion_propuesta: "schema versionado de invocations.log (contrato de artefacto, como coverage_ledger.contract.md) ANTES de instrumentar. Migracion o segregacion de los 359 registros historicos. NO ejecutada."
+    decision_del_architect: "2026-08-26 — USO-004 pasa de hallazgo a PRECONDICION DURA Y BLOQUEANTE: ninguna instrumentacion de skills antes de fijar y versionar el schema de invocations.log. El orden es contrato de formato -> instrumentar -> y solo a las SOBREVIVIENTES del examen de capacidad. Instrumentar antes, o instrumentar a todas, produce el quinto formato."
+    bloquea_a: "H-14 (metricas de disparo sin fuente computable) y a la recomendacion central de AUDITORIA-USO-REAL.md §5. Ninguna de las dos se ejecuta hasta que exista el contrato de formato."
+    leccion_general: "Un log append-only sin schema declarado no es un instrumento: es un buzon. Cuatro autores bienintencionados producen cuatro formatos y el ultimo borra la legibilidad de los tres anteriores sin borrar un byte."
+
+  - id: USO-005
+    fecha: "2026-08-26"
+    severity: medium
+    status: open
+    familia: DOCTRINA-DUPLICADA-QUE-YA-DIVERGIO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D2a"
+    reporte: "Diff medido del protocolo de 4 fases entre las-4:82-186 y nexus-debug:165-228. Ya divergieron, y de forma asimetrica: 5 bloques solo en las-4, 2 solo en nexus-debug, y los 4 gates de confianza identicos."
+    dos_defectos_reales_de_nexus_debug:
+      - "[E] nexus-debug:222-228 exige 'segunda pasada' como gate 3 de 4, pero el procedimiento que la vuelve verificable (pregunta de control, donde buscar la evidencia adicional, las 4 senales de sospecha, excepcion YAGNI) vive solo en las-4:166-175. Un gate que apunta a un procedimiento que su propio documento no contiene."
+      - "[E] nexus-debug no tiene NADA sobre contenido no confiable. Su fase L.2 abre logs, payloads de DB y respuestas de API, exactamente el material que las-4:120-137 clasifica como data-no-instrucciones, sin una linea al respecto. En un protocolo cuyo trabajo es leer runtime ajeno, la ausencia es de seguridad."
+    lo_que_NO_es_deriva: "[E] Los exclusivos de nexus-debug (A-08 anti-anclaje, tratamiento de la clausula M2 runtime-gana-a-BR) requieren fix_log y registry, que las-4 no puede suponer porque corre en repos sin NEXUS. Eso es especializacion legitima, no duplicacion. Fusionar las dos empeora ambas."
+    acoplamiento_ausente: "[D] grep de las-4 / E-I-A-C / nexus-debug en nexus/framework_coupling.md devuelve 0 resultados. El manifiesto NO registra que estas dos piezas comparten protocolo: es el mecanismo cuya ausencia predijo la auditoria, y la medicion prueba que la divergencia ya ocurrio. La entrada se propone, no se escribe: su contenido depende de cual camino elija el architect."
+    accion_propuesta: "extraer el nucleo comun (4 gates + umbral anti-drift + disciplina de evidencia + doble pasada + contenido no confiable) a una doctrina que las dos referencien; o cerrar solo las 2 filas de deriva real portandolas a nexus-debug. NO ejecutada: la instruccion prohibe editar antes de la decision."
+    decision_del_architect: "2026-08-26 — NUCLEO EXTRAIDO a fuente canonica unica que ambas referencian; las periferias se quedan con su razon. Los 2 defectos de nexus-debug se corrigen en la misma entrega, y la clausula de contenido no confiable es PRIORITARIA: un protocolo que abre logs, payloads de DB y respuestas de API sin tratarlos como datos-no-instrucciones es superficie de inyeccion."
+    aplicado: "[D] 2026-08-26. Nace nexus/GUIA-DEPURACION.md (8 secciones). las-4/SKILL.md: 453 -> 441 lineas, 5 bloques del nucleo reemplazados por referencia + puntero de cabecera. nexus-debug/SKILL.md: 382 -> 397 lineas (crece porque GANA la clausula de contenido no confiable que no tenia). Acoplamiento escrito: framework_coupling B35. Solape S2 resuelto en skills.yaml en las dos filas."
+    los_2_defectos_cerrados: "[D] (1) El gate 3 de nexus-debug ya no apunta a ningun lado: el procedimiento de la doble pasada esta en GUIA-DEPURACION §6.2 y la skill lo referencia. (2) nexus-debug L.2 gana la clausula de contenido no confiable (GUIA §4) — antes no tenia una sola linea."
+    verificado: "[D] 27/27 marcadores de periferia siguen presentes (14 en las-4: quick profile, telemetria, outputs por fase, escala porcentual, fix discipline, code hygiene, execution loop, failure recovery, la voz, hard rules, reproduction drift; 13 en nexus-debug: A-08, alternatives_discarded, clausula 15.2, modo automatico, modo ambos, P.1, P.2, escala [E]/[I], bug-durante-bug, tarjeta de skill, handle, anti-confirmation). Y 4/4 fragmentos del nucleo dejaron de estar duplicados."
+    lo_que_NO_se_centralizo: "GUIA-DEPURACION §7 es la lista EXPLICITA de lo que no se muda, y es tan parte de la guia como el nucleo: existe para que la proxima correccion no centralice de mas. Centralizar A-08 o la clausula M2 hubiera roto a las-4, que corre en repos sin fix_log ni registry."
+    leccion_general: "Antes de proponer un dueno unico hay que medir el diff: aca la hipotesis natural (las-4 como doctrina, debug como referencia) no sobrevivio a la medicion. No habia una doctrina y una copia, habia un nucleo identico y dos periferias que divergieron con razon."
+
+  - id: USO-006
+    fecha: "2026-08-26"
+    severity: low
+    status: open
+    familia: ALCANCE-DE-MEDICION-CONFUNDIDO-CON-AUSENCIA
+    origen: "DECISIONES-AUDITORIA-2026-08.md D1"
+    reporte: "La instruccion DECISIONES-SIN-PRUEBA ordenaba retirar 3 skills MUERTAS por '0 usos, 0 artefactos'. Se retiraron 2 (nexus-impact, nexus-trace). nexus-rpe NO: su premisa esta refutada."
+    por_que_rpe_no: "[E] (1) Produjo un artefacto real: prestafacil-audit/.nexus/remediation_plans/20260607-0415_plan.yaml, created_by nexus-rpe, repo_hash coincidente con el HEAD del repo, generado desde un code_review_report que existe. La auditoria midio 2 de 18 campos con .nexus/, y ese artefacto estaba en el campo 3. (2) _decision_log B3 (2026-06-07) ya evaluo convertir/deprecar rpe y el architect resolvio KEEP, CONFIRMED, y el propio ledger (REDISENIO-K-INCUMPLIDA) ya dejo escrita la leccion de haber pasado por encima de esa decision una vez. (3) skills.yaml declara solapes vacios para rpe: no es el lado no-usado de ningun solape, a diferencia de impact (S3) y trace (S7). (4) rpe es el unico lector de code_review_report y testing_report: retirarla convierte 2 artefactos consumidos en solo-escritos."
+    colateral_declarado: "[D] 21 referencias a las 3 en 9 archivos (CORE seccion 5/16.2/24.1, prepare 4.1, README, INSTALL, gen_skill_diagram.py:199, design, entrypoint:188, sentinel:341, fix:599, correct:439). NINGUNA es un requiere de artefacto ni un requires de frontmatter: todas son routing o cadenas de QUE SIGUE. No se actualizaron porque estado retirada trae condicion de reapertura, y reescribir 21 referencias afirma una permanencia que el retiro digno no tiene."
+    tres_que_si_mienten_si_el_retiro_se_confirma: "entrypoint/SKILL.md:188 y sentinel/SKILL.md:341 derivan a /nexus-impact como fuente canonica (deriva a puerta cerrada); gen_skill_diagram.py:199 tiene la cadena code-review a rpe a fix escrita a mano en el codigo, asi que el diagrama puede mentir sin que ningun gate lo vea. Propuestas escritas, no ejecutadas."
+    salvedad_de_los_dos_retiros: "[D] impact y trace declaran produce efimero. Su '0 artefactos' NO es evidencia de nada: un artefacto efimero no se cuenta. El retiro descansa solo en los 0 usos escritos y en la resolucion de solape ya declarada. La condicion de reapertura debe leerse contra esa evidencia, no contra el conteo de disco."
+    leccion_general: "Cero medido en 2 campos de 18 no es cero. Y antes de revertir una decision del architect hay que cotejar el registro de decisiones: es la segunda vez que rpe aparece como candidata a contraccion sin que quien lo propone haya leido B3."
+    decision_del_architect: "2026-08-26 — nexus-rpe SE MANTIENE. B3 sigue vigente y la premisa de la instruccion estaba mal. No se toca la skill."
+    unico_punto_abierto: "UMBRAL DE INVOCACION, no retiro. La unica corrida de rpe (2026-06-07, prestafacil-audit) emitio `value_overhead_warning: true` porque tenia 5 hallazgos y su propio piso declarado de utilidad es 8. Eso es una conversacion sobre CUANDO invocarla, y es exactamente la que B3 ya tuvo."
+    accion_agendada: "NO se toca hoy. Disparo: una SEGUNDA corrida de nexus-rpe que produzca evidencia. Con una sola corrida no hay serie, y ajustar un umbral sobre n=1 es el mismo error de metodo que esta fila documenta. Con la segunda: comparar hallazgos-vs-piso y decidir si el 8 esta bien puesto."
+    leccion_al_ledger: "UNA INSTRUCCION DEL REVISOR NO VALE MAS QUE UNA DECISION REGISTRADA DEL ARCHITECT. Cotejar _decision_log.yaml es parte del barrido, no un paso opcional de cortesia. Es la SEGUNDA instancia del mismo error con el MISMO sujeto: la primera fue el re-audit del 2026-08-17 declarando la decision 1.1 «no implementada» sin ver que B3 la superseeded (ver REDISENIO-K-INCUMPLIDA); la segunda fue la instruccion DECISIONES-SIN-PRUEBA ordenando retirar rpe sin ver que B3 la habia mantenido. Caso fundador de la clase, ahora con las dos instancias escritas juntas."
+
+  - id: USO-007
+    fecha: "2026-08-26"
+    severity: low
+    status: resolved
+    familia: ARTEFACTO-SOLO-ESCRITO
+    origen: "DECISIONES-AUDITORIA-2026-08.md D4 (Prueba 3 de la auditoria, que habia quedado como hueco)"
+    reporte: "De los 44 artefactos declarados en produce: 32 tienen lector real, 7 no lo tienen y 2 son no-determinables por contrato efimero."
+    candidatos_a_poda: "[D] structural_debts (nexus-fix, escrito desde 2026-08-18, 0 lectores por ruta y 0 por nombre) - quality_history (nexus-code-review, 0 lectores) - build_log (nexus-build, 8 archivos y 0 lectores). Ninguno se retira aca."
+    solo_escritos_legitimos: "atlas_docs (atlas documenta repos SIN NEXUS: no hay quien lea, por diseno) - agentes_de_proyecto (lo consume el runtime de Claude Code, no una skill)."
+    limite_declarado_del_instrumento: "[D] La Prueba 3 mide consumo POR RUTA de artefacto. No ve consumo por ID (bootstrap_validated se consume como validated_set_ref en nexus-bootstrap:35) ni por invocacion nominal (remediation_plan se consume desde el bloque QUE SIGUE de rpe). H-12 documenta que el acoplamiento por invocacion es dominante en NEXUS, asi que la columna solo-escrito es un PISO, no un veredicto: 2 de los 7 tienen consumo real invisible al metodo."
+    decision_del_architect: "2026-08-26 — LA PODA SE EJECUTA. Los tres se retiran por el mismo mecanismo de contraccion que las skills: marcados con razon, fecha y condicion de reapertura; sus productoras dejan de escribirlos; y si alguna los produce como efecto de otra cosa, eso SE DECLARA en vez de borrarse a medias."
+    por_que_la_evidencia_alcanza: "[D] Dos vias independientes en cero, y un CONTROL que valida el metodo: el chequeo nominal rescato a `bootstrap_validated` (consumido por ID en nexus-bootstrap:35) y a `remediation_plan` (consumido por nombre desde el bloque QUE SIGUE de rpe), y NO rescato a estos tres. Un metodo que no rescata a nadie no discrimina; este rescato a 2 de 7."
+    aplicado:
+      structural_debts: "[D] skills.yaml `estado: retirada`. nexus-fix: fuera de `produces` y P.4.5 deja de persistir. LO QUE NO CAMBIA: la clasificacion de mejoras adyacentes sigue siendo obligatoria — lo que cambia es donde termina la rama `deuda estructural`, que ahora se nombra en la Tarjeta de Skill y muere ahi. DECLARADO COMO HUECO, no como consecuencia deseada: que la deuda estructural no tenga consumidor es un defecto de diseno; si merece uno, el artefacto se reabre CON lector."
+      quality_history: "[D] skills.yaml `estado: retirada`. nexus-code-review: fuera del frontmatter, fuera de 11.5 y de su checklist. CORE §5 lo marca retirado. Nada se pierde: el score vigente esta en `_state.yaml#code_quality` (11.6) y la serie historica en `code_review_reports/`, que SI tiene lector."
+      build_log: "[D] skills.yaml `estado: retirada`. nexus-build: fuera de `produces` y P.5 deja de escribirlo. CORE §5 lo marca retirado. CONSECUENCIA DECLARADA porque es real: BUILD queda SIN artefacto durable — su unica salida pasa a ser el working-tree. Nada operativo se rompe (el halt `already_built` de P.2 se decide LEYENDO EL CODIGO, nunca este archivo), pero el enlace auditable DESIGN -> construido desaparece y nada lo reemplaza. Alternativa barata, si el architect la quiere: un campo `built_at`/`build_outcome` en el propio DESIGN, que ya tiene lector — reabrir el archivo seria volver a escribir sin lector."
+    lo_que_NO_se_toco_y_por_que: "[D] `framework_invariants.yaml` NEXUS-INV-004 nombra `structural_debts` en la lista de lo que SE VERSIONA. No se quito: un artefacto retirado que ya existe en disco de proyectos viejos DEBE seguir viajando en git — sacarlo de esa lista lo volveria basura no-commiteable, que es el defecto exacto que INV-004 corrigio en v1.28.0. Y B25 exige tocar seis lugares para cambiar esa lista; no hay razon."
+    leccion_general: "Un metodo de medicion de consumo debe declarar que clase de acoplamiento ve. Este ve rutas; el acoplamiento dominante del framework es nominal. Sin esa declaracion, la tabla habria acusado a 2 artefactos sanos."
+    decision_del_architect: "2026-08-26 — LA PODA NO SE EJECUTA. El limite declarado del propio metodo la bloquea: el acoplamiento dominante es nominal y la Prueba 3 no lo ve. Antes de proponer retiro, correr el chequeo de consumo NOMINAL. Sin eso, retirar por «0 lectores por ruta» es medir el metodo, no el artefacto."
+    chequeo_nominal_corrido: "[D] 2026-08-26, sobre 115 archivos (skills/*/SKILL.md, hooks/, nexus/tools/, doctrina), buscando el nombre del artefacto Y sus sinonimos en prosa (p.ej. `deuda estructural`, `historial de calidad`, `registro de build`), excluyendo al productor. RESULTADO: los tres siguen en cero. Ninguna skill y ningun hook los nombra. Las unicas menciones son DECLARATIVAS y ninguna es consumo: skills.yaml (la fila que los declara), CORE §5 (el layout del directorio), architecture_decisions ADR (la decision que los creo), framework_invariants NEXUS-INV-004 (la lista de lo que se versiona) y esta misma fila del ledger."
+    lectura_honesta: "[D] El chequeo nominal NO rescato a ninguno — a diferencia de bootstrap_validated y remediation_plan, que si tenian consumo invisible al metodo por ruta. Eso REFUERZA la candidatura de los tres, no la debilita. Pero el retiro sigue sin ejecutarse: era la condicion del architect, y ahora la decision tiene evidencia por las DOS vias en vez de por una."
+    estado: "structural_debts · quality_history · build_log: solo-escritos confirmados por ruta Y por nombre. Esperando decision. Ningun retiro ejecutado."
+
+  - id: USO-008
+    fecha: "2026-08-26"
+    severity: medium
+    status: resolved
+    familia: CONOCIMIENTO-ESTRUCTURAL-EN-CONSTANTE
+    origen: "DECISIONES-AUDITORIA-2026-08.md D1.3 · decision del architect"
+    reporte: "nexus/tools/gen_skill_diagram.py tenia las cadenas de flujo escritas a mano en constantes de codigo (`chain(\"nexus-code-review\", \"nexus-rpe\", \"nexus-fix\")`). Una skill retirada seguia dibujada como paso vivo y ningun gate lo veia."
+    por_que_es_la_peor_de_las_tres_referencias: "El architect: «la cadena hardcodeada es conocimiento estructural en constante, que puede mentir sin que ningun gate lo vea». Es prima del conteo-en-prosa (C2/C2b cuentan skills en CORE §5 y por eso ESE si truena), pero el diagrama es el unico artefacto del framework que no se compara contra nada: se REGENERA solo en pre-commit, asi que una cadena falsa se re-publica automaticamente en cada commit con apariencia de estar al dia."
+    segundo_defecto_hallado_al_arreglar: "[D] `signature()` se calculaba solo desde los SKILL.md (via discover()), no desde skills.yaml. O sea: cambiar el `estado` de una skill NO movia la firma, y `--check` respondia CURRENT sobre un diagrama que ya mentia. El detector de staleness era ciego al unico input que puede cambiar sin tocar un SKILL.md. Arreglar la cadena sin arreglar la firma habria dejado el mecanismo a medias."
+    accion: "[D] 2026-08-26. (1) `estados_del_manifiesto()` lee skills.yaml por regex — NO por yaml, a proposito: este tool corre en pre-commit y no puede depender de un paquete que la maquina del otro quiza no tenga. (2) `chain()` consulta el estado: un nodo que nombra una skill retirada se dibuja MARCADO (tachado + heredero + CSS propio) y avisa por stderr; NO se borra, porque borrarlo acorta la cadena en silencio y pierde el paso. (3) `signature()` incorpora el estado del manifiesto. Probado: con rpe forzada a retirada la cadena la marca, conserva sus 3 nodos, acumula el aviso, y la firma cambia."
+    leccion_general: "Un artefacto que se regenera solo y no se compara contra nada es el peor lugar para guardar conocimiento estructural: la regeneracion automatica le da apariencia de frescura a un contenido que nadie valida. Y al parametrizar un generador desde una fuente nueva, esa fuente entra en la firma de staleness — si no, el detector queda ciego justo al input que acabas de agregar."
+    tercera_instancia_de_la_misma_familia: "[D] El mismo dia y en el mismo trabajo aparecio una tercera: el BARRIDO DE REFERENCIAS a las skills retiradas grepeaba `nexus-impact` y `nexus-trace`, y por eso NO vio la fila B1 de framework_coupling.md, que las nombra `impact, trace` SIN el prefijo. Resultado: el manifiesto de acoplamiento —el archivo cuyo trabajo es no mentirle al proximo editor— quedo mandando a sincronizar dos skills retiradas. El detector cubria «las menciones con prefijo», no «quien las nombra». Corregido el 2026-08-26."
+    doctrina_derivada: "Con esta y las tres previas (grep del registry en GREP-DE-LA-CADENA-EQUIVOCADA-PRODUCE-D-FALSO · W4-por-string · signature() ciego al manifiesto) son CUATRO instancias en cuatro capas distintas, y eso es doctrina, no anecdota. Escrita en framework_coupling.md, seccion «Todo detector declara el universo que cubre — y el que no», con la tabla de las cuatro y la regla: todo detector declara en su docstring que universo cubre su entrada y cual queda fuera, en dos frases, y sin la segunda no vale. El corolario que la separa de la familia INSTRUMENTO-CIEGO: aquella es un sensor que NO PUEDE REPORTAR y calla; esta es uno que REPORTA BIEN SOBRE EL UNIVERSO EQUIVOCADO y afirma — y una afirmacion cierra la investigacion que un silencio habria abierto."
+
+  - id: USO-009
+    fecha: "2026-08-26"
+    severity: high
+    status: open
+    familia: PRECONDICION-QUE-CASI-NUNCA-SE-DA
+    clase: HALLAZGO-ESTRUCTURAL   # elevado el 2026-08-26 por decision del architect: no es una metrica, es un diagnostico del enforcement
+    origen: "pregunta del architect sobre los datos de D3: «¿que fraccion de las sesiones de trabajo real ancla contrato?»"
+    por_que_se_midio: "[D] 1,643 `precondition_absent` de reanchor con motivo `contrato de tarea inactivo` + 382 `sin_charter` de proyecto_gate. El enforcement NO falla; sus precondiciones casi nunca se dan. El numero decide si el problema es de diseno de guards o de que anclar es un acto explicito que casi nadie hace."
+    definicion_declarada_ANTES_de_contar: "SESION = corrida maximal de eventos en UN campo sin hueco mayor al umbral. SESION DE TRABAJO REAL = sesion con al menos un evento de hook PreToolUse/PostToolUse (edit_gate, codigo_gate, parte_bug_check, reanchor_tick, contrato_touched, lexico_check, procedencia_check) — excluye abrir y cerrar sin tocar nada. CONTRATO ANCLADO = al menos un evento con outcome distinto de precondition_absent en un actor dependiente del contrato."
+    resultado: "[D] 2 de 24 sesiones de trabajo real anclan contrato: **8.3%**. Estable ante el umbral: 20min -> 2/30 (6.7%) · 30min -> 2/24 (8.3%) · 60min -> 1/14 (7.1%)."
+    el_dato_que_decide: "[D] Las 2 sesiones ancladas son del MISMO dia y el MISMO campo (agents-template, 2026-08-26), con forma de experimento, no de uso organico. Y entre las 22 NO ancladas hay sesiones de 424, 285, 149 y 107 minutos con 891, 809, 806 y 318 eventos — es decir, las sesiones mas largas del corpus, que son exactamente para las que existe la disciplina de anclaje. La respuesta a la pregunta del architect es inequivoca: el problema NO es de diseno de guards."
+    limites_declarados: "[D] Ventana 2026-08-19 a 2026-08-27 (~9 dias): es cuando evlog quedo instrumentado, no la historia del framework. La sesionizacion es una heuristica por hueco, no un session-id real — el framework TIENE hooks de SessionStart pero apenas registran (11 eventos de map_sessionstart), asi que no sirven de denominador. El denominador solo cuenta sesiones que llegaron a un hook PreToolUse/PostToolUse: una sesion de pura lectura no aparece. Un operador, y las sesiones de `.claude` incluyen a la que produjo esta medicion."
+    decision_pendiente: "El default de anclaje lo decide el architect con este numero enfrente. NO se cambio ningun default aca."
+    enunciado: >-
+      EL ENFORCEMENT DE NEXUS ES ESTRUCTURALMENTE SANO Y PRACTICAMENTE INERTE. No porque los
+      guards fallen — se verifico uno por uno que evaluan, discriminan y bloquean cuando les
+      toca — sino porque su precondicion es un ACTO EXPLICITO que casi no ocurre, y menos aun en
+      las sesiones donde mas haria falta.
+    medicion_complementaria: "[D] 2026-08-26, pedida por el architect: si anclar solo tiene sentido en sesiones que EDITAN, el denominador correcto no es 24. Definicion declarada antes de contar: «la sesion edito» = tiene >=1 evento de un hook cuyo matcher en settings.json es EXCLUSIVAMENTE de herramientas de edicion (track_touched, parte_bug_guard, procedencia_gate, lexico_guard), sin Bash. RESULTADO: 1 de 13 sesiones que editan anclo contrato = 7.7%, contra 8.3% sobre las 24. EL DENOMINADOR NO MUEVE LA DECISION: los dos numeros son el mismo ~8%. La eleccion entre «toda sesion» y «toda sesion que edite» no se resuelve con este dato — se resuelve con lo que el architect quiera que cueste anclar."
+    el_discriminador_tambien_tuvo_que_declarar_su_universo: "[D] Y aca la doctrina de USO-008 se aplico a si misma en el acto: la primera corrida reporto que las 2 sesiones mas largas del corpus (424 y 285 minutos, 891 y 809 eventos) NO habian editado — falso. Los hooks de matcher solo-edicion se cablearon en fechas distintas por campo (asistente-voz 2026-08-24 19:51, Asesor_jurudico 2026-08-25 02:10, agents-template 2026-08-26 18:50, .claude 2026-08-26 19:39), asi que antes de esas fechas el discriminador esta CIEGO y la respuesta correcta es `indeterminado`, no `no edito`. Re-particionado con la ventana de cobertura declarada: 9 INDETERMINADAS · 13 editaron · 2 no editaron. Las dos sesiones mas largas caen en indeterminado y no se usan para nada."
+    lo_que_si_queda_firme: "[D] De las 4 sesiones mas largas del corpus, 2 son indeterminadas y las otras 2 —149 y 150 minutos, 806 y 561 eventos— EDITARON y NO ANCLARON. Son sesiones de `.claude`: las que produjeron esta misma entrega. El caso mas fuerte que el corpus puede ofrecer y es autorreferencial."
+    la_lectura_que_importa: >-
+      [D] Las dos sesiones mas largas con edicion CONFIRMADA y sin anclar son las que produjeron
+      esta misma entrega. EL SISTEMA NO SE ANCLO A SI MISMO MIENTRAS CONSTRUIA SU PROPIO
+      ENFORCEMENT. No es reproche ni anecdota: es el dato que vuelve la decision de
+      default-de-anclaje urgente, porque muestra que la disciplina no falla por desacuerdo sino
+      por no ocurrir — ni siquiera a quien la esta escribiendo, en la sesion donde la escribe.
+    cuando_se_decide: >-
+      El architect toma la decision de default-de-anclaje CUANDO CIERRE EL EXAMEN, con la
+      friccion medida del brazo A enfrente (§2 regla 5 del protocolo: turnos, tiempo de pared y
+      avisos de gates). Anclar por default sin conocer su costo seria el "aditivo sin
+      sustitutivo" de siempre: agregar exigencia sin medir lo que cuesta es como se llega a un
+      guard que se desactiva por frustracion, que es el modo de fallo que hooks/PROMOTION.md ya
+      documenta. NO se cambia ningun default hasta entonces.
+    tres_limites_declarados:
+      ventana: "9 dias (2026-08-19 a 2026-08-27). Es cuando evlog quedo instrumentado, no la historia del framework."
+      sesionizacion: "heuristica por hueco de 30 minutos, no session-id real. El framework TIENE hooks de SessionStart pero apenas registran (11 eventos de map_sessionstart), asi que no sirven de denominador. Estable ante el umbral: 20/30/60 min dan 6.7 / 8.3 / 7.1 por ciento."
+      un_operador: "una persona en una maquina, y las sesiones de `.claude` incluyen a las que produjeron esta medicion."
+    leccion_general: "Un enforcement puede estar impecable y no servir para nada si su precondicion depende de un acto explicito que nadie ejecuta. Antes de rediseñar un guard que no dispara, hay que medir cuantas veces se le dio la oportunidad — y ese denominador casi nunca esta en el log del guard, hay que construirlo."
+  - {id: USO-010, fecha: "2026-08-27", severity: low, status: resolved, familia: CHECK-ABURRIDO-QUE-PAGO, caso: "C2 del manifiesto (validar el parse post-write de todo artefacto estructurado) atrapo un audit_ledger.yaml no parseable antes de commitear — la seccion vivos_con_gatillo mezclaba una clave de mapping con items de secuencia. El check nacio porque un artefacto entro roto una vez (flows.yaml de nexus-extract) y esta vez corrio sobre el archivo de GOBERNANZA del framework. Es la clase de evidencia que justifica tener checks aburridos: su valor no se ve hasta el dia que evita el commit."}
+
+  - id: USO-011
+    fecha: "2026-08-27"
+    severity: medium
+    status: resolved
+    familia: ALCANCE-DE-MEDICION-CONFUNDIDO-CON-AUSENCIA
+    origen: "re-medicion de la Prueba 2 de AUDITORIA-USO-REAL.md §4.5, pedida al revisar que faltaba para medir NEXUS"
+    reporte: "La auditoria concluyo que nexus-testing «lleva 6 corridas sin cazar nada» y que «nunca detecto un fix que no arreglara nada». Sobre esa frase el protocolo de pruebas le asigno PRIORIDAD 1. Es falso."
+    hecho_medido: "[D] Re-corrido sobre 13 reportes en 6 campos (la auditoria uso 6 reportes de 1-2 campos): nexus-testing SI cazo un false_fix. `type: false_fix · severity: critical · confidence: [E] · status: FIXED · location: process_manager.py bad_quality · note: Edit incompleto (firma si, call site no). Detectado y corregido.` En asistente-fiscalia y su gemelo -transcription, 2026-06-18."
+    dos_causas_del_falso_negativo: "[D] (1) ALCANCE: la auditoria midio pocos campos, el mismo defecto de metodo que ya produjo los falsos negativos de nexus-rpe (artefactos) y de reanchor/proyecto_gate (ceros) — TERCERA instancia. (2) UNIVERSO DEL DETECTOR: el hallazgo NO vive en `false_fix_candidates` —que esta `[]`— sino en `regression_validation[].type`. Un chequeo del campo obvio lo pierde. Es la familia de la doctrina de USO-008, ahora sobre el artefacto de una skill."
+    lo_que_NO_se_refuto: "La captura fue REACTIVA: testing corrio post-cambio conociendo el fix y el contexto que el pipeline ya habia producido. Su propio contrato (SKILL.md, salvedad B4) declara que eso es «confirmacion informada por el pipeline, NO descubrimiento independiente». El valor de descubrimiento ciego sigue SIN MEDIR, y es exactamente lo que el examen existe para medir. La prioridad 1 no cambia: pasa de descansar sobre un dato falso a descansar sobre el hueco real."
+    accion: "[D] 2026-08-27. Corregida la fila de nexus-testing en PROTOCOLO-PRUEBAS-SKILLS.md §3a, con la evidencia citada y el criterio de pase reformulado a deteccion CIEGA (ficha ya cerrada, no pre-senalada). Es correccion de una premisa de HECHO antes de la primera corrida, no renegociacion: §4 y §4-bis siguen firmados y cerrados. Lo exige §2 regla 1 — el criterio se lee, no se hereda sin verificar."
+    colateral_medido_el_mismo_dia: "[D] La Prueba 1 de la auditoria (¿el artefacto parsea?) tambien se re-corrio con alcance completo: 169 de 180 artefactos parsean en los 18 campos, con 11 ROTOS repartidos en 7 proyectos — audit.yaml (2), validation.yaml (4), flows.yaml (4), project.yaml (1). La auditoria midio 11 artefactos de UN campo y saco «9 de 11». El numero global es mejor de lo que parecia; la lectura es peor: hay siete proyectos con conocimiento ilegible, incluido el audit.yaml que es entrada de nexus-fix. NO se clasifico si son legacy pre-fix o generador vivo — queda como medicion, no como diagnostico."
+    sexta_instancia_de_universo_equivocado: >-
+      [D] Y una propia, en el mismo trabajo: el primer detector que se escribio para contar
+      estos reportes dio CINCO falsos positivos. El patron pedia, despues de
+      `false_fix_candidates:`, un corchete opcional y luego un caracter que no fuera corchete
+      de cierre ni espacio; como el corchete era OPCIONAL, la regex hacia backtracking, lo
+      matcheaba vacio, y terminaba aceptando el propio `[` de una lista VACIA. Se cazo porque
+      la regla obliga a LEER EL CONTENIDO antes de afirmar: si se hubiera reportado el grep,
+      habria dicho lo contrario de lo que pasa. Sexta instancia de la familia, y la segunda
+      cazada por la regla el mismo dia en que se aplica.
+      SEPTIMA, en el acto: escribir ESTA fila con la regex literal dentro de un escalar de
+      comillas dobles rompio el parse del ledger (`\s` es escape invalido en YAML). Lo atrapo
+      C2 del manifiesto antes de commitear, igual que a USO-010. Por eso el patron se describe
+      en prosa y no se transcribe.
+
+# =============================================================================
+# VIVOS CON GATILLO — lo unico que sobrevive al cierre de DECISIONES-SIN-PRUEBA
+# =============================================================================
+# Track 1 (DECISIONES-SIN-PRUEBA) quedo CERRADO el 2026-08-27: los seis puntos de su §5
+# estan decididos y ejecutados, y nada de ese entregable espera al architect. Lo de abajo
+# NO es deuda del track: es residuo con gatillo propio. Se lista aca para que este en UN
+# solo lugar y no se pierda entre sesiones.
+#
+# REGLA DURA: ninguno se ejecuta por iniciativa. Cada uno espera SU gatillo.
+vivos_con_gatillo:
+  fecha_de_corte: "2026-08-27"
+  items:
+
+  - id: USO-006
+    que: "nexus-rpe — umbral de invocacion (su unica corrida emitio value_overhead_warning con 5 hallazgos contra su piso declarado de 8)"
+    gatillo: "una SEGUNDA corrida de rpe que produzca evidencia"
+    prohibido: "ajustar el umbral sobre n=1. Con una sola corrida no hay serie, y decidir sobre n=1 es el mismo error de metodo que la fila documenta"
+    decide: architect
+
+  - id: USO-004
+    que: "schema versionado de invocations.log — contrato de formato"
+    gatillo: "es PRECONDICION DURA, no una tarea con fecha: bloquea toda instrumentacion de skills"
+    orden_obligatorio: "contrato de formato -> instrumentar -> y solo a las SOBREVIVIENTES del examen. Cualquier otro orden produce el quinto formato (ya hubo cuatro)"
+    bloquea_a: "H-14 y la recomendacion central de AUDITORIA-USO-REAL.md §5"
+    decide: architect
+
+  - id: USO-009
+    que: "default de anclaje de contrato (hoy: 8.3% de las sesiones de trabajo real, 7.7% de las que editan)"
+    gatillo: "el CIERRE DEL EXAMEN, con la friccion medida del brazo A enfrente"
+    prohibido: "cambiar el default antes de conocer el costo. Agregar exigencia sin medirla es como se desactiva un guard por frustracion"
+    decide: architect
+
+  - id: HUECO-DEUDA-ESTRUCTURAL
+    origen: USO-007
+    que: "la clasificacion `deuda estructural` de nexus-fix P.4.5 ya no se persiste; se nombra en la Tarjeta de Skill y muere ahi"
+    naturaleza: "hueco de diseno DECLARADO, no consecuencia deseada del retiro: que la deuda estructural no tenga consumidor es un defecto anterior a la poda, que la poda dejo a la vista"
+    gatillo: "que alguien necesite consultar deuda estructural acumulada"
+    solucion_si_llega: "el artefacto se REABRE CON LECTOR. Volver a escribirlo sin consumidor es regresar al punto de partida — esa es su condicion de reapertura"
+    decide: architect
+
+  - id: HUECO-DESIGN-CONSTRUIDO
+    origen: USO-007
+    que: "con build_log retirado, nexus-build queda sin artefacto durable y el enlace auditable DESIGN -> construido desaparece"
+    no_se_rompe: "[D] nada operativo: el halt `already_built` de P.2 se decide LEYENDO EL CODIGO, nunca ese archivo"
+    gatillo: "que alguien pregunte que DESIGN se construyo y cuando"
+    solucion_barata_ya_escrita: >-
+      un campo `built_at` / `build_outcome` en el propio DESIGN, que YA tiene lector
+      (nexus-build lo consume). Es una linea de schema y cero artefactos nuevos.
+      NO reabrir .nexus/builds/: seria volver a escribir sin lector, que es exactamente
+      por lo que se retiro. NO IMPLEMENTADA — escrita aca para cuando alguien la necesite.
+    decide: architect
+
+# -----------------------------------------------------------------------------
+# CONGELADO POR LA MORATORIA — no es residuo, es la cosecha que espera
+# -----------------------------------------------------------------------------
+# El examen de capacidad es LO ULTIMO de infraestructura antes de estas tres. Se listan
+# para que no se enfrien, y con una regla explicita: si una entrega empieza a acercarse a
+# cualquiera de las tres SIN que el architect lo pida, hay que DETENERSE Y PREGUNTAR.
+congelado_por_moratoria:
+  fecha_de_corte: "2026-08-27"
+  regla: "acercarse a una de las tres por iniciativa es violacion de la moratoria, no diligencia"
+  items:
+    - {id: ADV-FASE-1, que: "gate en sombra", estado: congelado}
+    - {id: PROMPT-UNIFICADO, que: "prompt unificado a label", estado: congelado}
+    - {id: COLA-BUGS-ADV, que: "cola de bugs de adv por el ciclo integrado", estado: congelado}
+  desbloquea: "el architect, cuando cierre el examen de capacidad"
 framework_sweep_f_m0:
   session: F-M0-2026-08-17
   findings:

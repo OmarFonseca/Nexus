@@ -1,0 +1,232 @@
+# FIXTURE VERDE — parte-bug que DEBE pasar (exit 0). Es el ejemplo canonico de
+# SPEC-PARTE-BUG §7 en su formato real. Si este se pone rojo, el check gano un falso
+# positivo. Dominio generico a proposito: la disciplina es del framework.
+parte_bug:
+  bug_id: BUG-REFUND-STATUS-NULL
+  nivel: L3                    # nacio L2; escalo en §6 al devolver poblacion 3
+  puerta: roto
+  alcance_evidencia: "[D] repo <proyecto> · main@<commit>"
+
+  s1_resumen:
+    problema: "El reembolso truena cuando la transaccion llega sin estado."
+    comportamiento_actual: "AttributeError en process_refund(); la transaccion queda PENDING y no hay rollback."
+    esperado: "Rechazo controlado del estado invalido, con rollback garantizado."
+    causa_raiz_hipotesis: "[I] process_refund() accede a transaction.status.code sin validar None."
+    impacto: "Todo flujo que construya TransactionDTO sin pasar por validacion completa."
+    condicion_que_dispara:
+      reproducida: true
+      procedencia:
+        comando: "python -m pytest tests/repro_refund_null.py -x -q"
+        salida: |
+          payload sin campo status -> TransactionDTO(status=None) -> process_refund()
+          AttributeError: 'NoneType' object has no attribute 'code'
+          rollback: NO ejecutado · transaccion en estado PENDING
+          reproducida: true
+
+  s2_ubicacion_causa_raiz:
+    arbol: |
+      src/
+      +-- controllers/order_controller.py :: OrderController.handle_checkout()
+      +-- services/payment_service.py     :: PaymentProcessor.process_refund()   <-- CAUSA RAIZ
+      +-- models/transaction.py           :: TransactionDTO.__init__()
+      +-- utils/validator.py              :: PayloadValidator.validate_currency()
+    nodos:
+      elementos:
+        - src/services/payment_service.py
+        - src/models/transaction.py
+        - src/utils/validator.py
+        - src/controllers/order_controller.py
+      procedencia:
+        comando: "grep -rln 'TransactionDTO\\|process_refund' src/ --include=*.py"
+        salida: |
+          src/services/payment_service.py
+          src/models/transaction.py
+          src/utils/validator.py
+          src/controllers/order_controller.py
+
+  s3_mapa_propagacion:
+    _clase: juicio
+    cadena: |
+      payload sin "status" -> validate_currency() (no valida esquema completo)
+        -> TransactionDTO(status=None) -> process_refund() accede a status.code
+        -> AttributeError -> interrumpe ANTES del rollback -> PENDING en base de datos
+    punto_de_quiebre:
+      operacion: "transaction.status.code"
+      estado_recibido: "status=None"
+      procedencia:
+        comando: "python -m pytest tests/repro_refund_null.py -x -q"
+        salida: |
+          AttributeError: 'NoneType' object has no attribute 'code'
+          en transaction.status.code con status=None
+
+  s4_matriz_impacto:
+    filas:
+      - {modulo: payment_service.py, funcion: "process_refund()", relacion: "causa raiz", impacto: Directo, riesgo: Critico}
+      - {modulo: transaction.py, funcion: "TransactionDTO.__init__()", relacion: contribuyente, impacto: Indirecto, riesgo: Medio}
+      - {modulo: validator.py, funcion: "validate_currency()", relacion: contribuyente, impacto: Indirecto, riesgo: Medio}
+      - {modulo: transaction_repo.py, funcion: "update_status()", relacion: consecuencia, impacto: "aguas abajo", riesgo: Alto}
+    procedencia:
+      comando: "grep -rln 'status' src/services src/models src/utils src/db --include=*.py"
+      salida: |
+        src/services/payment_service.py
+        src/models/transaction.py
+        src/utils/validator.py
+        src/db/transaction_repo.py
+    no_afectados:
+      n: 0
+      procedencia:
+        comando: "grep -rn 'status.code\\|TransactionDTO' src/notifications/"
+        salida: ""
+        salida_vacia_declarada: true
+        exit_code: 1
+
+  s5_dependencias:
+    callers:
+      n: 3
+      elementos:
+        - src/controllers/order_controller.py:88
+        - src/controllers/refund_controller.py:41
+        - src/jobs/batch_processor.py:130
+      procedencia:
+        comando: "grep -rn 'process_refund(' src/ --include=*.py"
+        salida: |
+          src/controllers/order_controller.py:88
+          src/controllers/refund_controller.py:41
+          src/jobs/batch_processor.py:130
+          src/services/payment_service.py:52   (definicion)
+          -> 3 callers productivos
+    constructores:
+      n: 3
+      elementos:
+        - src/controllers/order_controller.py:71
+        - src/controllers/refund_controller.py:29
+        - src/jobs/batch_processor.py:117
+      procedencia:
+        comando: "grep -rn 'TransactionDTO(' src/ --include=*.py"
+        salida: |
+          src/controllers/order_controller.py:71
+          src/controllers/refund_controller.py:29
+          src/jobs/batch_processor.py:117
+          -> 3 constructores
+    familia_declarada_consultada:
+      existe: false
+      familia_id: ""
+      resolver_citado: ""
+
+  s6_radio_impacto:
+    pregunta_de_familia:
+      familia_declarada_existe: false
+      procedencia_consulta:
+        comando: "grep -n 'ACCESO-ESTADO-SIN-VALIDAR' docs/nexus/familias.yaml"
+        salida: ""
+        salida_vacia_declarada: true
+        exit_code: 1
+      poblacion:
+        n: 3
+        elementos:
+          - src/services/payment_service.py:61
+          - src/services/payment_service.py:203
+          - src/jobs/reconciliation.py:77
+        procedencia:
+          comando: "grep -rn '\\.status\\.\\w' src/ --include=*.py"
+          salida: |
+            src/services/payment_service.py:61   (process_refund — la instancia reportada)
+            src/services/payment_service.py:203  (process_chargeback — MISMO patron, nadie lo reporto)
+            src/jobs/reconciliation.py:77        (daily_reconcile — MISMO patron)
+            -> 3 sitios sin guarda de None
+      familia_candidata: true
+    flujos_descartados:
+      - flujo: "batch_processor construye el DTO"
+        razon: "usa validate_full(), no validate_currency: no comparte la condicion"
+        procedencia:
+          comando: "grep -n -B3 'TransactionDTO(' src/jobs/batch_processor.py | grep validate_currency"
+          salida: ""
+          salida_vacia_declarada: true
+          exit_code: 1
+
+  s7_causa_raiz_vs_sintomas:
+    _clase: juicio
+    filas:
+      - {hallazgo: "process_refund() accede a status sin validar", clasificacion: "causa raiz"}
+      - {hallazgo: "TransactionDTO permite status=None", clasificacion: contribuyente}
+      - {hallazgo: "validate_currency() no valida esquema completo", clasificacion: contribuyente}
+      - {hallazgo: "status llega como None", clasificacion: condicion}
+      - {hallazgo: "transaccion PENDING sin rollback", clasificacion: sintoma}
+
+  aprobacion_architect: "aprobado 2026-08-24 sobre §1-§7"
+
+  s8_puntos_modificacion:
+    puntos:
+      - archivo: src/services/payment_service.py
+        cambio: "validacion explicita de estado en process_refund() y process_chargeback()"
+        cubre_miembro_de_familia: "2 de 3"
+      - archivo: src/jobs/reconciliation.py
+        cambio: "validacion explicita en daily_reconcile()"
+        cubre_miembro_de_familia: "3 de 3"
+      - archivo: src/utils/validator.py
+        cambio: "los callers migran a validate_full() (ya existe y batch la usa)"
+        cubre_miembro_de_familia: "n/a — contribuyente"
+    dependientes_del_valor_actual:
+      n: 1
+      elementos:
+        - tests/legacy/test_draft_orders.py:15
+      procedencia:
+        comando: "grep -rn 'status is None\\|status == None' src/ tests/"
+        salida: |
+          tests/legacy/test_draft_orders.py:15
+          -> 1 hit: los borradores usan None legitimamente ANTES de submit
+      consecuencia_en_el_fix: >-
+        La validacion va en process_refund (frontera del servicio), NO en el DTO:
+        endurecer el modelo romperia los borradores.
+
+  s9_regresion:
+    _clase: plan
+    caso_original: "test_process_refund_null_status_rechazo_controlado()"
+    por_miembro_de_familia:
+      - "test_process_chargeback_null_status()"
+      - "test_reconcile_null_status()"
+    regresion_negativa:
+      - "test_draft_order_status_none_sigue_valido()"
+    otros:
+      - "test_refund_flujo_normal_sin_regresion()"
+
+  s10_verificacion_propagacion:
+    resolver_familia_recorrido:
+      n_sitios_restantes: 0
+      procedencia:
+        comando: "grep -rn '\\.status\\.\\w' src/ --include=*.py"
+        salida: |
+          (sin sitios sin guarda)
+          0 sitios restantes
+    replica_recorrida:
+      procedencia:
+        comando: "python -m pytest tests/repro_refund_null.py -x -q"
+        salida: |
+          rechazo controlado + rollback ejecutado
+          1 passed
+    callers_probados:
+      n: 3
+      elementos:
+        - src/controllers/order_controller.py:88
+        - src/controllers/refund_controller.py:41
+        - src/jobs/batch_processor.py:130
+      procedencia:
+        comando: "python -m pytest tests/callers_null_status.py -q"
+        salida: |
+          src/controllers/order_controller.py:88 ok
+          src/controllers/refund_controller.py:41 ok
+          src/jobs/batch_processor.py:130 ok
+          3 passed
+    familia_depositada:
+      _clase: registro
+      declarada_en_familias_yaml: true
+      familia_id: ACCESO-ESTADO-SIN-VALIDAR
+      poblacion: 3
+
+  s11_conclusion:
+    _clase: juicio
+    estado_del_analisis: CONFIRMADO
+    ramas_abiertas: []
+    cifra_que_justifica_el_formato: >-
+      La instancia reportada era 1 de 3: sin §6, dos AttributeError identicos seguian
+      vivos en chargeback y reconciliacion esperando su turno en produccion.

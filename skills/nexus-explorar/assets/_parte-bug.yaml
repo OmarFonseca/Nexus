@@ -1,0 +1,190 @@
+# Parte de exploracion para la puerta «roto» — extension tipada de _parte.yaml.
+# Efimero de tarea (.nexus/, borrable con git clean). Lo que descubre se DEPOSITA en
+# artefactos versionados antes de cerrar: la familia hallada en §6 va a familias.yaml,
+# o el descubrimiento muere con la sesion.
+#
+# POR QUE ES YAML Y NO MARKDOWN. El gate solo ve YAML: procedencia_gate matchea
+# `_parte-*.ya?ml` y check_procedencia carga con yaml.safe_load. Un parte-bug en
+# Markdown seria un formulario que nadie valida — teatro con mejor formato. El
+# Markdown de presentacion se GENERA desde aqui: nexus/tools/render_parte_bug.py.
+#
+# LAS TRES CLASES DE CAMPO (nexus/DESIGN_procedencia-de-afirmaciones.md):
+#   ENUMERACION  «cuantos / cuales / todos»  -> comando + salida; lo declarado aparece en la salida
+#   AUSENCIA     «no hay / descartado»       -> + salida_vacia_declarada + exit_code
+#   JUICIO       «por que / creo / clasifico» -> prosa libre, el gate no lo toca
+#
+# REGLA DE ORO: §4, §5 y §6 son enumeraciones y ausencias, NUNCA juicios. Una fila de
+# «otros consumidores» sin su comando es invalida; un «flujo descartado» sin la salida
+# que lo descarta es la frase «7 guardas» otra vez.
+#
+# PROPORCIONALIDAD: la plantilla completa es peso L3. Minimo L2 obligatorio:
+#   §1 (con replica) · §2 · §5 (callers directos) · §6 (al menos el resolver corrido)
+#   · §8 · §9 (caso original). Si §5/§6 revelan familia con >1 miembro o contrato
+#   compartido -> se RE-DECLARA L3 y se completa. Nunca se degrada a mitad de tarea.
+parte_bug:
+  bug_id: ""
+  nivel: ""                  # L2 | L3 — con trayecto si escalo (append-only, no se reescribe)
+  puerta: roto
+  alcance_evidencia: ""      # [D] repo <x> · rama@<commit>
+
+  # ── FASE DIAGNOSTICO — esto es lo que el architect ve y aprueba (§1-§7) ──────────
+
+  s1_resumen:
+    _clase: juicio_con_un_campo_medido
+    problema: ""
+    comportamiento_actual: ""
+    esperado: ""
+    causa_raiz_hipotesis: ""       # marcar [I] o [H]; se confirma en §3
+    impacto: ""
+    # TRES estados, y el dueno de cada uno esta en la tabla de SPEC-PARTE-BUG §2b:
+    #   replica: pendiente  -> ADMISIBLE mientras se CONJETURA (MODO 1 de nexus-fix, que
+    #                          declara no_runtime_execution y por contrato NO puede reproducir).
+    #                          Bloquea la APROBACION, §8 y CONFIRMADO: la accion si la exige.
+    #   reproducida: true   -> con su comando. La aporta el intake o nexus-debug, que si ejecuta.
+    #   no_reproducible: true -> TERMINAL. El bug ya no existe: lo que sigue es corregir el
+    #                          REGISTRO, jamas hacer un fix. Lleva evidencia de AUSENCIA.
+    # «Reproducir antes de teorizar» es gate de ACTUAR, no de CONJETURAR.
+    condicion_que_dispara:
+      replica: pendiente           # pendiente | (o usar reproducida/no_reproducible abajo)
+      reproducida: false
+      procedencia:
+        comando: ""                # el comando de replica REAL, o quien lo va a aportar
+        salida: ""                 # su salida, no un resumen de memoria
+      procedencia:
+        comando: ""                # el comando de replica REAL
+        salida: ""                 # su salida, no un resumen de memoria
+
+  s2_ubicacion_causa_raiz:
+    _clase: juicio_sobre_enumeracion   # la flecha es diagnostico; los nodos salen del territorio
+    arbol: |
+      # arbol con  <-- CAUSA RAIZ  marcando el nodo
+    nodos:                         # cada archivo listado existio en un comando, no en memoria
+      elementos: []
+      procedencia: {comando: "", salida: ""}
+
+  s3_mapa_propagacion:
+    _clase: juicio
+    cadena: |
+      # de la condicion al sintoma, paso a paso
+    punto_de_quiebre:              # [D] sale de la replica de §1, NO de leer el codigo
+      operacion: ""
+      estado_recibido: ""
+      procedencia: {comando: "", salida: ""}
+
+  s4_matriz_impacto:
+    _clase: enumeracion_mas_juicio # filas = enumeracion (comando); clasificacion y riesgo = juicio
+    filas:
+      - modulo: ""
+        funcion: ""
+        relacion: ""               # causa raiz | contribuyente | propagador | consecuencia
+        impacto: ""
+        riesgo: ""
+    procedencia: {comando: "", salida: ""}
+    no_afectados:                  # AUSENCIA: exige el comando que lo verifico
+      n: 0
+      elementos: []
+      procedencia:
+        comando: ""
+        salida: ""
+        salida_vacia_declarada: false
+        exit_code: null            # 0 o 1 = "corrio y no encontro"; >=2 = fallo, no prueba nada
+
+  s5_dependencias:
+    _clase: enumeracion            # pura. "Buscar todos los callers de X" ES un resolver.
+    callers:
+      n: 0
+      elementos: []
+      procedencia: {comando: "", salida: ""}
+    constructores:
+      n: 0
+      elementos: []
+      procedencia: {comando: "", salida: ""}
+    familia_declarada_consultada:  # si familias.yaml ya cubre el patron, se CITA en vez de reinventar
+      existe: false
+      familia_id: ""
+      resolver_citado: ""
+
+  s6_radio_impacto:
+    _clase: enumeracion_y_ausencia # la seccion mas importante y la mas tipada
+    # «flujos que comparten la misma implementacion» ES la pregunta de familia.
+    # El escalamiento L2->L3 lo dispara la POBLACION que devuelve el resolver, no el
+    # juicio del turno.
+    pregunta_de_familia:
+      familia_declarada_existe: false
+      procedencia_consulta:        # AUSENCIA si no existe: el grep a familias.yaml vacio
+        comando: ""
+        salida: ""
+        salida_vacia_declarada: false
+        exit_code: null
+      poblacion:                   # el barrido directo cuando la familia no existe
+        n: 0
+        elementos: []
+        procedencia: {comando: "", salida: ""}
+      familia_candidata: false     # poblacion > 1 -> candidata a declararse en familias.yaml
+    flujos_descartados:            # AUSENCIA con salida. Es `no_toco_deliberadamente` en version bug.
+      - flujo: ""
+        razon: ""                  # JUICIO
+        procedencia:               # pero el DESCARTE se prueba
+          comando: ""
+          salida: ""
+          salida_vacia_declarada: false
+          exit_code: null
+
+  s7_causa_raiz_vs_sintomas:
+    _clase: juicio                 # no necesita gate; necesita estar ANTES de §8
+    filas:
+      - hallazgo: ""
+        clasificacion: ""          # causa raiz | contribuyente | condicion | sintoma
+
+  aprobacion_architect: null       # L3: OBLIGATORIA sobre §1-§7 ANTES de pasar a §8
+
+  # ── FASE PLAN — con el diagnostico aprobado ─────────────────────────────────────
+
+  s8_puntos_modificacion:
+    _clase: enumeracion            # ESTO ES `alcance.toco` del parte, en formato rico
+    puntos:
+      - archivo: ""
+        cambio: ""
+        cubre_miembro_de_familia: ""   # cual de §6; o por que NO se cubre
+    dependientes_del_valor_actual:
+      # La pregunta mas valiosa del formato: distingue ARREGLAR EL VALOR de ROMPER A
+      # QUIEN DEPENDE DEL VALOR. Un dependiente legitimo mueve el fix de lugar y genera
+      # la regresion NEGATIVA de §9.
+      n: 0
+      elementos: []
+      procedencia: {comando: "", salida: ""}
+      consecuencia_en_el_fix: ""   # JUICIO: que cambio de lugar por esto
+
+  s9_regresion:
+    _clase: plan
+    caso_original: ""              # la replica de §1 convertida en test. SIEMPRE presente.
+    por_miembro_de_familia: []     # un caso por miembro de §6, no solo por la instancia
+    regresion_negativa: []         # lo que §8 encontro que depende del valor actual
+    otros: []
+
+  # ── FASE CIERRE — post-fix, antes de declarar resuelto ──────────────────────────
+
+  s10_verificacion_propagacion:
+    _clase: enumeracion            # cada rama es un comando RE-EJECUTADO, no una casilla palomeada
+    # Un bug se cierra cuando la FAMILIA esta verificada, no cuando la instancia pasa su test.
+    resolver_familia_recorrido:
+      n_sitios_restantes: null
+      procedencia: {comando: "", salida: ""}
+    replica_recorrida:
+      procedencia: {comando: "", salida: ""}
+    callers_probados:
+      n: 0
+      elementos: []
+      procedencia: {comando: "", salida: ""}
+    familia_depositada:            # el descubrimiento sobrevive a la sesion, o no ocurrio
+      _clase: registro
+      declarada_en_familias_yaml: false
+      depositada_en: ""            # alternativa: artefacto versionado donde SI se deposito
+      familia_id: ""
+      poblacion: null
+
+  s11_conclusion:
+    _clase: juicio
+    estado_del_analisis: ""        # CONFIRMADO | PARCIAL | NO_REPRODUCIBLE | REQUIERE_INVESTIGACION
+    ramas_abiertas: []             # PARCIAL con ramas nombradas vale mas que CONFIRMADO por optimismo
+    cifra_que_justifica_el_formato: ""   # p.ej. "la instancia reportada era 1 de 3"

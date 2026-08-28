@@ -1,0 +1,111 @@
+# FIXTURE ROJO — parte-bug que DEBE fallar (exit 1). Cada defecto esta puesto a mano y
+# anotado. Si alguno deja de dispararse, el check perdio una garantia y hay que saberlo.
+#
+# DEFECTOS SEMBRADOS (6):
+#   D1 s1: `reproducida: false` — teorizo sin reproducir
+#   D2 s6: poblacion 3 con nivel L2 — escalamiento que el dato exige y el turno no declaro
+#   D3 s6: flujo descartado sin `exit_code` — "no encontre" disfrazado de "corrio y no encontro"
+#   D4 s5: `n: 5` con salida que muestra 2 — el numero no proviene de la salida
+#   D5 s5: elemento declarado que no aparece en la salida — nombre agregado de memoria
+#   D6 s8 AUSENTE — seccion obligatoria en L2
+#
+# CONTROLES NEGATIVOS (4) — deben quedar LIMPIOS:
+#   C1 `causa_raiz_hipotesis` marcado [H]: una hipotesis no tiene evidencia por definicion
+#   C2 `problema` / `esperado`: juicio en prosa
+#   C3 s7 completa con `_clase: juicio`: clasificar no es medir
+#   C4 `familia_declarada_consultada.existe: false`: estado, no medicion
+parte_bug:
+  bug_id: BUG-FIXTURE-ROJO
+  nivel: L2
+  puerta: roto
+  alcance_evidencia: "[D] fixture sintetico"
+
+  s1_resumen:
+    _clase: juicio_con_un_campo_medido
+    problema: "El cobro falla con carrito vacio."            # C2 limpio
+    comportamiento_actual: "IndexError en total()."
+    esperado: "Total cero y aviso al usuario."
+    causa_raiz_hipotesis: "[H] total() asume al menos un item."   # C1 limpio
+    impacto: "Checkout sin items."
+    condicion_que_dispara:
+      reproducida: false          # D1 — sin replica no hay diagnostico, hay teoria
+      procedencia:
+        comando: ""
+        salida: ""
+
+  s2_ubicacion_causa_raiz:
+    _clase: juicio_sobre_enumeracion
+    arbol: |
+      src/cart/total.py :: total()   <-- CAUSA RAIZ
+    nodos:
+      elementos:
+        - src/cart/total.py
+      procedencia:
+        comando: "grep -rln 'def total' src/"
+        salida: |
+          src/cart/total.py
+
+  s5_dependencias:
+    _clase: enumeracion
+    callers:
+      n: 5                        # D4 — la salida muestra 2, no 5
+      elementos:
+        - src/api/checkout.py:12
+        - src/api/preview.py:30
+        - src/jobs/nightly.py:99  # D5 — no aparece en la salida
+      procedencia:
+        comando: "grep -rn 'total(' src/ --include=*.py"
+        salida: |
+          src/api/checkout.py:12
+          src/api/preview.py:30
+    familia_declarada_consultada:
+      existe: false               # C4 limpio
+      familia_id: ""
+      resolver_citado: ""
+
+  s6_radio_impacto:
+    _clase: enumeracion_y_ausencia
+    pregunta_de_familia:
+      familia_declarada_existe: false
+      procedencia_consulta:
+        comando: "grep -n 'INDEX-SIN-GUARDA' docs/nexus/familias.yaml"
+        salida: ""
+        salida_vacia_declarada: true
+        exit_code: 1
+      poblacion:
+        n: 3                      # D2 — 3 miembros y el parte sigue declarandose L2
+        elementos:
+          - src/cart/total.py:8
+          - src/cart/discount.py:22
+          - src/billing/summary.py:41
+        procedencia:
+          comando: "grep -rn 'items\\[0\\]' src/ --include=*.py"
+          salida: |
+            src/cart/total.py:8
+            src/cart/discount.py:22
+            src/billing/summary.py:41
+            -> 3 sitios sin guarda
+      familia_candidata: true
+    flujos_descartados:
+      - flujo: "reportes mensuales"
+        razon: "usan agregacion previa"
+        procedencia:
+          comando: "grep -rn 'items\\[0\\]' src/reports/"
+          salida: ""
+          salida_vacia_declarada: true
+          exit_code: null         # D3 — sin exit_code no se distingue de "no corri"
+
+  s9_regresion:
+    _clase: plan
+    caso_original: "test_total_carrito_vacio()"
+    por_miembro_de_familia: []
+    regresion_negativa: []
+    otros: []
+
+  # D6 — s8_puntos_modificacion AUSENTE, y es obligatoria en L2
+
+  s7_causa_raiz_vs_sintomas:
+    _clase: juicio                # C3 limpio: clasificar no es medir
+    filas:
+      - {hallazgo: "total() asume items no vacio", clasificacion: "causa raiz"}
+      - {hallazgo: "IndexError en checkout", clasificacion: sintoma}

@@ -3,9 +3,9 @@ name: nexus-sentinel
 description: NEXUS Capa 3 — el motor del ciclo vivo. Responde "¿qué cambió desde el último snapshot y qué conocimiento quedó inválido?" comparando content_hash, clasificando el cambio (tipo, intención, severidad) e INVALIDANDO el ledger. Es la única skill autorizada para bajar units a stale. Opera detect_only (solo reporta) o detect_and_invalidate (re-sincroniza). Trigger con "/nexus-sentinel", "detecta drift", "qué cambió". NO produce conocimiento, NO re-extrae.
 ---
 
-# NEXUS-SENTINEL v1.28.0 (Capa 3 — governance, transversal)
+# NEXUS-SENTINEL v1.29.0 (Capa 3 — governance, transversal)
 
-> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.29.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 SENTINEL responde **una sola pregunta**: *"¿qué cambió desde el último snapshot, y qué
 conocimiento quedó inválido?"*
@@ -16,7 +16,7 @@ con autoridad INVALIDATE** sobre el ledger — esa exclusividad hace el ledger a
 ## nexus_contract
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-sentinel
 layer: 3
 runtime_mode: governance
@@ -94,7 +94,7 @@ Renderizar inmediatamente:
 
 ```
 ====================================================
-  NEXUS-SENTINEL  v1.28.0  |  Capa 3 - governance
+  NEXUS-SENTINEL  v1.29.0  |  Capa 3 - governance
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -338,12 +338,13 @@ el schema canónico completo (CORE §10.7):
 - No congela reglas (REGISTRY). No modifica código. No ejecuta git.
 - En `detect_only`: NO invalida.
 - No INVALIDATE units fuera del impact_set derivado. No clasifica sin evidencia.
-- **No responde "¿qué tocaría este cambio?" antes de hacerlo** — eso es `/nexus-impact`,
-  que corre el MISMO motor de CORE §10.1 en modo consulta y sin invalidar nada. La frontera
-  es el tiempo verbal, no el algoritmo: SENTINEL reacciona a lo que YA cambió (y por eso
-  tiene autoridad para bajar units a stale); IMPACT planea sobre un cambio hipotético.
-  Compartir motor es deliberado: si dieran respuestas distintas sobre el mismo diff, el
-  defecto está en §10.1, no en una de las dos.
+- **No responde "¿qué tocaría este cambio?" antes de hacerlo** — eso lo cubre la vista
+  `--impact=<node>` de `/nexus` (entrypoint), que corre el MISMO motor de CORE §10.1 en modo
+  consulta y sin invalidar nada. La frontera es el tiempo verbal, no el algoritmo: SENTINEL
+  reacciona a lo que YA cambió (y por eso tiene autoridad para bajar units a stale); la vista
+  de consulta planea sobre un cambio hipotético. Compartir motor es deliberado: si dieran
+  respuestas distintas sobre el mismo diff, el defecto está en §10.1, no en una de las dos.
+  (Hasta 2026-08-26 esto derivaba a `/nexus-impact`, hoy retirada — solape S3.)
 
 ## Tarjeta de Skill (CORE §22)
 
@@ -367,7 +368,7 @@ Al terminar — en cualquier outcome — SENTINEL rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
-- [x] `nexus_core_version: 1.28.0` + cumple RULES.md. Lock (CORE §13).
+- [x] `nexus_core_version: 1.29.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
 - [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.
 - [x] Impact derivation 100% de citas `evidence` (CORE §10.1) — sin índice inverso.

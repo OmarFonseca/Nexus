@@ -156,7 +156,7 @@ def leer(repo, limite=None):
     return out[-limite:] if limite else out
 
 
-def sesiones_observadas(repo):
+def sesiones_observadas(repo, desde=None):
     """Cuantas SESIONES distintas cubre el log (crudo + rollup). Unidad = dia calendario con
     actividad: aproximacion honesta y barata, ya que el log no ve el session_id del harness.
 
@@ -167,7 +167,12 @@ def sesiones_observadas(repo):
     LEE CRUDO **Y** ROLLUP, y eso no es opcional: si contara solo el crudo, la primera
     rotacion resetearia la cuenta y la ventana de 5 no cerraria JAMAS — aviso perpetuo, el
     falso negativo especular del falso positivo que la ventana vino a arreglar. Verificado
-    por experimento (2026-08-19): 3 sesiones antes de rotar -> 4 despues, no 1."""
+    por experimento (2026-08-19): 3 sesiones antes de rotar -> 4 despues, no 1.
+
+    `desde` ('YYYY-MM-DD', inclusive) acota la ventana a las sesiones POSTERIORES a un ancla.
+    Sin el, la ventana es global y un hook cableado hoy hereda la observacion de sesiones que
+    no vivio — nace acusado el primer dia (W4-VENTANA-GLOBAL). Default None = comportamiento
+    previo intacto, para no mover a los llamadores que quieren la cuenta global."""
     dias = set()
     for ev in leer(repo):
         d = str(ev.get("ts", ""))[:10]
@@ -184,6 +189,8 @@ def sesiones_observadas(repo):
     except Exception:
         pass
     dias.discard("")
+    if desde:
+        dias = {d for d in dias if d >= desde}
     return len(dias)
 
 

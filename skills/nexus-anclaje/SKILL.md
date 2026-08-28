@@ -41,6 +41,36 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 1. **Reformulá en una línea** y confirma con el usuario si hay ambigüedad: **tarea**,
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
    (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
+   **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
+   (`nexus/GUIA-PUERTAS.md`).
+
+   **Si la tarea invoca una skill, la puerta NO se decide: se lee del manifiesto.**
+
+   ```
+   python nexus/tools/puerta_skill.py <skill>     # nexus-fix -> roto
+   ```
+
+   No es un mecanismo nuevo — el anclaje ya escribía el contrato, y ahora **gana una lectura**.
+   Lo que evita es tener que *acordarse*, que es justo lo que el framework no confía a nadie. Y
+   tiene una consecuencia que no se ve al escribirla: una skill **nueva** de puerta `roto` queda
+   vigilada por `parte_bug_guard` **sin cablear nada**, porque su puerta sale del manifiesto y
+   no de una lista en el guard. Si la skill declara varias, la tool avisa en vez de elegir sola.
+
+   **Los tres campos de dominio cerrado se validan en escritura** — `scope_guard` deniega el
+   contrato si alguno queda fuera de su enum, con escotilla para repararlo. Omitirlos es
+   válido (contratos previos); escribirlos mal, no:
+
+   | Campo | Acepta | Qué pasaba sin validar |
+   |---|---|---|
+   | `puerta` | `roto` · `construir` · `entender` · `revisar` | un typo dejaba **mudo** al guard que lo lee |
+   | `bash_write_policy` | `block_in_scoped` (default) · `off` | un typo, mayúsculas o cadena vacía **apagaban el bloqueo de Bash** |
+   | `active` | booleano real | `"false"` como string es *truthy*: seis lectores lo creían encendido |
+
+   Los tres fallaban hacia el lado inseguro, porque en los tres la rama por defecto era la
+   permisiva. Se normaliza mayúsculas y espacios en los dos primeros. Es el único campo del contrato que describe la INTENCIÓN y no
+   el alcance, y existe para que los guards sepan qué exigirle a la tarea: con `roto`, la
+   puerta que más se salta el protocolo, `parte_bug_guard` avisa si se edita sin un
+   parte-bug válido. Sin este campo las cuatro puertas eran doctrina que nada leía.
 2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`.
    **Pérdida declarada:** este artefacto vive en `.nexus/` (ignorado, borrable con `git clean`). Es estado efímero de sesión/tarea: nada aquí debe asumirse persistente más allá de la sesión — lo que deba sobrevivir va a un artefacto versionado. Esto **enciende** el
    scope-guard (el hook empieza a denegar fuera de scope). Schema:
@@ -48,6 +78,7 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 ```json
 {
   "active": true,
+  "puerta": "roto",
   "task": "<una línea>",
   "criterio": "<condición verificable de 'listo'>",
   "scope_in":  ["src/loader.py", "tests/test_loader.py"],

@@ -34,4 +34,14 @@ fi
 
 "$PY" "$TOP/hooks/check-encoding.py"    || exit 1
 "$PY" "$TOP/hooks/check-consistency.py" || exit 1
+
+# 3) test_ciclo_roto.py — banco del CICLO de la puerta «roto» (nexus/EVAL_banco-ciclo-roto.md).
+#    Los fixtures prueban cada pieza por separado y estaban TODOS verdes cuando aparecieron los
+#    4 falsos positivos del piloto: esos salieron de usarlas JUNTAS. Este corre el conjunto.
+#    Va aca y no solo en CI porque el arco entero abrio reconciliando W2 — un verificador
+#    correcto que nadie ejecuta produce el mismo resultado que no tenerlo.
+BANCO="$TOP/nexus/tools/test_ciclo_roto.py"
+if [ -f "$BANCO" ]; then
+    "$PY" "$BANCO" --quiet || exit 1
+fi
 exit 0

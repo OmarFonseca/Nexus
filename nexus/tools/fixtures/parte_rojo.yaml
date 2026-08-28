@@ -1,0 +1,41 @@
+# Fixture — DEBE hacer TRONAR a check_procedencia.
+# Si algun dia da VERDE, el gate esta roto y su verde no vale nada.
+tarea: fixture de procedencia
+nivel: L2
+
+# 1. cardinalidad SIN bloque de procedencia
+guardas: 7
+
+# 2. enumeracion SIN procedencia
+archivos_tocados: [a.py, b.py, c.py]
+
+# 3. AUSENCIA sin salida_vacia_declarada ni exit_code
+otros_escritores:
+  n: 0
+  procedencia:
+    comando: "rg -l 'slots' src/"
+    salida: ""
+
+# 4. cardinalidad cuyo valor NO aparece en la salida
+fuentes:
+  n: 9
+  procedencia:
+    comando: "rg -c 'config' src/"
+    salida: |
+      src/a.py:2
+      3 matches
+
+# 5. ausencia con exit_code de ERROR
+modulos_que_leen:
+  n: 0
+  procedencia:
+    comando: "rg -l 'noexiste' /ruta/mala"
+    salida: ""
+    salida_vacia_declarada: true
+    exit_code: 2
+
+# --- controles negativos: NO deben marcarse ---
+decision: "se corrige solo el dispatcher"
+justificacion: "el resto de la familia no esta en alcance"
+riesgo_percibido: "puede haber una octava guarda"
+sospecha: "[H] quiza haya mas escritores"

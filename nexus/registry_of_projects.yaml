@@ -135,3 +135,20 @@ projects:
     stack_profiles_applied:
       - python-fastapi
     mode: profile
+  - project_id: orderflow
+    repo_path: C:/Users/mixtli.fonseca/proyectos/orderflow
+    registered_at: "2026-08-27T06:23:48Z"
+    last_inventory_hash: 3e03615c530ba3a55dcbc4d228e146cf2c232254
+    last_inventory_run_id: prep-20260827T001900
+    last_seen: "2026-08-27T06:23:48Z"
+    last_nexus_action: inventory
+    pipeline_status:
+      inventory: done
+      discover: not_started
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied: []
+    mode: unknown_stack

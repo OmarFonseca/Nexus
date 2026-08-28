@@ -5,7 +5,7 @@ description: NEXUS Capa K (eje bootstrap) — el gate adversarial. Recibe reglas
 
 # NEXUS-RULE-VALIDATOR v1.27.0 · Capa K — Gate Adversarial del Bootstrap
 
-> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.29.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 RULE-VALIDATOR responde: *"¿estas reglas candidatas merecen volverse contrato — o son ambiguas,
 contradictorias o incompletas?"*
@@ -18,7 +18,7 @@ es su hogar concreto. Evita que NEXUS le dé estructura autoritativa a basura ("
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-rule-validator
 layer: K
 runtime_mode: interactive
@@ -129,7 +129,7 @@ SENTINEL reconcilia la regla contra él. "Validada" != "verdadera".
 
 ## Compliance (CORE §18)
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
-- [x] `nexus_core_version: 1.28.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.29.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Reusa `evaluation_protocol.md` (seis sombreros) — anti-sesgo estructurado, no Phase C.
 - [x] El azul integra, NO decide (§3) · veredictos NUNCA canónicos · anti-fabricación de IDs (§8).
 - [x] Garantía honesta (§2.6): regla validada = intención, no verdad · Shadow Mode (§2 R8).

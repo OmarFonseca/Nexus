@@ -13,8 +13,9 @@
 # - `divergencia_invocacion` registra lo que el SKILL.md declara por NOMBRE de
 #   skill (requires:[...] / bloques "QUE SIGUE") vs el artefacto que realmente
 #   chequea. Reescribir esas declaraciones es F-M3.
-# - `estado: retirada` conserva la fila (append-only). Hoy: 33/33 activa —
-#   ninguna contraccion antes del re-audit (audit_ledger congelado en 1.19.0, H-03).
+# - `estado: retirada` conserva la fila (append-only). Hoy: 31 activa / 2 retirada
+#   (nexus-impact, nexus-trace — 2026-08-26). El gate H-03 quedo satisfecho por el
+#   re-audit del 2026-08-17, asi que la contraccion ya es admisible.
 # - metricas.disparos: no_computable — no existe fuente de conteo (H-14);
 #   se declara, no se escribe a mano.
 
@@ -164,7 +165,7 @@ skills:
       - {artefacto: reconciliation, patron: "_state.yaml#reconciliation[]", contrato: reconciliation.contract.md}
     divergencia_invocacion: 'requires: [nexus-inventory]; "QUE SIGUE" -> prepare/testing por nombre'
     solapes:
-      - {con: nexus-impact, donde: motor CORE §10.1 compartido, resolucion: declarado y correcto — sentinel reacciona, impact planea; no es solape a resolver}
+      - {con: nexus-impact, donde: motor CORE §10.1 compartido, resolucion: "MOOT 2026-08-26 — impact retirada; el motor §10.1 queda con un solo consumidor (sentinel). No era solape a resolver ni antes"}
       - {con: nexus-testing, donde: validacion conductual/contradiccion (S6), resolucion: dueno unico — drift es de sentinel}
     metricas: {disparos: no_computable, hallazgo: units invalidadas}
     estado: activa
@@ -183,8 +184,8 @@ skills:
       - {artefacto: registry_of_projects, rol: update, nota: "solo last_seen"}
     divergencia_invocacion: 'ROUTE delega a CORE §24.1 (tabla por nombre de skill); VERIFY invoca sentinel --detect_only por nombre'
     solapes:
-      - {con: nexus-impact, donde: "vista --impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint deberia delegar (F-M3)}
-      - {con: nexus-trace, donde: drill-into de BR/flow (S7), resolucion: trace manda}
+      - {con: nexus-impact, donde: "vista --impact=<node> con algoritmo propio (S3)", resolucion: "RESUELTO 2026-08-26 — entrypoint manda: impact retirada (0 usos vs 62). La vista propia deja de ser duplicacion y pasa a ser la fuente"}
+      - {con: nexus-trace, donde: drill-into de BR/flow (S7), resolucion: "RESUELTO 2026-08-26 — entrypoint manda para el drill-into: trace retirada (0 usos)"}
     metricas: {disparos: no_computable, hallazgo: acciones propuestas aceptadas}
     estado: activa
 
@@ -202,7 +203,7 @@ skills:
       - {artefacto: claude_md_nexus, patron: "CLAUDE.md ## NEXUS", nota: productor unico (CORE §24.3)}
     divergencia_invocacion: 'invoca 6 skills con Skill tool (unico orquestador legitimado); template §4.1 materializa el routing §24.1 (H-11)'
     solapes:
-      - {con: nexus-fix, donde: MODO RESOLUCION de fix es un segundo orquestador (H-13), resolucion: pendiente de re-audit — sin decision en F-M1}
+      - {con: nexus-fix, donde: MODO RESOLUCION de fix es un segundo orquestador (H-13), resolucion: "RESUELTO 2026-08-26 — STATU QUO, fronteras distintas por clase de trabajo: prepare orquesta PRODUCCION DE CONOCIMIENTO (insumo: el repo; producto: _decision_log, _state, CLAUDE.md ## NEXUS), fix orquesta RESOLUCION DE UN DEFECTO (insumo: un reporte de bug; producto: fix_log, structural_debts). [D] 0 solapamiento observable en 80 invocaciones reales (24 de prepare + 56 de fix, history.jsonl 2026-08-26): ninguna de prepare trae un defecto, ninguna de fix pide correr el pipeline. Coincidir en el verbo orquestar no es solaparse. NO fusionar, no mover codigo. Ver DECISIONES-AUDITORIA-2026-08.md#d2b"}
     metricas: {disparos: no_computable, hallazgo: cadenas completadas sin halt}
     estado: activa
 
@@ -219,13 +220,14 @@ skills:
         condicion: fuente de bug presente
         si_falta: bloquea
       - {artefacto: drift, condicion: "sentinel_freshness <= 48h", si_falta: avisa, producido_por: nexus-sentinel, nota: warn_and_stamp}
+      - {artefacto: parte_bug, patron: '.nexus/_parte-bug-*.yaml', condicion: 'puerta roto con contrato activo', si_falta: avisa, producido_por: nexus-explorar, enforcado_por: hooks/parte_bug_guard.py, nota: 'verdad de 2026-08-24: guard cableado en PreToolUse, AVISANDO con evento en evlog. Promocion a `bloquea` cuando la metrica junte >=2 avisos ignorados-y-dolidos de uso normal (PROMOTION.md). Declararlo `bloquea` hoy seria declarado-sin-implementar.'}
     produce:
       - {artefacto: fix_log, patron: ".nexus/fix_log.yaml"}
-      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", nota: "productor real desde 2026-08-18 (P.4.5 mejoras adyacentes); antes estaba declarado sin ninguna fase que lo escribiera"}
+      - {artefacto: structural_debts, patron: ".nexus/structural_debts.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", nota: "fue productor real 2026-08-18 -> 2026-08-26. La CLASIFICACION de deuda estructural en P.4.5 se conserva; lo que se retira es su persistencia — ver el SKILL.md de nexus-fix"}
     divergencia_invocacion: 'requires: [nexus-registry]; MODO RESOLUCION invoca debug/correct por nombre; deriva a design/build, sentinel, bugs, entrypoint (hub: ~21 aristas)'
     solapes:
       - {con: nexus-bugs, donde: dos maquinas de estado del mismo defecto (S5), resolucion: formalizar sincronia como contrato de artefacto — no fusionar}
-      - {con: nexus-prepare, donde: orquestacion (H-13), resolucion: pendiente de re-audit}
+      - {con: nexus-prepare, donde: orquestacion (H-13), resolucion: "RESUELTO 2026-08-26 — STATU QUO, ver la fila espejo en nexus-prepare. Fronteras distintas por clase de trabajo; 0 solapamiento en 80 invocaciones reales. Lo que SI sigue abierto de H-13 y NO es este solape: fix invoca debug/correct por nombre (R.3, R.5) sin declararlo en requires — defecto de contrato, no de frontera"}
       - {con: nexus-audit, donde: kill-check six-hats (S9), resolucion: doctrina comun, correcto}
     metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas vs refutadas}
     estado: activa
@@ -242,7 +244,7 @@ skills:
       - {artefacto: fix_log, rol: update, nota: "seccion #debug"}
     divergencia_invocacion: 'requires: [nexus-fix]; "Siguiente paso" -> fix --confirm por nombre'
     solapes:
-      - {con: las-4, donde: protocolo E-I-A-C duplicado con redaccion distinta (S2), resolucion: debug manda en proyectos NEXUS; doctrina comun pendiente (post-re-audit)}
+      - {con: las-4, donde: protocolo E-I-A-C duplicado con redaccion distinta (S2), resolucion: "RESUELTO 2026-08-26 — NUCLEO EXTRAIDO a nexus/GUIA-DEPURACION.md, que ambas referencian; las periferias se quedan con su razon. Lo comun (4 gates de confianza, umbral anti-drift, disciplina de evidencia, doble pasada, contenido no confiable, handle de correlacion) es de la guia; lo propio de debug (A-08 anti-anclaje, clausula M2 runtime-gana-a-BR, escala graduada, modo automatico) se queda aca porque exige fix_log y registry, que las-4 no puede suponer. debug sigue mandando en proyectos NEXUS. Acoplamiento en framework_coupling B35. Ver DECISIONES-AUDITORIA-2026-08.md#d2a"}
       - {con: nexus-testing, donde: validacion estructural/regresion (S6), resolucion: dueno unico por territorio}
     metricas: {disparos: no_computable, hallazgo: hipotesis confirmadas por runtime}
     estado: activa
@@ -317,7 +319,7 @@ skills:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
     produce:
       - {artefacto: code_review_report, patron: ".nexus/code_review_reports/<ISO>.yaml"}
-      - {artefacto: quality_history, patron: ".nexus/quality_history/<fecha>.yaml"}
+      - {artefacto: quality_history, patron: ".nexus/quality_history/<fecha>.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", nota: "nada se pierde: el score vigente vive en _state.yaml#code_quality y la serie historica en code_review_reports/, que SI tiene lector"}
     divergencia_invocacion: 'requires: [nexus-inventory]; "todo fix_package entra por /nexus-fix" por nombre'
     solapes:
       - {con: nexus-audit, donde: forma reviewer adversarial (codigo vs conocimiento), resolucion: dominios distintos, no se fusiona}
@@ -359,7 +361,7 @@ skills:
       - {artefacto: design, patron: ".nexus/designs/DESIGN-<id>.md", nota: "status draft -> approved lo pone el architect"}
     divergencia_invocacion: 'requires: [nexus-registry]; "QUE SIGUE" -> /nexus-build por nombre'
     solapes:
-      - {con: nexus-trace, donde: andamiaje P.1 re-ensambla la vista BR<->codigo (S7), resolucion: trace manda; design deberia consumirla (F-M3)}
+      - {con: nexus-trace, donde: andamiaje P.1 re-ensambla la vista BR<->codigo (S7), resolucion: "RESUELTO 2026-08-26 — design manda: trace retirada (0 usos vs 34). El andamiaje P.1 deja de ser duplicacion"}
     metricas: {disparos: no_computable, hallazgo: designs aprobados}
     estado: activa
 
@@ -372,7 +374,7 @@ skills:
     requiere:
       - {artefacto: design, condicion: "status == approved", si_falta: bloquea, producido_por: nexus-design, aprobacion: architect}
     produce:
-      - {artefacto: build_log, patron: ".nexus/builds/BUILD-<id>.yaml"}
+      - {artefacto: build_log, patron: ".nexus/builds/BUILD-<id>.yaml", estado: retirada, fecha_retiro: "2026-08-26", razon: "0 lectores por ruta Y 0 por nombre — Prueba 3 + chequeo nominal sobre 115 archivos (2026-08-26). El chequeo nominal es el CONTROL que valida el metodo: rescato a bootstrap_validated y remediation_plan, que si tenian consumo invisible por ruta, y no rescato a este", reapertura: "se reabre cuando exista un consumidor declarado — una skill, un hook o un check que LEA el artefacto. Escribirlo de nuevo sin lector es volver al punto de partida", consecuencia_declarada: "con este retiro nexus-build queda SIN artefacto durable: su unica salida pasa a ser working_tree_changes. Nada operativo se rompe (el halt already_built de P.2 se decide LEYENDO EL CODIGO, no este archivo), pero el enlace auditable DESIGN -> construido desaparece y nada lo reemplaza. Alternativa barata si el architect la quiere: un campo built_at/build_outcome en el propio DESIGN, que ya tiene lector"}
       - {artefacto: working_tree_changes}
     divergencia_invocacion: 'requires: [nexus-design]; handoff -> validate/testing/registry por nombre'
     solapes:
@@ -463,7 +465,15 @@ skills:
       - {con: nexus-entrypoint, donde: "--impact=<node> con algoritmo propio (S3)", resolucion: impact manda; entrypoint delega (F-M3)}
       - {con: nexus-explorar, donde: delimitar que toca un cambio antes de editar, resolucion: explorar barre territorio en vivo; impact consulta conocimiento modelado — complementarios, frontera a doctrina de puertas}
     metricas: {disparos: no_computable, hallazgo: impactos que evitaron ediciones fuera de alcance}
-    estado: activa
+    estado: retirada
+    retiro:
+      fecha: "2026-08-26"
+      razon: "0 usos en 401 invocaciones / 0 artefactos — auditoria 2026-08-26 (AUDITORIA-USO-REAL.md). Lado nunca-usado del solape S3 con nexus-entrypoint (62 usos)."
+      hereda: nexus-entrypoint
+      que_hereda: "la vista --impact=<node>, que entrypoint ya implementa (Fase 2.6). La resolucion S3 se invierte: manda quien corrio."
+      salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
+      reapertura: "se reabre con >=2 ocurrencias documentadas de la necesidad de blast radius on-demand que entrypoint no haya podido cubrir. LA EVIDENCIA DE REAPERTURA ES USO Y SOLAPE, NUNCA DISCO: esta skill declara `produce: efimero`, asi que un conteo de artefactos —en cero o en mil— no dice nada sobre ella. Quien reevalue este retiro y se apoye en el disco esta midiendo el metodo, no la skill."
+      ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-trace
     tipo: companion
@@ -482,7 +492,15 @@ skills:
       - {con: nexus-design, donde: andamiaje P.1 (S7), resolucion: trace manda}
       - {con: nexus-entrypoint, donde: drill-into (S7), resolucion: trace manda}
     metricas: {disparos: no_computable, hallazgo: consultas resueltas sin releer fuentes}
-    estado: activa
+    estado: retirada
+    retiro:
+      fecha: "2026-08-26"
+      razon: "0 usos en 401 invocaciones / 0 artefactos — auditoria 2026-08-26 (AUDITORIA-USO-REAL.md). Lado nunca-usado del solape S7 con nexus-design (34 usos, 14 designs)."
+      hereda: nexus-design
+      que_hereda: "el re-ensamblado BR<->codigo<->test del andamiaje P.1, que design ya hace. El drill-into de entrypoint (S7) queda con entrypoint."
+      salvedad: "su contrato declara `produce: efimero`, asi que el conteo de artefactos NO es evidencia. El retiro descansa en los 0 usos escritos y en la resolucion de solape, no en el 0 de disco."
+      reapertura: "se reabre con >=2 ocurrencias documentadas de una consulta de trazabilidad que ni design P.1 ni el drill-into de entrypoint hayan podido resolver. LA EVIDENCIA DE REAPERTURA ES USO Y SOLAPE, NUNCA DISCO: esta skill declara `produce: efimero`, asi que un conteo de artefactos —en cero o en mil— no dice nada sobre ella. Quien reevalue este retiro y se apoye en el disco esta midiendo el metodo, no la skill."
+      ver: nexus/DECISIONES-AUDITORIA-2026-08.md#d1
 
   - id: nexus-capture
     tipo: companion
@@ -546,11 +564,12 @@ skills:
       - {artefacto: nexus_dir, si_falta: avisa, nota: "H-10 cerrado 2026-08-18: el Paso 0 detecta la ausencia y ofrece /atlas; sigue en modo degradado si el architect lo pide. Aviso, no bloqueo — sin evidencia de dano (PROMOTION contador 0)"}
     produce:
       - {artefacto: parte_exploracion, patron: ".nexus/_parte-<tarea>.yaml"}
+      - {artefacto: parte_bug, patron: ".nexus/_parte-bug-*.yaml", nota: "especializacion del parte para la puerta roto (nexus/SPEC-PARTE-BUG.md). Plantilla en skills/nexus-explorar/assets/_parte-bug.yaml; validado por nexus/tools/check_procedencia.py. Lo consume nexus-fix"}
       - {artefacto: familias, patron: "docs/nexus/familias.yaml"}
       - {artefacto: metricas_exploracion, patron: "docs/nexus/metricas-exploracion.yaml"}
     divergencia_invocacion: 'deriva a /atlas (repos sin NEXUS) por nombre'
     solapes:
-      - {con: nexus-impact, donde: delimitar el alcance pre-edicion, resolucion: complementarios (territorio vivo vs conocimiento modelado)}
+      - {con: nexus-impact, donde: delimitar el alcance pre-edicion, resolucion: "MOOT 2026-08-26 — impact retirada; explorar queda como unica via de delimitacion pre-edicion"}
     metricas: {disparos: no_computable, hallazgo: partes cuyo alcance contuvo el diff real}
     estado: activa
 
@@ -585,7 +604,7 @@ skills:
       - {artefacto: working_tree_changes, nota: fix aplicado; fingerprint a engram, sin artefacto de archivo propio}
     divergencia_invocacion: 'deriva a fix->debug en proyectos NEXUS por nombre'
     solapes:
-      - {con: nexus-debug, donde: E-I-A-C duplicado (S2), resolucion: debug manda en NEXUS; degradacion de las-4 a doctrina comun DIFERIDA al re-audit; activa hasta entonces}
+      - {con: nexus-debug, donde: E-I-A-C duplicado (S2), resolucion: "RESUELTO 2026-08-26 — NUCLEO EXTRAIDO a nexus/GUIA-DEPURACION.md, que ambas referencian. las-4 NO se degrada a doctrina: el diff medido mostro que no habia una doctrina y una copia sino un nucleo identico y dos periferias que divergieron con razon. las-4 conserva su periferia (quick profile y sus triggers, telemetria, outputs por fase, escala porcentual, fix discipline, code hygiene, execution loop, la voz) y sigue siendo la via en repos SIN NEXUS. Acoplamiento en framework_coupling B35"}
     metricas: {disparos: no_computable, hallazgo: bugs cerrados con causa raiz}
     estado: activa
 
@@ -638,3 +657,39 @@ skills:
       - {con: nexus-create-skills, donde: S8, resolucion: fusion candidata — DIFERIDA al re-audit; activa hasta entonces}
     metricas: {disparos: no_computable, hallazgo: agentes derivados en uso}
     estado: activa
+
+  # ---------- EFIMERAS OBSERVADAS (nunca versionadas; se registran para cerrar el punto 6) ----------
+  # No son contraccion del catalogo: NUNCA tuvieron fila ni commit (`git log --all -- skills/<x>`
+  # vacio, verificado 2026-08-27). Corrieron de verdad en una sesion y se borraron sin pasar por el
+  # manifiesto. La fila existe para que el punto 6 del check distinga "skill efimera ya explicada"
+  # de "skill con uso real que nadie declaro", que es lo que ese punto debe cazar.
+
+  - id: graphify
+    tipo: efimera_externa
+    capa: n/a
+    runtime_mode: mechanical
+    puertas: []
+    proposito: herramienta externa (Graphify) instalada un dia para evaluarla sobre ~/.claude
+    requiere: []
+    produce: []
+    divergencia_invocacion: 'n/a — nunca declaro contrato'
+    solapes: []
+    metricas: {disparos: 57, ventana: "2026-08-23 (un dia)", fuente: transcripts}
+    estado: retirada
+    fecha_retiro: "2026-08-23"
+    razon: "instalada para la evaluacion de nexus/DESIGN_graphify-que-aporta-a-nexus.md y desinstalada al terminar. Nunca fue del catalogo NEXUS"
+
+  - id: medir-capa-c
+    tipo: efimera_local
+    capa: n/a
+    runtime_mode: mechanical
+    puertas: []
+    proposito: skill ad-hoc de una sesion de medicion; sin contrato ni artefacto declarado
+    requiere: []
+    produce: []
+    divergencia_invocacion: 'n/a — nunca declaro contrato'
+    solapes: []
+    metricas: {disparos: 31, ventana: "2026-08-25 (un dia)", fuente: transcripts}
+    estado: retirada
+    fecha_retiro: "2026-08-25"
+    razon: "creada y borrada en la misma sesion, sin commit. Se registra porque corrio, no porque haya sido catalogo"

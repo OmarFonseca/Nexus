@@ -122,6 +122,40 @@ def main():
             if why:
                 problems.append((f, why))
 
+    # ── YAML que no parsea (familia pilar-escribe-yaml-sin-validar-el-parse) ──────────────
+    # `yaml_guard.py` cubre Write y Edit, y DECLARA no ver las escrituras por Bash (heredoc,
+    # `cat >>`, `python -c`): el hook de Bash no puede saber que archivo produce un comando
+    # arbitrario sin ejecutarlo. Esa via existe y se usa — el propio registry roto salio de ahi.
+    # Aca se cierra en el ultimo punto donde todavia se puede: lo que entra al commit.
+    #
+    # Se valida el contenido STAGED, no el del working tree: el commit lleva lo staged, y un
+    # archivo arreglado sin re-stagear pasaria un check que mirase el disco mientras commitea
+    # la version rota.
+    yaml_malos = []
+    try:
+        import yaml
+        for f in (args or staged_files()):
+            if not f.lower().endswith((".yaml", ".yml")):
+                continue
+            try:
+                crudo = open(f, "rb").read() if args else staged_bytes(f)
+                yaml.safe_load(crudo.decode("utf-8", "replace"))
+            except Exception as e:
+                yaml_malos.append((f, str(e).replace("\n", " ")[:200]))
+    except ImportError:
+        sys.stderr.write("[NEXUS pre-commit] aviso: sin PyYAML, no se valida el parse de los "
+                         ".yaml staged\n")
+
+    if yaml_malos:
+        w = sys.stderr.write
+        w("\n[NEXUS pre-commit] BLOQUEADO - YAML que no parsea:\n")
+        for f, why in yaml_malos:
+            w("  - %s: %s\n" % (f, why))
+        w("\n  Un artefacto YAML invalido no le da error a quien lo escribio: se lo da al proximo\n")
+        w("  que intente leerlo, en otra sesion y por otro motivo. Arreglalo y re-stagealo.\n")
+        w("  Bypass deliberado (solo si sabes lo que haces): git commit --no-verify\n\n")
+        return 1
+
     if problems:
         w = sys.stderr.write
         w("\n[NEXUS pre-commit] BLOQUEADO - corrupcion de encoding (contrato CORE 19):\n")

@@ -94,6 +94,33 @@ def commits_desde(repo, base):
         return None
 
 
+def _hooks_declarados(repo):
+    """Actores declarados en los WIRING — el DENOMINADOR del enforcement.
+
+    Se lee de la fuente DECLARATIVA, nunca del log: el log solo conoce a los que ya emitieron,
+    y preguntarle "cuantos hay" es pedirle el inventario a quien solo ve lo presente. Reusa
+    check_wiring en vez de reimplementar la resolucion de actor, para que B27 no pueda
+    divergir entre los dos lectores. Set vacio = denominador no legible (proyecto cliente,
+    donde los instaladores no viven en el repo)."""
+    try:
+        from check_wiring import wiring_de, dir_de_hooks, actor_de, INSTALADORES
+    except Exception:
+        return set()
+    actores = set()
+    for inst in INSTALADORES:
+        try:
+            if not inst.is_file():
+                continue
+            wiring, err = wiring_de(inst)
+            if err:
+                continue
+            hdir = dir_de_hooks(inst)
+            for _e, _m, script, _t in wiring:
+                actores.add(actor_de(hdir / script, script))
+        except Exception:
+            continue
+    return actores
+
 def dias_desde(iso):
     try:
         s = str(iso).replace("Z", "+00:00")
@@ -333,12 +360,176 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # verificacion de fichas — resultado del runner que se lanzo en background al abrir la
+    # sesion ANTERIOR (.nexus/_verificacion.json). Es asincrono a proposito: la corrida completa
+    # mide 26.8 min y el camino feliz 137 s, asi que en linea multiplicaria el arranque por 20.
+    # Por eso el bloque SIEMPRE fecha su dato: un resultado de otro dia sigue sirviendo, pero
+    # el lector tiene que saber que no es de hoy.
+    try:
+        vp = os.path.join(repo, ".nexus", "_verificacion.json")
+        if os.path.isfile(vp):
+            with open(vp, encoding="utf-8", errors="replace") as fh:
+                v = json.load(fh)
+            if v.get("completo"):
+                res = v.get("resultados", [])
+                cuenta = {}
+                for r in res:
+                    cuenta[r.get("clase", "?")] = cuenta.get(r.get("clase", "?"), 0) + 1
+                gen = str(v.get("generado", ""))[:10]
+                hoy = datetime.now(timezone.utc).date().isoformat()
+                # NUNCA "muerta" ni "sana": se nombra lo observado, con su fecha
+                orden = ("FALLA", "NO_VERIFICABLE", "abierto_sin_verificador", "PASA",
+                         "descartado_sin_verificador")
+                partes_txt = [f"{cuenta[c]} {c}" for c in orden if c in cuenta]
+                for c in cuenta:
+                    if c not in orden:
+                        partes_txt.append(f"{cuenta[c]} {c}")
+                sufijo = "" if gen == hoy else f" · resultado de {gen}"
+                L.append(f"  verificacion de fichas: {' · '.join(partes_txt)}{sufijo}")
+                if cuenta.get("FALLA"):
+                    ids = [r["id"] for r in res if r.get("clase") == "FALLA"][:3]
+                    alertas.append("verificadores en FALLA (el defecto volvio): "
+                                   + ", ".join(str(i) for i in ids))
+                sin_ver = [r["id"] for r in res if r.get("clase") == "abierto_sin_verificador"]
+                if sin_ver:
+                    L.append(f"  fichas sin verificar: {len(sin_ver)} — "
+                             + ", ".join(str(i) for i in sin_ver[:4]))
+                huecos = [r["id"] for r in res
+                          if str(r.get("id", "")).startswith("HUECO-")
+                          and r.get("clase") in ("FALLA", "abierto_sin_verificador")]
+                if huecos:
+                    L.append(f"  huecos abiertos: {len(huecos)} — "
+                             + ", ".join(str(i) for i in huecos[:4]))
+                if v.get("saltadas"):
+                    L.append(f"    saltadas por clase (corre --all): {len(v['saltadas'])}")
+        # su ausencia NO es un hallazgo: la primera sesion en un repo todavia no tiene dato,
+        # y el hook de background pudo no haber terminado. Silencio, no aviso.
+    except Exception:
+        pass
+
+    # skills: uso y solapes activos (cache _skills.json, escrito por el mismo disparo de
+    # background que la verificacion). Lo que se nombra es lo OBSERVADO — "sin uso en 30d" con
+    # su ultima fecha, nunca "muerta": el sensor mira una ventana movil, no una lapida, y una
+    # skill puede actuar por hook, por regla de CLAUDE.md o leida como referencia sin dejar
+    # atribucion (skill_metrics, seccion QUE NO MIDE).
+    try:
+        sp = os.path.join(repo, ".nexus", "_skills.json")
+        if os.path.isfile(sp):
+            with open(sp, encoding="utf-8", errors="replace") as fh:
+                sk = json.load(fh)
+            gen = str(sk.get("generado", ""))[:10]
+            hoy = datetime.now(timezone.utc).date().isoformat()
+            suf = "" if gen == hoy else f" · dato de {gen}"
+            if not sk.get("evaluable", True):
+                # ceros con el sensor mudo se leerian como "nadie usa las skills": el peor
+                # modo de falla, porque parece un hallazgo
+                L.append("  skills: NO EVALUABLE — el sensor de uso esta mudo "
+                         "(attributionSkill ausente); NO leer los ceros como caida de uso")
+            else:
+                sr = sk.get("sin_registro", []) or []
+                if sr:
+                    muestra = ", ".join(
+                        f"{d['skill']} (ultimo uso {d['ultimo']})" if d.get("ultimo")
+                        else f"{d['skill']} (sin registro en la ventana)" for d in sr[:3])
+                    L.append(f"  skills sin uso en 30d: {len(sr)} — {muestra}{suf}")
+                act = [p for p in (sk.get("pares") or []) if p.get("clase") == "activo"]
+                urg = [p for p in act if p.get("sin_resolver")]
+                if act:
+                    linea = f"  solapes activos: {len(act)} de {len(sk.get('pares') or [])} pares"
+                    if urg:
+                        linea += (" · sin resolucion: "
+                                  + ", ".join(f"{p['a']}~{p['b']}" for p in urg[:2]))
+                    L.append(linea + suf)
+    except Exception:
+        pass
+
+    # iniciativas en curso: avance y REGRESIONES. Se lee el estado que dejo la ultima corrida de
+    # progreso.py — el parte no ejecuta verificadores (algunos tardan), solo publica lo ultimo
+    # calculado. Una regresion es lo unico que sube a `alertas`: que algo que YA funcionaba
+    # dejara de funcionar es la unica clase de rojo que no puede esperar a que alguien mire.
+    try:
+        for ep in sorted(glob.glob(os.path.join(repo, ".nexus", "_progreso-*.json"))):
+            with open(ep, encoding="utf-8", errors="replace") as fh:
+                pr = json.load(fh)
+            regs = pr.get("regresiones") or []
+            nom = str(pr.get("plan", "")).replace("_plan-", "").replace(".md", "")
+            if regs:
+                ids = ", ".join(str(g.get("id")) for g in regs[:4])
+                alertas.append(f"REGRESION en {nom}: {ids} estaba(n) en PASA y volvio(eron) a "
+                               f"FALLA. Algo que ya funcionaba dejo de funcionar")
+            else:
+                est = pr.get("estados") or {}
+                pend = sum(1 for v in est.values() if v in ("pendiente", "FALLA"))
+                if est:
+                    L.append(f"  iniciativa {nom}: {len(est) - pend}/{len(est)} checkpoints en "
+                             f"verde · sin regresiones")
+    except Exception:
+        pass
+
     # partes de exploracion pendientes (efimeros que sobrevivieron a la tarea)
     try:
         partes = glob.glob(os.path.join(repo, ".nexus", "_parte-*.yaml"))
         if partes:
             L.append(f"  partes de exploracion sin depositar: {len(partes)} "
                      "(" + ", ".join(os.path.basename(p) for p in partes[:5]) + ")")
+    except Exception:
+        pass
+
+    # distancia en commits del ancla de cada artefacto mayor. Un artefacto anclado
+    # 74 commits atras tuvo 41% de sus citas rotas (adv, 2026-08-26): la antiguedad
+    # del ancla predice la rotura, y sin esta linea solo se descubre auditando.
+    try:
+        anclas, verificadas = [], []
+        for rel in ("flows.yaml", "operational_map.yaml", "coverage_ledger.yaml"):
+            ap = os.path.join(repo, ".nexus", rel)
+            if not os.path.isfile(ap):
+                continue
+            # el campo vive en la cabecera o al final (flows.yaml lo pone en la
+            # linea 10691): se miran las dos puntas sin cargar el archivo entero
+            with open(ap, encoding="utf-8", errors="replace") as fh:
+                cab = fh.read(4000)
+                try:
+                    fh.seek(max(0, os.path.getsize(ap) - 4000))
+                    cola = fh.read()
+                except Exception:
+                    cola = ""
+            todo = cab + "\n" + cola
+            m = re.search(r"^repo_hash_at_update:\s*['\"]?([0-9a-f]{7,40})['\"]?",
+                          todo, re.M)
+            # citas_verificadas_at es OTRO hecho: contra que commit se verificaron las
+            # citas file:line. Un artefacto puede tener el ancla vieja y las citas al dia.
+            v = re.search(r"^citas_verificadas_at:\s*['\"]?([0-9a-f]{7,40})['\"]?",
+                          todo, re.M)
+            if v:
+                rv = subprocess.run(["git", "rev-list", "--count", f"{v.group(1)}..HEAD"],
+                                    cwd=repo, capture_output=True, text=True, timeout=10)
+                if rv.returncode == 0 and rv.stdout.strip().isdigit():
+                    verificadas.append((rel, int(rv.stdout.strip())))
+            if not m:
+                continue
+            r = subprocess.run(["git", "rev-list", "--count", f"{m.group(1)}..HEAD"],
+                               cwd=repo, capture_output=True, text=True, timeout=10)
+            if r.returncode == 0 and r.stdout.strip().isdigit():
+                anclas.append((rel, int(r.stdout.strip())))
+        if anclas:
+            anclas.sort(key=lambda x: -x[1])
+            L.append("  anclas de conocimiento: " +
+                     " · ".join(f"{n}: {d} commits" for n, d in anclas))
+            if verificadas:
+                verificadas.sort(key=lambda x: -x[1])
+                L.append("  citas verificadas: " +
+                         " · ".join(f"{n}: hace {d} commits" if d else f"{n}: al dia"
+                                    for n, d in verificadas))
+            # un ancla vieja con citas al dia NO es la misma alerta: la procedencia
+            # esta sana aunque el conocimiento no se haya re-derivado
+            al_dia = {n for n, d in verificadas if d == 0}
+            viejo = [n for n, d in anclas if d >= 50 and n not in al_dia]
+            if viejo:
+                alertas.append(
+                    f"{', '.join(viejo)} anclado a 50+ commits de HEAD — sus citas "
+                    "file:line pueden estar rotas sin que sentinel lo vea (ledger "
+                    "DESALINEACION-DE-ANCLAS-ENTRE-ARTEFACTOS). Cedazo: "
+                    "python nexus/tools/check_citas.py <repo>")
     except Exception:
         pass
 
@@ -371,6 +562,23 @@ def seccion_parte_de_guardia(repo, L, alertas):
     except Exception:
         pass
 
+    # nexus check-wiring: el veredicto del cableado entra al parte por la misma puerta que el
+    # manifiesto. Sin esto, W2 podia acertar y no cambiar nada — corria solo pero su hallazgo
+    # no llegaba a ningun lado. Es la propiedad "muta veredicto" de la terna del lazo cerrado.
+    try:
+        check_w = os.path.join(repo, "nexus", "tools", "check_wiring.py")
+        if os.path.isfile(check_w):
+            r = subprocess.run([sys.executable, check_w], cwd=repo,
+                               capture_output=True, text=True, timeout=20)
+            lineas = (r.stdout or "").strip().splitlines()
+            veredicto = lineas[-1] if lineas else "sin salida"
+            L.append(f"  nexus check-wiring (cableado): {veredicto}")
+            if "ROJO" in veredicto:
+                alertas.append("check-wiring en ROJO — hay un hook DECLARADO que no esta "
+                               "cableado o quedo huerfano. Correr python hooks/install/install.py")
+    except Exception:
+        pass
+
     # propiocepcion: 1 linea con la actividad del enforcement (presupuesto declarado: <=2)
     try:
         sys.path.insert(0, os.path.join(repo, "nexus", "tools"))
@@ -379,9 +587,22 @@ def seccion_parte_de_guardia(repo, L, alertas):
         if agg:
             fired = sum(n for (_a, _e, o), n in agg.items() if o == "fired")
             total = sum(agg.values())
-            actores = len({a for (a, _e, _o) in agg})
-            L.append(f"  enforcement: {total} evaluaciones de {actores} hooks · {fired} disparos "
-                     f"· {_ses(repo)} sesiones observadas")
+            con_eventos = {a for (a, _e, _o) in agg}
+            # El DENOMINADOR se lee del WIRING, nunca se cuenta del log: contarlo del log era
+            # el defecto. Un hook sin cablear no emite, luego no aparece, luego era invisible
+            # — el parte declaraba "N hooks" sin haber barrido los declarados, y "9 hooks"
+            # que eran 12 es la misma frase que "7 guardas" que eran 8.
+            declarados = _hooks_declarados(repo)
+            if declarados:
+                sin_ev = sorted(declarados - con_eventos)
+                cobertura = f"{len(declarados) - len(sin_ev)} de {len(declarados)} declarados con eventos"
+                if sin_ev:
+                    faltan = ", ".join(sin_ev[:3]) + (f" y {len(sin_ev) - 3} mas" if len(sin_ev) > 3 else "")
+                    cobertura += f" · SIN EVENTOS: {faltan}"
+            else:
+                cobertura = f"{len(con_eventos)} actores con eventos (denominador no legible)"
+            L.append(f"  enforcement: {total} evaluaciones · {fired} disparos "
+                     f"· {_ses(repo)} sesiones · {cobertura}")
     except Exception:
         pass
 
@@ -436,7 +657,7 @@ def main():
 
         L.append("")
         L.append("  -> Parti de .nexus/ (flows.yaml, registry/, audit.yaml), no de grep. Si el mapa "
-                 "esta desfasado, decilo antes de apoyarte en el. Y al hablar de comandos, aclara "
+                 "esta desfasado, dilo antes de apoyarte en el. Y al hablar de comandos, aclara "
                  "SIEMPRE de que ambiente: el catalogo completo y lo que un ambiente enciende NO "
                  "son lo mismo.")
 
@@ -444,8 +665,18 @@ def main():
     except Exception:
         sys.exit(0)
 
+    # El veredicto de los checks va al DETALLE, no solo a la pantalla: un sensor que imprime
+    # y no registra no deja rastro, y sin rastro no se puede reconstruir despues si aviso.
+    # Es la tercera propiedad de la terna del lazo cerrado (ver framework_coupling, doctrina).
+    veredictos = {}
+    for ln in L:
+        if "check-wiring (cableado):" in ln:
+            veredictos["wiring"] = "ROJO" if "ROJO" in ln else "VERDE"
+        elif "nexus check (skills.yaml):" in ln:
+            veredictos["manifest"] = "ROJO" if "ROJO" in ln else "VERDE"
+
     _ev(repo, "parte_de_guardia", "fired" if alertas else "passed",
-        lineas=ctx.count("\n") + 1, alertas=len(alertas))
+        lineas=ctx.count("\n") + 1, alertas=len(alertas), **veredictos)
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": ctx}}))

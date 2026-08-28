@@ -17,14 +17,14 @@ description: >
 # y reproducción que YA NO falle — ejecutados por el resolver, no supuestos.
 # El resolver GATEA (exit 2, archivo intacto); no adviertas por encima de él.
 
-# NEXUS-BUGS v1.28.0 · Capa K — Control de estado de defectos
+# NEXUS-BUGS v1.29.0 · Capa K — Control de estado de defectos
 
-> **Comply with NEXUS-CORE v1.28.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
+> **Comply with NEXUS-CORE v1.29.0** en `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 ## nexus_contract (Capa K — CORE §7.1)
 
 ```yaml
-nexus_core_version: 1.28.0
+nexus_core_version: 1.29.0
 skill_name: nexus-bugs
 layer: K
 runtime_mode: interactive
@@ -55,7 +55,7 @@ por el limite real del dominio, que si esta enforced.)*
 
 ```
 ====================================================
-  NEXUS-BUGS  v1.28.0  |  Capa K - control de estado de defectos
+  NEXUS-BUGS  v1.29.0  |  Capa K - control de estado de defectos
   proyecto : <basename(repo_root)>  |  run: iniciando
 ====================================================
 ```
@@ -123,7 +123,7 @@ Cuando fix/debug/correct trabajan sobre un defecto registrado en `docs/bugs/`:
 
 ## Compliance (CORE §18)
 
-- [x] `nexus_core_version: 1.28.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
+- [x] `nexus_core_version: 1.29.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22). Grados `[D]/[I]/[H]` en los cuerpos.
 - [x] `deletion: propose_only` · `git_actions: {commit: gated, push: forbidden}` (INV-007).
 - [x] Project Isolation: resuelve el repo vía `git rev-parse` — sin paths hardcodeados.

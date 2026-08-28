@@ -41,7 +41,7 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 
 | # | Si cambias… | Sincroniza… | Por qué |
 |---|---|---|---|
-| B1 | El **artefacto/schema que produce una skill** (p.ej. `operational_map.yaml` de MAP) | las skills **downstream que lo consumen** (pipeline: inventory→discover→map→extract→registry→audit; y consumidores de Capa K: impact, trace, entrypoint, gen_project_graph) | el consumidor parsea contra el schema viejo |
+| B1 | El **artefacto/schema que produce una skill** (p.ej. `operational_map.yaml` de MAP) | las skills **downstream que lo consumen** (pipeline: inventory→discover→map→extract→registry→audit; y consumidores de Capa K: `nexus-entrypoint`, `gen_project_graph.py`) — los ids **completos y con prefijo**, a proposito: esta fila nombraba `impact, trace` sin el `nexus-`, sobrevivio a su retiro del 2026-08-26 porque el barrido de referencias grepeaba `nexus-impact`, y quedo mandando a sincronizar dos skills que ya no existen | el consumidor parsea contra el schema viejo |
 | B2 | Agregas un **hook de Claude Code** | cablearlo en el `WIRING` del instalador correcto (`hooks/install/install.py` para hooks de framework · `skills/<skill>/install/install.py` para hooks de skill) + su README; correr el instalador regenera `settings.json` | `settings.json` es local/gitignored — sin el instalador el hook no corre en otras máquinas |
 | B3 | Agregas un **script nuevo en `hooks/`** o en `skills/*/hooks/` | verifica que `install.ps1`/`install.sh` lo distribuyan (hoy copian `hooks/` completo + el dir completo de cada skill) | si el instalador no lo copia, no llega por instalación-por-script |
 | B4 | Las **prohibiciones `CORE §24.2`** o los **invariantes del template `§24.3`** | el template de `nexus-prepare §4.1` (Regla 2 / Regla 3 / tabla de artefactos / Regla de arranque) | `§4.1` es el productor único de la sección `## NEXUS` del CLAUDE.md de proyecto |
@@ -60,14 +60,24 @@ Nada acá lo caza `check-consistency`. Es donde de verdad se rompe NEXUS sin avi
 | B20 | Agregas un **artefacto nuevo dentro de `.nexus/`** | clasificalo: ¿responde *"qué sabemos del sistema"* (→ se versiona) o *"qué está haciendo esta persona ahora"* (→ al bloque de ignore de `nexus-inventory` P.5)? Y sincroniza los cuatro lugares donde vive esa lista: `NEXUS-INV-004`, `CORE §5`, `inventory` P.5 y la regla de `CLAUDE.md` | Ignorar de más es peor que de menos: el conocimiento que no se commitea no viaja, `git clean -fd` lo borra, y quien clona arranca de cero. Es el defecto que INV-004 tuvo hasta v1.27.0 — el invariante de "inocuidad" impedía el beneficio central del framework |
 | B25 | Cambias la lista de lo que INV-004 ignora (agregas/quitas una excepción de caso-por-caso) | los MISMOS 6 lugares que la definen: `framework_invariants.yaml`, `CORE.md §5`, `nexus-inventory` P.5, `nexus-health`, `CLAUDE.md` del architect, y el `.gitignore` de cualquier proyecto YA migrado bajo la version anterior | v1.27.0 excepcionaba respaldos y `.nexus_preview/` shadow por juicio "ruido vs señal"; v1.28.0 lo revirtio el mismo dia porque el architect decidio que ese juicio no le toca a una skill. Un invariante que cambia de criterio DEJA HUERFANOS los repos ya migrados con el criterio viejo — no alcanza con cambiar la definicion, hay que re-aplicarla a lo ya migrado |
 | B26 | Tocas **`nexus/lexico_prohibido.yaml`** (agregas/quitas una forma, o una excepción) | corre el fixture: `python nexus/tools/check_lexico.py nexus/tools/fixtures/lexico_rojo.md` debe seguir dando **exit 1**, y `python nexus/tools/check_lexico.py` sobre el framework debe seguir dando **exit 0**. Las dos puntas: si el fixture deja de tronar el check quedó ciego; si el framework se pone rojo, la forma nueva tiene falsos positivos o hay prosa sin barrer | El lexicón es DATO y el check es MECANISMO — por eso ampliarlo no toca código y no hay gate que lo mire. Una forma mal elegida rompe en silencio: `escribí`/`seguí` son voseo Y pretérito neutro de 1a persona a la vez, y `mira`/`será` comparten sufijo con el futuro. Agregar "por completitud" sin correr el fixture es exactamente cómo un check se vuelve ruido y deja de creerse |
+| B33 | Tocas **cualquier pieza del ciclo «roto»** — `check_procedencia`, `feed_scope`, `scope_guard`, `parte_bug_guard`, la plantilla o la tabla §2b | corre `python nexus/tools/test_ciclo_roto.py` y lee **por clase**: **(A) camino feliz es bloqueante** —si falla, el ciclo está roto de forma trivial y (B)/(C) no se leen—, (B) son los gates, (C) la regresión de falsos positivos ya pagados. Está en el `pre-commit` y en el CI, así que en la práctica te lo corre él a ti: lo que hay que hacer es **leer el reporte**, no acordarse de ejecutarlo | Los fixtures prueban cada pieza por separado y estaban **todos verdes** cuando aparecieron los 4 falsos positivos del piloto: salieron de usarlas **juntas**. Y ojo con el modo de fallo del propio banco — en su primera corrida, de 3 fallos **uno era del ciclo** (`NO_REPRODUCIBLE` tratado como cierre) y **dos eran del runner** (casos mal construidos). Arreglar el ciclo por un caso mal construido degrada una garantía real: **diagnostica de qué lado está el fallo antes de tocar nada** |
+| B32 | Cambias los campos de **§8** del parte-bug, o el nombre del campo `parte_bug` del contrato | `nexus/tools/feed_scope.py` **lee §8 y escribe el contrato**: es la ENTRADA del lazo, no un enforcement — el que bloquea sigue siendo `scope_guard`. Tocan lo mismo tres piezas: la plantilla (§8 `puntos[].archivo`), el feeder (`archivos_de_s8`) y `parte_bug_guard` (que resuelve el parte por `contrato["parte_bug"]`). Verifica con `feed_scope.py <parte> --dry-run`: debe listar los archivos de §8 | Nunca construyas un segundo guard "post-diff" para esto — sería el **B10** que el veredicto extensión-no-paralela prohíbe: dos mecanismos compitiendo por la misma responsabilidad, divergiendo al primer cambio. `scope_guard` ya bloquea fuera-de-scope, cableado y vivo; lo que faltaba era **encender el contrato**, no vigilar otra vez. Y el campo `parte_bug` no es cosmético: sin él el guard aceptaba el parte de *cualquier* bug — medido, el parte del piloto 1 dejaba mudo al guard durante el piloto 2 |
+| B31 | Le das a una **puerta** una exigencia nueva (un guard que la lea), o renombras una de las cuatro | la puerta vive en **cuatro** lugares que deben decir lo mismo: el schema en `skills/nexus-anclaje/SKILL.md`, la tabla de `nexus/GUIA-PUERTAS.md`, el `puertas:` de cada skill en `nexus/skills.yaml` —de donde `nexus/tools/puerta_skill.py` la lee al anclar— y el guard que la consume (hoy `hooks/parte_bug_guard.py`, constante `PUERTA_VIGILADA`). Y el guard nuevo se cablea **en el evento donde va a terminar**, no en el que le basta hoy | Una puerta mal escrita en el contrato no da error: `parte_bug_guard` compara contra `"roto"` en minúsculas y cualquier otra cosa cae en `precondition_absent` — el guard queda silencioso y **parece sano**, con `passed` inexistente y ningún aviso. Es enforcement-fantasma por typo. Sobre el evento: nacer en `PostToolUse` y promover a bloqueo después obliga a migrar, y esa migración es la que deja residuos huérfanos (B16) |
+| B30 | Agregas, quitas o renombras un campo de **`_task_contract.json`** | son **seis** lectores más su schema: `scope_guard`, `track_touched`, `reanchor`, `precompact_dump`, `sessionstart_reinject`, `poe_close`, `parte_bug_guard`, y el schema en `skills/nexus-anclaje/SKILL.md` (que es la fuente — el contrato lo escribe esa skill). Ningún gate lo verifica | El contrato es el artefacto más leído del framework y **no tenía fila en este manifiesto** hasta 2026-08-24: se le agregó `puerta` y hubo que buscar sus lectores con `grep` porque nadie los había anotado. Todos leen con `.get()` y siguen de largo si el campo falta, así que un rename no rompe nada — solo apaga en silencio al que dependía de él |
+| B29 | Agregas, quitas o renombras un campo de `_parte-bug.yaml`, o cambias una `_clase` de sección | son **cuatro piezas acopladas**, y ninguna truena si se desincroniza: la plantilla (`skills/nexus-explorar/assets/_parte-bug.yaml`), la validación (`check_procedencia.verificar_parte_bug`, que nombra las secciones en `SECCIONES_L2/L3`), el render (`render_parte_bug.py`, con su lista `SECCIONES`) y los fixtures. Corre las dos puntas: `parte_bug_verde.yaml` debe seguir dando **exit 0** y `parte_bug_rojo.yaml` **exit 1** | El fixture verde fue el primer consumidor rico del gate y destapó **seis** clases de falso positivo que un parte simple no mostraba. La lección es sobre el modo de fallo, no sobre esos seis: un campo renombrado en la plantilla y no en el check deja de validarse **en silencio** — sin error, sin aviso, con el parte pasando en verde. Y una `_clase` puesta a `juicio` por comodidad exime a toda una sección de traer procedencia: es la forma más barata de desactivar el gate sin tocarlo |
+| B34 | Renombras `repo_hash_at_update` en un artefacto de `.nexus/`, o cambias donde vive dentro del archivo | el **parte de guardia** lo lee de `flows.yaml`, `operational_map.yaml` y `coverage_ledger.yaml` para mostrar la distancia en commits del ancla (`hooks/nexus_map_sessionstart.py`, seccion «anclas de conocimiento»). Corre el hook contra un repo con `.nexus/` y verifica que la linea siga listando los TRES artefactos | Falla en silencio hacia «no lo muestro», nunca rompe la sesion — que es justo lo que lo vuelve traicionero: la linea desaparece y nadie se entera. Ya paso una vez en el diseño: la primera version leia solo los primeros 4000 bytes y **flows.yaml quedaba fuera**, porque pone el campo en la linea 10691. Se corrigio mirando las dos puntas del archivo. El dato importa: `flows.yaml` anclado a 74 commits tenia **41% de sus citas rotas** (adv, 2026-08-26) |
+| B28 | Cambias la firma de `wiring_de`, `dir_de_hooks`, `actor_de` o `INSTALADORES` en `check_wiring.py` | **el parte de guardia los importa** (`hooks/nexus_map_sessionstart.py`, `_hooks_declarados`) para calcular el denominador del enforcement. Corre el hook y verifica que la línea siga diciendo "N de M declarados", no "denominador no legible" | El import es deliberado: reimplementar la resolución de actor en el hook dejaría dos lectores del `WIRING` que pueden divergir, y B27 sería cierto en uno y falso en el otro. El precio es este acoplamiento — declarado antes que descubierto. Falla en silencio hacia el formato degradado, nunca rompe la sesión: por eso hay que mirarlo, no esperar a que truene |
+| B27 | Renombras un hook, o cambias el `_ACTOR` con que firma sus eventos | son DOS identidades distintas y `check_wiring` W4 cruza una contra la otra: el `WIRING` lo nombra por **archivo**, el log lo registra por **`_ACTOR`**. W4 resuelve el actor leyendo `_ACTOR` del script (`actor_de()`), con fallback al nombre. Si cambias uno, verifica que el otro siga apuntando al mismo hook, y que el `_ACTOR` no colisione con el de otro emisor | Derivar el actor del nombre del archivo produjo acusaciones falsas contra hooks **vivos**: medido 2026-08-24, `nexus_map_sessionstart.py` firma `map_sessionstart`, y `lexico_guard.py` firmaba `check_lexico` (ya corregido ese mismo día). Los dos tenían eventos y los dos fueron declarados ENFORCEMENT-FANTASMA. El fallback silencioso es lo que lo vuelve traicionero: no hay error, solo un actor que nunca aparece. Y un `_ACTOR` que coincide con el nombre de un **check** funciona hasta el día en que ese check se instrumenta — ahí las dos fuentes se mezclan **hacia atrás**, sin campo que las distinga: por eso se renombra en el mínimo de costo, no cuando duele. **Todo renombre emite `actor_renamed` con el conteo de huérfanos**, y esa costura no solo documenta: al llevar `outcome: fired` le da actividad al actor nuevo desde el instante cero, así que W4 no lo acusa por una discontinuidad que ya está explicada. El log **no** se reescribe |
 | B24 | Copias archivos con `Get-ChildItem -Recurse` y `.Substring()` por longitud en un `.ps1` | calcula el prefijo con `(Get-Item $ruta).FullName`, nunca con la cadena interpolada (`"$Repo
 exus"`) — mismo patrón ya usado para `$HooksRoot` | `$env:TEMP` puede resolver en 8.3 short-name (`MIXTLI~1.FON`) mientras `Get-ChildItem` devuelve `.FullName` en forma larga (`mixtli.fonseca`): son la misma ruta con distinta LONGITUD de texto. El `Substring()` corta por conteo de caracteres, así que el desajuste dejaba basura al inicio de cada ruta relativa — `nexus/CORE.md` se instalaba en `nexusus/CORE.md`, la instalación *parecía* completarse (32 skills, versión correcta) y `nexus/` quedaba vacío salvo 4 subdirs. Encontrado recien porque nunca se habia corrido el instalador de punta a punta en un sandbox real — parsear no es instalar |
 | B23 | Tocas **`hook_command` / el intérprete** en un instalador de cableado | hacelo en **los DOS**: `hooks/install/install.py` y `skills/nexus-anclaje/install/install.py` son gemelos (mismo `hook_command`, `is_ours`, `entry_for`, `atomic_write`), distinto scope | El literal `python` estuvo en ambos: era una apuesta sobre el PATH que tendría Claude Code al disparar la hook, no sobre el que corrió el instalador. Cambiar uno solo deja la mitad de las hooks cableadas contra un comando que puede no existir. Ojo con lo que NO hay que tocar: `is_ours()` y el W2 de `check_wiring` matchean por **ruta del script**, no por el prefijo — por eso cambiar el intérprete no rompe idempotencia ni el check |
 | B21 | Tocas **`install.ps1` / `install.sh`** o agregas un mecanismo de enforcement que el instalador deba encender | que el instalador lo **ejecute**, no que lo imprima como sugerencia; y que declare el **intérprete** que ese mecanismo necesita (hoy Python 3, abortando si falta) + `INSTALL.md` §7 | Un instalador que sugiere no instala. Hasta v1.27.0 los dos `install.py` de cableado se imprimían con `Write-Host`/`echo`: quien no los corría quedaba con las skills andando y las 10 hooks apagadas, sin una sola señal. Es B14 ocurriendo dentro del propio instalador |
 | B22 | Escribes o editas **cualquier `.ps1`** | valida que **parsee**, no sólo que sea ASCII: `[System.Management.Automation.Language.Parser]::ParseFile(...)` | El gate A9 atrapa el no-ASCII, que es la causa que tuvimos — pero **no parsea**: un here-string mal cerrado o un paréntesis suelto pasan el encoding y revientan igual. `install.ps1` estuvo publicado y sin poder ejecutarse en Windows, y el error que tiraba ("falta el paréntesis de cierre") no señalaba la causa real |
-| B19 | Agregas un **hook nuevo** o tocas uno existente | instrumentalo con `evlog.log(repo, actor, event, outcome, detail)` — `outcome` es uno de `fired`/`passed`/`precondition_absent`/`error`, **nunca un booleano**. Sin instrumentar, `check_wiring` W4 no puede medir su actividad y el hook queda fuera del radar de enforcement-vivo | La distinción de tres estados es la lección de H-02 hecha código: "no disparó" NO implica "no corre" — puede ser precondición nunca dada. Un log que solo registre disparos reconstruye el diagnóstico falso, ahora automatizado. Y **solo hechos, nunca autoevaluaciones**: un LLM que registra sus propios éxitos reintroduce el punto ciego por la puerta del logging |
+| B19 | Agregas un **hook nuevo** o tocas uno existente | instrumentalo con `evlog.log(repo, actor, event, outcome, detail)` — `outcome` es uno de `fired`/`passed`/`precondition_absent`/`error`, **nunca un booleano**. **Y "instrumentar" significa que la RUTA DE EXITO registre, no que exista una llamada al logger**: recorre las salidas del hook una por una y verifica que cada una emita — incluidas las que permiten, y sobre todo **las escotillas/bypass, que deben emitir `fired` con motivo propio** (un bypass invisible del guard es peor que un bloqueo invisible). Cierra con **verificacion de vida por outcome**: un evento real de cada outcome que el hook pueda emitir, no solo del primero que se te ocurra probar. Sin instrumentar, `check_wiring` W4 no puede medir su actividad y el hook queda fuera del radar de enforcement-vivo | La distinción de tres estados es la lección de H-02 hecha código: "no disparó" NO implica "no corre" — puede ser precondición nunca dada. Un log que solo registre disparos reconstruye el diagnóstico falso, ahora automatizado. Y **solo hechos, nunca autoevaluaciones**: un LLM que registra sus propios éxitos reintroduce el punto ciego por la puerta del logging |
 | B18 | Agregas, quitas o **cambias de evento** cualquier fila de un `WIRING` | corre `python nexus/tools/check_wiring.py` (W1 el script existe · W2 está cableado en tu `settings.json` · W3 no quedaron residuos huérfanos del evento viejo). Es la contraparte mecánica de B14, y la Fase 2b de `nexus-health` lo ejecuta | B14 dice "mecanismo versionado NO implica mecanismo activo" pero nadie lo verificaba: HEALTH no miraba `settings.json` en ninguna de sus 9 fases. **Ojo con lo que el check NO prueba:** que el evento *dispare*. Un contador quieto no prueba un evento muerto — H-02 diagnosticó un hook como "muerto 10 semanas" cuando en realidad salía temprano por su precondición (contrato inactivo); al activarla, disparó. Para ese grado de garantía: activar la precondición y medir |
 | B17 | Un evento del `WIRING` pasa a tener **más de un script** (p.ej. H-02: `PostToolUse` ahora tiene `track_touched.py` Y `reanchor.py`) | confirma que la purga sea **por evento, una sola vez, ANTES de anexar** — nunca dentro del mismo bucle que agrega filas | si la purga ocurre fila-por-fila del `WIRING` (patrón viejo), la segunda fila del mismo evento purga —y pierde— la primera que ya se había anexado. Ya corregido una vez en `hooks/install/install.py` (comentario propio lo documenta) pero `nexus-anclaje/install/install.py` todavía tenía el patrón viejo hasta F-M2 |
+| B35 | **`nexus/GUIA-DEPURACION.md`** — el núcleo compartido del protocolo E-I-A-C (handle de correlación, disciplina de evidencia, umbral anti-drift, contenido no confiable, discriminadores de hipótesis, los 4 gates, la doble pasada) | las **dos** skills que lo referencian: `skills/las-4/SKILL.md` y `skills/nexus-debug/SKILL.md`. Cambia **ahí**, nunca en una skill. Verifica las dos puntas: (a) `grep -c GUIA-DEPURACION` en ambos SKILL.md sigue siendo `>0`; (b) el texto del núcleo **no reapareció** copiado en ninguna. Si una skill necesita apartarse de la guía, que lo **declare con su razón** en el punto donde se aparta — ya hay dos precedentes: la consecuencia del handle faltante (§1) y la escala de confianza (§6.1) | Nacieron como el **mismo** protocolo escrito dos veces, ambas en uso (15 y 17 invocaciones), y **divergieron sin que nadie se enterara**: medido el 2026-08-26, `nexus-debug` exigía una "segunda pasada" cuyo procedimiento solo existía en `las-4`, y no tenía una sola línea sobre contenido no confiable en una fase cuyo trabajo es abrir logs y respuestas de API ajenas — ausencia de **seguridad**, no de estilo. Este acoplamiento **no estaba en este manifiesto**: la auditoría predijo el modo de fallo (*"cuando alguien corrija uno, el otro queda viejo y nadie se va a enterar"*) y la medición mostró que ya había ocurrido. Y ojo con el otro extremo: el diff también mostró **especialización legítima** (A-08 y la cláusula M2 exigen `fix_log` y `registry`, que `las-4` no puede suponer). Centralizar eso también hubiera roto las dos: la §7 de la guía es la lista explicita de lo que **no** se muda |
+| B36 | El **protocolo de pruebas de skills** (`nexus/PROTOCOLO-PRUEBAS-SKILLS.md`) o cualquier material del **buzón sellado** (`Downloads/Pruebas_nexus/`) | **Nunca las dos cosas.** El protocolo es conocimiento firmado y vive **versionado en `nexus/`, en una sola copia**; la instrucción del constructor y el answer-key viven en el buzón y **no se versionan jamás**. Antes de mover un archivo entre los dos, aplica la pregunta de `§0-bis` del protocolo: *¿esto gobierna cómo se corre la prueba, o contiene lo que la prueba busca?* Lo primero al repo, lo segundo al buzón | Las dos direcciones rompen algo distinto, y ninguna avisa. **Versionar el sellado** pone las siembras al alcance de cualquier sesión de examen y **anula la corrida** por `§0` — el daño se descubre cuando ya no hay prueba válida. **Dejar el protocolo fuera del repo** lo saca de git: no viaja, `git clean -fd` lo borra, y una segunda copia «de trabajo» reproduce el S2 que este arco pagó (`las-4` ~ `nexus-debug`: el mismo documento en dos residencias, ambos en uso, divergiendo en silencio). Por eso el archivo del buzón quedó como **puntero y no como copia**: un puntero no puede divergir |
 
 ---
 
@@ -109,9 +119,161 @@ Tres casos propios, cada uno del salto siguiente:
   que existía para impedir. *Lección: "todavía no ocurrió" y "no corre" solo se distinguen con
   una ventana de observación declarada.*
 
+### Qué define el peldaño *auto-diagnosticado*: la terna del lazo cerrado
+
+El último peldaño no lo define la calidad del sensor sino **el lazo que lo rodea**. Un mecanismo
+está en *auto-diagnosticado* solo si cumple **las tres, juntas**:
+
+1. **Corre sin humano** — algo lo dispara: un hook, un gate, el parte de guardia. Si depende de
+   que alguien se acuerde de invocarlo, no corre.
+2. **Su hallazgo muta el veredicto o bloquea** — cambia un exit code, tiñe un check de rojo,
+   deniega una edición. Si solo imprime, no decide nada.
+3. **Deja rastro** — registra que corrió y qué concluyó. Sin rastro no se puede reconstruir
+   después si avisó, y *"¿avisó y nadie leyó?"* deja de ser una pregunta contestable.
+
+**Un sensor que falla cualquiera de las tres está en *instrumentado*, aunque sea correcto.**
+Declararlo más arriba es el mismo defecto que la escalera ya nombra, aplicado un peldaño después.
+
+- **W2 — el caso fundador, y el más incómodo: correcto en las tres detecciones, inútil por las
+  tres propiedades.** Detectó `lexico_guard` declarado y no cableado, lo dijo textual, y el
+  hallazgo murió ahí. No corría solo (`check_wiring` no estaba en pre-commit ni en CI, solo en
+  una fase manual de `nexus-health`); su hallazgo era `aviso` y no tocaba el exit code, así que
+  el caso cerraba en **VERDE** con el defecto adentro; y no dejaba rastro, porque el check no
+  está instrumentado — la pregunta *"¿el aviso salió y no se leyó?"* solo se pudo contestar
+  **reproduciendo** el estado desde un backup, nunca consultando un registro. El defecto se
+  descubrió construyendo, no midiendo. *Lección: un sensor correcto dentro de un lazo que no se
+  cierra produce exactamente el mismo resultado que no tenerlo.*
+
+### Detectar existencia no es detectar operación
+
+La clase que atraviesa casi todos los defectos de arriba, y la más barata de cometer: **se mide
+que algo *esté* y se concluye que *funciona*.** Son preguntas distintas, y la primera es siempre
+la fácil de responder — por eso se la sustituye sin notarlo.
+
+Dos instancias `[D]`, ambas propias, separadas por meses y en capas distintas:
+
+- **H-02** — un contador *congelado* se leyó como hook **muerto**. El contador existía y se
+  consultó correctamente: lo que no se midió fue si el hook llegaba a incrementarlo. Salía
+  temprano por su precondición.
+- **W4-string** — la *presencia* del texto `"evlog"` en un archivo se leyó como instrumentación
+  **viva**. `track_touched.py` importaba evlog, definía `_ev` y nunca lo llamaba.
+
+Son la misma sustitución en los dos sentidos: existencia leída como operación (W4), y ausencia
+de señal leída como ausencia de mecanismo (H-02). **Lo que ninguna de las dos midió fue el acto.**
+
+**Regla:** cuando escribas un detector, nombra en una frase qué evento observable prueba la
+operación. Si la respuesta es "el símbolo está definido", "el archivo lo menciona" o "el
+contador existe", estás detectando existencia.
+
+**El fix de W4 y su escalón intermedio.** El fix completo —AST: buscar una invocación a
+`log`/`_ev` alcanzable desde `main`— es más caro que el resto de W4 junto y espera autorización
+con gatillo manual. Pero hay un escalón de **una línea** que no exige esa decisión: buscar la
+**invocación** (`_ev(` / `log(`) en vez del **import** (`"evlog" in texto`). No prueba
+alcanzabilidad —una llamada en código muerto sigue pasando— pero convierte el error de
+**sistemático** (todo hook que importe evlog pasa) en **raro** (solo el que llama desde una rama
+inalcanzable). El costo decide cuál se toma; la opción queda escrita para que la decisión no
+tenga que redescubrirla.
+
+### Los cuatro estados de la instrumentación
+
+"Instrumentado" y "sin instrumentar" no agotan el espacio. Entre los dos viven dos estados que
+esta casa produjo, ambos `[D]`, y que **se comportan como "sin instrumentar" mientras se
+declaran como "instrumentado"** — la peor combinación posible:
+
+| Estado | Qué pasa | Caso `[D]` |
+|---|---|---|
+| **sin instrumentar** | no hay llamada a evlog | honesto: W4 lo dice y no acusa |
+| **presente-y-muerta** | el emisor está definido y **nunca se invoca** | `track_touched.py`: `_ev` definido, cero llamadas |
+| **presente-e-inalcanzable** | la llamada existe, con el outcome bien elegido, pero **su rama no se alcanza** | `proyecto_gate.py` (**corregido**: hoy pasa `root` en sus 8 de 8 call sites y tiene 13 `passed` reales) · `scope_guard.py` (**segunda instancia, 2026-08-26** — ver abajo) |
+| **instrumentado (vivo)** | emite, y hay evento que lo prueba | el resto |
+
+**W4 hoy no distingue los cuatro:** colapsa los tres primeros según si el string `"evlog"`
+aparece, y a los dos del medio los manda a la rama "instrumentado y sin eventos" — donde se los
+acusa de **ENFORCEMENT-FANTASMA**. El diagnóstico no queda impreciso: queda **invertido**, porque
+señala el síntoma opuesto a la causa. La tabla existe para que el fix futuro tenga el mapa
+entero y no arregle solo la casilla que se vio primero.
+
+#### `scope_guard` — la segunda instancia, y por qué importa más que la primera
+
+`[D]` **La clase estaba nombrada, su caso fundador corregido, y su gemelo intacto.** `skills/nexus-anclaje/hooks/scope_guard.py` comparte con `proyecto_gate.py` el idioma exacto —`out_allow(root=None, motivo=...)` que emite solo `if root`— y quedó sin barrer: de sus 9 call sites, **8 omitían `root`**. Los 5 de contrato activo se corrigieron el 2026-08-26 (verificación de vida: 2 eventos `passed` reales bajo contrato activo). **Siguen sin registrar**: `out_deny` en sus **5 de 5** call sites — el guard que bloquea no puede reportar que bloqueó— y las dos escotillas de reparación de contrato (L121, L148), que son justamente los bypass que más conviene tener registrados.
+
+**El nombre del lado del registro: INSTRUMENTO-CIEGO.** `presente-e-inalcanzable` describe el defecto en el código; *instrumento ciego* describe **cómo se ve desde el log**, que es donde se lo encuentra: una serie larga de evaluaciones con cero actividad. Son la misma familia vista desde dos lados, y hace falta el segundo porque **el cero de un instrumento ciego es indistinguible del cero de un guard muerto** — y la acción natural ante un guard muerto (apagarlo) es la peor posible si estaba funcionando. La auditoría de uso del 2026-08-26 lo reportó como *"1,489 evaluaciones · 0 actuó · 0% utilidad"*: no era una afirmación sobre el guard, era una lectura de su logger.
+
+**La lección no es sobre `out_allow`, es sobre el barrido.** Una clase de defecto nombrada con su caso fundador arreglado **no está cerrada hasta que se barrió la familia**. El fix se detuvo en el archivo donde se descubrió, y el gemelo siguió mintiendo cuatro meses. Es exactamente lo que `nexus-explorar` existe para impedir — *el testimonio localiza, jamás delimita*— aplicado a un defecto del framework en vez de a uno de producto.
+
+**Regla:** ningún parte declara *"instrumentado"* sin **evento vivo que lo respalde**. Es la
+misma verificación-de-vida que ya se aplica a los hooks cableados —*cableado ≠ vivo*, la escalera
+no se sube por haber corrido el instalador— aplicada un nivel más abajo: **código presente ≠
+código que corre**. Sin un evento en el log, "instrumentado" es una lectura del fuente, no una
+medición.
+
+### Todo detector declara el universo que cubre — y el que no
+
+> **Texto canónico de la familia** (adoptado 2026-08-27). Hay dos maneras de que un sensor
+> del framework mienta, y **son familias distintas que piden acciones opuestas**:
+> 
+> **INSTRUMENTO-CIEGO** *(equivalente en el código: `presente-e-inalcanzable`)* — **no puede
+> reportar, y calla.** Su cero es del registro, no del comportamiento.
+> 
+> **UNIVERSO-EQUIVOCADO** — **reporta bien sobre el universo equivocado, y afirma.**
+> 
+> **La segunda es peor, y esa es toda la doctrina: una afirmación cierra la investigación que
+> un silencio habría abierto.** Ante un silencio uno sospecha; ante un `[D]` con su comando
+> citado y su salida pegada, uno cierra el caso. Por eso el detector ciego cuesta tiempo y el
+> detector de universo equivocado cuesta decisiones.
+
+**Cinco instancias `[D]`, todas propias, en cinco capas distintas.** No es anecdota: es el modo de fallo mas repetido del framework, y el mas barato de cometer porque **produce un resultado con toda la papeleria en regla** — comando citado, salida pegada, conclusion derivada.
+
+| # | Detector | Universo que creia cubrir | El que cubria de verdad | Que produjo |
+|---|---|---|---|---|
+| 1 | `grep -rn "adv" registry_of_projects.yaml` | ¿a que repo apunta el proyecto adv? | las lineas que contienen la cadena `adv` | un hallazgo `[D]` de severidad **alta**, falso, commiteado y pusheado. La linea que lo refutaba (`repo_root: .../asistente-voz`) no contiene `adv` |
+| 2 | `check_wiring` W4, version por string | ¿este hook esta instrumentado? | si el texto `"evlog"` aparece en el archivo | `track_touched.py` declarado instrumentado: importaba evlog, definia `_ev` y **nunca lo llamaba** |
+| 3 | barrido de referencias a skills retiradas | ¿quien nombra a `nexus-impact`? | las menciones **con** el prefijo `nexus-` | la fila **B1 de este mismo archivo** quedo mandando a sincronizar dos skills retiradas, porque las nombra `impact, trace` |
+| 4 | `gen_skill_diagram.signature()` | ¿el diagrama esta al dia? | los `SKILL.md`, no `skills.yaml` | cambiar el `estado` de una skill no movia la firma: `--check` respondia **CURRENT** sobre un diagrama que ya mentia |
+| 5 | discriminador «¿la sesion edito codigo?» (USO-009) | ¿esta sesion edito? | las sesiones **posteriores** al cableado del hook, que fue en fechas distintas por campo | reporto «no edito» sobre las 2 sesiones mas largas del corpus. La respuesta correcta era `indeterminado`. **Cometida y cazada el mismo dia en que se escribio esta regla**, por la regla misma |
+
+La regla ya estaba enunciada para el caso 1 (`GREP-DE-LA-CADENA-EQUIVOCADA-PRODUCE-D-FALSO` en el ledger): *la salida de un comando solo delimita si el comando cubre el universo de la pregunta*. Los otros tres muestran que no es una regla sobre `grep`: es sobre **detectores**.
+
+> **Regla de diseno.** Todo detector —check, gate, firma de staleness, barrido, consulta que sostenga un `[D]`— **declara en su docstring cual es el universo que su entrada cubre y cual queda fuera**. Dos frases: *"cubre X"* y *"NO cubre Y"*. Sin la segunda no vale: un detector que solo declara lo que ve invita a leer su silencio como ausencia.
+
+**Precedente, anterior a la regla:** `check_lexico.py` ya declaraba su no-cubierto en el docstring (*HONESTIDAD DE GARANTIA — QUE NO VERIFICA*). Era el único check del framework que lo hacía, y sirve de molde.
+
+**Y la mejor evidencia de que la regla hace falta es la instancia 5:** se escribió esta sección y, diez minutos después, un discriminador nuevo la violó en el mismo trabajo. No se corrigió por revisión ni por suerte: se corrigió porque **la regla obligó a preguntar qué universo cubría**, y la respuesta fue «solo las sesiones posteriores al cableado». Una regla que caza a su propio autor el día que se escribe está validada.
+
+### Las tres reglas de construcción de un guard
+
+Salieron de construir `parte_bug_guard` (2026-08-24) y aplican a **todo** guard posterior. Se
+escriben aquí para que no haya que redescubrirlas una por una, que es como se descubrieron.
+
+**1 · El evento se elige por el destino final, no por la primera versión.**
+Un guard que hoy avisa y mañana bloqueará se cablea **desde el inicio** en el evento donde va a
+bloquear (`PreToolUse` para una edición). Nacer en `PostToolUse` «porque hoy solo avisa» obliga
+a **migrar de evento** al promoverlo — y esa migración es exactamente la que deja entradas
+huérfanas en `settings.json`, el bug **B16** que W3 tuvo que aprender a cazar. El costo de
+elegir bien es cero; el de elegir cómodo se paga en una migración con residuos.
+
+**2 · Enforcement solo con daño documentado.**
+Una exigencia nueva se agrega cuando hay evidencia de que su ausencia **dolió**, nunca por
+simetría ni por completitud. Caso fundador: de las cuatro puertas, **solo `roto` tiene
+exigencia**; `construir`, `entender` y `revisar` quedaron **declaradas vacías**. Dar a las tres
+un guard «para que estén parejas» sería fricción sin causa — y la fricción sin causa es cómo se
+desactivan los guards que sí importan, incluido el que sí tenía razón. Una casilla vacía
+declarada es información; una llena sin motivo es deuda.
+
+**3 · El sensor y la alarma son cosas distintas.**
+El **evento** se emite siempre —es la medición, y de ella sale la evidencia que decidirá la
+promoción—; el **texto** se muestra con parsimonia (una vez por tarea, sellado contra la
+identidad de la tarea). Confundirlos rompe el instrumento en cualquiera de las dos direcciones:
+silenciar el evento para no molestar deja al guard sin datos para justificarse, y repetir el
+texto en cada operación lo vuelve ruido — y «ignorado por ruidoso» **contamina justamente la
+evidencia que estaba juntando**, porque un aviso desatendido por fatiga se cuenta igual que uno
+desatendido por desacuerdo.
+
 **Regla operativa:** al agregar un mecanismo, pregunta en qué estado lo estás dejando. Dejarlo
 en *implementado* es legítimo si se declara; creer que está en *auto-diagnosticado* cuando está
-en *implementado* es cómo se llega a un enforcement que se cree activo y no corre.
+en *implementado* es cómo se llega a un enforcement que se cree activo y no corre. Para el último
+peldaño, la pregunta no es *"¿el sensor acierta?"* sino **las tres de la terna** — y basta que
+falle una para que el mecanismo esté un peldaño más abajo de donde se lo cree.
 
 ---
 

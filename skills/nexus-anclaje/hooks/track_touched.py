@@ -33,17 +33,38 @@ def _ev(root, event, outcome, **detail):
         pass
     return False
 
+def repo_log(cwd=None):
+    """Raiz donde vive el log, para poder registrar TAMBIEN las salidas tempranas — que ocurren
+    antes de localizar el contrato y por lo tanto antes de conocer su root."""
+    d = os.path.abspath(cwd or os.getcwd())
+    for _ in range(25):
+        if os.path.isdir(os.path.join(d, ".nexus")):
+            return d
+        nd = os.path.dirname(d)
+        if nd == d:
+            break
+        d = nd
+    return None
+
+def _salir(root, outcome, motivo):
+    """Toda salida pasa por aca. Antes el hook definia _ev y NUNCA lo llamaba: 0 eventos en
+    el log, y W4 lo daba por instrumentado porque busca el string 'evlog' en el archivo.
+    Instrumentacion presente y muerta es indistinguible de un hook muerto."""
+    if root:
+        _ev(root, "contrato_touched", outcome, motivo=motivo)
+    sys.exit(0)
+
 def main():
     try:
         data = json.load(sys.stdin)
     except Exception:
-        sys.exit(0)
+        _salir(repo_log(), "error", "stdin_ilegible")
     if data.get("tool_name") not in EDIT_TOOLS:
-        sys.exit(0)   # no es una edicion: fuera del alcance de este hook, no se registra
+        _salir(repo_log(data.get("cwd")), "precondition_absent", "no_es_edicion")
     ti = data.get("tool_input", {}) or {}
     fp = ti.get("file_path") or ti.get("notebook_path")
     if not fp:
-        sys.exit(0)
+        _salir(repo_log(data.get("cwd")), "precondition_absent", "sin_file_path")
 
     # localizar el contrato hacia arriba desde cwd
     d = os.path.abspath(data.get("cwd") or os.getcwd())
@@ -59,15 +80,17 @@ def main():
             break
         d = nd
     if not cpath:
-        sys.exit(0)
+        _salir(repo_log(data.get("cwd")), "precondition_absent", "sin_contrato")
 
     try:
         with open(cpath, encoding="utf-8") as f:
             contract = json.load(f)
     except Exception:
-        sys.exit(0)
+        _salir(root, "error", "contrato_no_parsea")
     if not contract.get("active"):
-        sys.exit(0)
+        # H-02 literal: el hook corre y sale porque su precondicion esta apagada. Sin este
+        # evento, "contrato inactivo" y "hook muerto" se leen igual desde el log.
+        _salir(root, "precondition_absent", "contrato_inactivo")
 
     rel = os.path.relpath(os.path.normpath(
         fp if os.path.isabs(fp) else os.path.join(root, fp)), root).replace("\\", "/")
@@ -86,7 +109,9 @@ def main():
                 os.unlink(tmp)
             except Exception:
                 pass
-    sys.exit(0)
+            _salir(root, "error", "escritura_fallida")
+        _salir(root, "fired", "archivo_agregado")
+    _salir(root, "passed", "archivo_ya_registrado")
 
 if __name__ == "__main__":
     main()
