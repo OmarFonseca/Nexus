@@ -1,4 +1,4 @@
-﻿# NEXUS CORE — Historial de cambios MINOR
+# NEXUS CORE — Historial de cambios MINOR
 
 Append-only. Cada entrada documenta qué cambió en los artefactos de proyecto
 al migrar a esa versión MINOR. Usado por PREPARE P.4b para el re-stamp.
@@ -708,3 +708,38 @@ re-aplicarles el esquema v1.28.0, no solo usarlo para los 6 restantes.
 
 Sync: framework_invariants (INV-004), CORE §5, inventory P.5, health, CLAUDE.md del
 architect, framework_coupling B25.
+
+## v1.29.0 — el framework se mide a sí mismo
+
+Capa de control de skills (SPEC-CONTROL-DE-SKILLS v1 + v2). Hasta aquí las 33 filas de
+skills.yaml declaraban `disparos: no_computable`; NEXUS exigía evidencia y no podía
+responder "¿esto se usa?" sobre sí mismo.
+
+Lo que entra:
+- `nexus/tools/skill_metrics.py`: uso real por skill leído del campo `attributionSkill`
+  de los transcripts de Claude Code (sesiones, proyectos, carga en tokens; ventana de 30
+  días). El hueco H-14 era de lector, no de sensor.
+- `nexus/tools/verificador_runner.py`: corre el `verificador:` que las fichas de
+  docs/bugs/ ya declaraban y nadie ejecutaba. Tres estados que no se colapsan: PASA /
+  FALLA / NO_VERIFICABLE (rc 0 sin salida es NO_VERIFICABLE). Mata el árbol de procesos
+  en el timeout; `smoke_timeout.py` lo prueba en cada máquina antes de cablearlo.
+- `nexus/tools/progreso.py`: avance de una iniciativa ejecutando los verificadores de su
+  plan; ningún porcentaje se escribe a mano. Plantilla `plantillas/plan-iniciativa`.
+- `nexus/tools/cruce_solapes.py`: solapes declarados cruzados con uso real (activo /
+  teórico).
+- Hooks: `yaml_guard` (ningún pilar deja un YAML que no parsea), `iniciativa_gate` (un
+  plan de nivel iniciativa no ejecuta sin L1-L3), `verificador_sessionstart` (runner
+  desprendido al abrir sesión). WIRING del instalador: 12 filas.
+- Parte de guardia: fichas sin verificar, huecos abiertos, skills sin uso, solapes
+  activos, progreso de iniciativas, regresiones.
+- Doctrina C5: un verificador se acepta con su prueba en las dos direcciones — pasa
+  contra lo real y falla contra su ausencia. check-consistency C7a/C7b/C7c.
+- Fichas HUECO-* con ciclo detectado → registrado → cubierto → verificado → cerrado
+  (cierre por ventana de sesiones observadas, no por declaración).
+- GUIA-PLAN-VIVO con dos niveles (tarea / iniciativa) y umbral vinculante.
+- Retiro de `nexus-impact` y `nexus-trace` (0 usos en 401 invocaciones); la fila queda en
+  skills.yaml con condición de reapertura. `nexus-rpe` NO se retira: el sensor la refutó.
+- INV-004: el estado de sesión ignorado pasa de 7 a 8 items (`_verificacion.json`).
+
+Sync: CORE, 27 SKILL.md, artefactos de gobernanza con `nexus_core_version`, skills.yaml,
+framework_coupling, instaladores (WIRING + smoke), INSTALL.md, README.
