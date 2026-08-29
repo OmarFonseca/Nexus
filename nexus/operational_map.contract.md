@@ -154,7 +154,7 @@ data_units:
 external_sources:                               # leidas por el sistema, declaradas fuera del repo (5b.1)
   - name: "sdcw_gto.stg_stage_mission_log"
     read_by: [{file: "api/sql/facts/cad/table_emergencia_update_insert.sql", line: 55}]
-    confidence: medium                          # nombre calificado, pero su DDL no esta en el repo
+    classification_confidence: medium           # §21.2; `confidence` es el enum framework-wide
 ```
 
 ### 5b.1 Normalización, deduplicación y resolución de lecturas
@@ -174,7 +174,7 @@ Tres reglas mecánicas, derivadas de medir las reglas del perfil sobre tres data
 3. **Resolución de lecturas en tres grupos** (una lectura `FROM`/`JOIN` no siempre es una tabla):
    - el nombre resuelve a una `data_unit` conocida → arista `read_by`, `confidence: high`;
    - el nombre está calificado con un esquema que no existe en el repo (`sdcw_gto.stg_mission_log`)
-     → `external_sources[]`, `confidence: medium`: es una fuente real fuera del repo, y perderla
+     → `external_sources[]`, `classification_confidence: medium`: es una fuente real fuera del repo, y perderla
      es perder justo la respuesta a "qué alimenta esta tabla";
    - el nombre no está calificado y no resuelve (`src`, `this`, `rowstocloseoff`) → se descarta:
      es un alias o una CTE. Medido en WWI: 134 lecturas crudas, 112 a unidades conocidas, 22

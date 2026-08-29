@@ -91,39 +91,39 @@ data_rules:
     - rule_id: RULE-LIN-SQL-INSERT-SELECT
       edge_kind: writes
       pattern: 'INSERT\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-SQL-MERGE
       edge_kind: writes
       pattern: 'MERGE\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-SQL-UPDATE
       edge_kind: writes
       pattern: 'UPDATE\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)\s+SET'
-      confidence: medium
+      classification_confidence: medium
     - rule_id: RULE-LIN-SQL-DELETE-TRUNCATE
       edge_kind: writes
       pattern: '(?:DELETE\s+FROM|TRUNCATE\s+TABLE)\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-SQL-FROM
       edge_kind: reads
       pattern: '(?:FROM|JOIN)\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: medium
+      classification_confidence: medium
     - rule_id: RULE-LIN-SQL-FK
       edge_kind: fk
       pattern: 'REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-SQL-FK-ALTER
       edge_kind: fk
       # La FK declarada por ALTER TABLE no tiene CREATE que la cobije: el dueno lo da
       # owner_pattern, si no la arista queda colgando (defecto D3, WWI 2026-08-29).
       pattern: 'ALTER\s+TABLE\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)[\s\S]{0,400}?REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-SQL-SYSTEM-VERSIONING
       edge_kind: versioned_by
       # Temporal tables de SQL Server: la tabla viva declara su tabla de historia dentro
       # del CREATE. Sin esta regla, 18 tablas *_Archive quedan sin ninguna arista (D4).
       pattern: 'SYSTEM_VERSIONING\s*=\s*ON\s*\(\s*HISTORY_TABLE\s*=\s*(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
-      confidence: high
+      classification_confidence: high
   template_rules:
     - rule_id: RULE-TPL-SQL-BRACES
       placeholder_pattern: '\{(?P<var>[a-z_][a-z0-9_]*)\}'

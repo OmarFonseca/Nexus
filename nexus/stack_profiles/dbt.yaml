@@ -52,10 +52,11 @@ inventory_rules:
     - rule_id: RULE-ST-DBT-MODEL
       state_kind: model
       classification_confidence: high
-      # Un modelo dbt es un archivo bajo models/: el nombre del archivo ES el nombre
-      # de la unidad. El patron confirma que es dbt (config o ref o source presentes);
-      # la materializacion efectiva la decide dbt_project.yml sobre el config() local.
+      # Un modelo dbt es un archivo bajo models/: el nombre del archivo ES el nombre de la
+      # unidad, asi que el patron solo CONFIRMA que el archivo es un modelo (§2, name_from).
+      # La materializacion efectiva la decide dbt_project.yml sobre el config() local.
       pattern: '\{\{\s*(?:config|ref|source)\s*\('
+      name_from: file_basename
       applies_to:
         - 'models/**/*.sql'
         - '*/models/**/*.sql'
@@ -67,6 +68,7 @@ inventory_rules:
       state_kind: table
       classification_confidence: high
       pattern: '\{%\s*snapshot\s+(?P<name>\w+)\s*%\}'
+      name_from: pattern_group
       applies_to:
         - 'snapshots/**/*.sql'
         - '*/snapshots/**/*.sql'
@@ -76,11 +78,11 @@ data_rules:
     - rule_id: RULE-LIN-DBT-REF
       edge_kind: ref
       pattern: "\\{\\{\\s*ref\\s*\\(\\s*['\"](?P<source>[\\w]+)['\"]"
-      confidence: high
+      classification_confidence: high
     - rule_id: RULE-LIN-DBT-SOURCE
       edge_kind: source
       pattern: "\\{\\{\\s*source\\s*\\(\\s*['\"](?P<system>[\\w]+)['\"]\\s*,\\s*['\"](?P<source>[\\w]+)['\"]"
-      confidence: high
+      classification_confidence: high
   template_rules:
     - rule_id: RULE-TPL-DBT-VAR
       placeholder_pattern: "\\{\\{\\s*var\\s*\\(\\s*['\"](?P<var>[\\w]+)['\"]"

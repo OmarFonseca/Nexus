@@ -307,7 +307,10 @@ el mandato determinista de la Capa 1.
 - `generated_patterns` — globs → `generated: true`.
 - `language_extensions` — extensión → `language`.
 - `state_rules` (v3, opcional) — unidades de estado. Por cada match, registrar en el archivo
-  `defines_data_units: [{data_unit_id, state_kind, line, rule_id}]` con el nombre **normalizado**
+  `defines_data_units: [{data_unit_id, state_kind, line, rule_id}]`. El nombre sale de `name_from`
+  de la regla: `pattern_group` (default) toma el grupo `(?P<name>)`; `file_basename` toma el nombre
+  del archivo sin extensión, para stacks donde la unidad se nombra por su archivo (dbt). Se registra
+  **normalizado**
   (sin corchetes ni acentos graves, espacios colapsados, sin distinguir mayúsculas) y prefijo
   `DATA:`. `state_kind: procedure|function` además asigna `kind: handler` al archivo (está en el
   enum §21.1); `table|view|materialized_view|scheduled_event|model` NO cambian el `kind` del

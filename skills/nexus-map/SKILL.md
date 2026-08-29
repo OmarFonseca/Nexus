@@ -273,7 +273,7 @@ Confundirlos cuelga un `INSERT` de la tabla que un `ALTER TABLE` dejó abierta d
 Por cada match, resolver el nombre contra las unidades de 4b.1 y clasificar en tres grupos (§5b.1):
 unidad conocida -> `written_by`/`read_by`/`fk_to` con `archivo:línea` y `rule_id`; nombre calificado
 que no existe en el repo y NO matchea `external_excludes` del dialecto -> `external_sources[]` con
-`confidence: medium` (es una fuente real fuera del repo: descartarla pierde la respuesta a "qué
+`classification_confidence: medium` (es una fuente real fuera del repo: descartarla pierde la respuesta a "qué
 alimenta esta tabla"); nombre sin calificar que no resuelve, o catálogo del motor (`sys.*`) ->
 descartar, es alias, CTE u objeto del motor. El handler que contiene el match recibe la unidad en su
 `reads`/`writes` (contrato §5).

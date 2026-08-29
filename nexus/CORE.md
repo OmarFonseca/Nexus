@@ -1811,7 +1811,9 @@ tampoco se rinde ante lo desconocido.
 ### 20.6 Perfiles incluidos
 
 `python` (base) · `python-fastapi` · `python-flask` · `python-airflow` (aditivo) ·
-`node-express`. El registry es extensible: agregar
+`node-express` · `sql` (base, para datos) · `dbt` (aditivo). Los dos últimos declaran
+`state_rules` y `data_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
+linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el
 architect (`framework_authority`, §3) — sin tocar ninguna skill.
 
@@ -1862,6 +1864,9 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `drift_severity` | sentinel | `none` · `low` · `medium` · `high` · `critical` |
 | `architectural_pattern` | discover | `layered` · `chassis_variations` · `hexagonal` · `stage_pipeline` · `service_oriented` · `event_driven` · `independent` · `custom_pattern` |
 | `classification_confidence` | inventory | `high` · `medium` · `low` |
+| `state_kind` | inventory · map | `table` · `view` · `materialized_view` · `procedure` · `function` · `scheduled_event` · `model` · `sequence` · `type` |
+| `edge_kind` | map | `writes` · `reads` · `fk` · `ref` · `source` · `versioned_by` |
+| `dialect` | inventory · map | `tsql` · `mysql` · `postgres` · `bigquery` · `snowflake` · `oracle` · `spark_sql` |
 | `project_type` | discover | `web_service` · `api_only` · `cli_tool` · `orchestrated_backend` · `hybrid_command_pipeline` · `library_only` · `script_only` |
 | `extraction_classification` | extract | `complete` · `partial` · `incomplete` · `failure` |
 | `tc_kind` | registry | `external_api` · `internal_schema` · `outcome_schema` |

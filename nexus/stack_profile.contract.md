@@ -78,7 +78,12 @@ inventory_rules:
       state_kind: table | view | materialized_view | procedure | function | scheduled_event
                   | model | sequence | type
       classification_confidence: high | medium | low
-      pattern: <regex con grupo nombrado (?P<name>…) = nombre calificado de la unidad>
+      pattern: <regex; con name_from: pattern_group debe traer el grupo (?P<name>…)>
+      name_from: pattern_group | file_basename   # default pattern_group. file_basename es para stacks
+                                        # donde el nombre de la unidad ES el del archivo (dbt): ahi el
+                                        # patron solo CONFIRMA que el archivo es una unidad. Sin este
+                                        # campo, un ejecutor deduce el basename y acierta y otro produce
+                                        # cero unidades, y la salida se ve bien en ambos casos (H67-08)
       owner_pattern: <regex>            # opcional — captura el dueño cuando la declaración no es
                                         # un CREATE (ej. ALTER TABLE x ADD CONSTRAINT ... REFERENCES)
       scd2_markers: [<regex>…]          # opcional — columnas de versionado, evaluadas SOLO dentro del
@@ -95,7 +100,8 @@ data_rules:
     - rule_id: <RULE-LIN-…>
       edge_kind: writes | reads | fk | ref | source | versioned_by
       pattern: <regex con grupos (?P<target>…) y/o (?P<source>…)>
-      confidence: high | medium | low
+      classification_confidence: high | medium | low   # §21.2. NO `confidence`: ese enum es
+                                        # framework-wide y vale EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS
   template_rules:                       # una unidad parametrizada = N instancias por configuración
     - rule_id: <RULE-TPL-…>
       placeholder_pattern: <regex>      # ej. \{schema\} · \{\{\s*var\(
@@ -278,7 +284,7 @@ universal — ambos son de primera clase.
 
 ---
 
-## 7. Perfiles incluidos (profile_schema_version: 2; composición desde 2026-08-28)
+## 7. Perfiles incluidos (composición desde 2026-08-28; schema v3 desde 2026-08-29)
 
 | profile_id | language | framework | composition | manifest principal |
 |---|---|---|---|---|
@@ -287,6 +293,11 @@ universal — ambos son de primera clase.
 | `python-flask` | python | flask | primary | `requirements.txt` / `pyproject.toml` / `Pipfile` |
 | `python-airflow` | python | airflow | additive | `requirements.txt` / `pyproject.toml` con `apache-airflow` (2026-08-28) |
 | `node-express` | javascript | express | primary | `package.json` |
+| `sql` | sql | null | base | ninguno: confirma por presencia de archivos (`min_files`, 2026-08-29) |
+| `dbt` | sql | dbt | additive | `dbt_project.yml` o dependencia `dbt-*` (2026-08-29) |
+
+Los perfiles `sql` y `dbt` son los primeros `profile_schema_version: 3`: declaran `state_rules` y
+`data_rules` (§2.1). Los cinco de python y javascript siguen en v2 y son válidos tal cual.
 
 ---
 
