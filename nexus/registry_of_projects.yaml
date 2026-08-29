@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-06-18T00:00:00Z
+last_updated: 2026-08-29T00:00:00Z
 projects:
   - project_id: agente_proc_datos
     repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
@@ -148,3 +148,71 @@ projects:
       sentinel: not_started
     stack_profiles_applied: []
     mode: unknown_stack
+  - project_id: nexus_dwh
+    repo_root: C:/Proyectos_MOFV/Nexus_DWH
+    registered_at: '2026-08-29T01:32:29+00:00'
+    last_inventory_hash: 87efd0d25ef196b01fa97f00c2b3c59ebd0995e0
+    last_inventory_run_id: inv-v3-20260829-0400
+    last_seen: '2026-08-29T22:30:17.706938+00:00'
+    last_nexus_action: inventory
+    branch: develop
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+    - python-fastapi
+    - python-airflow
+    - sql
+    mode: polyglot
+    note: 'banco de pruebas (data warehouse, clon ajeno, sin commit/push); verificacion schema v3 de perfiles: polyglot python+sql'
+  - project_id: wwi
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/wwi
+    registered_at: '2026-08-29T06:59:02+00:00'
+    last_inventory_hash: 0c20dee26333ffad24a016c4e8431869d49b2a93
+    last_inventory_run_id: inv-20260829-v3
+    last_seen: '2026-08-29T17:58:26+00:00'
+    last_nexus_action: inventory
+    branch: master
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+    - sql
+    mode: profiled
+    note: banco E3 (WideWorldImporters, clon ajeno con sparse checkout, sin commit/push); DW T-SQL + SSIS + OLTP fuente
+  - project_id: caldata
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/caldata
+    registered_at: '2026-08-29T06:59:35+00:00'
+    last_inventory_hash: 88393bca5acec87d2bb05ff74a58477def49c084
+    last_inventory_run_id: inv-20260829-121500
+    last_seen: '2026-08-29T22:34:46+00:00'
+    last_nexus_action: inventory
+    branch: main
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: pending
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+    - python
+    - python-airflow
+    - sql
+    - dbt
+    mode: profile
+    note: 'banco E3 (cagov/data-infrastructure, clon ajeno, sin commit/push); verificacion del schema v3: 4 perfiles'

@@ -58,10 +58,8 @@ inventory_rules:
       pattern: '\{\{\s*(?:config|ref|source)\s*\('
       name_from: file_basename
       applies_to:
-        - 'models/**/*.sql'
-        - '*/models/**/*.sql'
-      scd2_markers:
-        - "strategy\\s*=\\s*['\"]check['\"]|strategy\\s*=\\s*['\"]timestamp['\"]"
+        - '**/models/**/*.sql'          # cualquier profundidad: dbt/transform/models/... tambien
+      declared_at_line: 1               # el modelo se declara por existir el archivo, no por una linea
       scd2_excludes:
         - '^stg_|_stg\b|/staging/'
     - rule_id: RULE-ST-DBT-SNAPSHOT
@@ -70,8 +68,11 @@ inventory_rules:
       pattern: '\{%\s*snapshot\s+(?P<name>\w+)\s*%\}'
       name_from: pattern_group
       applies_to:
-        - 'snapshots/**/*.sql'
-        - '*/snapshots/**/*.sql'
+        - '**/snapshots/**/*.sql'
+      # El SCD2 de dbt es el snapshot, no el modelo: los markers van AQUI. Estaban en la regla de
+      # modelo, donde strategy=check|timestamp no existe (defecto D-V7, CalData 2026-08-29).
+      scd2_markers:
+        - 'strategy\s*=\s*.(check|timestamp).'
 
 data_rules:
   lineage_rules:

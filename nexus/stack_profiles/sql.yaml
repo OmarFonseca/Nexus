@@ -40,13 +40,17 @@ inventory_rules:
     - 'CREATE\s+(OR\s+(REPLACE|ALTER)\s+)?PROCEDURE'
     - 'CREATE\s+(OR\s+(REPLACE|ALTER)\s+)?FUNCTION'
 
-  # v3: unidades de estado. El grupo (?P<name>) captura el nombre calificado,
-  # tolerando corchetes y espacios ([Dimension].[Stock Item]) y esquema opcional.
+  # v3: unidades de estado. El grupo (?P<name>) captura el nombre calificado tolerando
+  # corchetes y espacios ([Dimension].[Stock Item]), acentos graves de MySQL, hasta TRES
+  # partes (base.esquema.objeto de T-SQL) y placeholders de plantilla ({schema}.tabla).
+  # Medido en el DWH 2026-08-29: con dos partes, `dwh.dwh.dim_x` colapsaba 70 tablas en la
+  # unidad fantasma `dwh.dwh`, que absorbia el 16% de las lecturas del repo; y las fuentes
+  # `{schema}.stg_*` (141 nombres, 596 atribuciones) no matcheaban nada.
   state_rules:
     - rule_id: RULE-ST-SQL-TABLE
       state_kind: table
       classification_confidence: high
-      pattern: 'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       scd2_markers:
         - '\[Valid From\]|\[Valid To\]'
         - '\bvalid_from\b|\bvalid_to\b'
@@ -59,74 +63,76 @@ inventory_rules:
     - rule_id: RULE-ST-SQL-VIEW
       state_kind: view
       classification_confidence: high
-      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?VIEW\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?VIEW\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-MATVIEW
       state_kind: materialized_view
       classification_confidence: high
-      pattern: 'CREATE\s+MATERIALIZED\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+MATERIALIZED\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-PROCEDURE
       state_kind: procedure
       classification_confidence: high
-      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?PROCEDURE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?PROCEDURE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-FUNCTION
       state_kind: function
       classification_confidence: high
-      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?FUNCTION\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?FUNCTION\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-SEQUENCE
       state_kind: sequence
       classification_confidence: high
-      pattern: 'CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-TYPE
       state_kind: type
       classification_confidence: high
-      pattern: 'CREATE\s+TYPE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+TYPE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
     - rule_id: RULE-ST-SQL-EVENT
       state_kind: scheduled_event
       classification_confidence: high
-      pattern: 'CREATE\s+EVENT\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'CREATE\s+EVENT\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
 
 # v3: aristas entre unidades de estado y parametrización
 data_rules:
   lineage_rules:
     - rule_id: RULE-LIN-SQL-INSERT-SELECT
       edge_kind: writes
-      pattern: 'INSERT\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'INSERT\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
     - rule_id: RULE-LIN-SQL-MERGE
       edge_kind: writes
-      pattern: 'MERGE\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'MERGE\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
     - rule_id: RULE-LIN-SQL-UPDATE
       edge_kind: writes
-      pattern: 'UPDATE\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)\s+SET'
+      pattern: 'UPDATE\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})\s+SET'
       classification_confidence: medium
     - rule_id: RULE-LIN-SQL-DELETE-TRUNCATE
       edge_kind: writes
-      pattern: '(?:DELETE\s+FROM|TRUNCATE\s+TABLE)\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: '(?:DELETE\s+FROM|TRUNCATE\s+TABLE)\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
     - rule_id: RULE-LIN-SQL-FROM
       edge_kind: reads
-      pattern: '(?:FROM|JOIN)\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: '(?:FROM|JOIN)\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: medium
     - rule_id: RULE-LIN-SQL-FK
       edge_kind: fk
-      pattern: 'REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
     - rule_id: RULE-LIN-SQL-FK-ALTER
       edge_kind: fk
       # La FK declarada por ALTER TABLE no tiene CREATE que la cobije: el dueno lo da
       # owner_pattern, si no la arista queda colgando (defecto D3, WWI 2026-08-29).
-      pattern: 'ALTER\s+TABLE\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)[\s\S]{0,400}?REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'ALTER\s+TABLE\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})[\s\S]{0,400}?REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
     - rule_id: RULE-LIN-SQL-SYSTEM-VERSIONING
       edge_kind: versioned_by
       # Temporal tables de SQL Server: la tabla viva declara su tabla de historia dentro
       # del CREATE. Sin esta regla, 18 tablas *_Archive quedan sin ninguna arista (D4).
-      pattern: 'SYSTEM_VERSIONING\s*=\s*ON\s*\(\s*HISTORY_TABLE\s*=\s*(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      pattern: 'SYSTEM_VERSIONING\s*=\s*ON\s*\(\s*HISTORY_TABLE\s*=\s*(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
   template_rules:
     - rule_id: RULE-TPL-SQL-BRACES
-      placeholder_pattern: '\{(?P<var>[a-z_][a-z0-9_]*)\}'
+      # (?<!\$) excluye ${...} de plantillas de JS embebido en UDFs: matcheaba codigo que no
+      # parametriza nada (CalData 2026-08-29).
+      placeholder_pattern: '(?<!\$)\{(?P<var>[a-z_][a-z0-9_]*)\}'
       instances_from: >-
         el valor lo aporta quien ejecuta la plantilla (orquestador, runner, variable de ambiente).
         Si no está en el repo, el conteo de instancias queda HIPOTESIS.
@@ -135,6 +141,7 @@ data_rules:
 # equivocado producen falsos positivos. El dialecto con más marcas gana.
 dialect_detection:
   - dialect: tsql
+    path_hints: ['/mssql/', '_mssql\.']
     external_excludes:
       - '^sys\.'
       - '^INFORMATION_SCHEMA\.'
@@ -144,6 +151,8 @@ dialect_detection:
       - '\bNVARCHAR\s*\(|\bIDENTITY\s*\(|\bGETDATE\s*\(\)|\bSYSDATETIME\s*\(\)'
       - '\[dbo\]|\bXACT_ABORT\b|\bNOCOUNT\b'
   - dialect: mysql
+    # MySQL sin DDL a la vista: las plantillas de INSERT/UPDATE no traen ENGINE ni AUTO_INCREMENT.
+    path_hints: ['/mysql/', '_mysql\.']   # la ruta sabe mas que el contenido cuando el contenido calla
     external_excludes:
       - '^information_schema\.'
       - '^performance_schema\.'

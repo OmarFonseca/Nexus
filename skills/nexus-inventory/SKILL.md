@@ -321,9 +321,10 @@ el mandato determinista de la Capa 1.
   con más marcas; empate → `unknown`).
 
 En polyglot, cada perfil aplica a los archivos de sus extensiones. Dentro de un mismo
-lenguaje, el primario aplica primero; los aditivos solo AGREGAN `endpoint_rules`,
-`generated_patterns` y hints, y en conflicto de `language_extensions` o `module_markers`
-gana el primario (contrato §4 regla 3).
+lenguaje, el primario aplica primero; los aditivos AGREGAN todas sus reglas
+(`endpoint_rules`, `generated_patterns`, hints y, si las declaran, `state_rules`, `data_rules`
+y `dialect_detection`), y en conflicto de `language_extensions` o `module_markers` gana el
+primario (contrato §4 regla 3).
 
 **2.3 — Reglas estructurales genéricas** (universales — convención, no sintaxis de un
 lenguaje; INV-006-compatibles). Convención de directorio: archivo bajo `handlers/` →

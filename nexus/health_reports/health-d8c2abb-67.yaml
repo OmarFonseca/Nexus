@@ -1,0 +1,471 @@
+schema_version: 1
+artifact_type: health_report
+nexus_core_version: 1.29.0
+run_id: d8c2abb-67
+mode: local
+repo_head: d8c2abb
+working_tree: "sucio: M nexus/registry_of_projects.yaml + 3 untracked (health/probe reports previos)"
+date: "2026-08-29"
+
+verdict: DEGRADED
+verdict_derivation: >-
+  0 critical + 8 important + 0 "Fix N" en CORE -> DEGRADED por verdict_rules (>=1 important).
+  De los 8 important, 4 son CONOCIDOS y sin cambio vs health-c39b419-66 (3 inline_version_skew
+  + 1 vocabulary_values_outside_registry de 6 sitios) y 4 son NUEVOS, todos introducidos por la
+  construccion del schema v3 de perfiles. Los informational no degradan.
+
+efficacy: >-
+  no medida - efficacy_probe no provisto por el architect. CORE §2.6: coherencia verificada,
+  eficacia NO medida. Esta corrida no afirma que el modelo de NEXUS sea correcto, solo que es
+  consistente consigo mismo.
+
+foco_de_la_corrida: >-
+  validar el schema v3 de perfiles de stack sin bump de CORE: stack_profile.contract.md
+  (profile_schema_version 3, §2 state_rules/data_rules/template_rules/dialect_detection/min_files/
+  owner_pattern/scd2_markers/scd2_excludes, §2.1 nueva, §4 pasos 1-3, §7, §8),
+  operational_map.contract.md (map_schema_version 3, §5b data_units + external_sources, §5b.1, §11,
+  §14), stack_profiles/ (sql.yaml y dbt.yaml nuevos, ambos v3; _index con 7 perfiles),
+  nexus-inventory (2.2 aplica state_rules; P.4 profiles_signature), nexus-map (Fase 4b +
+  objective_check data_units_from_rules_only), framework_coupling B39, audit_ledger USO-013 +
+  HUECO-ENUM-UNIDAD-DE-ESTADO.
+
+framework_files:
+  required_present: "11/11"
+  contract_files_on_disk: 5
+  bom_detected: 0
+  mojibake_detected: 0        # 4 firmas en CORE.md L1735/L1738, todas dentro de backticks = ejemplos del patron §19, no corrupcion
+  lossy_qqq_detected: 0
+  core_no_bom: pass
+  core_internal_version_consistent: pass     # cabecera 1.29.0 == stamp del cuerpo L627 1.29.0
+  core_canonical_sections_present: pass      # §13 consolidado (13.1 + 13.2), §24.3 referencia, §2.6, §1.1, §20, sin "Regla 0"
+  framework_files_no_bom: pass
+  yaml_parse:
+    framework_invariants: ok
+    error_templates: ok
+    audit_ledger: ok           # USO-013 y HUECO-ENUM-UNIDAD-DE-ESTADO presentes y parseables
+    stack_profiles_index: ok
+    registry_of_projects: no_leido    # instruccion explicita: dos sesiones escribiendolo en paralelo
+  gates_mecanicos_del_repo:
+    check_consistency: "OK - CORE 1.29.0 - 27 canonical - 32 SKILL.md - routing/contratos/ASCII consistentes (exit 0)"
+    check_encoding: "exit 0 sobre el arbol completo"
+    nota: >-
+      NINGUNO de los dos gates ve los 4 findings nuevos de esta corrida: B37 (tabla de perfiles),
+      la colision de escala de `confidence`, los enums sin registrar y la state_rule sin grupo de
+      nombre son acoplamientos SEMANTICOS. Es exactamente la division que declara CLAUDE.md:
+      el gate es la red reactiva, el manifiesto es el mapa proactivo, y HEALTH el auditor.
+
+stack_profiles:
+  count: 7
+  index: true
+  index_entries: 7
+  index_vs_disk: consistent
+  contract_conformant: "6/7"
+  profile_schema_version_mix: "5 perfiles en v2 (python, python-fastapi, python-flask, python-airflow, node-express) + 2 en v3 (sql, dbt)"
+  coexistencia_v2_v3: >-
+    SIN PROBLEMA MECANICO. El contrato §2.1 declara state_rules/data_rules/dialect_detection como
+    OPCIONALES y que ningun consumidor puede exigirlas; se verifico en los dos sentidos: (a) los 5
+    perfiles v2 parsean y conforman igual que en la corrida 66, sin claves nuevas ni faltantes;
+    (b) los dos v3 no introducen ninguna clave de nivel superior fuera del schema §2. Los
+    consumidores degradan por ausencia, no fallan: nexus-map escribe
+    map_coverage.data_units: not_modeled y omite la seccion cuando ningun perfil activo declara
+    state_rules, y su objective_check data_units_from_rules_only cubre las DOS direcciones (no
+    inventar la seccion, y no saltarsela cuando SI hay reglas). Composicion por lenguaje coherente:
+    python = 1 base + 2 primary (fastapi 10, flask 20) + 1 additive (airflow 5); javascript =
+    1 primary; sql = 1 base (sql, priority 0, confirma por presencia con min_files 3) + 1 additive
+    (dbt, priority 5). Ningun lenguaje queda sin primario ni base, y ningun aditivo compite por
+    primario.
+  per_profile:
+    - profile_id: python
+      parse: ok
+      contrato: ok
+      profile_schema_version: 2
+      composition: base
+      state_rules: ausente
+      data_rules: ausente
+      dialect_detection: ausente
+      claves_desconocidas: ninguna
+      nota: "v2 puro; el validador no le exige nada de v3 (contrato §2.1)"
+    - profile_id: python-fastapi
+      parse: ok
+      contrato: ok
+      profile_schema_version: 2
+      composition: primary
+      state_rules: ausente
+      data_rules: ausente
+      dialect_detection: ausente
+      claves_desconocidas: ninguna
+    - profile_id: python-flask
+      parse: ok
+      contrato: ok
+      profile_schema_version: 2
+      composition: primary
+      state_rules: ausente
+      data_rules: ausente
+      dialect_detection: ausente
+      claves_desconocidas: ninguna
+    - profile_id: python-airflow
+      parse: ok
+      contrato: ok
+      profile_schema_version: 2
+      composition: additive
+      state_rules: ausente
+      data_rules: ausente
+      dialect_detection: ausente
+      claves_desconocidas: ninguna
+    - profile_id: node-express
+      parse: ok
+      contrato: ok
+      profile_schema_version: 2
+      composition: primary
+      state_rules: ausente
+      data_rules: ausente
+      dialect_detection: ausente
+      claves_desconocidas: ninguna
+    - profile_id: sql
+      parse: ok
+      contrato: ok
+      profile_schema_version: 3
+      composition: base
+      claves_desconocidas: "ninguna (top / detection / inventory_rules)"
+      state_rules:
+        aceptadas: "8/8"
+        state_kinds: [table, view, materialized_view, procedure, function, scheduled_event, sequence, type]
+        enum_check: "los 8 dentro del enum state_kind del contrato §2 (9 valores; solo `model` sin usar, es de dbt)"
+        grupo_name: "8/8 con (?P<name>...)"
+        regex_compilan: true
+        owner_pattern: "0 reglas lo usan"
+        scd2_markers: "1 regla (la de tabla)"
+        scd2_excludes: "1 regla - el exclude que USO-013 midio empiricamente (7 tablas *_Staging)"
+        applies_to: "0 reglas lo usan (perfil base, aplica a todo el lenguaje)"
+      data_rules:
+        lineage_rules: 8
+        edge_kinds: [fk, reads, versioned_by, writes]
+        enum_check: "los 4 dentro del enum edge_kind del contrato (6 valores; ref y source son de dbt)"
+        grupo_target_o_source: "8/8"
+        template_rules: 1
+        regex_compilan: true
+      dialect_detection:
+        dialectos: [tsql, mysql, postgres, bigquery, snowflake]
+        enum_check: "los 5 dentro del enum dialect del contrato (7 valores; oracle y spark_sql sin perfil)"
+        external_excludes: presentes
+        regex_compilan: true
+      detection:
+        manifest_files: "[] (vacio, por diseno: SQL no tiene manifiesto)"
+        min_files: 3
+        min_files_solo_en_base: ok
+      nota: "el perfil v3 mas completo; nada de lo que declara se reporta como desconocido"
+    - profile_id: dbt
+      parse: ok
+      contrato: "NO CONFORME (1 desviacion) - ver H67-08"
+      profile_schema_version: 3
+      composition: additive
+      claves_desconocidas: "ninguna (top / detection / inventory_rules)"
+      state_rules:
+        aceptadas: "1/2"
+        state_kinds: [model, table]
+        enum_check: "ambos dentro del enum state_kind del contrato"
+        grupo_name: "1/2 - RULE-ST-DBT-MODEL NO declara (?P<name>...)"
+        regex_compilan: true
+        owner_pattern: "0"
+        scd2_markers: "1 (RULE-ST-DBT-MODEL, strategy check|timestamp)"
+        scd2_excludes: "1"
+        applies_to: "2/2 (models/**, snapshots/**)"
+      data_rules:
+        lineage_rules: 2
+        edge_kinds: [ref, source]
+        enum_check: "ambos dentro del enum edge_kind del contrato"
+        grupo_target_o_source: "2/2"
+        template_rules: 1
+        regex_compilan: true
+      dialect_detection: "ausente (aditivo; el dialecto lo aporta el base sql)"
+  b39_cinco_puntos:
+    stack_profile_contract_2_2_1: presente
+    operational_map_contract_5b_5b_1: presente
+    inventory_2_2: presente
+    map_fase_4b_y_objective_check: "presente - data_units_from_rules_only, severity critical, en dos direcciones"
+    map_lee_perfiles_de_inventory_yaml: "presente - nexus-map:254 lee inventory.yaml#stack_profiles_applied (defecto D8 cerrado)"
+  b37_tres_copias_de_la_misma_verdad:
+    index_yaml: "OK - 7 entradas con composition"
+    contract_sec7_tabla: "DESFASADA - 5 filas, sin sql ni dbt; el titulo aun dice profile_schema_version: 2"
+    core_sec20_6_lista: "DESFASADA - 5 perfiles, sin sql ni dbt"
+    veredicto: "B37 incumplido en 2 de 3 sitios (H67-05)"
+
+skills:
+  canonical_core_16_1_16_2: 27
+  companion_16_3: 7
+  found_on_disk: 34
+  missing: 0
+  companion_missing: 0
+  extra: 0
+  skill_diagram: "CURRENT 51cd1e78032ba70d (gen_skill_diagram.py --check exit 0, 32 skills)"
+  version_mismatch_frontmatter_o_contrato: 0
+  inline_version_skew: 3
+  execution_header_P0: "27/27"
+  report_card_present: "27/27"
+  objective_check_ge3_pipeline: "10/10"
+  capa_k_interactive_7_1: "17/17"
+  destruction_contract_INV007: "27/27"
+  no_language_hardcoding_INV006: "27/27"
+  evidence_schema_mapping: 0
+  architect_verified_self_assigned: 0
+  phase_c_incomplete: 0
+  encoding_corrupted: 0
+  companion_hygiene: "7/7 sin BOM, U+FFFD, mojibake ni paths de proyecto"
+  nota_cambios_de_esta_ola: >-
+    nexus-inventory y nexus-map fueron editadas (2.2 / P.4 / Fase 4b / objective_check) y ninguna
+    de las dos rompio un check de skill: frontmatter, header P.0, Tarjeta, objective_check (7 y 10
+    reglas), contrato de destruccion y encoding siguen conformes.
+
+fase_2b_mecanismo_instalado:
+  check_wiring: VERDE
+  W1_script_missing: 0
+  W2_not_installed: 0
+  W3_orphan_residue: 0
+  W4_avisos: >-
+    5 hooks con 0 disparos por precondition_absent (proyecto_gate 2636, proyecto_sessionstart 19,
+    iniciativa_gate 224, precompact_dump 5, sessionstart_reinject 6) + verificador_sessionstart sin
+    instrumentar
+  nota: >-
+    el cableado es condicion necesaria, no suficiente: esta fase NO afirma que el evento dispare
+    (§2.6, leccion H-02). Un contador quieto no prueba un evento muerto.
+
+fase_3_vocabulario:
+  enums_registrados: "13 framework-wide (§21.1) + 36 skill-specific (§21.2)"
+  values_outside_registry_conocidos: 6
+  values_outside_registry_nuevos: 1        # confidence: high|medium en la cadena v3
+  enums_nuevos_sin_registrar: 3            # state_kind, edge_kind, dialect
+  nota: >-
+    25 candidatos descartados por clave homonima, los mismos que la corrida 66 (severity propia de
+    code-review/rpe/testing, verdict propio, confidence de map_hints, grados [E]/[I]).
+
+fase_4_project_isolation:
+  hardcoded_project_paths: 0
+  leak_halt: false
+  nota: >-
+    los perfiles nuevos (sql, dbt) no traen ninguna ruta de proyecto. Las menciones a
+    C:/Proyectos_MOFV viven en docs de meta-trabajo (EVAL_*, AUDITORIA-*), que declaran el banco
+    medido: no son SKILL.md ni contratos operacionales. 5 Capa K (bootstrap, charter, impact,
+    trace, rule-validator) siguen delegando repo_root a CORE §13-HE por referencia.
+
+fase_5_anti_acretion:
+  fix_n_count: 0
+  status: pass
+
+invariants:
+  INV-001_project_isolation: pass
+  INV-002_extract_requires_map: pass
+  INV-003_hvp_confidence: pass_with_note
+  INV-004_ignore_block: pass
+  INV-005_scrubbing: pass
+  INV-006_stack_agnostic: >-
+    pass - y REFORZADO por esta ola: las reglas de tabla, FK, SCD2 y dialecto entraron a los
+    PERFILES (sql.yaml, dbt.yaml), no a nexus-inventory ni a nexus-map. Ninguna SKILL.md gano un
+    patron de sintaxis de un lenguaje; lo que ganaron es como APLICAR reglas que leen del perfil.
+  INV-007_no_autonomous_destruction: pass
+
+findings: 0        # critical
+
+findings_important:
+  - id: H67-01
+    check: inline_version_consistent
+    skill: nexus-code-review
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:118 box P.0 'v1.28.0'; contrato L41 y footer L623 dicen 1.29.0"
+    severity: important
+    estado: "CONOCIDO - sin cambio vs H66-01/H65-01; registrado como pendiente (P.8). No se corrige en esta corrida."
+  - id: H67-02
+    check: inline_version_consistent
+    skill: nexus-refine-hu
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:53 box P.0 'v1.28.0'"
+    severity: important
+    estado: "CONOCIDO - sin cambio vs H66-02"
+  - id: H67-03
+    check: inline_version_consistent
+    skill: nexus-rule-validator
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:54 box P.0 'v1.28.0'"
+    severity: important
+    estado: "CONOCIDO - sin cambio vs H66-03"
+  - id: H67-04
+    check: vocabulary_consistency
+    severity: important
+    estado: "CONOCIDO - los 6 sitios de H66-04 siguen presentes, verbatim, en archivos no editados por esta ola. Registrado como pendiente (P.10). No se corrige."
+    sitios:
+      - "nexus-testing:214 severity: low|medium|high|critical"
+      - "nexus-validate:199 blast_radius: high"
+      - "nexus-registry:359 lifecycle_status: orphan_candidate"
+      - "nexus-sentinel:145 change_type: out_of_scope"
+      - "nexus-extract:306 reconciliation_status: pending|confirmed|drift|not_implemented"
+      - "nexus-build:101 verification_status: pending_verification"
+  - id: H67-05
+    check: "stack_profiles_validated / framework_coupling B37"
+    severity: important
+    estado: NUEVO
+    titulo: "agregar sql y dbt actualizo 1 de las 3 copias de la lista de perfiles"
+    evidence:
+      - "nexus/stack_profiles/_index.yaml: 7 entradas - OK"
+      - "nexus/stack_profile.contract.md §7 'Perfiles incluidos': 5 filas (python, python-fastapi, python-flask, python-airflow, node-express). Falta sql y dbt. El titulo ademas dice '(profile_schema_version: 2; ...)' cuando 2 de los 7 perfiles ya son v3"
+      - "nexus/CORE.md §20.6 'Perfiles incluidos': enumera 5, sin sql ni dbt"
+    por_que_important: >-
+      B37 nombra exactamente estos tres sitios y dice por que: el instalador copia stack_profiles/
+      completo, asi que el ARCHIVO viaja solo; lo que no viaja solo es el indice, la tabla y la
+      lista. Hoy dos de las tres copias afirman que NEXUS soporta 5 stacks cuando soporta 7, y §7
+      del contrato del perfil afirma que el registry esta en schema v2 cuando ya hay dos perfiles
+      v3. Ningun consumidor mecanico lee esas tablas (INVENTORY lee _index.yaml), asi que nada se
+      rompe hoy: lo que se rompe es la respuesta a "que stacks cubre NEXUS", que es justo la
+      pregunta que USO-012/USO-013 abrieron.
+    regresion_vs_66: >-
+      SI. La corrida 66 registro contract_sec7_table_lists_all_5: true y core_20_6_lists_all_5:
+      true. La nota informacional 'contract_sec7_heading_label' de esa corrida decia expresamente
+      "la tabla en si esta completa"; ya no lo esta.
+    accion_propuesta: "agregar las filas sql y dbt a contract §7 y a CORE §20.6, y corregir la etiqueta del titulo de §7. HEALTH no lo aplica (read_only)."
+  - id: H67-06
+    check: vocabulary_consistency
+    severity: important
+    estado: NUEVO
+    titulo: "la cadena v3 usa la clave framework-wide `confidence` con escala high|medium|low"
+    evidence:
+      - "nexus/operational_map.contract.md §5b: external_sources[].confidence: medium"
+      - "nexus/operational_map.contract.md §5b.1: 'el nombre resuelve a una data_unit conocida -> arista read_by, confidence: high' y 'external_sources[], confidence: medium'"
+      - "skills/nexus-map/SKILL.md:275: 'external_sources[] con confidence: medium'"
+      - "nexus/stack_profile.contract.md §2: data_rules.lineage_rules[].confidence: high|medium|low"
+    contra_que: "CORE §21.1 `confidence` = EXPLICITA · INFERIDA · CONDICIONAL · HIPOTESIS"
+    por_que_important: >-
+      No es un homonimo de otra skill: la colision ocurre DENTRO del mismo bloque. En §5b,
+      data_units[].confidence usa la escala correcta (EXPLICITA|INFERIDA|HIPOTESIS) y
+      external_sources[].confidence usa high|medium; en nexus-map Fase 4b, 4b.2 escribe
+      'confidence: medium' y 4b.4 escribe 'EXPLICITA'/'HIPOTESIS'. Un lector que filtre por el enum
+      canonico no ve las fuentes externas, y un ejecutor que copie el ejemplo no sabe cual escala
+      aplica. El contrato del perfil ya tiene el nombre correcto para la escala high|medium|low y
+      lo usa en otras dos secciones: `classification_confidence` (§21.2, registrado con esos
+      valores) en endpoint_rules y state_rules. lineage_rules es la unica que lo llama `confidence`.
+    accion_propuesta: >-
+      renombrar a classification_confidence en lineage_rules, y elegir para external_sources y para
+      la resolucion de lecturas un nombre propio (p.ej. resolution_confidence) o el enum §21.1. Es
+      decision del architect: toca 3 archivos, ninguno es CORE §21.
+  - id: H67-07
+    check: "vocabulary_consistency / CORE §21.3"
+    severity: important
+    estado: NUEVO
+    titulo: "tres enums nuevos de v3 sin registrar en CORE §21.2"
+    evidence:
+      - "state_kind (9 valores: table|view|materialized_view|procedure|function|scheduled_event|model|sequence|type) - definido en stack_profile.contract.md §2 y operational_map.contract.md §5b; enumerado DENTRO de una SKILL.md en skills/nexus-inventory/SKILL.md:311-312"
+      - "edge_kind (6 valores: writes|reads|fk|ref|source|versioned_by) - stack_profile.contract.md §2, usado por nexus-map Fase 4b"
+      - "dialect (7 valores: tsql|mysql|postgres|bigquery|snowflake|oracle|spark_sql) - stack_profile.contract.md §2, escrito por nexus-inventory 2.2 por archivo"
+      - "CORE §21.2 tiene 36 filas y ninguna es state_kind, edge_kind ni dialect"
+    contra_que: >-
+      CORE §21 preambulo ("ningun SKILL.md introduce valores fuera de este registro") + §21.3
+      ("agregar un valor a un enum skill-specific -> bump de la SKILL.md + actualizacion de §21.2").
+    por_que_important_y_no_critical: >-
+      El paralelo exacto ya existe y esta registrado: command_kind (map) y
+      classification_confidence (inventory) viven en §21.2 con esa misma naturaleza - enums que
+      nacen de un perfil y los escribe una skill. Los tres nuevos quedaron fuera. Nada se rompe
+      mecanicamente hoy, pero §21 existe para impedir precisamente el version-skew de vocabulario,
+      y esta es su primera grieta desde la ola v3.
+    no_es_lo_mismo_que: >-
+      HUECO-ENUM-UNIDAD-DE-ESTADO (audit_ledger). Ese hueco es sobre §21.1 - `kind` sin valor para
+      tabla ni vista - y exige bump de CORE + re-estampar 27 skills; esta correctamente declarado y
+      NO se reporta aqui. Registrar state_kind/edge_kind/dialect en §21.2 es lo otro: §21.3 solo
+      pide bump de la SKILL.md + actualizacion de la tabla, sin bump de CORE.
+    accion_propuesta: "agregar 3 filas a CORE §21.2. No requiere MINOR de CORE segun §21.3."
+  - id: H67-08
+    check: stack_profiles_validated
+    severity: important
+    estado: NUEVO
+    titulo: "RULE-ST-DBT-MODEL no declara el grupo (?P<name>) que el contrato exige, y el fallback no esta especificado en ningun lado"
+    evidence:
+      - "nexus/stack_profiles/dbt.yaml:52-58 - rule_id RULE-ST-DBT-MODEL, pattern '\\{\\{\\s*(?:config|ref|source)\\s*\\(' sin ningun grupo nombrado"
+      - "nexus/stack_profile.contract.md §2 (state_rules) - 'pattern: <regex con grupo nombrado (?P<name>...) = nombre calificado de la unidad>'"
+      - "el comentario del propio perfil (dbt.yaml:55-57) lo declara: 'el nombre del archivo ES el nombre de la unidad'"
+      - "skills/nexus-inventory/SKILL.md:309-312 - dice 'por cada match, registrar defines_data_units con el nombre normalizado' y no define de donde sale el nombre cuando la regla no lo captura"
+      - "las otras 9 state_rules del registry (8 en sql.yaml + RULE-ST-DBT-SNAPSHOT) SI traen (?P<name>)"
+    por_que_important: >-
+      Es exactamente la clase de defecto que USO-013 documento y que v3 existe para cerrar: ocho de
+      sus diez defectos fueron de ESPECIFICACION, no de codigo, y todos se veian bien en la salida.
+      Un ejecutor cuidadoso deduce el nombre del basename del archivo (es lo que hizo la medicion de
+      CalData: 29 modelos exactos) y no reporta nada; otro no lo deduce y produce 0 modelos, o
+      inventa. La reproducibilidad entre ejecutores - el criterio declarado de la ola - depende hoy
+      de un comentario en YAML, no del contrato.
+    accion_propuesta: >-
+      dos salidas posibles, ambas de architect: (a) darle a state_rules un campo explicito
+      name_from: pattern | filename y declararlo en el contrato §2 + inventory 2.2, o (b) hacer que
+      el pattern capture el nombre. HEALTH no elige ni aplica.
+
+notas_informacionales:
+  - id: version_stamp_debt
+    detalle: >-
+      architecture_decisions.md 1.25.0; stack_profiles fastapi/flask/express 1.19.0. Los 7 restantes
+      (contratos, invariants, protocol, templates, RULES, INSTALL, _index, python, python-airflow,
+      sql, dbt) en 1.29.0. Deuda declarada, no se auto-bumpea (§2.6). Sin cambio vs 66.
+  - id: contract_schema_example_stale
+    detalle: >-
+      stack_profile.contract.md §2 (schema de ejemplo) sigue mostrando nexus_core_version: 1.28.0
+      mientras el stamp del contrato es 1.29.0 y sql/dbt declaran 1.29.0. Preexistente; confunde a
+      quien copie el schema para un perfil nuevo. Sin cambio vs 66.
+  - id: index_last_updated_desfasado
+    detalle: >-
+      stack_profiles/_index.yaml declara last_updated 2026-08-28 y gano dos entradas el 2026-08-29
+      (sql.yaml y dbt.yaml declaran 2026-08-29). No rompe profiles_signature - la firma incluye los
+      profile_id, que si cambiaron - pero last_updated es uno de sus insumos declarados
+      (nexus-inventory P.4, L136-140).
+  - id: sql_owner_pattern_declarado_sin_uso
+    detalle: >-
+      el contrato §2 introduce owner_pattern para las declaraciones que no son CREATE (el caso
+      ALTER TABLE ADD CONSTRAINT del defecto D3), y ninguna de las 8 state_rules de sql.yaml lo usa
+      - lo usa RULE-LIN-SQL-FK-ALTER, que es lineage_rule. Coherente con USO-013, pero el campo
+      queda declarado en state_rules sin ningun consumidor en el registry: nada lo ejercita.
+  - id: health_skill_text_stale
+    detalle: >-
+      skills/nexus-health/SKILL.md F1 enumera "los 4 contratos" y hay 5 .contract.md en disco
+      (project_graph.contract.md). Sin cambio vs 66; fuera del alcance de edicion de esta sesion.
+  - id: inv003_marcador_confianza_ausente
+    detalle: "capture, charter, impact, trace, entrypoint, health, inventory, prepare sin marcador confidence/[E][I][H]. Sin cambio vs 66."
+  - id: registry_of_projects_no_leido
+    detalle: >-
+      instruccion explicita del architect: dos sesiones lo escriben en paralelo. Esta corrida NO lo
+      leyo ni lo cruzo. Consecuencia declarada: el cruce de Project Isolation contra la lista de
+      proyectos registrados se hizo por patron de ruta (C:/Proyectos_MOFV, /home/, nombres de
+      banco), no contra el registry. Es una cobertura menor de Fase 4, y se dice.
+  - id: performance_no_medida
+    detalle: "9.1 sin baseline de tiempo por skill en el historial -> no medido, sin comparar."
+
+falsos_positivos_descartados:
+  - check: encoding_utf8_clean
+    detalle: >-
+      4 firmas mojibake en CORE.md L1735 y L1738, las cuatro dentro de backticks: son los ejemplos
+      del patron que §19 documenta, no corrupcion. El propio check las excluye por contrato.
+  - check: vocabulary_consistency
+    detalle: >-
+      25 candidatos por clave homonima, identicos a la corrida 66: severity propia de
+      code-review/rpe/testing (escalas CRITICAL|HIGH|MEDIUM|LOW y SAFE|WARNING|CRITICAL para
+      hallazgos, no severity de escalacion §3.1), verdict propio de fix/correct/validate,
+      confidence: high de map_hints (nexus-map:161, que es classification de patron), grados
+      [E]/[I]/[H]. NOTA: nexus-map:275 NO se descarto - ver H67-06; es la misma clave `confidence`
+      pero en una seccion nueva que si compite con §21.1.
+  - check: inline_version_consistent
+    detalle: >-
+      menciones 'v1.27.0'/'v1.28.0' en prosa de correct, debug, fix, health, inventory, prepare,
+      registry, sentinel son referencias historicas ('desde v1.27.0'), no version declarada.
+  - check: stack_profiles_validated
+    detalle: >-
+      dbt declara manifest_files (dbt_project.yml) siendo additive. NO es defecto: §4 paso 2 permite
+      que un aditivo confirme por manifest_dependency_names en cualquier manifest enumerado o por
+      signature_patterns; declarar su propio manifest solo agrega una via de confirmacion.
+  - check: stack_profiles_validated
+    detalle: >-
+      sql.yaml con manifest_files: [] y signature_patterns: [] NO es un perfil vacio: es la via que
+      §4 regla 3 abre para lenguajes sin manifiesto, confirmada por presencia de >= min_files (3)
+      archivos de sus language_extensions.
+
+fase_9:
+  first_run_guard: no_aplica
+  delta_vs_previous: >-
+    health-c39b419-66 DEGRADED (0 critical / 4 important / 7 informational) ->
+    health-d8c2abb-67 DEGRADED (0 critical / 8 important / 8 informational). HEAD avanzo
+    c39b419 -> d8c2abb (3 commits: perfiles sql+dbt, inventory y map los aplican, registro de la
+    medicion). Los 4 important nuevos vienen TODOS de esa ola y ninguno es una regresion de
+    ejecucion: son de especificacion y de bookkeeping. stack_profiles 5 -> 7, conformidad 5/5 ->
+    6/7. Ningun check del framework se ROMPIO por los cambios de contrato: los 5 perfiles v2
+    siguen conformes, las 2 skills editadas siguen conformes, y los dos gates mecanicos del repo
+    siguen en exit 0.
+  trend_ultimas_12: "HEALTHY x6 (054-059) - HEALTHY (20260616-001) - DEGRADED (61) - HEALTHY (62, 64) - DEGRADED (65) - DEGRADED (66) - DEGRADED (67)"
+  regression_M5: "CORE 1.29.0; frontmatter/contrato de las 27 canonical en 1.29.0; skew solo en cuerpo (3 skills, sin cambio)"
+  atomic_write: "health_reports/health-d8c2abb-67.yaml - parse validado post-write (coupling C2)"

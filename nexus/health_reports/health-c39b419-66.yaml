@@ -1,0 +1,171 @@
+schema_version: 1
+artifact_type: health_report
+nexus_core_version: "1.29.0"
+run_id: "health-c39b419-66"
+mode: local
+repo_head: "c39b419"
+working_tree: "SIN COMMITEAR al momento de la corrida: 10 modificados (CORE.md, audit_ledger.yaml, framework_coupling.md, registry_of_projects.yaml, stack_profile.contract.md, stack_profiles/_index + node-express + python-fastapi + python-flask, skills/nexus-inventory/SKILL.md) + 4 sin trackear (EVAL_cobertura-de-stacks.md, stack_profiles/python.yaml, stack_profiles/python-airflow.yaml, reportes de la corrida 65). Esta corrida audita el working tree, no HEAD."
+date: "2026-08-28"
+verdict: DEGRADED
+verdict_derivation: "0 critical + 4 important (3 inline_version_skew ya conocidos + 1 vocabulary_values_outside_registry nuevo) + 0 'Fix N' en CORE -> DEGRADED por verdict_rules (>=1 important). Los informational no degradan."
+efficacy: "no medida - efficacy_probe no provisto por el architect (CORE 2.6: coherencia verificada, eficacia no medida)"
+foco_de_la_corrida: "validar las ediciones sin bump de CORE (perfiles python/python-airflow + composition, contrato SS2/SS4/SS7, inventory 2.1/2.2, CORE SS20.3/SS20.6, coupling B37/B38, ledger USO-012/HUECO-PERFIL-DATOS-SCHEMA-V3)"
+
+framework_files:
+  required_present: 11/11
+  contract_files_on_disk: 5           # coverage_ledger, operational_map, stack_profile, reconciliation, project_graph (nexus-health F1 dice 'los 4 contratos': texto stale de la skill, no un faltante)
+  bom_detected: 0
+  mojibake_detected: 0
+  lossy_qqq_detected: 0
+  core_no_bom: pass
+  core_internal_version_consistent: pass   # header 1.29.0 == stamps del cuerpo L627/L739/L792
+  core_canonical_sections_present: pass    # 13 (L1257) + 13.1 (L1273) + 13.2 (L1296) + 24.3 (L2018) + 2.6 (L332); 'Regla 0' ausente
+  framework_files_no_bom: pass
+  yaml_parse: {framework_invariants: ok, error_templates: ok, registry_of_projects: ok, audit_ledger: ok, stack_profiles_index: ok}
+  gates_mecanicos_del_repo:
+    check_consistency: "OK - CORE 1.29.0 - 27 canonical - 32 SKILL.md - routing/contratos/ASCII consistentes (exit 0, working tree)"
+    check_encoding: "exit 0 sobre CORE + 5 contratos + invariants/protocol/templates/RULES/ADRs/INSTALL + stack_profiles/*.yaml + framework_coupling.md + 34 SKILL.md"
+    check_lexico: "VERDE (83 formas, alcance declarado)"
+    check_manifest: "VERDE con huecos declarados (P1-P4, P6 OK; HUECO P5 metricas H-14 pendiente de migrar filas)"
+
+stack_profiles:
+  count: 5
+  index: true
+  index_entries: 5
+  index_vs_disk: consistent            # language/framework/status/composition/file de cada entrada == archivo; 0 entradas sin archivo; 0 archivos sin entrada
+  contract_conformant: 5/5
+  composition_field: "aceptado en los 5 (enum base|primary|additive del contrato SS2); _index lo declara en los 5"
+  contract_sec7_table_lists_all_5: true
+  core_20_6_lists_all_5: true
+  per_profile:
+    - {profile_id: python,         parse: ok, contract: ok, composition: base,     ncv: "1.29.0", endpoint_rules: 0, map_hints: 17, regex_compilan: true, nota: "base sin endpoint_rules (contrato SS4 regla 3); deps y firmas vacias = confirma por manifest"}
+    - {profile_id: python-fastapi, parse: ok, contract: ok, composition: primary,  ncv: "1.19.0", endpoint_rules: 2, map_hints: 15, regex_compilan: true}
+    - {profile_id: python-flask,   parse: ok, contract: ok, composition: primary,  ncv: "1.19.0", endpoint_rules: 3, map_hints: 15, regex_compilan: true}
+    - {profile_id: python-airflow, parse: ok, contract: ok, composition: additive, ncv: "1.29.0", endpoint_rules: 0, map_hints: 5,  regex_compilan: true, nota: "aditivo con deps + firmas (puede confirmar por cualquiera de las dos, SS4 paso 2)"}
+    - {profile_id: node-express,   parse: ok, contract: ok, composition: primary,  ncv: "1.19.0", endpoint_rules: 2, map_hints: 14, regex_compilan: true}
+  composition_por_lenguaje: "python: 1 base (priority 0) + 2 primary (fastapi 10, flask 20) + 1 additive (airflow 5) - javascript: 1 primary. Ningun lenguaje sin primary o base."
+  nexus_core_version_stamp: "mixto: 3 perfiles previos en 1.19.0 (deuda declarada), 2 nuevos + _index en 1.29.0"
+
+skills:
+  canonical_core_16_1_16_2: 27          # 10 filas en 16.1 + 17 en 16.2
+  companion_16_3: 7
+  found_on_disk: 34
+  missing: 0
+  companion_missing: 0
+  extra: 0
+  core_sec5_count: "32 nexus-* / 34 dirs == disco (check-consistency C2 OK)"
+  skill_diagram: "CURRENT 51cd1e78032ba70d (gen_skill_diagram.py --check exit 0, 32 skills)"
+  version_mismatch_frontmatter_or_contract: 0
+  inline_version_skew: 3                # ver findings_important (sin cambio vs corrida 65)
+  execution_header_P0: 27/27
+  report_card_present: 27/27
+  objective_check_ge3_pipeline: 10/10
+  capa_k_interactive_7_1: 17/17
+  destruction_contract_INV007: 27/27
+  no_language_hardcoding_INV006: 27/27  # fuera de code-fence/inline-code: 0. nexus-inventory (editado hoy) no contiene ningun nombre de manifest ni extension de lenguaje: 2.1 paso 3/3b delega al contrato SS4
+  evidence_schema_mapping: 0
+  architect_verified_self_assigned: 0   # nexus-validate lo menciona como el unico camino legitimo (CORE 4.2)
+  phase_c_incomplete: 0                 # 0 code-fence vacio, 0 inline-code vacio, 0 placeholder en code-review/debug/design/fix
+  encoding_corrupted: 0
+  companion_hygiene: "7/7 sin BOM, U+FFFD, mojibake ni paths de proyecto"
+
+fase_2b_mecanismo_instalado:
+  check_wiring: VERDE
+  W1_script_missing: 0
+  W2_not_installed: 0
+  W3_orphan_residue: 0
+  W4_avisos: "5 hooks con 0 disparos por precondition_absent (proyecto_gate 2179, proyecto_sessionstart 19, iniciativa_gate 157, precompact_dump 5, sessionstart_reinject 6) + verificador_sessionstart sin instrumentar"
+  nota: "el cableado es condicion necesaria, no suficiente: esta fase NO afirma que el evento dispare (2.6, leccion H-02)"
+
+fase_3_vocabulario:
+  enums_registrados: 49                 # 13 en 21.1 + 36 en 21.2
+  framework_wide_en_contratos: "runtime_mode 27/27, role 10/10 pipeline, severity_if_fail: todos dentro del enum"
+  values_outside_registry: 6            # ver H66-04. Barrido mecanico '<enum>: <valor>' sobre las 32 SKILL.md, descartando claves homonimas (kind de hallazgos en code-review/testing, verdict propio de fix/validate/correct/rule-validator, confidence de map_hints, grados [E]/[I]/[H])
+  nota: "map y extract siguen declarando los enums de 21.2 por referencia a CORE (Knowledge-First 2.2), sin lista local; eso NO es valor fuera de registro."
+
+fase_4_project_isolation:
+  hardcoded_project_paths: 0            # basenames de repo_root del registry (incl. adv-gto/asistente-voz, Proyectos_MOFV) con limite de palabra, fuera de code: 0 en 34 SKILL.md
+  leak_halt: false
+  nota: "5 Capa K (bootstrap, charter, impact, trace, rule-validator) no escriben literalmente 'git rev-parse --show-toplevel': delegan repo_root a CORE 13-HE por referencia (sin cambio vs 65)."
+
+fase_5_anti_acretion: {fix_n_count: 0, status: pass}
+
+invariants:
+  INV-001_project_isolation: pass
+  INV-002_extract_requires_map: pass        # extract requires [nexus-map] L26 + skeleton >= 0.85 (L28/L135); prepare gate L161
+  INV-003_hvp_confidence: pass_with_note    # sin marcador explicito: capture, charter, impact, trace (nota previa) + entrypoint/health/inventory/prepare (no producen afirmaciones sobre el sistema; inventory usa classification_confidence)
+  INV-004_ignore_block: pass                # inventory escribe los 8 items de sesion (L167-174 incl. _verificacion.json); bidireccional; .dockerignore .nexus/ completo (L192)
+  INV-005_scrubbing: pass                   # extract 6 refs, audit 4, inventory 11 (exclusiones)
+  INV-006_stack_agnostic: pass              # reglas nuevas (DAG, python_callable, apache-airflow) viven en python-airflow.yaml; inventory sin patrones
+  INV-007_no_autonomous_destruction: pass
+
+findings:
+  critical: 0
+  important: 4
+  informational: 7
+
+findings_important:
+  - id: H66-01
+    check: inline_version_consistent
+    skill: nexus-code-review
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:118 box P.0 'v1.28.0'; contrato y footer dicen 1.29.0"
+    severity: important
+    estado: "SIN CAMBIO vs H65-01 (conocido, registrado en P.8; no se corrige en esta corrida)"
+  - id: H66-02
+    check: inline_version_consistent
+    skill: nexus-refine-hu
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:53 box P.0 'v1.28.0'"
+    severity: important
+    estado: "SIN CAMBIO vs H65-02"
+  - id: H66-03
+    check: inline_version_consistent
+    skill: nexus-rule-validator
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:54 box P.0 'v1.28.0'"
+    severity: important
+    estado: "SIN CAMBIO vs H65-03"
+  - id: H66-04
+    check: vocabulary_consistency
+    severity: important
+    estado: "NUEVO (deteccion nueva, no regresion): ninguno de los 6 archivos fue editado hoy; la corrida 65 reporto values_outside_registry: 0 con estos mismos textos presentes -> falso verde previo del check cognitivo, igual que C1b en la 65"
+    sitios:
+      - "nexus-testing:214  severity: low | medium | high | critical  (schema regression) - CORE 21.1 severity = blocker|critical|important|informational"
+      - "nexus-validate:199  blast_radius: high  (y :208 'blast_radius bajo', 'severity low/medium') - CORE 21.1 blast_radius = flow_only|module|cross_module|system_wide"
+      - "nexus-registry:359  lifecycle_status: orphan_candidate - CORE 21.1 = active|deprecated|superseded|archived; su propio footer L447 afirma 'exactamente como CORE 21.1'"
+      - "nexus-sentinel:145  change_type: out_of_scope - CORE 21.2 change_type = behavioral|structural|cosmetic|dependency|configuration|test_only (la lista correcta esta en L150 de la misma skill)"
+      - "nexus-extract:306  reconciliation_status: pending | confirmed | drift | not_implemented  (intent_flows) - homonimo del enum registrado reconciliation_status = open|completed|abandoned (sentinel/prepare/correct); los valores se parecen a intent_reconciliation_verdict (21.2) sin confirmed_partial/no_intent"
+      - "nexus-build:101  verification_status: pending_verification - CORE 21.2 verification_status = active|pending"
+    por_que_important_y_no_critical: "ningun consumidor mecanico rompe hoy (los artefactos con esos valores se leen cognitivamente), pero severity/blast_radius/change_type son enums framework-wide que alimentan escalacion 3.1, Tier de validate y drift de sentinel: un lector que filtre por el enum canonico no ve esos valores. No es halt (vocabulary_inconsistency_critical exige romper un contrato cross-skill)."
+    propuesta: "HEALTH no lo aplica (read_only). Dos caminos por sitio: (a) alinear el valor al enum (validate: 'high' -> 'cross_module|system_wide'; build: 'pending'; registry: lifecycle propio o marcar orphan en otro campo) o (b) registrar el valor en 21 con bump (testing: escala propia -> enum skill-specific 'regression_severity'; sentinel: agregar out_of_scope a change_type; extract: renombrar a intent_reconciliation_status y registrarlo). Decision de framework_authority (CORE 3)."
+
+notas_informacionales:
+  - id: version_stamp_debt
+    detalle: "architecture_decisions.md 1.25.0; stack_profiles fastapi/flask/express 1.19.0 (python, python-airflow y _index en 1.29.0); registry_of_projects 1.1.0. Deuda declarada en VERSION_STAMP_DEBT.md; no se auto-bumpea (2.6)."
+  - id: contract_schema_example_stale
+    detalle: "stack_profile.contract.md SS2 (schema de ejemplo) muestra nexus_core_version: 1.28.0 mientras el stamp del contrato es 1.29.0 y los perfiles nuevos declaran 1.29.0. Es un valor de ejemplo (preexistente desde 304ee8a, no introducido hoy); confunde a quien copie el schema para un perfil nuevo."
+  - id: contract_sec7_heading_label
+    detalle: "stack_profile.contract.md SS7 se titula 'Perfiles incluidos en v1.24.0' y ahora contiene filas fechadas 2026-08-28 (python, python-airflow). Etiqueta historica; la tabla en si esta completa y coincide con CORE 20.6 y _index."
+  - id: health_skill_text_stale
+    detalle: "skills/nexus-health/SKILL.md F1 enumera 'los 4 contratos' y hay 5 .contract.md en disco (project_graph.contract.md desde 3162867). Fuera del alcance de edicion de esta sesion (NO tocar skills/nexus-health/**); check-consistency C5 cubre la existencia via CORE 5."
+  - id: inv003_marcador_confianza_ausente
+    detalle: "capture, charter, impact, trace (nota previa) + entrypoint, health, inventory, prepare sin marcador confidence/confidence_level/[E][I][H]. Los ultimos cuatro no producen afirmaciones sobre el sistema; se deja como nota, el check no fija umbral por skill."
+  - id: registry_of_projects_desfasado_vs_state
+    detalle: "nexus_dwh sigue con discover: not_started en el registry (diff sin commitear, alta del 2026-08-29) mientras su _state.yaml dice discover done. Ya documentado como B38 en framework_coupling.md (pendiente P.9: quien escribe)."
+  - id: performance_no_medida
+    detalle: "9.1 sin baseline de tiempo por skill en el historial -> no medido, sin comparar."
+
+falsos_positivos_descartados:
+  - check: vocabulary_consistency
+    detalle: "25 candidatos descartados por clave homonima: kind de hallazgos (code-review, testing, discover 'kind: test'), verdict propio (fix, correct, validate, rule-validator), confidence de map_hints (high/medium/low en map:158), confidence: null en el INIT ledger (inventory:352), grados [E]/[I] escritos como 'confidence: E' en fix/debug/rpe."
+  - check: inline_version_consistent
+    detalle: "menciones 'v1.27.0'/'v1.28.0' en prosa de correct, debug, fix, health, inventory, prepare, registry, sentinel son referencias historicas ('desde v1.27.0'), no version declarada; nexus-fix titula 'v2' (version propia de la skill, no de CORE, igual que en la 65)."
+  - check: architect_verified_not_self_assigned
+    detalle: "nexus-validate: 'architect_verified: true' aparece como el camino legitimo unico (CORE 4.2), no como auto-asignacion."
+  - check: frontmatter_parse
+    detalle: "nexus-bootstrap: la description del frontmatter contiene ': ' sin comillas -> PyYAML estricto falla; Claude Code lo lee sin problema y check-consistency lo acepta. No es finding."
+
+fase_9:
+  first_run_guard: no_aplica
+  delta_vs_previous: "health-c39b419-65 DEGRADED (0/3/6) -> health-c39b419-66 DEGRADED (0/4/7). Mismo HEAD; lo que cambio es el working tree (ediciones de perfiles/contrato/inventory/CORE/coupling/ledger) y ninguna de esas ediciones dispara un finding. El +1 important (H66-04) es deteccion nueva del barrido mecanico de vocabulario sobre archivos NO editados hoy. stack_profiles 3 -> 5, todos conformes."
+  trend_ultimas_12: "HEALTHY x4 (046-049) - HEALTHY (20260616-001) - DEGRADED (61) - HEALTHY (62, 64) - DEGRADED (65) - DEGRADED (66)"
+  regression_M5: "CORE 1.29.0; frontmatter/contrato de las 27 canonical en 1.29.0; skew solo en cuerpo (3 skills, sin cambio)"
+  atomic_write: "health_reports/health-c39b419-66.yaml (Write directo al destino: el scope-guard bloqueo el tmp en scratchpad; parse validado post-write)"

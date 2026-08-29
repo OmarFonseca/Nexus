@@ -1,0 +1,71 @@
+schema_version: 1
+artifact_type: probe_report
+run_id: "probe-c39b419-65"
+date: "2026-08-28"
+mode: cross_project
+nexus_core_version: "1.29.0"
+health_report_ref: health_reports/health-c39b419-65.yaml
+target_project:
+  project_id: nexus_dwh
+  repo_root: C:/Proyectos_MOFV/Nexus_DWH
+  branch: develop
+  head: 87efd0d
+  stack_observado: "python 3.14 (api/ FastAPI + arq/redis) + apache-airflow 3.1.8 (etls/ DAGs) + ~1145 archivos SQL T-SQL/MySQL (mayoria por conteo) + Airbyte; manifiestos python solo en subdirectorios (api/pyproject.toml, contenedores/*/requirements.txt, metadata_extractor/requirements.txt)"
+  nexus_state: "inventory done (1296 files) · discover done/promoted · map review_pending (skeleton 0.9868) · todo en mode unknown_stack (CORE 20.5)"
+  rationale: "stack de datos sin perfil, distinto del piloto (python-fastapi en raiz) y del banco anterior (node-express): prueba la degradacion cognitiva del nucleo"
+read_only_confirmed: true
+project_writes: none
+
+verdict:
+  architecture_universality: UNIVERSAL
+  adapter_coverage: PROFILE_MISSING
+  combined: PROFILE_GAP
+
+verdict_derivation: "nucleo universal (0 refs al piloto en CORE/contratos/skills; 0 contaminacion cruzada en .nexus/ del target; pipeline inventory->discover->map corrio completo bajo 20.5 produciendo conceptos del UOM con vocabulario de 21 y confianza INFERIDA/HIPOTESIS) + perfil del stack ausente -> PROFILE_GAP. NO es PILOT_SPECIFIC: nada del nucleo se acoplo al piloto. NO es UNIVERSAL: el perfil falta, y eso abarata el modelado pero no lo bloquea (20.5)."
+
+nucleo_universal_evidencia:
+  - "CORE.md, 4 contratos, framework_invariants, stack_profiles y las 34 SKILL.md: 0 paths de proyecto hardcoded (scan de C:/Proyectos_MOFV y basenames del registry)"
+  - ".nexus/ y .nexus_preview/ de nexus_dwh: 0 menciones de asistente-voz/adv/cogniqa; project_id y repo_hash propios (87efd0d...)"
+  - "INVENTORY: 1296 files, hashes 1296/1296, kinds dentro del enum (1292 file + 4 plugin), reglas generic:fallback_file/generic:dir:plugins; transicion a maintenance correcta"
+  - "DISCOVER: project_type orchestrated_backend, primary_pattern stage_pipeline + hexagonal, 31 modulos/22 aristas/0 ciclos, 7 behavioral_patterns, 6 scope_exclusions ancladas; TODO INFERIDA/HIPOTESIS, nunca EXPLICITA (regla 20.5 cumplida)"
+  - "MAP: 18 comandos (http_endpoint 6, worker 3, scheduled_task 8, cli 1), 57 paths (path_kind branching 42 / conditional 12 / linear 3), 5 plugins, 616 handlers, 14 validators, 653 units rankeadas por operational_criticality, 0 loops, 94 desconectados clasificados; gate INV-002 0.9868 >= 0.85; 9/9 objective_check en verde"
+  - "vocabulario: los valores usados (command_kind, path_kind, operational_criticality, confidence, scope_exclusion_reason, project_type, architectural_pattern) estan en CORE 21"
+  - "INV-004 en el target: .gitignore tiene exactamente los 8 items de sesion y declara versionado el resto (bidireccional OK); sin Dockerfile en raiz -> .dockerignore no exigible"
+
+perfil_faltante_detalle:
+  - id: gap-01
+    titulo: "python-fastapi no disparo: deteccion limitada al repo root"
+    evidence: "stack_profile.contract.md:129 'Enumerar los detection.manifest_files presentes en el repo root'; el target tiene pyproject.toml en api/ y requirements.txt en contenedores/*/ y metadata_extractor/ -> stack_profiles_applied: []"
+    clasificacion: "alcance del adaptador (deteccion), no defecto del nucleo; agregar busqueda en subdirectorios/monorepo al contrato de perfiles es cambio de adaptador"
+  - id: gap-02
+    titulo: "sin perfil para el stack de datos"
+    evidence: "no existe perfil para apache-airflow (DAGs = scheduled_task), SQL/T-SQL (1145 archivos, etiquetados language: other) ni Airbyte; 20.6 solo incluye python-fastapi, python-flask, node-express"
+    clasificacion: "alcance declarado (20.6), no defecto"
+  - id: gap-03
+    titulo: "costo de la degradacion: metricas del nucleo que dependen de units estructurales"
+    evidence: "discover objective_check dependency_graph_nodes_in_inventory pass:false (inventory#modules ausente: unknown_stack produjo 0 module units); map: 'denominador CORE 15 = 4 en inventario / 0 en ledger: coverage_view.operational_skeleton no computable por CORE 15 en unknown_stack'"
+    clasificacion: "limite conocido de 20.5 documentado por las propias skills; el modelado siguio y quedo honesto (numero no computable declarado, no inventado). Informational."
+
+pilot_specific:
+  detectado: false
+  detalle: "0 acoplamientos de comportamiento al piloto. Unica mencion: framework_coupling.md:229 (anecdota documental de un hallazgo falso), fuera de nucleo."
+
+isolation_check:
+  target_state_independent: true
+  pilot_contains_target_state: false
+  registry_of_projects_entry: "presente (nexus_dwh) pero desfasado vs _state.yaml (dice discover not_started; real: done). Lo actualizan entrypoint/prepare; nota informacional"
+
+skill_behavior_parity:
+  inventory: "objective_check 7/7; mismo esquema que en proyectos con perfil"
+  discover: "objective_check 5/6 (el fallo es consecuencia de unknown_stack, gap-03); status_transitions review_pending->promoted->done"
+  map: "objective_check 9/9; gate INV-002 registrado con pesos; shadow artifacts en .nexus_preview/"
+
+efficacy_probe: "no provisto por el architect -> Fase 8b no ejecutada; coherencia verificada, eficacia no medida (2.6)"
+
+findings:
+  critical: 0
+  important: 0
+  informational: 3   # gap-01 (deteccion en root), gap-03 (metricas 15 no computables), registry desfasado
+
+suggestion:
+  adaptador: "1) extender la deteccion de perfiles a manifiestos en subdirectorios (contrato de perfiles 129), 2) evaluar un perfil de datos (airflow + sql) con banco cerrado antes de construirlo (memoria: tres puertas post-presentacion). Ninguna toca el nucleo (1.2 condicion de victoria)."

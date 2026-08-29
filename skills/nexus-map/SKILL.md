@@ -77,7 +77,7 @@ objective_check:
     check: "every unit with operational_criticality has derivable score"
     severity_if_fail: important
   - rule: data_units_from_rules_only
-    check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
+    check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by/external_sources) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
@@ -269,9 +269,16 @@ no son el mismo (defecto D2, 2026-08-29):
   match. Si no hay ninguno, la sentencia es de script y `handler_id: null`.
 - **dueño de la declaración** (de quién es la FK o el versionado): el último `CREATE TABLE` o
   `ALTER TABLE` anterior, o el grupo `(?P<source>)` de la regla si lo trae.
+- **lector que no es handler**: si el archivo no tiene `CREATE PROCEDURE|FUNCTION` pero declara una
+  unidad de estado (una vista), el lector ES esa unidad: `handler_id: null` y `source_unit` con la
+  unidad declarada más cercana por encima del match (contrato §5b.1 regla 4).
+Las aristas se deduplican por `(origen, destino, archivo, línea)`: dos reglas pueden matchear la
+misma línea y producir la misma arista dos veces (§5b.1 regla 3).
 Confundirlos cuelga un `INSERT` de la tabla que un `ALTER TABLE` dejó abierta doce líneas antes.
 Por cada match, resolver el nombre contra las unidades de 4b.1 y clasificar en tres grupos (§5b.1):
-unidad conocida -> `written_by`/`read_by`/`fk_to` con `archivo:línea` y `rule_id`; nombre calificado
+unidad conocida -> el campo que le corresponde a su `edge_kind` según la tabla del contrato §5b
+(`writes`->`written_by`, `reads` y `ref`->`read_by`, `fk`->`fk_to`, `versioned_by`->`versioned_by`,
+`source`->`external_sources`), con `archivo:línea` y `rule_id`; nombre calificado
 que no existe en el repo y NO matchea `external_excludes` del dialecto -> `external_sources[]` con
 `classification_confidence: medium` (es una fuente real fuera del repo: descartarla pierde la respuesta a "qué
 alimenta esta tabla"); nombre sin calificar que no resuelve, o catálogo del motor (`sys.*`) ->
@@ -282,7 +289,11 @@ descartar, es alias, CTE u objeto del motor. El handler que contiene el match re
 El número de instancias sale de configuración: si esa configuración no está en el repo, queda
 `HIPOTESIS`, nunca un conteo inventado.
 
-**4b.4 — Grado.** Una unidad o arista derivada de una regla del perfil sobre una declaración del
+**4b.4 — Resumen legible.** Agregar a `operational_map_summary.md` el conteo por esquema y por
+`state_kind`, las unidades `redeclared`, y cuántas quedaron sin ninguna arista. Con miles de
+unidades, el YAML es para herramientas y el resumen es para la Map Review.
+
+**4b.5 — Grado.** Una unidad o arista derivada de una regla del perfil sobre una declaración del
 código es `EXPLICITA` (con `rule_id` y línea). Lo que dependa de configuración externa, `HIPOTESIS`.
 Nada de esta fase entra en la fórmula del esqueleto (§11) mientras el enum de CORE §21.1 no tenga un
 `kind` para unidad de estado: sumarla al numerador sin estar en el denominador inflaría la cobertura.

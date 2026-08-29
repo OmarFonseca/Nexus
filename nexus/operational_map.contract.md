@@ -140,7 +140,9 @@ data_units:
     redeclared: true | false                    # declared_in con mas de una entrada: SENAL, no error
     rule_id: "RULE-ST-TSQL-CREATE-TABLE"        # la regla del perfil que lo derivó
     confidence: EXPLICITA | INFERIDA | HIPOTESIS
-    dialect: tsql | mysql | ...                 # si el perfil declara dialect_detection
+    dialect: [tsql] | [tsql, mysql]             # LISTA: la misma unidad puede existir en dos motores
+                                                # (el mismo procedimiento en mssql/ y en mysql/): son
+                                                # dos objetos fisicos y un solo nombre (DWH 2026-08-29)
     scd2: true | false                          # scd2_markers y NO scd2_excludes (staging no versiona)
     written_by: [{handler_id: "HND:…", file: "…", line: 88, rule_id: "RULE-LIN-…"}]
     read_by:    [{handler_id: "HND:…", file: "…", line: 55, rule_id: "RULE-LIN-…"}]
@@ -148,6 +150,12 @@ data_units:
     # unidad de estado leyendo a otra. En ese caso handler_id: null y source_unit: DATA:<vista>.
     # En un DW de vistas encadenadas, ESE es todo el linaje (WWI, 2026-08-29).
     fk_to:      [{data_unit_id: "DATA:dwh.dim_corporacion", file: "…", line: 30}]
+    # edge_kind -> campo (el enum del perfil y estos campos son la MISMA lista, §2 del perfil):
+    #   writes -> written_by · reads y ref -> read_by · fk -> fk_to · versioned_by -> versioned_by
+    #   source -> external_sources[] (la fuente esta declarada, pero su DDL no vive en el repo)
+    # `ref` es una lectura declarada entre dos unidades (dbt): va en read_by con handler_id null y
+    # source_unit. Sin esta tabla, cada ejecutor inventa un campo propio justo donde el linaje es
+    # EXPLICITO, que es lo que v3 vino a cerrar (CalData, 2026-08-29).
     versioned_by: {data_unit_id: "DATA:Application.Cities_Archive", file: "…", line: 41}  # temporal tables
     instances:  {count: <int|null>, from: <texto>, confidence: HIPOTESIS}   # template_rules
 
@@ -171,7 +179,16 @@ Tres reglas mecánicas, derivadas de medir las reglas del perfil sobre tres data
    archivo (la misma tabla en las plantillas de dos generaciones de DAGs y en el script de
    inicialización). Contarlas por separado infla el modelo; ocultarlas pierde una señal real de
    duplicación entre ramas del proyecto.
-3. **Resolución de lecturas en tres grupos** (una lectura `FROM`/`JOIN` no siempre es una tabla):
+3. **Deduplicación de aristas.** Dos reglas del mismo perfil pueden matchear la misma línea (un
+   `ALTER TABLE ... REFERENCES` dispara la regla de FK y la de FK por ALTER): la arista es única por
+   `(origen, destino, archivo, línea)` y se queda con el `rule_id` de la regla más específica.
+   Medido: 1625 aristas de FK con 726 duplicadas, el 44.7%.
+4. **`source_unit` de una lectura.** Cuando el archivo que lee no contiene ningún
+   `CREATE PROCEDURE|FUNCTION` pero sí declara una unidad de estado (una vista con su `FROM`), el
+   lector es esa unidad: `handler_id: null`, `source_unit: DATA:<la unidad declarada más cercana
+   por encima del match>`. Sin esta regla, el schema pide un campo que nadie computa y el linaje
+   entre vistas se pierde entero (medido: 3 de 319 lecturas con `source_unit`, DWH 2026-08-29).
+5. **Resolución de lecturas en tres grupos** (una lectura `FROM`/`JOIN` no siempre es una tabla):
    - el nombre resuelve a una `data_unit` conocida → arista `read_by`, `confidence: high`;
    - el nombre está calificado con un esquema que no existe en el repo (`sdcw_gto.stg_mission_log`)
      → `external_sources[]`, `classification_confidence: medium`: es una fuente real fuera del repo, y perderla
@@ -192,6 +209,10 @@ Tres reglas mecánicas, derivadas de medir las reglas del perfil sobre tres data
   registran además como `kind: handler`, que sí está en el enum. Cerrar esa asimetría exige un
   valor nuevo en §21.1 y un bump de CORE: es tarea propia, y hasta entonces la asimetría se
   declara, no se disimula.
+- **Legibilidad.** Una sección de miles de unidades es consultable por herramienta, no por una
+  persona (medido: 5.4 MB y 2069 unidades en un DWH real). MAP escribe además en
+  `operational_map_summary.md` un resumen por esquema y `state_kind`, y marca las unidades sin
+  ninguna arista, que son las que más ruido hacen y menos dicen.
 - `data_units` NO entra en la fórmula del esqueleto (§11) mientras el enum no tenga su kind: sumarla
   al numerador sin estar en el denominador canónico inflaría una cobertura que no le corresponde.
 

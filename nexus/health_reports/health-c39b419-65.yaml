@@ -1,0 +1,128 @@
+schema_version: 1
+artifact_type: health_report
+nexus_core_version: "1.29.0"
+run_id: "health-c39b419-65"
+mode: both
+repo_head: "c39b419"
+date: "2026-08-28"
+verdict: DEGRADED
+verdict_derivation: "0 critical + 3 important (inline_version_skew) + 0 'Fix N' en CORE -> DEGRADED por verdict_rules (>=1 important). Los informational no degradan."
+efficacy: "no medida - efficacy_probe no provisto por el architect (CORE 2.6: coherencia verificada, eficacia no medida)"
+cross_project_ref: probe_history/probe-c39b419-65.yaml
+
+framework_files:
+  required_present: 11/11
+  bom_detected: 0
+  mojibake_detected: 0
+  lossy_qqq_detected: 0
+  core_no_bom: pass
+  core_internal_version_consistent: pass   # header 1.29.0 == 3 stamps del cuerpo (L627/L739/L792)
+  core_canonical_sections_present: pass    # 13 + 13.1 + 13.2 + 24.3 + 2.6 presentes; 'Regla 0' ausente
+  framework_files_no_bom: pass
+  yaml_parse: {framework_invariants: ok, error_templates: ok, registry_of_projects: ok}
+stack_profiles: {count: 3, index: true, contract_conformant: true, detection_and_inventory_rules: 3/3, nexus_core_version_stamp: "1.19.0 (deuda declarada)"}
+
+skills:
+  canonical_core_16_1_16_2: 27          # contado en la corrida: 10 filas en 16.1 + 17 en 16.2
+  companion_16_3: 7
+  found_on_disk: 34
+  missing: 0
+  companion_missing: 0
+  extra: 0
+  core_sec5_count: "32 nexus-* / 34 dirs == disco (check-consistency C2 OK)"
+  skill_diagram: "CURRENT 51cd1e78032ba70d (gen_skill_diagram.py --check exit 0)"
+  version_mismatch_frontmatter_or_contract: 0
+  inline_version_skew: 3                # ver findings_important
+  execution_header_P0: 27/27
+  report_card_present: 27/27
+  objective_check_ge3_pipeline: 10/10
+  capa_k_interactive_7_1: 17/17
+  destruction_contract_INV007: 27/27
+  no_language_hardcoding_INV006: 27/27  # patrones fuera de code-fence/inline-code: 0
+  evidence_schema_mapping: 0
+  architect_verified_self_assigned: 0   # registry/audit/validate declaran no_architect_verified_self_assignment; bootstrap/refine-hu/rule-validator declaran no_architect_verified
+  phase_c_incomplete: 0                 # fix L523 = dos inline-code adyacentes, no placeholder (descartado por lectura)
+  encoding_corrupted: 0
+
+fase_2b_mecanismo_instalado:
+  check_wiring: VERDE
+  W1_script_missing: 0
+  W2_not_installed: 0
+  W3_orphan_residue: 0
+  W4_avisos: "5 hooks con 0 disparos por precondition_absent (proyecto_gate 2043, proyecto_sessionstart 19, iniciativa_gate 116, precompact_dump 5, sessionstart_reinject 6) + verificador_sessionstart sin instrumentar"
+  nota: "el cableado es condicion necesaria, no suficiente: esta fase NO afirma que el evento dispare (2.6, leccion H-02)"
+
+fase_3_vocabulario:
+  values_outside_registry: 0
+  nota: "map y extract no enumeran localmente los valores de path_kind/command_kind/plugin_kind/rule_origin; los declaran 'exactamente como CORE 21.2' por referencia (Knowledge-First 2.2). Ningun valor fuera del registro."
+
+fase_4_project_isolation:
+  hardcoded_project_paths: 0
+  leak_halt: false
+  nota: "framework_coupling.md:229 menciona 'asistente-voz' como anecdota de un hallazgo falso (doc de meta-trabajo, fuera de la lista escaneada). 5 Capa K (bootstrap, charter, impact, trace, rule-validator) no escriben literalmente 'git rev-parse --show-toplevel': delegan repo_root a CORE 13-HE por referencia; sin path hardcoded."
+
+fase_5_anti_acretion: {fix_n_count: 0, status: pass}
+
+invariants:
+  INV-001_project_isolation: pass
+  INV-002_extract_requires_map: pass        # extract requires [nexus-map] + skeleton >= 0.85 (L28/L135); prepare gate L161
+  INV-003_hvp_confidence: pass_with_note    # ver notas: 4 Capa K sin marcador de confianza explicito
+  INV-004_ignore_block: pass                # inventory escribe los 8 items de sesion (incl. _verificacion.json L173); bidireccional
+  INV-005_scrubbing: pass                   # extract secrets_scrubbed + F7; audit 3 refs; inventory exclusions
+  INV-006_stack_agnostic: pass
+  INV-007_no_autonomous_destruction: pass
+
+findings:
+  critical: 0
+  important: 3
+  informational: 6
+
+findings_important:
+  - id: H65-01
+    check: inline_version_consistent
+    skill: nexus-code-review
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:118 box P.0 'v1.28.0'; contrato L41 y footer L623 dicen 1.29.0"
+    severity: important
+  - id: H65-02
+    check: inline_version_consistent
+    skill: nexus-refine-hu
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:53 box P.0 'v1.28.0'; contrato L21 y footer L131 dicen 1.29.0"
+    severity: important
+  - id: H65-03
+    check: inline_version_consistent
+    skill: nexus-rule-validator
+    evidence: "SKILL.md:6 titulo 'v1.27.0'; SKILL.md:54 box P.0 'v1.28.0'; contrato L21 y footer L132 dicen 1.29.0"
+    severity: important
+
+causa_raiz_compartida_H65:
+  detalle: "hooks/check-consistency.py:85 C1b usa el regex NEXUS(?:-CORE|-[A-Z]+)?\\s+v(\\d+...). Solo admite UN guion tras NEXUS: 'NEXUS-CODE-REVIEW', 'NEXUS-REFINE-HU' y 'NEXUS-RULE-VALIDATOR' no matchean y el gate no ve su titulo ni su box P.0. Son exactamente las 3 skills con skew. El pre-commit dio OK y la corrida health-b516466-64 reporto inline_version_skew: 0 con el titulo ya en 1.27.0 (verificado con git show b516466:skills/nexus-code-review/SKILL.md) -> falso verde previo."
+  propuesta: "cambiar el regex a NEXUS(?:-[A-Z]+)*\\s+v(\\d+\\.\\d+\\.\\d+) en check-consistency.py y re-estampar titulo + box P.0 de las 3 skills a 1.29.0. HEALTH no lo aplica (read_only)."
+
+notas_informacionales:
+  - id: version_stamp_debt
+    detalle: "architecture_decisions.md 1.25.0; stack_profiles/*.yaml e _index 1.19.0; registry_of_projects 1.1.0. Deuda declarada en VERSION_STAMP_DEBT.md; no se auto-bumpea (2.6)."
+  - id: inv003_marcador_confianza_ausente
+    detalle: "nexus-capture, nexus-charter, nexus-impact y nexus-trace no usan ni el enum confidence (4) ni confidence_level ni grados [E]/[I]/[H]. capture persiste input del architect; charter marca [OQ]/[PROPUESTA] con fuente; impact y trace reensamblan evidencia ya calificada (8). No es valor fuera del enum; es ausencia de marcador. Se deja como nota, no como finding, porque el check no fija umbral por skill."
+  - id: enums_por_referencia
+    detalle: "map/extract declaran los enums de 21.2 por referencia a CORE, sin lista local (ver fase_3)."
+  - id: repo_root_por_referencia
+    detalle: "5 Capa K delegan repo_root a CORE 13-HE sin escribir el comando (ver fase_4)."
+  - id: registry_of_projects_desfasado_vs_state
+    detalle: "nexus_dwh en registry_of_projects.yaml: last_nexus_action inventory, discover not_started; el _state.yaml del proyecto tiene discover done/promoted y map review_pending. El registro lo actualizan entrypoint/prepare, no HEALTH. Ademas el archivo tiene un diff sin commitear previo a esta corrida (alta de nexus_dwh)."
+  - id: performance_no_medida
+    detalle: "9.1 sin baseline de tiempo por skill en el historial (ninguna corrida previa lo registro) -> se registra como no medido, sin comparar."
+
+falsos_positivos_descartados:
+  - check: architect_verified_not_self_assigned
+    detalle: "bootstrap/refine-hu/rule-validator contienen 'architect_verified: true' solo dentro de scope_limits.no_architect_verified: true; nexus-health lo cita en el texto del check."
+  - check: phase_c_complete_not_just_present
+    detalle: "nexus-fix:523 son dos inline-code contiguos separados por espacio; nexus-health no declara Phase C."
+  - check: encoding_utf8_clean
+    detalle: "nexus-health contiene firmas mojibake solo dentro de backticks (ejemplos del patron, exentos por diseno)."
+
+fase_9:
+  first_run_guard: no_aplica
+  delta_vs_previous: "health-b516466-64 HEALTHY (0/0/2) -> health-c39b419-65 DEGRADED (0/3/6). Los 3 important ya existian en b516466 y no fueron detectados (regex C1b); no son regresion nueva, son deteccion nueva."
+  trend_ultimas_12: "HEALTHY x5 (042-046) · HEALTHY_WITH_NOTES (047) · HEALTHY x3 (048, 049, 20260616-001) · DEGRADED (61) · HEALTHY (62, 64) · DEGRADED (65)"
+  regression_M5: "CORE 1.29.0; frontmatter/contrato de las 27 canonical en 1.29.0; skew solo en cuerpo (3 skills)"
+  atomic_write: "health_reports/health-c39b419-65.yaml + probe_history/probe-c39b419-65.yaml"

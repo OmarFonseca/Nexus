@@ -111,6 +111,10 @@ data_rules:
 dialect_detection:
   - dialect: <tsql | mysql | postgres | bigquery | snowflake | oracle | spark_sql>
     markers: [<regex>…]                 # el dialecto con más marcas gana; empate → unknown
+    path_hints: [<regex>…]              # desempate por RUTA cuando el contenido calla: una plantilla
+                                        # de INSERT no trae DDL, y un marcador ambiguo la manda al
+                                        # dialecto equivocado (71 de 77 archivos MySQL, DWH 2026-08-29).
+                                        # Solo desempata; nunca gana contra marcas del contenido
     external_excludes: [<regex>…]       # nombres que NO son fuentes externas aunque no estén en el repo:
                                         # catálogo del motor (sys.*, INFORMATION_SCHEMA.*). Sin esto, 16
                                         # de 18 external_sources fueron objetos del motor (WWI, 2026-08-29)
@@ -244,9 +248,12 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
      `matched_in` son los directorios de profundidad <= 2 que contienen esos archivos, mismo
      criterio que un aditivo por firma: no el ancestro común, que para 419 archivos sería un solo
      directorio sin información.
-   - `composition: additive`: nunca compite por primario. Agrega sus `endpoint_rules`,
-     `discover_hints` y `map_hints` a las del primario. En conflicto de
-     `language_extensions` o `module_markers`, gana el primario.
+   - `composition: additive`: nunca compite por primario. Agrega **todas** sus reglas a las del
+     primario: `endpoint_rules`, `generated_patterns`, `discover_hints`, `map_hints` y, si las
+     declara, `state_rules`, `data_rules` y `dialect_detection`. En conflicto de
+     `language_extensions` o `module_markers`, gana el primario. Un aditivo cuya capacidad ENTERA
+     vive en v3 es el caso normal, no la excepción: `dbt` no aporta un solo `endpoint_rule` y es
+     quien hace explícito el linaje (si esta lista omitiera v3, ese perfil no aportaría nada).
    Sin esta regla, framework + orquestador + worker del mismo lenguaje no podían coexistir
    (un solo perfil por lenguaje) y "cobertura del espacio" era imposible por composición.
 4. El/los perfil(es) seleccionado(s) se registran en `project.yaml#stack_profiles[]`,
