@@ -220,4 +220,76 @@ Verificación fijada antes de construir v3: re-correr los tres bancos (DWH, CalD
 las clases A y B salgan por capacidad declarada, con `rule_id` y `archivo:línea`, y que el gate del
 85% deje de pasar con denominador cero (`structural_units` > 0 en los tres).
 
+## 9. v3 construido (2026-08-29): piezas 1, 2 y 4
+
+Se construyeron las tres piezas que no exigen bump de CORE. La pieza 3 (valores nuevos de enum:
+`state`, `procedure_call`, `package`) queda como tarea propia con gatillo en el ledger
+(`HUECO-ENUM-UNIDAD-DE-ESTADO`): subir §21 obliga a re-estampar las 27 skills canónicas (A1), y esa
+decisión no se cuela dentro de otra entrega.
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `state_rules` | contrato del perfil §2; `sql.yaml` (6 reglas), `dbt.yaml` (2) | tabla, vista, vista materializada, procedimiento, función, evento y modelo dejan de ser archivos |
+| `data_rules.lineage_rules` | contrato del perfil §2; `sql.yaml` (6), `dbt.yaml` (2) | `INSERT/MERGE/UPDATE/DELETE`, `FROM/JOIN`, `REFERENCES`, `ref()`, `source()` como aristas con línea |
+| `data_units` y `external_sources` | contrato del mapa §5b, §5b.1 | dónde las recibe el mapa, cómo normaliza nombres, deduplica y resuelve lecturas |
+| `template_rules`, `dialect_detection` | contrato del perfil §2; `sql.yaml` (5 dialectos) | una plantilla es N instancias; el dialecto se decide por archivo |
+| Cableado | `nexus-inventory` 2.2, `nexus-map` Fase 4b | quién aplica las reglas y quién construye las aristas |
+| Gate | `data_units_from_rules_only` (critical) | toda unidad y toda arista lleva `rule_id` y línea, o la sección no existe |
+
+Tres decisiones de diseño que salieron de medir, no de suponer:
+
+1. **SQL no tiene manifiesto.** Un data warehouse entero puede no declarar una sola dependencia, así
+   que un perfil `base` sin `manifest_files` confirma por presencia de archivos de sus extensiones
+   (`detection.min_files`, contrato §4 paso 2). Sin esto, `sql` nunca se habría activado.
+2. **Deduplicación por nombre calificado.** Las reglas encontraron 2602 declaraciones en el DWH que
+   colapsan a 2072 unidades, con 163 declaradas en más de un archivo (la misma tabla en las
+   plantillas de dos generaciones de DAGs y en el script de inicialización). `declared_in` es una
+   lista y `redeclared: true` es señal de duplicación entre ramas, no un error a ocultar.
+3. **Las lecturas se parten en tres, no en dos.** De 18 799 lecturas crudas en el DWH, 8889 resuelven
+   a una unidad conocida; el resto son alias y CTE (se descartan) o **fuentes reales fuera del repo**
+   (`sdcw_gto.stg_stage_mission_log`), que van a `external_sources` porque descartarlas sería perder
+   justo la respuesta a "qué alimenta esta tabla".
+
+Falsación previa al cableado (`.nexus/_verifica_v3.py`): las reglas aplicadas a los tres repos dan
+CalData 29 modelos, 19 `ref`, 20 `source` (exacto contra la verdad sellada) y WWI 8 dimensiones,
+6 hechos, 15 tablas de integración con las FK a `Customer` desde Movement, Order, Sale y Transaction
+(exacto, y además encontró tablas y procedimientos en esquemas que la verdad no contaba).
+
+Límite declarado, no disimulado: el enum `kind` de CORE §21.1 no tiene valor para tabla ni vista, así
+que una `data_unit` no es una unit del ledger (el archivo sigue `kind: file` y gana
+`defines_data_units`), solo procedimientos y funciones reciben `kind: handler`, y `data_units` no
+entra en la fórmula del esqueleto. Cerrarlo es la pieza 3.
+
+## 10. Verificación de v3 sobre WWI: CONFIRMADA, con diez defectos corregidos
+
+Se re-corrió el pipeline sobre WideWorldImportersDW, el caso que antes no tenía adaptador alguno:
+
+- INVENTORY aplicó el perfil `sql` (base, por presencia: 419 archivos `.sql` sobre `min_files: 3`),
+  173 archivos pasaron a `kind: handler` (antes 0) y 284 ganaron `defines_data_units`.
+- MAP produjo **278 unidades de estado y 864 aristas, todas con `rule_id` y `archivo:línea`**, y
+  eliminó la sección improvisada de la corrida anterior (83 entradas, cero `rule_id`).
+- Las tres preguntas que fallaban por capacidad se contestan ahora por regla, con citas verificadas
+  una por una: qué alimenta `Fact.Sale`, qué hechos referencian `Dimension.Customer` (Movement,
+  Order, Sale, Transaction) y qué toca `Dimension.[Stock Item]` (los 6 procedimientos y las 5 FK).
+- El anclaje más fuerte no lo buscábamos: los 167 handlers que la corrida **cognitiva** había
+  producido coinciden exactamente con los 167 procedimientos y funciones que derivan las reglas del
+  perfil. Intersección perfecta, cero de cada lado. La cognición y la regla ven lo mismo; la
+  diferencia es que ahora está anclado.
+- `scd2_excludes` se ganó su lugar empíricamente: 7 tablas de staging tienen columnas de versionado
+  y sin el exclude habrían quedado marcadas como SCD2.
+
+El verificador entregó **diez defectos, todos corregidos en la misma sesión**: comentarios SQL que
+producían unidades falsas; la confusión entre el scope del handler y el dueño de una FK; `ALTER
+TABLE ... REFERENCES` sin dueño derivable; las temporal tables sin `edge_kind` (una regresión real
+frente a la cognición, que sí las marcaba); el catálogo del motor colándose como fuente externa; el
+`matched_in` de un base por presencia sin especificar; el alcance de `scd2_markers` sin declarar;
+MAP leyendo los perfiles activos del artefacto equivocado (lo que saltaba la Fase 4b **en silencio
+con el gate en verde**); el salto state-aware de INVENTORY ciego a la instalación de un perfil
+nuevo; y el lector que es una vista y no un handler. Detalle en el ledger, `USO-013`.
+
+Ocho de los diez eran defectos de **especificación**, no de código: el contrato decía "el handler que
+contiene el match" sin definir qué es contener. Un ejecutor cuidadoso los resuelve bien y no reporta
+nada; otro los resuelve distinto y nadie lo nota. Aparecieron solo porque el verificador tenía
+instrucción explícita de reportar lo ambiguo en vez de elegir por su cuenta.
+
 Frente 2 (conocimiento centralizado) y frente 3 (skills del equipo) esperan a que cierre el frente 1.
