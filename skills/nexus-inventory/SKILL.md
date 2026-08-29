@@ -41,6 +41,7 @@ inputs:
   exclusions:           {required: false, default: "<lista built-in>"}
   respect_gitignore:    {required: false, default: true}     # sumar los patrones del .gitignore del repo a las exclusiones (1.1b)
   stack_profile_override:{required: false}                  # fuerza un profile_id (stack desconocido)
+  manifest_scan_depth:  {required: false, default: 2}        # profundidad de sub-roots para detectar manifiestos (contrato §4 paso 1)
 exit_gates:
   - nexus_dir_exists: true
   - ignore_files_compliant: true               # NEXUS-INV-004
@@ -265,11 +266,27 @@ degrada, no se rinde).
 Paso 2 — Por cada entrada `profiles[]` del índice con `status: active`, leer el archivo
 de perfil con **Read** (mismo directorio que `_index.yaml`, campo `file`).
 
-Paso 3 — Confirmar match: ¿alguno de los `detection.manifest_files` del perfil existe
-en `repo_root`? Si sí: confirmar con `manifest_dependency_names` (parse del manifest
-del repo) y/o `signature_patterns` (grep acotado). Varios del mismo lenguaje →
-desempatar por `detection.priority`. `inputs.stack_profile_override` fuerza un
-`profile_id` sin pasar por detección.
+Paso 3 — Confirmar match. Enumerar los `detection.manifest_files` en `repo_root`
+(profundidad 0) **y en sub-roots** de profundidad 1 a `manifest_scan_depth` (default 2),
+saltando las exclusiones de 1.1 y 1.1b (las mismas del barrido; también para todo grep de
+firmas). Cuentan las secciones de dependencias de runtime, dev y opcionales (no
+`build-system`); el nombre se compara exacto. Luego, por `composition` (contrato §4 paso 2):
+- `base`/`primary`: confirma con `manifest_dependency_names` y/o `signature_patterns`
+  acotado al sub-root del manifest; ambas listas vacías confirman por presencia.
+- `additive`: confirma por dependencia en cualquier manifest enumerado **o** por
+  `signature_patterns` sobre todos los archivos de sus `language_extensions` en todo el
+  repo (un aditivo es un uso dentro del código, no un sub-proyecto).
+Registrar por perfil `matched_in: [<sub-roots>]` (el más cercano a la raíz primero, alfabético
+a igual profundidad; para un aditivo por firma, el ancestro más profundo de profundidad <= 2
+de cada archivo con firma; por dependencia, el sub-root del manifest). Un manifest en sub-root
+NUNCA se ignora: hacerlo dejaba en `unknown_stack` a un monorepo con la app en `api/`
+(medido el 2026-08-28). `inputs.stack_profile_override` fuerza un `profile_id` sin pasar
+por detección.
+
+Paso 3b (composición por lenguaje, contrato §4 regla 3): por cada lenguaje, UN primario
+(`composition: primary` u omitido, gana `priority`; `composition: base` solo si ningún
+primary confirmó) más TODOS los aditivos confirmados (`composition: additive`). El
+resultado se ordena primario primero.
 
 Resultado: lista `stack_profiles_applied[]`, escrita a `inventory.yaml` y `_state.yaml`.
 **Ningún perfil matchea → modo `unknown_stack`** (`stack_profiles_applied: []`):
@@ -286,7 +303,10 @@ el mandato determinista de la Capa 1.
 - `generated_patterns` — globs → `generated: true`.
 - `language_extensions` — extensión → `language`.
 
-En polyglot, cada perfil aplica a los archivos de sus extensiones.
+En polyglot, cada perfil aplica a los archivos de sus extensiones. Dentro de un mismo
+lenguaje, el primario aplica primero; los aditivos solo AGREGAN `endpoint_rules`,
+`generated_patterns` y hints, y en conflicto de `language_extensions` o `module_markers`
+gana el primario (contrato §4 regla 3).
 
 **2.3 — Reglas estructurales genéricas** (universales — convención, no sintaxis de un
 lenguaje; INV-006-compatibles). Convención de directorio: archivo bajo `handlers/` →

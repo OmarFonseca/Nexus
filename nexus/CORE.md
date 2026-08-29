@@ -1780,10 +1780,13 @@ extensiones de lenguaje). Contrato completo: `stack_profile.contract.md`.
 ### 20.3 Selección de perfil
 
 INVENTORY, en pre-fase, selecciona el/los perfil(es) de forma **determinista** por los
-archivos manifest presentes en el repo (`package.json` → node, `requirements.txt` /
+archivos manifest presentes en la raíz del repo **o en sus sub-roots** (profundidad
+acotada, `stack_profile.contract.md` §4) (`package.json` → node, `requirements.txt` /
 `pyproject.toml` / `Pipfile` → python, …). Es una operación mecánica de matching — no
-viola el mandato "sin razonar" de la Capa 1. DISCOVER refina luego con análisis
-cognitivo (framework exacto dentro del lenguaje, dispatch dinámico).
+viola el mandato "sin razonar" de la Capa 1. Dentro de un mismo lenguaje se aplica un
+perfil **primario** más los **aditivos** que confirmen (`composition`, contrato §4 regla
+3): framework, orquestador y workers del mismo lenguaje coexisten. DISCOVER refina luego
+con análisis cognitivo (framework exacto dentro del lenguaje, dispatch dinámico).
 
 ### 20.4 Polyglot
 
@@ -1807,7 +1810,8 @@ tampoco se rinde ante lo desconocido.
 
 ### 20.6 Perfiles incluidos
 
-`python-fastapi` · `python-flask` · `node-express`. El registry es extensible: agregar
+`python` (base) · `python-fastapi` · `python-flask` · `python-airflow` (aditivo) ·
+`node-express`. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el
 architect (`framework_authority`, §3) — sin tocar ninguna skill.
 

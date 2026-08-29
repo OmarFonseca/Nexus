@@ -46,6 +46,7 @@ profile_id: <kebab-case — ej. python-fastapi>   # único en el registry
 language: <python | javascript | typescript | ...>
 framework: <fastapi | flask | express | null>   # null si el perfil es solo-lenguaje
 status: active | deprecated | archived           # lifecycle (Regla 7)
+composition: base | primary | additive           # §4 regla 3. Omitido = primary (perfiles previos a 2026-08-28)
 last_updated: <ISO-8601>
 
 # — DETECTION: cómo INVENTORY/DISCOVER identifican este stack (determinista) —
@@ -126,11 +127,45 @@ parsee y cumpla este contrato.
 INVENTORY, en pre-fase, selecciona de forma **determinista** — matching mecánico, sin
 razonamiento cognitivo, compatible con el mandato de la Capa 1:
 
-1. Enumerar los `detection.manifest_files` presentes en el repo root.
-2. Por cada perfil cuyo manifest matchea, confirmar con `manifest_dependency_names`
-   (nombre de dependencia en el manifest) y/o `signature_patterns` (grep acotado).
-3. Varios perfiles del mismo lenguaje confirmados → desempatar por `detection.priority`.
-4. El/los perfil(es) seleccionado(s) se registran en `project.yaml#stack_profiles[]`.
+1. Enumerar los `detection.manifest_files` presentes en el repo root **y en sus sub-roots**:
+   la raíz es profundidad 0 y se barren directorios de profundidad 1 y 2, saltando las
+   exclusiones built-in de INVENTORY 1.1 (fuente única; este contrato no las repite).
+   Cada match registra en qué sub-root ocurrió (`matched_in`: lista, el más cercano a la
+   raíz primero; a igual profundidad, orden alfabético). Motivo: un monorepo con la app en `api/` y la raíz vacía quedaba
+   `unknown_stack` aunque el perfil existiera (medido el 2026-08-28 sobre un data
+   warehouse: la API FastAPI fue vista e ignorada).
+2. Confirmación. Cuentan las secciones de dependencias de runtime, dev y opcionales del
+   manifest (en `pyproject.toml`: `[project].dependencies`, `optional-dependencies`,
+   `dependency-groups`, `tool.poetry.*`; NO `[build-system].requires`); el nombre se
+   compara exacto, sin prefijos. Todo grep de firmas respeta las mismas exclusiones que el
+   barrido del árbol (INVENTORY 1.1 y 1.1b).
+   - `composition: base` o `primary`: confirma por manifest. Un perfil cuyo manifest
+     matchea confirma con `manifest_dependency_names` y/o `signature_patterns` acotado al
+     sub-root de ese manifest. Ambas listas vacías (caso del base): la presencia del
+     manifest basta.
+   - `composition: additive`: describe un USO dentro del código del lenguaje, no un
+     sub-proyecto desplegable, así que confirma por `manifest_dependency_names` en
+     cualquier manifest enumerado **o** por `signature_patterns` sobre todos los archivos
+     de las `language_extensions` del lenguaje, en todo el repo; `matched_in` = por cada
+     archivo con firma, su ancestro más profundo de profundidad <= 2 (sin duplicados);
+     si confirmó solo por dependencia, el sub-root de ese manifest. Motivo: Airflow con el
+     core provisto por la imagen Docker y solo providers en `requirements.txt`, y los
+     DAGs en un directorio sin manifest, no confirmaba por manifest (medido el
+     2026-08-28); la evidencia de que se usa un orquestador son sus DAGs.
+3. **Composición por lenguaje.** Por cada lenguaje con perfiles confirmados se aplica UN
+   perfil **primario** más TODOS los **aditivos** confirmados:
+   - `composition: primary` (o campo omitido): candidatos a primario; si hay varios
+     confirmados, gana el `detection.priority` más alto.
+   - `composition: base`: primario de respaldo. Se aplica solo si ningún `primary` del
+     mismo lenguaje confirmó. Trae extensiones, `module_markers` y hints genéricos; no
+     trae `endpoint_rules`.
+   - `composition: additive`: nunca compite por primario. Agrega sus `endpoint_rules`,
+     `discover_hints` y `map_hints` a las del primario. En conflicto de
+     `language_extensions` o `module_markers`, gana el primario.
+   Sin esta regla, framework + orquestador + worker del mismo lenguaje no podían coexistir
+   (un solo perfil por lenguaje) y "cobertura del espacio" era imposible por composición.
+4. El/los perfil(es) seleccionado(s) se registran en `project.yaml#stack_profiles[]`,
+   primario primero y aditivos después, cada uno con su `matched_in`.
 
 DISCOVER, después, **refina**: confirma el framework exacto, detecta dispatch dinámico,
 y puede escalar si la evidencia contradice la selección mecánica de INVENTORY.
@@ -164,13 +199,15 @@ universal — ambos son de primera clase.
 
 ---
 
-## 7. Perfiles incluidos en v1.24.0 (profile_schema_version: 2)
+## 7. Perfiles incluidos (profile_schema_version: 2; composición desde 2026-08-28)
 
-| profile_id | language | framework | manifest principal |
-|---|---|---|---|
-| `python-fastapi` | python | fastapi | `requirements.txt` / `pyproject.toml` / `Pipfile` |
-| `python-flask` | python | flask | `requirements.txt` / `pyproject.toml` / `Pipfile` |
-| `node-express` | javascript | express | `package.json` |
+| profile_id | language | framework | composition | manifest principal |
+|---|---|---|---|---|
+| `python` | python | null | base | `requirements.txt` / `pyproject.toml` / `setup.py` / `Pipfile` (2026-08-28) |
+| `python-fastapi` | python | fastapi | primary | `requirements.txt` / `pyproject.toml` / `Pipfile` |
+| `python-flask` | python | flask | primary | `requirements.txt` / `pyproject.toml` / `Pipfile` |
+| `python-airflow` | python | airflow | additive | `requirements.txt` / `pyproject.toml` con `apache-airflow` (2026-08-28) |
+| `node-express` | javascript | express | primary | `package.json` |
 
 ---
 
