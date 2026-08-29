@@ -3,7 +3,7 @@
 ```yaml
 contract: operational_map
 nexus_core_version: 1.29.0
-map_schema_version: 2
+map_schema_version: 3
 status: active
 referenced_by: CORE.md §1, §15
 produced_by: nexus-map
@@ -112,7 +112,88 @@ handlers:
     methods_called: ["db.execute", "format_response"]
     fan_in: 1                             # nº de commands que lo alcanzan
     fan_out: 2                            # nº de nodes que invoca
+    reads:  [<data_unit_id>…]             # v3 — unidades de estado que lee (§5b); [] si ninguna
+    writes: [<data_unit_id>…]             # v3 — unidades de estado que escribe
 ```
+
+`reads`/`writes` se pueblan SOLO desde `data_rules.lineage_rules` del perfil activo
+(`stack_profile.contract.md` §2). Sin perfil que las declare, ambas quedan `[]` y el linaje se
+reporta como no modelado, nunca como vacío real.
+
+---
+
+## 5b. `data_units` — unidades de estado y sus aristas (v3)
+
+Qué persiste el sistema y qué lo alimenta. Se puebla desde `inventory_rules.state_rules` y
+`data_rules.lineage_rules` del perfil activo; **sin perfil que las declare, la sección se omite** y
+MAP lo dice en `map_coverage` (`data_units: not_modeled`), en vez de dejar que cada ejecutor invente
+su propia sección.
+
+```yaml
+data_units:
+  - data_unit_id: "DATA:dwh.hec_emergencia"     # DATA:<esquema>.<nombre>
+    state_kind: table | view | materialized_view | procedure | function | scheduled_event
+                | model | sequence | type
+    declared_in:                                # LISTA: la misma unidad puede declararse en varios archivos
+      - {file: "sql/ddl/hec_emergencia.sql", line: 12}
+      - {file: "sql/inits/001_init-gto.sql", line: 3466}
+    redeclared: true | false                    # declared_in con mas de una entrada: SENAL, no error
+    rule_id: "RULE-ST-TSQL-CREATE-TABLE"        # la regla del perfil que lo derivó
+    confidence: EXPLICITA | INFERIDA | HIPOTESIS
+    dialect: tsql | mysql | ...                 # si el perfil declara dialect_detection
+    scd2: true | false                          # scd2_markers y NO scd2_excludes (staging no versiona)
+    written_by: [{handler_id: "HND:…", file: "…", line: 88, rule_id: "RULE-LIN-…"}]
+    read_by:    [{handler_id: "HND:…", file: "…", line: 55, rule_id: "RULE-LIN-…"}]
+    # quien lee o escribe no siempre es un handler: una vista que hace FROM sobre una tabla es una
+    # unidad de estado leyendo a otra. En ese caso handler_id: null y source_unit: DATA:<vista>.
+    # En un DW de vistas encadenadas, ESE es todo el linaje (WWI, 2026-08-29).
+    fk_to:      [{data_unit_id: "DATA:dwh.dim_corporacion", file: "…", line: 30}]
+    versioned_by: {data_unit_id: "DATA:Application.Cities_Archive", file: "…", line: 41}  # temporal tables
+    instances:  {count: <int|null>, from: <texto>, confidence: HIPOTESIS}   # template_rules
+
+external_sources:                               # leidas por el sistema, declaradas fuera del repo (5b.1)
+  - name: "sdcw_gto.stg_stage_mission_log"
+    read_by: [{file: "api/sql/facts/cad/table_emergencia_update_insert.sql", line: 55}]
+    confidence: medium                          # nombre calificado, pero su DDL no esta en el repo
+```
+
+### 5b.1 Normalización, deduplicación y resolución de lecturas
+
+Tres reglas mecánicas, derivadas de medir las reglas del perfil sobre tres data warehouses
+(2026-08-29). Sin ellas, la sección produce ruido en vez de conocimiento:
+
+1. **Normalización del nombre.** Se quitan corchetes (`[Dimension].[Stock Item]`), acentos graves
+   (MySQL), espacios redundantes, y se compara sin distinguir mayúsculas. `[Dimension].[Customer]`
+   y `Dimension.Customer` son la misma unidad.
+2. **Deduplicación por nombre calificado.** Una unidad es única por `data_unit_id`, no por archivo:
+   varias declaraciones del mismo nombre se acumulan en `declared_in` y marcan `redeclared: true`.
+   Medido: 2602 declaraciones colapsan a 2072 unidades, y 163 de ellas están declaradas en más de un
+   archivo (la misma tabla en las plantillas de dos generaciones de DAGs y en el script de
+   inicialización). Contarlas por separado infla el modelo; ocultarlas pierde una señal real de
+   duplicación entre ramas del proyecto.
+3. **Resolución de lecturas en tres grupos** (una lectura `FROM`/`JOIN` no siempre es una tabla):
+   - el nombre resuelve a una `data_unit` conocida → arista `read_by`, `confidence: high`;
+   - el nombre está calificado con un esquema que no existe en el repo (`sdcw_gto.stg_mission_log`)
+     → `external_sources[]`, `confidence: medium`: es una fuente real fuera del repo, y perderla
+     es perder justo la respuesta a "qué alimenta esta tabla";
+   - el nombre no está calificado y no resuelve (`src`, `this`, `rowstocloseoff`) → se descarta:
+     es un alias o una CTE. Medido en WWI: 134 lecturas crudas, 112 a unidades conocidas, 22
+     descartadas, todas alias o catálogo del sistema.
+
+**Reglas duras:**
+
+- Toda entrada lleva `rule_id` y `declared_in` con línea. Una unidad o arista sin regla que la
+  derive NO se escribe: eso es cognición, y va a `pending_completion`, no aquí.
+- `fk_to` y `read_by`/`written_by` citan la línea del lado que declara la relación, no el archivo
+  entero.
+- **Límite declarado (CORE §21.1):** el enum `kind` de unit no tiene valor para tabla ni vista, así
+  que una `data_unit` **no es una unit del ledger**: el archivo que la declara sigue siendo
+  `kind: file` y gana `defines_data_units: [<data_unit_id>…]`. Solo `procedure` y `function` se
+  registran además como `kind: handler`, que sí está en el enum. Cerrar esa asimetría exige un
+  valor nuevo en §21.1 y un bump de CORE: es tarea propia, y hasta entonces la asimetría se
+  declara, no se disimula.
+- `data_units` NO entra en la fórmula del esqueleto (§11) mientras el enum no tenga su kind: sumarla
+  al numerador sin estar en el denominador canónico inflaría una cobertura que no le corresponde.
 
 ---
 
@@ -238,6 +319,10 @@ map_coverage:
   loops_detected: 1
   disconnected_components: 3
 
+  data_units: not_modeled                 # v3 — not_modeled | {total, with_lineage, rules_from: <profile_id>}
+                                          # not_modeled = ningún perfil activo declara state_rules.
+                                          # NO entra en la fórmula (§5b, límite del enum §21.1)
+
   operational_skeleton_coverage: 0.94     # ↓ fórmula
 ```
 
@@ -327,7 +412,7 @@ Reglas:
 
 ```yaml
 schema_version: 1
-map_schema_version: 2
+map_schema_version: 3                     # 3 desde 2026-08-29: data_units + external_sources (§5b)
 artifact_type: operational_map
 nexus_core_version: 1.28.0
 last_updated: <ISO-8601>
@@ -355,3 +440,8 @@ repo_hash_at_update: <git HEAD>
 - **Base de priorización:** el `criticality_ranking` es lo que guía a EXTRACT — la
   comprensión profunda se prioriza con el mapa, no antes de él.
 - **Vivo:** SENTINEL invalida units `command`/`command_path` cuando su código cambia.
+- **El estado y su linaje son del framework, no del ejecutor (v3, §5b):** `data_units` solo se
+  escribe desde reglas del perfil, con `rule_id` y `archivo:línea`. Sin perfil que las declare,
+  `map_coverage.data_units: not_modeled` y la sección se omite: un hueco declarado es preferible a
+  una sección improvisada que otro ejecutor no reproduce (medido en tres data warehouses,
+  `EVAL_cobertura-de-stacks.md` §7).

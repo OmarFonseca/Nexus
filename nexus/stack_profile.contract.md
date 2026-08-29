@@ -3,7 +3,7 @@
 ```yaml
 contract: stack_profile
 nexus_core_version: 1.29.0
-profile_schema_version: 2
+profile_schema_version: 3
 status: active
 referenced_by: CORE.md §20, NEXUS-INV-006
 consumed_by: nexus-inventory, nexus-discover, nexus-map
@@ -39,7 +39,7 @@ puede evolucionar sin un bump de CORE.
 
 ```yaml
 schema_version: 1
-profile_schema_version: 2
+profile_schema_version: 3                        # v2 sigue siendo válido: lo de v3 es opcional (§2.1)
 artifact_type: stack_profile
 nexus_core_version: 1.28.0
 profile_id: <kebab-case — ej. python-fastapi>   # único en el registry
@@ -55,6 +55,8 @@ detection:
   manifest_dependency_names: [<paquete>…]  # nombre de la dependencia en el manifest
   signature_patterns: [<regex>…]        # imports/strings que confirman el framework
   priority: <int>                       # desempate si varios perfiles del mismo lenguaje matchean
+  min_files: <int>                      # v3, solo base sin manifest_files: nº mínimo de archivos
+                                        # de sus language_extensions para confirmar (§4 paso 2)
 
 # — INVENTORY_RULES: reglas mecánicas de la Capa 1 para este stack —
 inventory_rules:
@@ -71,6 +73,41 @@ inventory_rules:
       classification_confidence: high | medium | low
       pattern: <regex>
   handler_hint_patterns: [<regex>…]     # heurística — candidatos a kind: handler (opcional)
+  state_rules:                          # v3 — unidades de estado (tabla, vista, procedimiento, modelo)
+    - rule_id: <RULE-ST-…>
+      state_kind: table | view | materialized_view | procedure | function | scheduled_event
+                  | model | sequence | type
+      classification_confidence: high | medium | low
+      pattern: <regex con grupo nombrado (?P<name>…) = nombre calificado de la unidad>
+      owner_pattern: <regex>            # opcional — captura el dueño cuando la declaración no es
+                                        # un CREATE (ej. ALTER TABLE x ADD CONSTRAINT ... REFERENCES)
+      scd2_markers: [<regex>…]          # opcional — columnas de versionado, evaluadas SOLO dentro del
+                                        # bloque de la unidad (de su declaración a la siguiente), nunca
+                                        # sobre el archivo entero: un init con 200 tablas las marcaría todas
+      scd2_excludes: [<regex>…]         # opcional — nombres que NUNCA son SCD2 (staging, temporales):
+                                        # una tabla de staging con columnas de versionado NO versiona
+                                        # nada, solo las transporta (error real, WWI 2026-08-29)
+      applies_to: [<glob>…]             # opcional — acota a rutas (ej. models/**, ddl/**)
+
+# — DATA_RULES: aristas entre unidades de estado y parametrización (v3, opcional) —
+data_rules:
+  lineage_rules:
+    - rule_id: <RULE-LIN-…>
+      edge_kind: writes | reads | fk | ref | source | versioned_by
+      pattern: <regex con grupos (?P<target>…) y/o (?P<source>…)>
+      confidence: high | medium | low
+  template_rules:                       # una unidad parametrizada = N instancias por configuración
+    - rule_id: <RULE-TPL-…>
+      placeholder_pattern: <regex>      # ej. \{schema\} · \{\{\s*var\(
+      instances_from: <texto — de dónde salen las instancias; si vive fuera del repo, HIPOTESIS>
+
+# — DIALECT_DETECTION: dialecto POR ARCHIVO (v3, opcional) —
+dialect_detection:
+  - dialect: <tsql | mysql | postgres | bigquery | snowflake | oracle | spark_sql>
+    markers: [<regex>…]                 # el dialecto con más marcas gana; empate → unknown
+    external_excludes: [<regex>…]       # nombres que NO son fuentes externas aunque no estén en el repo:
+                                        # catálogo del motor (sys.*, INFORMATION_SCHEMA.*). Sin esto, 16
+                                        # de 18 external_sources fueron objetos del motor (WWI, 2026-08-29)
 
 # — DISCOVER_HINTS: señales para la fase cognitiva (opcional) —
 discover_hints:
@@ -99,6 +136,42 @@ map_hints:
 
 notes: <texto libre — alcance y limitaciones conocidas del perfil>
 ```
+
+### 2.1 v3: por qué existe y qué garantiza
+
+**Compatibilidad.** `state_rules`, `data_rules` y `dialect_detection` son OPCIONALES: un perfil v2 sin
+ellas sigue siendo válido y se comporta igual que antes. Un perfil que las declara sube su
+`profile_schema_version` a 3. Ningún consumidor puede exigirlas.
+
+**Por qué.** Medido sobre tres data warehouses reales (un DWH de emergencias con plantillas SQL y
+Airflow, CalData con dbt sobre Snowflake, WideWorldImporters con T-SQL y SSIS; `EVAL_cobertura-de-stacks.md`
+§7): en los tres, la fase cognitiva IDENTIFICÓ tablas, claves foráneas, SCD2 y linaje, y en los tres el
+contrato no tenía dónde recibirlo, así que cada ejecutor inventó su propia sección con calidad desigual
+(tablas de staging marcadas como SCD2, aristas sin `archivo:línea`, conteos contradictorios) y no
+reproducible por otro ejecutor. Lo que un perfil sí gobernaba (los DAGs, vía `map_hints`) salió
+`EXPLICITA` y reproducible. La diferencia no era de capacidad: era de contrato.
+
+**Qué garantiza cada regla nueva:**
+
+| Regla | Responde | Sin ella |
+|---|---|---|
+| `state_rules` | qué tablas, vistas, procedimientos y modelos existen, y cuáles versionan (SCD2) | las tablas son `kind: file`, `understanding: unknown`, y el activo central del proyecto no está modelado |
+| `data_rules.lineage_rules` | qué alimenta una tabla, quién la consume, qué se rompe si cambia una columna | la única arista disponible es de módulo a módulo; el impacto no baja a la tabla |
+| `data_rules.template_rules` | una plantilla parametrizada es N ejecuciones, una por esquema o región | N instancias reales se cuentan como una, o como ninguna |
+| `dialect_detection` | qué patrones aplicar en un repo con varios motores | los patrones de un motor se aplican a archivos de otro |
+
+**Los comentarios no declaran nada.** Antes de aplicar cualquier `state_rule` o `lineage_rule` se
+descarta el texto comentado (`--` hasta fin de línea, `/* */`, `#` donde el dialecto lo use). Sin esto,
+un comentario como `-- Create procedure that populates ...` produce la unidad `DATA:that` y marca su
+archivo como `handler` (medido en WWI, 2026-08-29). Un patrón que matchea dentro de un comentario es un
+falso positivo silencioso: nadie lo revisa porque el artefacto se ve bien.
+
+**Disciplina de grado (no se relaja).** Una unidad o arista producida por estas reglas es `EXPLICITA`
+solo si la regla la deriva mecánicamente de una declaración del código (un `CREATE TABLE`, un
+`FOREIGN KEY`, un `ref()`), con `archivo:línea`. Lo que dependa de configuración fuera del repo (el
+valor de una variable, el número de esquemas de una plantilla) queda `HIPOTESIS`, como siempre.
+
+---
 
 `endpoint_rules` reemplaza las reglas `RULE-EP-*` que en v1.0.0 estaban hardcodeadas en
 `nexus-inventory`. `module_markers` reemplaza el `__init__.py` hardcodeado.
@@ -158,7 +231,13 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
      confirmados, gana el `detection.priority` más alto.
    - `composition: base`: primario de respaldo. Se aplica solo si ningún `primary` del
      mismo lenguaje confirmó. Trae extensiones, `module_markers` y hints genéricos; no
-     trae `endpoint_rules`.
+     trae `endpoint_rules`. Un base con `manifest_files: []` confirma **por presencia de
+     archivos** de sus `language_extensions`, al menos `detection.min_files` (default 1):
+     es la única vía para lenguajes sin manifiesto, como SQL, donde un data warehouse entero
+     puede no declarar ninguna dependencia (medido en WideWorldImporters, 2026-08-29). Su
+     `matched_in` son los directorios de profundidad <= 2 que contienen esos archivos, mismo
+     criterio que un aditivo por firma: no el ancestro común, que para 419 archivos sería un solo
+     directorio sin información.
    - `composition: additive`: nunca compite por primario. Agrega sus `endpoint_rules`,
      `discover_hints` y `map_hints` a las del primario. En conflicto de
      `language_extensions` o `module_markers`, gana el primario.
@@ -226,3 +305,8 @@ universal — ambos son de primera clase.
 - **Degradación cognitiva de MAP:** si un perfil activo no declara `map_hints`, o si
   ningún perfil matchea, MAP degrada a cognición bajo HVP — enumera CLI/workers/scheduled
   por evidencia estructural; resultados quedan `INFERIDA`/`HIPOTESIS`.
+- **Las unidades de estado y el linaje son capacidad, no improvisación (v3):** un perfil con
+  `state_rules` y `data_rules` produce unidades y aristas con `rule_id` y `archivo:línea`,
+  reproducibles entre ejecutores. Sin ellas, MAP degrada a cognición y lo detectado queda
+  `INFERIDA` fuera de la fórmula del esqueleto: la respuesta puede ser correcta, pero no es del
+  framework.
