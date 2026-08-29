@@ -1,0 +1,144 @@
+# ============================================================================
+# NEXUS Stack Profile: Python (base, sin framework)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Perfil de respaldo: se aplica solo si ningún perfil primary de python confirmó
+# (contrato §4 regla 3). Existe porque cuatro proyectos Python sin framework web
+# (workers de colas, gRPC, Python puro) caían en unknown_stack teniendo todo lo
+# demás en común con los perfiles web (medido el 2026-08-28).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 2
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python
+language: python
+framework: null
+status: active
+composition: base
+last_updated: 2026-08-28T00:00:00Z
+
+# cómo INVENTORY/DISCOVER identifican este stack (determinista)
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - setup.py
+    - setup.cfg
+    - Pipfile
+  manifest_dependency_names: []          # vacío: la presencia del manifest confirma (contrato §4 paso 2)
+  signature_patterns: []
+  priority: 0                            # base: pierde contra cualquier primary confirmado
+
+# reglas mecánicas de la Capa 1 (INVENTORY)
+inventory_rules:
+  language_extensions:
+    '.py': python
+    '.pyi': python
+  module_markers:
+    - {marker_kind: file, pattern: '__init__.py'}
+  generated_patterns:
+    - '*_pb2.py'
+    - '*_pb2_grpc.py'
+  endpoint_rules: []                     # base: sin puntos de entrada HTTP; los aporta un primary o un aditivo
+  handler_hint_patterns:
+    - 'def\s+\w+\s*\('
+    - 'async\s+def\s+\w+\s*\('
+
+# señales para la fase cognitiva (DISCOVER)
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+  dynamic_dispatch_signals:
+    - 'getattr\('
+    - 'importlib'
+    - '__main__'
+
+# patrones de enumeración de command kinds para MAP Fase 1
+# Mismo ecosistema Python que python-fastapi/python-flask (Click, Typer, argparse,
+# Celery, RQ, Huey, Dramatiq, APScheduler, schedule). Se repiten aquí porque solo
+# un primario aplica por lenguaje: si este base no aplica, los aporta el primary.
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-PY-CLICK-CMD
+      pattern: '@click\.command\('
+      confidence: high
+      notes: Decorador de comando Click.
+    - rule_id: MAP-CLI-PY-CLICK-GROUP
+      pattern: '@click\.group\('
+      confidence: high
+      notes: Grupo Click; enumerar sub-comandos anidados.
+    - rule_id: MAP-CLI-PY-TYPER-CMD
+      pattern: '@(app|cli)\.command\('
+      confidence: high
+      notes: Decorador Typer; confirmar que app/cli es instancia Typer.
+    - rule_id: MAP-CLI-PY-ARGPARSE
+      pattern: 'ArgumentParser\('
+      confidence: medium
+      notes: argparse; DISCOVER traza add_subparsers.
+    - rule_id: MAP-CLI-PY-MAIN
+      pattern: 'if\s+__name__\s*==\s*.__main__.'
+      confidence: medium
+      notes: Script ejecutable directo; el comando es el archivo.
+    - rule_id: MAP-CLI-PY-SYSARGV
+      pattern: 'sys\.argv'
+      confidence: low
+      notes: Parsing manual de argv; cognición bajo HVP.
+
+  worker_patterns:
+    - rule_id: MAP-WRK-PY-CELERY-TASK
+      pattern: '@(celery|app|worker)\.task\b'
+      confidence: high
+      notes: Tarea Celery.
+    - rule_id: MAP-WRK-PY-CELERY-SHARED
+      pattern: '@shared_task\b'
+      confidence: high
+      notes: Tarea Celery compartida.
+    - rule_id: MAP-WRK-PY-RQ-JOB
+      pattern: '@job\b|rq\.job\b'
+      confidence: high
+      notes: Job RQ.
+    - rule_id: MAP-WRK-PY-DRAMATIQ
+      pattern: '@dramatiq\.actor\b'
+      confidence: high
+      notes: Actor Dramatiq.
+    - rule_id: MAP-WRK-PY-ARQ
+      pattern: 'class\s+WorkerSettings\b|arq\.run_worker\('
+      confidence: high
+      notes: Worker arq (cola sobre Redis); las funciones listadas en WorkerSettings.functions son los jobs.
+    - rule_id: MAP-WRK-PY-PIKA-CONSUMER
+      pattern: 'basic_consume\(|start_consuming\('
+      confidence: high
+      notes: Consumidor RabbitMQ (pika); el callback registrado es el punto de entrada del worker.
+    - rule_id: MAP-WRK-PY-KAFKA-CONSUMER
+      pattern: 'KafkaConsumer\(|\.subscribe\('
+      confidence: medium
+      notes: Consumidor Kafka; confirmar import antes de clasificar.
+    - rule_id: MAP-WRK-PY-GRPC-SERVER
+      pattern: 'add_\w+Servicer_to_server\('
+      confidence: high
+      notes: Servidor gRPC; cada método del Servicer es una entrada externa (DISCOVER los enumera).
+
+  scheduled_patterns:
+    - rule_id: MAP-SCH-PY-APSCHEDULER
+      pattern: '@scheduler\.scheduled_job\(|\.add_job\('
+      confidence: high
+      notes: APScheduler.
+    - rule_id: MAP-SCH-PY-CELERY-BEAT
+      pattern: 'beat_schedule\s*=|CELERYBEAT_SCHEDULE\s*='
+      confidence: high
+      notes: Celery Beat; leer el dict para enumerar tareas.
+    - rule_id: MAP-SCH-PY-SCHEDULE-LIB
+      pattern: 'schedule\.every\('
+      confidence: medium
+      notes: Librería schedule.
+
+notes: >-
+  Perfil base de Python. Cubre lo que todo proyecto Python comparte (extensiones,
+  paquetes por __init__.py, generados de protobuf, CLI, workers de colas y tareas
+  programadas) y nada de HTTP: los endpoints los aporta un perfil primary (fastapi,
+  flask) o un aditivo. gRPC se enumera como worker/servidor por el registro del
+  Servicer; los métodos individuales quedan para DISCOVER hasta que exista un
+  aditivo python-grpc con endpoint_rules propias.

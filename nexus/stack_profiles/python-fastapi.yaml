@@ -11,6 +11,7 @@ profile_id: python-fastapi
 language: python
 framework: fastapi
 status: active
+composition: primary
 last_updated: 2026-05-20T00:00:00Z
 
 # — cómo INVENTORY/DISCOVER identifican este stack (determinista) —

@@ -1,0 +1,95 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + Apache Airflow (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo: nunca compite por primario; agrega sus hints a los del primary o base
+# de python que aplique (contrato §4 regla 3). Nace del banco del 2026-08-28 sobre
+# un data warehouse: 17 DAGs se enumeraron por cognición porque ningún perfil los
+# reconocía como scheduled_task.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 2
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-airflow
+language: python
+framework: airflow
+status: active
+composition: additive
+last_updated: 2026-08-28T00:00:00Z
+
+# cómo INVENTORY/DISCOVER identifican este stack (determinista)
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+  manifest_dependency_names:
+    - apache-airflow
+  # Aditivo: confirma por dependencia O por firma en todo el codigo python del repo
+  # (contrato §4 paso 2). El manifest suele NO declarar el core: viene de la imagen
+  # Docker (FROM apache/airflow) y requirements.txt solo trae providers; y los DAGs
+  # pueden vivir en un directorio sin manifest. La evidencia del orquestador son sus DAGs.
+  signature_patterns:
+    - '^\s*from airflow(\.[\w.]+)? import'
+    - '^\s*import airflow\b'
+  priority: 5                            # irrelevante para un aditivo; el schema lo exige
+
+# reglas mecánicas de la Capa 1 (INVENTORY)
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []                     # aditivo: no redefine paquetes; el primario manda
+  generated_patterns: []
+  endpoint_rules: []                     # un DAG no es endpoint: es scheduled_task (map_hints)
+  handler_hint_patterns:
+    - 'def\s+\w+\s*\(\*\*context\)'
+    - 'python_callable\s*='
+
+# señales para la fase cognitiva (DISCOVER)
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+  dynamic_dispatch_signals:
+    - 'Variable\.get\('                  # configuración fuera del repo: instancias de DAG dependen de ella
+    - 'TriggerDagRunOperator\('          # encadenamiento entre DAGs, resolver dag_id
+    - 'HttpOperator\(|HttpSensor\('      # llamada externa (Airbyte, APIs)
+    - 'for\s+\w+\s+in\s+\w+:\s*$'        # DAGs generados en bucle: N instancias por config
+
+# patrones de enumeración de command kinds para MAP Fase 1
+map_hints:
+  cli_patterns: []
+  worker_patterns: []
+  scheduled_patterns:
+    - rule_id: MAP-SCH-AIRFLOW-DAG-CTX
+      pattern: 'with\s+DAG\('
+      confidence: high
+      notes: DAG declarado como context manager; dag_id y schedule están en los argumentos.
+    - rule_id: MAP-SCH-AIRFLOW-DAG-CALL
+      pattern: '=\s*DAG\('
+      confidence: high
+      notes: DAG asignado a variable; mismo tratamiento.
+    - rule_id: MAP-SCH-AIRFLOW-DAG-DECORATOR
+      pattern: '@dag\b'
+      confidence: high
+      notes: TaskFlow API; la función decorada es el DAG.
+    - rule_id: MAP-SCH-AIRFLOW-TRIGGER
+      pattern: 'TriggerDagRunOperator\('
+      confidence: medium
+      notes: >-
+        No es un comando propio: es la arista entre DAGs (outcome event_emission).
+        Se lista para que MAP resuelva el dag_id destino, no para crear un comando.
+    - rule_id: MAP-SCH-AIRFLOW-SQL-OPERATOR
+      pattern: 'SQLExecuteQueryOperator\(|SqlOperator\('
+      confidence: medium
+      notes: >-
+        Tarea que ejecuta SQL (plantilla o literal): el efecto es persistence sobre
+        la conexión declarada. Qué tablas toca queda para el schema v3 (state_rules).
+
+notes: >-
+  Aditivo para proyectos orquestados con Apache Airflow. Un DAG es un punto de entrada
+  scheduled_task; schedule=None significa disparo manual o por TriggerDagRun, no
+  ausencia de comando. Los DAGs generados en bucle sobre una Variable de Airflow tienen
+  N instancias que el repo no determina: DISCOVER las deja HIPOTESIS. No cubre Prefect
+  ni Dagster (aditivos propios cuando haya banco).

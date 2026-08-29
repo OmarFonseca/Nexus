@@ -15,22 +15,39 @@
 
 schema_version: 1
 artifact_type: stack_profile_index
-nexus_core_version: 1.19.0
-last_updated: "2026-05-20T00:00:00Z"
+nexus_core_version: 1.29.0
+last_updated: "2026-08-28T00:00:00Z"
 
+# composition (contrato §4 regla 3): base = respaldo por lenguaje · primary = compite
+# por primario (gana priority) · additive = se suma al primario, nunca compite.
 profiles:
+  - profile_id: python
+    file: python.yaml
+    language: python
+    framework: null
+    composition: base
+    status: active
   - profile_id: python-fastapi
     file: python-fastapi.yaml
     language: python
     framework: fastapi
+    composition: primary
     status: active
   - profile_id: python-flask
     file: python-flask.yaml
     language: python
     framework: flask
+    composition: primary
+    status: active
+  - profile_id: python-airflow
+    file: python-airflow.yaml
+    language: python
+    framework: airflow
+    composition: additive
     status: active
   - profile_id: node-express
     file: node-express.yaml
     language: javascript
     framework: express
+    composition: primary
     status: active
