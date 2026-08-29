@@ -1,0 +1,156 @@
+# EVAL: cobertura de stacks. Qué necesita NEXUS para un data warehouse
+
+Fecha: 2026-08-28. Rama de trabajo: `main @ c39b419`. Puerta: entender, luego construir.
+Banco y corrida completos: `.nexus/_banco-dwh.md` (estado de sesión; lo durable está aquí).
+
+## 0. Por qué existe este documento
+
+Tras la presentación al equipo, un interesado quiere usar NEXUS en un data warehouse, y el
+architect fijó el alcance: no un stack cerrado, sino cobertura del espacio. Regla aplicada: banco
+cerrado y criterios sellados antes de construir nada (F-G0), la misma disciplina que codegraph y
+ast-grep. Repo de prueba: `bigdata-seguritech/data-warehouse`, rama `develop @ 87efd0d`, clonado
+en `C:/Proyectos_MOFV/Nexus_DWH`. Es un repo ajeno: prohibido push, sin commits; lo que NEXUS
+escribió ahí queda local y se descarta al terminar.
+
+## 1. Estado de partida (medido, no supuesto)
+
+- Tres perfiles de stack, todos web: `python-fastapi`, `python-flask`, `node-express`.
+- Contrato del perfil (schema v2): `detection` por manifiestos EN LA RAÍZ; `inventory_rules` con
+  `endpoint_rules` (solo kind `endpoint`); `map_hints` para cli, worker y scheduled. Ninguna regla
+  para unidades de estado ni para aristas de datos.
+- Contrato §4 regla 3: varios perfiles del mismo lenguaje se desempatan por `priority`; se aplica UNO.
+- Registry de esta máquina: 9 proyectos, 6 con pipeline completo; 3 en `unknown_stack`
+  (`asistente_fiscalia`, `asistente_fiscalia_transcription`, `orderflow`) y `pronostico_incidentes`
+  sin datos. Los cuatro son Python sin framework web (workers `pika`, gRPC, Python puro): les falta
+  un perfil base `python` (`framework: null`, permitido por el contrato §2), no un schema nuevo.
+- `framework_coupling.md` no tenía ninguna fila para perfiles de stack.
+
+## 2. El espacio de un DWH (once dimensiones en las que un DWH varía)
+
+`[ej]` = presente en el repo de prueba; `[no]` = ausente. La cobertura se piensa sobre el espacio,
+no sobre el ejemplo.
+
+| Dimensión | Variantes | Ejemplo | Qué exige a NEXUS |
+|---|---|---|---|
+| Motor y dialecto | SQL Server (T-SQL), MySQL, Postgres, BigQuery, Snowflake, Redshift, Oracle, Spark SQL, DuckDB | `[ej]` mssql + mysql | dialecto POR ARCHIVO: polyglot de motor, no de lenguaje |
+| Transformación | plantillas SQL con placeholders, procedimientos, funciones, triggers, eventos, vistas materializadas, dbt, Spark | `[ej]` plantillas, 4 procs, 5 funcs, 1 evento; `[no]` dbt, Spark | unidad de procesamiento parametrizada (una plantilla, N esquemas) |
+| Ingesta | Airbyte, Fivetran, CDC, Kafka Connect, archivos, APIs | `[ej]` Airbyte por HTTP; `[no]` CDC | entrada externa cuyo código no está en el repo |
+| Orquestación | Airflow, Prefect, Dagster, SSIS, ADF, cron, eventos en la base | `[ej]` Airflow x3 generaciones + API propia + evento MySQL | `scheduled_task` y el orden de carga como flujo |
+| Modelado | dimensional SCD2, Data Vault (hashdiff), staging/ODS, medallion, OBT | `[ej]` dimensional + hashdiff + snapshots `agr_` | reglas que viven en el patrón, no en un `if` |
+| Calidad | reconciliación de conteos, validaciones SQL, dbt tests, Great Expectations, Soda | `[ej]` reconciliación por API + `sql/validacion` | validación que corre fuera del flujo que valida |
+| Metadatos y linaje | extractor propio, OpenLineage, DataHub, `ref()`/`source()`, FK | `[ej]` extractor con `column_source` por columna | aristas entre unidades de estado (tabla y columna) |
+| Esquema desplegado | migraciones, inits + alters, volcados fechados, Terraform | `[ej]` inits + alters + volcado 2025-10-30 | verdad fuera del repo: solo se ancla, nunca se afirma |
+| Consumo | vistas, capa semántica, notebooks, reportes | `[ej]` 84 vistas | salida = tabla o vista publicada |
+| Ambientes y regiones | multi-región, esquemas staging, qa/prod, conexiones | `[ej]` REGIONS/SUBCENTERS, airflow vs airflow_qa | configuración (CORE §2.7) |
+| Datos semilla y operación | catálogos, `dim_fecha`/`dim_hora` precargadas, GRANT, índices, extended properties | `[ej]` 86 400 filas de `dim_hora`, 17 mil líneas de extended properties | inventariar sin contar como esqueleto |
+
+Traducción al UOM (CORE §1.1): el vocabulario alcanza. Punto de entrada = DAG, job, evento, llamada
+de ingesta; unidad de procesamiento = plantilla, procedimiento, modelo; unidad de estado = tabla,
+vista, snapshot; arista = `INSERT ... SELECT`, `MERGE ... USING`, FK, `ref()`; portador de regla =
+SCD2, registro -1, hashdiff; flujo = orden de carga. Un DWH no agrega conceptos: agrega adaptadores.
+
+## 3. Banco sellado y resultado
+
+18 preguntas en 7 clases, selladas ANTES de correr; criterio: cita `archivo:línea` verificable y grado
+coherente; veredicto por clase, sin promediar. NEXUS corrió tal cual: sin perfil de datos, sin
+`stack_profile_override`. Pipeline: inventory, discover (+ Profile Review Session), map, health both.
+
+| Clase | Contestadas | Parciales | No |
+|---|---|---|---|
+| 1 Puntos de entrada (DAGs, API, worker, generación viva) | 4/4 | 0 | 0 |
+| 2 Unidades de estado (tablas, linaje, FK, vistas, impacto) | 0/5 | 3 | 2 |
+| 3 Flujo y orden (orden de carga, SCD2, mssql vs mysql) | 1/3 | 1 | 1 |
+| 4 Reglas y validaciones | 1/2 | 0 | 1 |
+| 5 Configuración | 1/2 | 1 | 0 |
+| 6 Efectos en la base (procedimientos, evento) | 0/1 | 1 | 0 |
+| 7 Verdad fuera del repo | 0/1 | 1 | 0 |
+
+**7 contestadas, 8 parciales, 3 no.** Todo lo que corre por Python se contesta; todo lo que es SQL
+como sistema sale parcial o no, y lo poco que asoma viene de una extensión que el ejecutor inventó en
+map (`sql_processing_units`, `persistence_targets` por regex), no de una capacidad de NEXUS. Grado
+máximo en toda la corrida: INFERIDA (tope de la degradación §20.5).
+
+Controles: la pregunta 2 (positivo, rutas FastAPI) salió correcta con cita literal pero INFERIDA en
+vez de EXPLICITA: falló la detección por raíz (`api/pyproject.toml` fue visto e ignorado), no el perfil.
+Los cuatro negativos (6, 8, 9, 17) salieron INFERIDA o nada, como se predijo.
+
+Health: `architecture_universality: UNIVERSAL` (cero referencias al piloto en núcleo, contratos,
+perfiles y 34 skills; cero contaminación cruzada); `adapter_coverage: PROFILE_MISSING`;
+`PILOT_SPECIFIC`: nada. Veredicto cross_project **PROFILE_GAP**: falta adaptador, no arquitectura.
+
+Lo que NEXUS vio y la documentación del DWH no dice: `facts_calc` sin emisor y 30 scripts
+`consolidadas_*` solo alcanzables vía `custom` sin cliente; 36 de 103 tablas destino sin DDL en el
+repo; 31 plantillas de v3 muertas porque v3 usa la API; v1 y v3 incompatibles en la misma instancia.
+Lo que un dueño del DWH notaría al instante: sin linaje ni FK; las 86 vistas solo por nombre; las
+reglas del negocio invisibles (`-1 DESCONOCIDO`, hashdiff, SCD2, `EVERY 30 MINUTE`).
+
+Defectos del banco, para el siguiente: la verdad de la pregunta 7 citaba `alter_fk_relations.sql`,
+que no existe en `87efd0d` (las FK viven en 14 `ddl/hec_*.sql`); el evento de la 17 es sintaxis
+MySQL bajo la carpeta `mssql/`.
+
+## 4. Lo que la corrida enseñó sobre el propio framework
+
+1. **Detección ciega a subdirectorios.** Contrato §4 paso 1 mira solo la raíz. Un monorepo con la
+   app en `api/` queda `unknown_stack` aunque el perfil exista y el manifiesto lo declare.
+2. **Un perfil por lenguaje.** Contrato §4 regla 3. Base + framework + orquestador del mismo lenguaje
+   no pueden apilarse; sin composición, "todo cubierto" es imposible.
+3. **Sin regla de unidad de estado ni de arista de datos** en el schema v2. Discover propuso excluir
+   el modelo dimensional entero (excl-003: "nada lo ejecuta"); para un DWH las tablas SON el sistema.
+4. **Verde que no ancla.** El gate del 85% pasó con 0.9868 con denominador degenerado
+   (`structural_units` 0 en unknown_stack) y la reconciliación de endpoints fue 0 == 0.
+5. **El pipeline se detiene en la Profile Review Session** con ocho decisiones que un compañero sin
+   contexto no puede tomar; no hay "aplicar recomendación" ni default honesto.
+6. **Huecos de procedimiento en unknown_stack**: sin `module_markers` genérico (inventory 2.1 lo
+   promete, 2.3 no lo define); `project_mode` de un repo sin bootstrap; conflicto SKILL map 7.3 vs
+   CORE §15.1 sobre `modeled_partial`; discover y map no actualizan el registry.
+7. **Defectos propios hallados de paso**: `scope_guard` compara rutas relativas a `~/.claude` (una
+   entrada absoluta nunca autoriza); `check-consistency` C1b admite un solo guion tras `NEXUS`
+   (tres skills con skew de versión pasan el gate; falso verde verificado).
+
+## 5. Decisión 1.6 (architect, 2026-08-28)
+
+Tres entregables, en orden, cada uno con su verificación:
+
+- **E1. Detección en sub-roots.** Contrato §4 e inventory 2.1: manifiestos en la raíz y en
+  sub-roots (profundidad acotada). Verificación: la pregunta 2 pasa a EXPLICITA; `orderflow` y la
+  API del DWH salen de `unknown_stack`.
+- **E2. Perfiles `python` (base, `framework: null`) y `python-airflow` (aditivo), con la regla de
+  composición "primario + aditivos" en el contrato §4 e inventory 2.2.** Verificación: los 4
+  proyectos locales sin perfil dejan de degradar; los 8 DAGs del DWH se enumeran por `scheduled_patterns`
+  y no por cognición.
+- **E3. Schema v3 del perfil: `state_rules` y `lineage_rules`** (más dialecto por archivo y
+  `truth_anchors`). Es lo único que mueve la clase 2. **No se construye sin un segundo banco** con
+  otro repo (dbt u otro motor): el de este repo ya está gastado.
+
+No se resucitan `impact` ni `trace` (retiradas el 2026-08-26): el banco mostró que faltan
+respuestas (7, 8, 9), pero la causa raíz es la ausencia de aristas de datos; sin E3 devolverían vacío.
+Se decide después de E3, con banco.
+
+## 6. E1 y E2 construidos y falsados (2026-08-28)
+
+Cambios: contrato §2 (`composition`), §4 (sub-roots, confirmación por tipo, composición),
+§7 (tabla); `nexus-inventory` 2.1 paso 3 y 3b, 2.2, input `manifest_scan_depth`; CORE §20.3 y
+§20.6 (sin bump); perfiles `python` (base) y `python-airflow` (aditivo); `composition` en los
+cinco perfiles y en `_index.yaml`; `framework_coupling.md` B37 y B38; ledger `USO-012` y
+`HUECO-PERFIL-DATOS-SCHEMA-V3`. `check-consistency` OK, léxico verde.
+
+Verificación fijada antes de construir, ejecutada por un verificador independiente que
+implementó el texto del contrato tal cual, sin ayudar al resultado:
+
+| Corrida | Clon DWH | orderflow |
+|---|---|---|
+| 1 (texto inicial) | E1 CONFIRMADO: 4 manifiestos en sub-roots, `python-fastapi` primario `matched_in: api`, 6 endpoints exactos (`routes.py:36,69,83,105,110,129`). Aditivo Airflow **REFUTADO**: ningún manifiesto declara `apache-airflow` (el core viene de la imagen Docker; `requirements.txt` solo trae providers) y los DAGs viven en `etls/`, sin manifiesto | CONFIRMADO: `['python']` |
+| 2 (regla corregida) | **CONFIRMADO**: `['python-fastapi', 'python-airflow']`; Airflow por firma en 39 archivos (`matched_in: contenedores/airflow, contenedores/airflow_qa, etls/dags`); 48 matches de `scheduled_patterns` habilitados (17 `with DAG(`, 22 `SQLExecuteQueryOperator(`, 9 `TriggerDagRunOperator(`) | CONFIRMADO: `['python']` |
+
+La refutación cambió la regla por principio, no por parche: un aditivo describe un uso dentro
+del código del lenguaje, no un sub-proyecto desplegable, así que confirma por firma en todo el
+código del lenguaje; primarios y base confirman por manifiesto. Cinco ambigüedades de texto que
+el verificador citó se cerraron en el contrato (profundidad: raíz 0, se barren 1 y 2;
+exclusiones: las de INVENTORY 1.1 y 1.1b como fuente única; secciones de dependencias que
+cuentan; `matched_in` como lista con desempate alfabético; `matched_in` de un aditivo por
+firma o por dependencia).
+
+Lo que E1 y E2 NO cambian: la clase 2 del banco (tablas, linaje, FK, vistas, impacto) sigue
+0/5 hasta E3. La pregunta 2 pasa a poder ser EXPLICITA; las 6, 7, 8, 9 y 17 no se mueven.
+
+Frente 2 (conocimiento centralizado) y frente 3 (skills del equipo) esperan a que cierre el frente 1.
