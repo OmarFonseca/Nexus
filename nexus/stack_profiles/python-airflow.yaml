@@ -30,8 +30,10 @@ detection:
   # (contrato §4 paso 2). El manifest suele NO declarar el core: viene de la imagen
   # Docker (FROM apache/airflow) y requirements.txt solo trae providers; y los DAGs
   # pueden vivir en un directorio sin manifest. La evidencia del orquestador son sus DAGs.
+  # Clases entre corchetes sin \w: grep -E (POSIX ERE) no lo entiende y daba 0 matches
+  # donde re de Python daba 6 (medido sobre CalData el 2026-08-29).
   signature_patterns:
-    - '^\s*from airflow(\.[\w.]+)? import'
+    - '^\s*from airflow(\.[A-Za-z0-9_.]+)? import'
     - '^\s*import airflow\b'
   priority: 5                            # irrelevante para un aditivo; el schema lo exige
 
