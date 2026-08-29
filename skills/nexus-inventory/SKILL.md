@@ -133,7 +133,11 @@ stale (`acquired_at` >= 2h) → log stale + adquirir (CORE §13.2 — staleness 
 - Ausente → crear `.nexus/` + `_state.yaml` scaffold + `.gitkeep`.
 - Presente: leer `_state.yaml`. Si `nexus_core_version` ausente/menor a 1.5.0 → halt
   `pre_v1_nexus_dir` o `migration_required`. Si `pipeline.inventory.status == done` y
-  `last_run_hash == git HEAD` → state-aware: saltar a fase Report.
+  `last_run_hash == git HEAD` **y `profiles_signature` == la firma actual del registry de
+  perfiles** → state-aware: saltar a fase Report. La firma es el sha256 de los `profile_id` +
+  `last_updated` de `stack_profiles/_index.yaml` y sus perfiles activos, y se guarda en
+  `_state.yaml`. Sin ella, instalar un perfil nuevo no tiene NINGÚN efecto sobre un proyecto ya
+  inventariado hasta que su repo cambie: el trabajo se hace y no se nota (defecto D9, 2026-08-29).
 - Transición de modo (eje B — CORE §6.4/§21.1, ADR-021): si `_state.yaml#project_mode == bootstrap`
   y este inventario detecta código real del proyecto → setear `project_mode: maintenance` y agendar
   `RECONCILE-bootstrap-intent-001`: la reconciliación de los intent-BRs (`origin: bootstrap_intent`)
@@ -302,6 +306,16 @@ el mandato determinista de la Capa 1.
 - `endpoint_rules` — patrones → `kind: endpoint` con su `classification_confidence`.
 - `generated_patterns` — globs → `generated: true`.
 - `language_extensions` — extensión → `language`.
+- `state_rules` (v3, opcional) — unidades de estado. Por cada match, registrar en el archivo
+  `defines_data_units: [{data_unit_id, state_kind, line, rule_id}]` con el nombre **normalizado**
+  (sin corchetes ni acentos graves, espacios colapsados, sin distinguir mayúsculas) y prefijo
+  `DATA:`. `state_kind: procedure|function` además asigna `kind: handler` al archivo (está en el
+  enum §21.1); `table|view|materialized_view|scheduled_event|model` NO cambian el `kind` del
+  archivo, que sigue siendo `file`: el enum no tiene valor para ellas y **eso se declara, no se
+  fuerza** (ver `operational_map.contract.md` §5b). `scd2: true` solo si matchea `scd2_markers` y
+  NO matchea `scd2_excludes`: una tabla de staging con columnas de versionado no versiona nada.
+  Si el perfil declara `dialect_detection`, registrar también `dialect` por archivo (el dialecto
+  con más marcas; empate → `unknown`).
 
 En polyglot, cada perfil aplica a los archivos de sus extensiones. Dentro de un mismo
 lenguaje, el primario aplica primero; los aditivos solo AGREGAN `endpoint_rules`,

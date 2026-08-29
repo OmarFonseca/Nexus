@@ -76,6 +76,9 @@ objective_check:
   - rule: criticality_ranking_complete
     check: "every unit with operational_criticality has derivable score"
     severity_if_fail: important
+  - rule: data_units_from_rules_only
+    check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
+    severity_if_fail: critical
 failure_gates:
   - core_unreadable
   - discover_not_done
@@ -241,6 +244,49 @@ satisfacerse** y por lo tanto deja de bloquear — falla ABIERTO, en silencio. H
 componente y la consume el architect en la Map Review.
 **4.3 — Loops.** DFS sobre el call graph fusionado. Detectar base case -> `risk`.
 
+### Fase 4b — Unidades de estado y linaje (v3, solo si el perfil las declara)
+
+Responde *"qué persiste el sistema y qué lo alimenta"*: es la pregunta central de un data
+warehouse, donde el activo no son los endpoints sino las tablas. Schema y reglas de resolución:
+`operational_map.contract.md` §5b y §5b.1.
+
+**Precondición.** Algún perfil activo declara `inventory_rules.state_rules`. La lista de perfiles
+activos se lee de **`inventory.yaml#stack_profiles_applied`**, que es quien los resuelve y escribe:
+`project.yaml#stack_profiles[]` puede estar desfasado si DISCOVER no se re-corrió tras instalar un
+perfil, y entonces esta fase se saltaría en silencio con el gate en verde (defecto D8, 2026-08-29). Si ninguno lo hace ->
+escribir `map_coverage.data_units: not_modeled`, omitir la sección y seguir. **No sustituir con
+cognición:** una sección improvisada por el ejecutor no es reproducible por otro (medido en tres
+data warehouses, `EVAL_cobertura-de-stacks.md` §7) y ese es justo el defecto que 4b cierra.
+
+**4b.1 — Unidades.** Tomar `defines_data_units` del inventario (INVENTORY ya aplicó `state_rules`).
+Deduplicar por `data_unit_id` normalizado: varias declaraciones del mismo nombre se acumulan en
+`declared_in` y marcan `redeclared: true` (señal de duplicación entre ramas, no error).
+
+**4b.2 — Aristas.** Aplicar `data_rules.lineage_rules` del perfil sobre los archivos en scope,
+**ignorando el texto comentado** (`--`, `/* */`). Antes de atribuir, resolver DOS scopes distintos, que
+no son el mismo (defecto D2, 2026-08-29):
+- **scope de handler** (quién ejecuta la sentencia): el último `CREATE PROCEDURE|FUNCTION` anterior al
+  match. Si no hay ninguno, la sentencia es de script y `handler_id: null`.
+- **dueño de la declaración** (de quién es la FK o el versionado): el último `CREATE TABLE` o
+  `ALTER TABLE` anterior, o el grupo `(?P<source>)` de la regla si lo trae.
+Confundirlos cuelga un `INSERT` de la tabla que un `ALTER TABLE` dejó abierta doce líneas antes.
+Por cada match, resolver el nombre contra las unidades de 4b.1 y clasificar en tres grupos (§5b.1):
+unidad conocida -> `written_by`/`read_by`/`fk_to` con `archivo:línea` y `rule_id`; nombre calificado
+que no existe en el repo y NO matchea `external_excludes` del dialecto -> `external_sources[]` con
+`confidence: medium` (es una fuente real fuera del repo: descartarla pierde la respuesta a "qué
+alimenta esta tabla"); nombre sin calificar que no resuelve, o catálogo del motor (`sys.*`) ->
+descartar, es alias, CTE u objeto del motor. El handler que contiene el match recibe la unidad en su
+`reads`/`writes` (contrato §5).
+
+**4b.3 — Parametrización.** Si el perfil declara `template_rules`, registrar `instances` por unidad.
+El número de instancias sale de configuración: si esa configuración no está en el repo, queda
+`HIPOTESIS`, nunca un conteo inventado.
+
+**4b.4 — Grado.** Una unidad o arista derivada de una regla del perfil sobre una declaración del
+código es `EXPLICITA` (con `rule_id` y línea). Lo que dependa de configuración externa, `HIPOTESIS`.
+Nada de esta fase entra en la fórmula del esqueleto (§11) mientras el enum de CORE §21.1 no tenga un
+`kind` para unidad de estado: sumarla al numerador sin estar en el denominador inflaría la cobertura.
+
 ### Fase 5 — Criticality ranking
 
 `criticality_score(unit) = f(fan_in, blast_radius, centralidad, dependency_count)` con
@@ -253,7 +299,8 @@ el ranking resultante no refleja la criticidad real del proyecto. Buckets:
 ### Fase 6 — Cobertura final
 
 **6.1** Calcular `operational_skeleton_coverage` (fórmula en `operational_map.contract.md`
-§11). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` -> OK. `< 0.85` -> si hay
+§11) y escribir `map_coverage.data_units` (`not_modeled`, o `{total, with_lineage, rules_from}`;
+no entra en la fórmula, §5b). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` -> OK. `< 0.85` -> si hay
 `pending_completion` sin resolver -> halt `operational_skeleton_below_threshold`; si el
 architect aceptó `approve_partial_skeleton` -> continuar con override registrado.
 
