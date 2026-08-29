@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: audit_ledger
 nexus_core_version: 1.29.0
-last_updated: "2026-08-18"
+last_updated: "2026-08-28"
 maintained_by: nexus-health   # pieza (2) pendiente: extender HEALTH para que lo genere/versione
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2244,6 +2244,18 @@ hallazgos_de_uso_real:
       C2 del manifiesto antes de commitear, igual que a USO-010. Por eso el patron se describe
       en prosa y no se transcribe.
 
+  - id: USO-012
+    fecha: "2026-08-28"
+    severity: high
+    status: parcialmente_resuelto
+    familia: COBERTURA-DE-STACKS
+    reporte: "Un miembro del equipo quiere NEXUS en un data warehouse. Banco cerrado de 18 preguntas en 7 clases, sellado ANTES de correr, sobre bigdata-seguritech/data-warehouse (develop @ 87efd0d, clon ajeno sin push). NEXUS tal cual: 7 contestadas, 8 parciales, 3 no. Clase 1 (Airflow/FastAPI/arq) 4/4; clase 2 (tablas, linaje, FK, vistas, impacto) 0/5. Grado maximo INFERIDA. Health cross_project: PROFILE_GAP, PILOT_SPECIFIC nada."
+    causa_raiz: "[E] tres huecos de ADAPTADOR, ninguno de arquitectura: (1) la seleccion de perfil miraba solo la raiz (contrato §4 paso 1): api/pyproject.toml con fastapi fue visto e ignorado, el control positivo salio INFERIDA; (2) un perfil por lenguaje (contrato §4 regla 3): base + framework + orquestador no podian apilarse; (3) el schema v2 no declara unidades de estado ni aristas de datos: discover propuso excluir el modelo dimensional entero (excl-003, 'nada lo ejecuta'). Ademas: gate 0.85 en verde con structural_units 0 (verde que no ancla); el pipeline se detiene en la Profile Review Session con 8 decisiones que un usuario sin contexto no puede tomar."
+    accion: "E1 deteccion en sub-roots (contrato §4 paso 1, inventory 2.1 paso 3 + manifest_scan_depth, CORE §20.3) + E2 composicion primario/aditivos (contrato §2 composition y §4 regla 3, inventory 2.2, perfiles python base y python-airflow aditivo, _index, contrato §7, CORE §20.6) + filas B37/B38 en framework_coupling.md. Sin bump de CORE. E3 (schema v3) queda como HUECO con gatillo. Detalle: nexus/EVAL_cobertura-de-stacks.md."
+    verificacion_fijada_antes: "re-correr inventory sobre el clon (antes unknown_stack; despues python-fastapi primario + python-airflow aditivo, matched_in api/) y sobre orderflow (antes unknown_stack; despues python base). Si no pasa, E1/E2 no cierran."
+    leccion_general: "El nucleo fue universal (0 acoplamiento al piloto) y aun asi el resultado para el usuario fue 0/5 en lo que le importa. Universalidad del nucleo no es cobertura del usuario: la cobertura la dan los adaptadores, y cada familia de stack necesita su banco."
+
+
 # =============================================================================
 # VIVOS CON GATILLO — lo unico que sobrevive al cierre de DECISIONES-SIN-PRUEBA
 # =============================================================================
@@ -2295,6 +2307,16 @@ vivos_con_gatillo:
       NO reabrir .nexus/builds/: seria volver a escribir sin lector, que es exactamente
       por lo que se retiro. NO IMPLEMENTADA — escrita aca para cuando alguien la necesite.
     decide: architect
+
+  - id: HUECO-PERFIL-DATOS-SCHEMA-V3
+    origen: USO-012
+    que: "el schema v2 del perfil de stack no puede declarar una unidad de estado (tabla, vista, procedimiento, evento) ni una arista de datos (INSERT..SELECT, MERGE..USING, FOREIGN KEY, ref()/source()). Sin eso, un DWH no tiene primera clase: clase 2 del banco 0/5, y map solo llego a 103 tablas destino por una extension que el ejecutor invento (sql_processing_units), no por capacidad"
+    naturaleza: "hueco de adaptador, no de UOM: CORE §1.1 ya realiza la unidad de estado como handler/module + efecto persistence, asi que no exige kind nuevo ni bump de §21"
+    gatillo: "un SEGUNDO banco cerrado con otro repo de datos (dbt u otro motor): el banco del data-warehouse ya esta gastado, sus preguntas se conocen"
+    prohibido: "construir state_rules/lineage_rules sobre el repo ya medido; resucitar nexus-impact o nexus-trace antes de que existan aristas de datos (devolverian vacio)"
+    candidatos_v3: "state_rules, lineage_rules, job_rules (evento/procedimiento en la base), template_rules (placeholders = N instancias), dialect_detection por archivo, truth_anchors (volcado fechado del esquema), bulk_data_patterns (datos semilla fuera del esqueleto). Detalle: EVAL_cobertura-de-stacks.md §2 y .nexus/_cobertura-dwh.md §3"
+    decide: architect
+
 
 # -----------------------------------------------------------------------------
 # CONGELADO POR LA MORATORIA — no es residuo, es la cosecha que espera
