@@ -1,0 +1,98 @@
+# ============================================================================
+# NEXUS Stack Profile: dbt (aditivo sobre sql)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md (profile_schema_version 3)
+# En dbt el linaje es EXPLICITO en el codigo: ref() y source() declaran la arista,
+# no hay que inferirla del SQL. Es el unico caso medido donde la clase de aristas
+# puede salir EXPLICITA. Verificado contra CalData (cagov/data-infrastructure).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: dbt
+language: sql
+framework: dbt
+status: active
+composition: additive
+last_updated: 2026-08-29T00:00:00Z
+
+# cómo INVENTORY/DISCOVER identifican este stack (determinista)
+# Un aditivo confirma por dependencia en cualquier manifest o por firma en el
+# código del lenguaje (contrato §4 paso 2). dbt_project.yml no es manifest de
+# dependencias: es la firma más fuerte que existe para este perfil.
+detection:
+  manifest_files:
+    - dbt_project.yml
+  manifest_dependency_names:
+    - dbt-core
+    - dbt-snowflake
+    - dbt-bigquery
+    - dbt-postgres
+    - dbt-redshift
+    - dbt-databricks
+  signature_patterns:
+    - '\{\{\s*ref\s*\('
+    - '\{\{\s*source\s*\('
+    - '\{\{\s*config\s*\('
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.sql': sql
+  module_markers: []
+  generated_patterns:
+    - 'target/**'
+    - 'dbt_packages/**'
+  endpoint_rules: []
+  handler_hint_patterns:
+    - '\{%\s*macro\s+'
+
+  state_rules:
+    - rule_id: RULE-ST-DBT-MODEL
+      state_kind: model
+      classification_confidence: high
+      # Un modelo dbt es un archivo bajo models/: el nombre del archivo ES el nombre
+      # de la unidad. El patron confirma que es dbt (config o ref o source presentes);
+      # la materializacion efectiva la decide dbt_project.yml sobre el config() local.
+      pattern: '\{\{\s*(?:config|ref|source)\s*\('
+      applies_to:
+        - 'models/**/*.sql'
+        - '*/models/**/*.sql'
+      scd2_markers:
+        - "strategy\\s*=\\s*['\"]check['\"]|strategy\\s*=\\s*['\"]timestamp['\"]"
+      scd2_excludes:
+        - '^stg_|_stg\b|/staging/'
+    - rule_id: RULE-ST-DBT-SNAPSHOT
+      state_kind: table
+      classification_confidence: high
+      pattern: '\{%\s*snapshot\s+(?P<name>\w+)\s*%\}'
+      applies_to:
+        - 'snapshots/**/*.sql'
+        - '*/snapshots/**/*.sql'
+
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-DBT-REF
+      edge_kind: ref
+      pattern: "\\{\\{\\s*ref\\s*\\(\\s*['\"](?P<source>[\\w]+)['\"]"
+      confidence: high
+    - rule_id: RULE-LIN-DBT-SOURCE
+      edge_kind: source
+      pattern: "\\{\\{\\s*source\\s*\\(\\s*['\"](?P<system>[\\w]+)['\"]\\s*,\\s*['\"](?P<source>[\\w]+)['\"]"
+      confidence: high
+  template_rules:
+    - rule_id: RULE-TPL-DBT-VAR
+      placeholder_pattern: "\\{\\{\\s*var\\s*\\(\\s*['\"](?P<var>[\\w]+)['\"]"
+      instances_from: >-
+        dbt_project.yml (vars) o el comando de ejecucion. Si la corrida vive fuera del repo
+        (dbt Cloud), el conteo de instancias queda HIPOTESIS.
+
+notes: >-
+  Aditivo para proyectos dbt. Aporta lo que el SQL plano no puede dar: la arista de linaje
+  declarada en el codigo (ref/source), que se resuelve por nombre de modelo sin parsear SQL.
+  Dos limites medidos en CalData: la materializacion efectiva no esta solo en el config() del
+  modelo, tambien en las claves +materialized de dbt_project.yml por carpeta, y gana la mas
+  especifica; y si dbt corre en dbt Cloud, que se ejecuta y cuando NO esta en el repo, asi que
+  el alcance de los modelos desde un orquestador queda HIPOTESIS. No cubre paquetes externos
+  (packages.yml) ni macros de terceros.

@@ -1,0 +1,177 @@
+# ============================================================================
+# NEXUS Stack Profile: SQL (base, sin framework)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md (profile_schema_version 3)
+# Primer perfil con state_rules y data_rules: hace que las tablas, vistas y
+# procedimientos de un data warehouse sean unidades del framework y no archivos.
+# Patrones verificados contra tres repos reales (2026-08-29): un DWH de
+# emergencias (mssql + mysql), WideWorldImportersDW (T-SQL/SSDT) y CalData (dbt).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: sql
+language: sql
+framework: null
+status: active
+composition: base
+last_updated: 2026-08-29T00:00:00Z
+
+# cómo INVENTORY/DISCOVER identifican este stack (determinista)
+# SQL no tiene manifiesto: un data warehouse entero puede no declarar una sola
+# dependencia. Confirma por presencia de archivos (contrato §4 paso 2).
+detection:
+  manifest_files: []
+  manifest_dependency_names: []
+  signature_patterns: []
+  priority: 0
+  min_files: 3
+
+# reglas mecánicas de la Capa 1 (INVENTORY)
+inventory_rules:
+  language_extensions:
+    '.sql': sql
+    '.ddl': sql
+  module_markers: []                     # el agrupador de SQL es el esquema, no el directorio
+  generated_patterns: []
+  endpoint_rules: []                     # SQL no expone puntos de entrada externos por sí mismo
+  handler_hint_patterns:
+    - 'CREATE\s+(OR\s+(REPLACE|ALTER)\s+)?PROCEDURE'
+    - 'CREATE\s+(OR\s+(REPLACE|ALTER)\s+)?FUNCTION'
+
+  # v3: unidades de estado. El grupo (?P<name>) captura el nombre calificado,
+  # tolerando corchetes y espacios ([Dimension].[Stock Item]) y esquema opcional.
+  state_rules:
+    - rule_id: RULE-ST-SQL-TABLE
+      state_kind: table
+      classification_confidence: high
+      pattern: 'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      scd2_markers:
+        - '\[Valid From\]|\[Valid To\]'
+        - '\bvalid_from\b|\bvalid_to\b'
+        - '\bind_activo\b|\bnum_version\b'
+        - '\bfec_inicio\b.*\bfec_fin\b'
+        - '\bis_current\b|\bdbt_valid_to\b'
+      scd2_excludes:
+        - '_staging\b|_stg\b|^stg_|\bstaging\.'
+        - '_tmp\b|_temp\b'
+    - rule_id: RULE-ST-SQL-VIEW
+      state_kind: view
+      classification_confidence: high
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?VIEW\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-MATVIEW
+      state_kind: materialized_view
+      classification_confidence: high
+      pattern: 'CREATE\s+MATERIALIZED\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-PROCEDURE
+      state_kind: procedure
+      classification_confidence: high
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?PROCEDURE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-FUNCTION
+      state_kind: function
+      classification_confidence: high
+      pattern: 'CREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?FUNCTION\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-SEQUENCE
+      state_kind: sequence
+      classification_confidence: high
+      pattern: 'CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-TYPE
+      state_kind: type
+      classification_confidence: high
+      pattern: 'CREATE\s+TYPE\s+(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+    - rule_id: RULE-ST-SQL-EVENT
+      state_kind: scheduled_event
+      classification_confidence: high
+      pattern: 'CREATE\s+EVENT\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+
+# v3: aristas entre unidades de estado y parametrización
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-SQL-INSERT-SELECT
+      edge_kind: writes
+      pattern: 'INSERT\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+    - rule_id: RULE-LIN-SQL-MERGE
+      edge_kind: writes
+      pattern: 'MERGE\s+(?:INTO\s+)?(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+    - rule_id: RULE-LIN-SQL-UPDATE
+      edge_kind: writes
+      pattern: 'UPDATE\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)\s+SET'
+      confidence: medium
+    - rule_id: RULE-LIN-SQL-DELETE-TRUNCATE
+      edge_kind: writes
+      pattern: '(?:DELETE\s+FROM|TRUNCATE\s+TABLE)\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+    - rule_id: RULE-LIN-SQL-FROM
+      edge_kind: reads
+      pattern: '(?:FROM|JOIN)\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: medium
+    - rule_id: RULE-LIN-SQL-FK
+      edge_kind: fk
+      pattern: 'REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+    - rule_id: RULE-LIN-SQL-FK-ALTER
+      edge_kind: fk
+      # La FK declarada por ALTER TABLE no tiene CREATE que la cobije: el dueno lo da
+      # owner_pattern, si no la arista queda colgando (defecto D3, WWI 2026-08-29).
+      pattern: 'ALTER\s+TABLE\s+(?P<source>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)[\s\S]{0,400}?REFERENCES\s+(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+    - rule_id: RULE-LIN-SQL-SYSTEM-VERSIONING
+      edge_kind: versioned_by
+      # Temporal tables de SQL Server: la tabla viva declara su tabla de historia dentro
+      # del CREATE. Sin esta regla, 18 tablas *_Archive quedan sin ninguna arista (D4).
+      pattern: 'SYSTEM_VERSIONING\s*=\s*ON\s*\(\s*HISTORY_TABLE\s*=\s*(?P<target>(?:\[[^\]]+\]|`[^`]+`|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\w+))?)'
+      confidence: high
+  template_rules:
+    - rule_id: RULE-TPL-SQL-BRACES
+      placeholder_pattern: '\{(?P<var>[a-z_][a-z0-9_]*)\}'
+      instances_from: >-
+        el valor lo aporta quien ejecuta la plantilla (orquestador, runner, variable de ambiente).
+        Si no está en el repo, el conteo de instancias queda HIPOTESIS.
+
+# dialecto por archivo: en un repo con varios motores, los patrones del motor
+# equivocado producen falsos positivos. El dialecto con más marcas gana.
+dialect_detection:
+  - dialect: tsql
+    external_excludes:
+      - '^sys\.'
+      - '^INFORMATION_SCHEMA\.'
+      - '^#'
+    markers:
+      - '^\s*GO\s*$'
+      - '\bNVARCHAR\s*\(|\bIDENTITY\s*\(|\bGETDATE\s*\(\)|\bSYSDATETIME\s*\(\)'
+      - '\[dbo\]|\bXACT_ABORT\b|\bNOCOUNT\b'
+  - dialect: mysql
+    external_excludes:
+      - '^information_schema\.'
+      - '^performance_schema\.'
+      - '^mysql\.'
+    markers:
+      - '\bENGINE\s*=\s*InnoDB|\bAUTO_INCREMENT\b'
+      - 'SET\s+GLOBAL\s+event_scheduler|DELIMITER\s'
+      - '`\w+`'
+  - dialect: postgres
+    markers:
+      - '\bSERIAL\b|\bBIGSERIAL\b'
+      - '::\w+|\bNOW\s*\(\)'
+      - '\bRETURNS\s+SETOF\b|\bLANGUAGE\s+plpgsql\b'
+  - dialect: bigquery
+    markers:
+      - '`[\w-]+\.\w+\.\w+`'
+      - '\bSTRUCT\s*<|\bARRAY_AGG\s*\('
+      - '\b_PARTITIONTIME\b|\bUNNEST\s*\('
+  - dialect: snowflake
+    markers:
+      - '\bVARIANT\b|\bLATERAL\s+FLATTEN\b'
+      - '\bCOPY\s+INTO\b|\bWAREHOUSE\s*='
+      - '\bQUALIFY\b'
+
+notes: >-
+  Perfil base de SQL, agnóstico de motor: el dialecto se resuelve por archivo. Cubre las
+  declaraciones ANSI y las variantes con corchetes (T-SQL) y acentos graves (MySQL), incluidos
+  nombres con espacios. Las aristas de lectura (FROM/JOIN) son medium a propósito: capturan
+  alias y CTEs que no son tablas, y DISCOVER las refina. No cubre SQL construido por
+  concatenación en tiempo de ejecución (queda HIPOTESIS), ni el esquema desplegado que no esté
+  versionado en el repo: eso no lo resuelve ningún perfil, solo un volcado con fecha.

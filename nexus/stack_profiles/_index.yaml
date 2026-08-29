@@ -51,3 +51,15 @@ profiles:
     framework: express
     composition: primary
     status: active
+  - profile_id: sql
+    file: sql.yaml
+    language: sql
+    framework: null
+    composition: base
+    status: active
+  - profile_id: dbt
+    file: dbt.yaml
+    language: sql
+    framework: dbt
+    composition: additive
+    status: active
