@@ -153,4 +153,71 @@ firma o por dependencia).
 Lo que E1 y E2 NO cambian: la clase 2 del banco (tablas, linaje, FK, vistas, impacto) sigue
 0/5 hasta E3. La pregunta 2 pasa a poder ser EXPLICITA; las 6, 7, 8, 9 y 17 no se mueven.
 
+## 7. Segundo banco (E3): dos repos públicos, 20 preguntas, 8 clases (2026-08-29)
+
+No había otro repo de datos propio; se usaron dos públicos con licencia MIT, clonados con push
+deshabilitado y sin commits: `cagov/data-infrastructure` (CalData: dbt + Snowflake + Airflow con dbt
+Cloud + Terraform; `88393bc`) y `microsoft/sql-server-samples` WideWorldImportersDW (T-SQL en SSDT,
+ETL en procedimientos + 1 paquete SSIS, OLTP fuente en el mismo repo; `0c20dee2`). El contraste
+buscado: CalData tiene adaptador de lenguaje (Python base + Airflow aditivo, por E1/E2) y no de datos;
+WWI no tiene adaptador alguno. Banco sellado antes de correr, verdades extraídas mecánicamente
+(grafo `ref()`/`source()`; procs, FK, SCD2 y SSIS), calificación solo con artefactos y citas
+verificadas. Detalle y tablas: `.nexus/_banco-e3.md`.
+
+| Clase (candidato v3) | CalData | WWI |
+|---|---|---|
+| A unidades de estado (`state_rules`) | PARCIAL | PARCIAL |
+| B aristas de datos (`lineage_rules`) | PARCIAL, toda en extensión | CONTESTADA **solo por extensión**; por capacidad NO |
+| C jobs y orquestación (`job_rules`) | CONTESTADA (12 por perfil, EXPLICITA) | CONTESTADA |
+| D parametrización (`template_rules`) | PARCIAL | (no aplica) |
+| E motor y dialecto | CONTESTADA | CONTESTADA |
+| F verdad fuera del repo (`truth_anchors`) | CONTESTADA | CONTESTADA |
+| G reglas y validaciones | CONTESTADA | CONTESTADA |
+
+Lo que E1/E2 demostraron por tercera vez: base por manifiesto, Airflow por firma (ningún manifiesto
+declara `apache-airflow`), y el control positivo salió del perfil con `rule_id` y EXPLICITA.
+Corrección de paso: la firma `[\w.]` no es POSIX ERE (0 con `grep -E`, 6 con Python); cambiada a
+`[A-Za-z0-9_.]`.
+
+Lo que los tres repos dicen juntos: **la cognición ve las unidades de estado y las aristas de datos;
+el contrato no tiene dónde recibirlas.** Cada ejecutor inventó su sección (`sql_processing_units`,
+`data_units_in_scope`, `dbt_processing_units`), con calidad desigual (staging marcadas SCD2, citas
+sin línea, conteos que se contradicen) y no reproducible por otro ejecutor. Lo que sí gobierna un
+perfil (DAGs) sale EXPLICITA y reproducible. Y el gate del 85% pasó en los tres con denominador cero.
+F y G salieron mejor de lo previsto por cognición: `truth_anchors` es menos urgente que `state_rules`
+y `lineage_rules`.
+
+## 8. Diseño de v3, derivado del número (propuesta; no construido)
+
+Principio: no enseñarle a NEXUS a ver tablas y linaje (ya las ve); darle al contrato un lugar donde
+recibirlas con grado, ancla `archivo:línea` y regla reproducible. Cuatro piezas, en orden de lo que
+más mueve:
+
+1. **`state_rules` en el perfil (schema v3) + sección `data_units` en `operational_map.contract.md`.**
+   Regla mecánica por dialecto: `CREATE TABLE|VIEW|MATERIALIZED VIEW|PROCEDURE|FUNCTION|EVENT` en SQL,
+   `{{ config(...) }}` + carpeta en dbt, `snowflake_table` en Terraform. Cada unidad de estado lleva
+   `kind`, `schema.table`, `archivo:línea`, `materialization`, `scd2` (por columnas `Valid From/To`,
+   `ind_activo`... solo en dimensiones, nunca en staging), `partitioned`, `columnstore`. Mueve la
+   clase A en los tres repos y saca a las tablas de `kind: file`.
+2. **`lineage_rules` + campos `reads`/`writes` en handlers (contrato §5).** Patrones por dialecto:
+   `INSERT INTO x SELECT ... FROM y`, `MERGE INTO x USING y`, `UPDATE x ... FROM y`, `REFERENCES`
+   (FK), `ref('x')`/`source('a','b')`, `{schema}.tabla` en plantillas parametrizadas. Cada arista con
+   `archivo:línea` del lado que la declara. Mueve la clase B de "solo por extensión" a capacidad, y
+   es lo único que permite decidir después sobre `impact`/`trace` con datos.
+3. **`job_rules` + vocabulario.** Hoy 127 procedimientos salen `cli` por falta de valor: el enum
+   `command_kind` (CORE §21.2) necesita `procedure_call` y `package` (SSIS/ADF), y `kind` (§21.1)
+   necesita `state`. Agregar valores al registro exige bump de CORE (§21) y A1 obliga a re-estampar
+   las 27 skills: **es la pieza cara**, y la decide el architect. Alternativa sin bump: seguir con
+   `cli` + `kind_note`, que es un mapa que miente en el nombre.
+4. **`template_rules` y `dialect`.** Placeholders (`{schema}`, `{{ var }}`) = una unidad, N
+   instancias por configuración; dialecto por archivo (T-SQL, MySQL, Postgres, BigQuery, Snowflake)
+   para elegir los patrones de 1 y 2. Mueve la clase D y hace que 1 y 2 no se escriban cuatro veces.
+
+Fuera de v3 por ahora: `truth_anchors` (F salió contestada por cognición en ambos) y resucitar
+`impact`/`trace` (se decide después de 2, con banco).
+
+Verificación fijada antes de construir v3: re-correr los tres bancos (DWH, CalData, WWI) y exigir que
+las clases A y B salgan por capacidad declarada, con `rule_id` y `archivo:línea`, y que el gate del
+85% deje de pasar con denominador cero (`structural_units` > 0 en los tres).
+
 Frente 2 (conocimiento centralizado) y frente 3 (skills del equipo) esperan a que cierre el frente 1.
