@@ -138,6 +138,7 @@ data_units:
       - {file: "sql/ddl/hec_emergencia.sql", line: 12}
       - {file: "sql/inits/001_init-gto.sql", line: 3466}
     redeclared: true | false                    # declared_in con mas de una entrada: SENAL, no error
+    aliases: ["DATA:dwh.dwh.dim_tipo_operativo"] # otras calificaciones del mismo objeto fisico (5b.1)
     rule_id: "RULE-ST-TSQL-CREATE-TABLE"        # la regla del perfil que lo derivó
     confidence: EXPLICITA | INFERIDA | HIPOTESIS
     dialect: [tsql] | [tsql, mysql]             # LISTA: la misma unidad puede existir en dos motores
@@ -173,6 +174,14 @@ Tres reglas mecánicas, derivadas de medir las reglas del perfil sobre tres data
 1. **Normalización del nombre.** Se quitan corchetes (`[Dimension].[Stock Item]`), acentos graves
    (MySQL), espacios redundantes, y se compara sin distinguir mayúsculas. `[Dimension].[Customer]`
    y `Dimension.Customer` son la misma unidad.
+   **Reconciliación de la calificación por base de datos.** Un nombre de tres partes
+   (`base.esquema.objeto`) y uno de dos (`esquema.objeto`) designan el MISMO objeto físico cuando
+   coinciden en las dos últimas partes: se fusionan en una sola `data_unit`, con el nombre de dos
+   partes como canónico y el de tres en `aliases[]`. Sin esto, `dwh.dwh.dim_tipo_operativo` y
+   `dwh.dim_tipo_operativo` quedan como dos unidades y **una consulta de impacto devuelve la mitad
+   de la verdad**: en el DWH medido, 45 vistas quedaban fuera del radio de una tabla sin que nada
+   lo advirtiera (2026-08-29). Es el modo de fallo más caro de esta sección, porque la respuesta
+   incompleta se ve igual de bien que la completa.
 2. **Deduplicación por nombre calificado.** Una unidad es única por `data_unit_id`, no por archivo:
    varias declaraciones del mismo nombre se acumulan en `declared_in` y marcan `redeclared: true`.
    Medido: 2602 declaraciones colapsan a 2072 unidades, y 163 de ellas están declaradas en más de un

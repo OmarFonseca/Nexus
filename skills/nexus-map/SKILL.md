@@ -76,6 +76,12 @@ objective_check:
   - rule: criticality_ranking_complete
     check: "every unit with operational_criticality has derivable score"
     severity_if_fail: important
+  - rule: artifact_schema_declared
+    check: "map_schema_version del artefacto == el que exige operational_map.contract.md §13 para las secciones presentes (3 si hay data_units o external_sources). Un artefacto que declara un schema viejo con secciones nuevas es ilegible para su consumidor y ningun gate lo veia (medido: las 3 primeras corridas de v3 escribieron 2 con data_units dentro)"
+    severity_if_fail: important
+  - rule: confidence_enum_not_shadowed
+    check: "ninguna arista ni entrada de data_units/external_sources usa la clave `confidence` con la escala high|medium|low: esa escala es `classification_confidence` (CORE §21.2) y `confidence` es el enum framework-wide EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS (§21.1). Medido: una corrida escribio la clave equivocada en 12829 lugares sin que nada lo detectara"
+    severity_if_fail: important
   - rule: data_units_from_rules_only
     check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by/external_sources) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
     severity_if_fail: critical
@@ -260,7 +266,10 @@ data warehouses, `EVAL_cobertura-de-stacks.md` §7) y ese es justo el defecto qu
 
 **4b.1 — Unidades.** Tomar `defines_data_units` del inventario (INVENTORY ya aplicó `state_rules`).
 Deduplicar por `data_unit_id` normalizado: varias declaraciones del mismo nombre se acumulan en
-`declared_in` y marcan `redeclared: true` (señal de duplicación entre ramas, no error).
+`declared_in` y marcan `redeclared: true` (señal de duplicación entre ramas, no error). **Reconciliar
+la calificación por base de datos** (contrato §5b.1 regla 1): si existen `base.esquema.objeto` y
+`esquema.objeto`, son el mismo objeto físico: una sola unidad, el nombre corto como canónico y el
+largo en `aliases[]`. Toda arista que apunte a cualquiera de los dos va a la unidad fusionada.
 
 **4b.2 — Aristas.** Aplicar `data_rules.lineage_rules` del perfil sobre los archivos en scope,
 **ignorando el texto comentado** (`--`, `/* */`). Antes de atribuir, resolver DOS scopes distintos, que
