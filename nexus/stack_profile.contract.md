@@ -198,6 +198,15 @@ valor de una variable, el número de esquemas de una plantilla) queda `HIPOTESIS
   <stack-nuevo>.yaml       # extensible
 ```
 
+El índice del registry (`_index.yaml`) declara dos cosas: los perfiles instalados y, desde
+2026-08-29, `unprofiled_families`: **las familias que NEXUS reconoce y NO sabe modelar** (paquetes
+SSIS, notebooks, Prefect, Dagster, Spark, migraciones, capa semántica de BI, suites de calidad,
+linaje externo, ETL gráfico, motores sin dialecto). INVENTORY las busca (paso 2.3b) y reporta las
+que encuentre en la parte 3 de su Tarjeta, con la consecuencia declarada. No cambian ningún `kind`
+ni bloquean nada. Existen porque un repo con paquetes SSIS se inventaría completo, el gate da 1.00
+y el usuario cree que NEXUS los miró: **un hueco declarado deja decidir, uno silencioso hace creer.**
+Agregar un perfil para una familia es quitar su entrada de esa lista.
+
 El registry es **framework knowledge** — global, viaja entre proyectos, vive fuera de
 cualquier `<repo>/.nexus/`. Agregar o modificar un perfil cae bajo `framework_authority`
 (CORE §3): es decisión explícita del architect. `nexus-health` valida que cada perfil

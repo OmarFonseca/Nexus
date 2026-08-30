@@ -335,6 +335,19 @@ capten con confianza lo refina DISCOVER (cognitivo). Patrones de detección **es
 de un stack** (ej. `class .* BaseModel`, `@register_plugin`) NO viven aquí — son
 sintaxis de lenguaje: van en el perfil, o los resuelve DISCOVER.
 
+**2.3b — Familias reconocidas sin perfil.** Leer `unprofiled_families` de
+`stack_profiles/_index.yaml` (el catálogo vive ahí y no acá: NEXUS-INV-006 prohíbe patrones de
+detección dentro de una SKILL.md). Por cada familia, buscar sus `signals` (extensiones, nombres de
+archivo, rutas, contenido) en el árbol ya enumerado. Lo que aparezca se registra en
+`inventory.yaml#unprofiled_families_found: [{family, label, matches, examples, consequence}]` y
+**se reporta en la parte 3 de la Tarjeta** ("¿qué no sé?"), con la consecuencia en las palabras del
+catálogo. No cambia ningún `kind` ni bloquea nada: esos archivos siguen inventariados como `file`.
+
+Su razón de ser: sin este paso, un repo con paquetes SSIS o notebooks se inventaría completo, el
+gate da 1.00 y el usuario cree que NEXUS los miró. Un hueco declarado deja decidir; uno silencioso
+hace creer. Es la misma disciplina que el framework ya exige a sus detectores: *todo detector
+declara el universo que cubre y el que no*.
+
 **2.4 — Asignar el `kind` más específico** (orden: endpoint > handler > validator >
 plugin > feature_flag > module > file). Sin match → `kind: file` — el genérico de
 fallback, el caso común. `unclassified` NO es el bucket de "sin match": se reserva para

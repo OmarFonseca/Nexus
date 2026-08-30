@@ -63,3 +63,80 @@ profiles:
     framework: dbt
     composition: additive
     status: active
+
+# ============================================================================
+# Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
+# ----------------------------------------------------------------------------
+# No es una lista de pendientes: es lo que INVENTORY le DICE al usuario cuando
+# las encuentra en su repo. Un hueco declarado deja decidir; uno silencioso hace
+# creer que NEXUS miro algo que ni siquiera abrio.
+# Vive aqui y no en una skill porque NEXUS-INV-006 prohibe patrones de deteccion
+# dentro de una SKILL.md: la skill lee este catalogo igual que lee los perfiles.
+# Agregar un perfil para una familia = quitar su entrada de esta lista.
+#
+# Estructura de `signals`: `extensions`, `files`, `paths`, `content` y `content_in`
+# (extensiones donde buscar el contenido). `match: any` (default) declara la familia si
+# CUALQUIER senal aparece; `match: all` exige que todas se cumplan sobre el mismo archivo.
+# Regla de honestidad: una senal debil produce ruido, y el ruido en la parte 3 de la
+# Tarjeta es PEOR que el silencio, porque ensena a no leerla. Ante la duda, no declarar.
+# ============================================================================
+unprofiled_families:
+  - family: ssis
+    label: paquetes SSIS de SQL Server
+    signals: {extensions: ['.dtsx', '.dtproj']}
+    consequence: el flujo de carga que orquestan no entra al mapa ni al linaje
+
+  - family: notebooks
+    label: notebooks de Jupyter o Databricks
+    signals: {extensions: ['.ipynb']}
+    consequence: el codigo vive en celdas JSON; su ETL y sus lecturas no se ven
+
+  - family: azure_data_factory
+    label: pipelines de Azure Data Factory o Synapse
+    # match: all -> un .json SOLO cuenta si ademas vive en una de esas rutas. Con `any`
+    # matcheaba cualquier .json del repo, hasta composer.json (medido, WWI 2026-08-29).
+    signals: {match: all, paths: ['pipeline/', 'linkedservice/', 'dataset/'], extensions: ['.json']}
+    consequence: la orquestacion queda como archivos de configuracion
+
+  - family: orquestador_alterno
+    label: Prefect o Dagster
+    signals: {content: ['from prefect', 'import prefect', 'from dagster', 'import dagster']}
+    consequence: sus flujos no se enumeran como comandos programados
+
+  - family: spark
+    label: trabajos de Spark o Databricks
+    signals: {content: ['from pyspark', 'SparkSession', 'spark.read', 'dbutils.']}
+    consequence: las transformaciones de Spark no producen unidades ni aristas
+
+  - family: migraciones
+    label: migraciones de esquema versionadas
+    signals: {files: ['alembic.ini', 'flyway.conf', 'liquibase.properties'], paths: ['migrations/versions/', 'db/migrate/']}
+    consequence: el orden y la historia del esquema no se modelan
+
+  - family: capa_semantica
+    label: capa semantica de BI (LookML, Power BI, SSRS, SSAS)
+    signals: {extensions: ['.lkml', '.lookml', '.pbix', '.pbip', '.pbit', '.rdl', '.bim']}
+    consequence: quien consume el almacen aguas abajo no aparece
+
+  - family: calidad_de_datos
+    label: suites de calidad de datos
+    signals: {paths: ['great_expectations/'], files: ['soda.yml', 'configuration.yml'], content: ['great_expectations', 'soda_core']}
+    consequence: las validaciones no se registran como unidades de validacion
+
+  - family: linaje_externo
+    label: linaje declarado fuera del repo
+    # content_in acota donde se busca: la config de Airflow NOMBRA backends de linaje que
+    # no se usan, y saltaba por eso (medido, DWH 2026-08-29). Una dependencia o un import
+    # es evidencia de uso; una mencion en un .cfg no lo es.
+    signals: {content: ['openlineage', 'datahub', 'marquez', 'amundsen'], content_in: ['.py', '.txt', '.toml']}
+    consequence: hay linaje publicado que NEXUS no lee; puede contradecir al suyo
+
+  - family: etl_grafico
+    label: ETL grafico (Pentaho, Talend, Informatica)
+    signals: {extensions: ['.ktr', '.kjb', '.jbp', '.item']}
+    consequence: la transformacion vive en XML propietario y queda sin modelar
+
+  - family: motor_sin_dialecto
+    label: motores SQL sin dialecto declarado (Oracle, DB2, Teradata)
+    signals: {extensions: ['.pks', '.pkb', '.plb'], content: ['CREATE OR REPLACE PACKAGE', 'PL/SQL']}
+    consequence: los patrones de otro dialecto pueden dar falsos positivos
