@@ -65,10 +65,15 @@ inventory_rules:
       # de modelos. Sin estos markers aqui, un almacen que versiona a la vista daba 0 de 568
       # con scd2 (100% de falsos negativos, cal-itp 2026-08-30). Corregir un modo de falla
       # no es corregir el defecto: el otro lado tambien miente.
+      # La marca debe estar en POSICION DE SALIDA (el modelo PRODUCE la columna), no en
+      # cualquier parte del cuerpo: un modelo que hace JOIN contra una dimension versionada
+      # LEE `_valid_from` y no versiona nada. Sin esta condicion, 96 de 149 marcados eran
+      # falsos positivos (cal-itp, 2026-08-30). El detector paso de 100% de falsos negativos
+      # a 64% de falsos positivos: corregir un modo de falla no es corregir el defecto.
       scd2_markers:
-        - '(valid_from|valid_to|_valid_from|_valid_to)'
-        - '(dbt_valid_from|dbt_valid_to|is_current|current_flag)'
-        - 'make_historical|scd_?2|slowly_changing'
+        - '(?:as|AS)\s+_?(?:valid_from|valid_to|dbt_valid_from|dbt_valid_to|is_current)\b'
+        - '^\s*_?(?:valid_from|valid_to|is_current|current_flag)\s*,'
+        - 'make_historical|slowly_changing|\bscd_?2\b'
       scd2_excludes:
         - '^stg_|_stg\b|/staging/'
     - rule_id: RULE-ST-DBT-SNAPSHOT

@@ -160,6 +160,15 @@ data_units:
     versioned_by: {data_unit_id: "DATA:Application.Cities_Archive", file: "…", line: 41}  # temporal tables
     instances:  {count: <int|null>, from: <texto>, confidence: HIPOTESIS}   # template_rules
 
+storage_locations:                              # rutas de almacenamiento (buckets, prefijos), NO tablas
+  - path: "agency.txt_parsing_results/{dt:DATE}/"
+    read_by: [{file: "airflow/dags/.../agency.yml", line: 11, rule_id: "RULE-LIN-AIRFLOW-READS-BUCKET"}]
+    classification_confidence: medium
+    # Una regla con `target_section: storage_locations` escribe AQUI y no en external_sources.
+    # Un prefijo de bucket suele tener un punto y termina pareciendo `esquema.tabla`: mezclarlo
+    # con las fuentes reales contamina la respuesta a "que alimenta esta tabla", que es lo
+    # primero que abre quien usa un almacen (23 de 33 fuentes eran rutas, cal-itp 2026-08-30).
+
 external_sources:                               # leidas por el sistema, declaradas fuera del repo (5b.1)
   - name: "sdcw_gto.stg_stage_mission_log"
     read_by: [{file: "api/sql/facts/cad/table_emergencia_update_insert.sql", line: 55}]

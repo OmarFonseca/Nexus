@@ -85,11 +85,16 @@ data_rules:
       edge_kind: writes
       pattern: 'destination_project_dataset_table:\s*["'']?(?P<target>[\w.${}\-]+)'
       classification_confidence: high
-    - rule_id: RULE-LIN-AIRFLOW-READS-GCS
+    - rule_id: RULE-LIN-AIRFLOW-READS-BUCKET
       edge_kind: reads
-      # el origen de una tabla externa es un bucket, no otra tabla: queda como fuente
-      # externa al repo, que es exactamente lo que es
-      pattern: '^\s*-?\s*(?:source_objects|source_uri_prefix|source_bucket):\s*["'']?(?P<source>[\w./${}\-*]+)'
+      # El origen de una tabla externa es una RUTA DE ALMACENAMIENTO, no otra tabla, y no
+      # debe entrar a `external_sources` junto a nombres de tabla: un prefijo como
+      # `agency.txt_parsing_results/{dt:DATE}/` tiene un punto y termina listado como si
+      # fuera un esquema.tabla, contaminando la respuesta a "que alimenta esta tabla", que
+      # es lo primero que abre quien usa un almacen (23 de 33 fuentes eran rutas, cal-itp
+      # 2026-08-30). Se marca como ubicacion de almacenamiento, no como unidad de datos.
+      target_section: storage_locations
+      pattern: '^\s*-?\s*(?:source_objects|source_uri_prefix|source_bucket):\s*["'']?(?P<source>[\w./${}\-*:]+)'
       classification_confidence: medium
   template_rules:
     - rule_id: RULE-TPL-AIRFLOW-ENVVAR

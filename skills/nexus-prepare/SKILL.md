@@ -280,6 +280,24 @@ términos del proyecto y no del framework:
   reversible : sí en los tres primeros — re-invocando PREPARE se resume desde este punto.
 ```
 
+**Cuando la causa del halt es un tope configurable** (`extract_config.max_files_per_flow`,
+`max_call_depth`, `static_analysis_depth`, `manifest_scan_depth`), la pausa ofrece **una quinta
+opción que no está en la lista genérica**, con su costo:
+
+```
+  [5] subir el tope: <parámetro> de <actual> a <sugerido>, y reintentar
+      cuesta ~<estimación> más de proceso; no cambia nada de tu repo
+```
+
+Medido el 2026-08-30 sobre dos almacenes reales: el único halt de un recorrido completo fue
+`flow_too_complex` (207 archivos contra un tope de 30) **sobre el flujo insignia del almacén**, y
+ninguna de las cuatro opciones genéricas era la correcta: `resolve` no aplica porque no falta ningún
+dato, y `skip` pierde justo lo que la persona quería ver. La salida existe y está declarada
+overrideable en el contrato de EXTRACT, pero vivía en `scope_limits` de una SKILL que el usuario no
+lee. Peor: al corregir otro defecto (modelar las tablas que el orquestador declara en YAML) ese halt
+pasó de inalcanzable a inevitable. **Una mejora puede volver alcanzable un callejón sin salida que
+antes nadie pisaba.**
+
 Sin estas líneas, el architect elige entre cuatro palabras del framework justo después de un
 mensaje de error: es el peor momento para pedirle vocabulario que no tiene (medido, 2026-08-29).
 

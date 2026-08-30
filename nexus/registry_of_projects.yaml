@@ -153,14 +153,14 @@ projects:
     registered_at: '2026-08-29T01:32:29+00:00'
     last_inventory_hash: 87efd0d25ef196b01fa97f00c2b3c59ebd0995e0
     last_inventory_run_id: inv-v3-20260829-0400
-    last_seen: '2026-08-29T22:30:17.706938+00:00'
-    last_nexus_action: inventory
+    last_seen: '2026-08-30T09:21:05.009471+00:00'
+    last_nexus_action: map
     branch: develop
     project_mode: maintenance
     pipeline_status:
       inventory: done
       discover: done
-      map: not_started
+      map: review_pending
       extract: not_started
       audit: not_started
       registry: dormant
@@ -241,7 +241,7 @@ projects:
     repo_root: C:/Proyectos_MOFV/Nexus_bancos/calitp
     registered_at: '2026-08-30'
     last_inventory_hash: 6d8033e
-    last_inventory_run_id: inv-20260829-235815
+    last_inventory_run_id: inv-20260830-031500
     last_seen: '2026-08-30'
     last_nexus_action: audit
     branch: main
@@ -260,4 +260,4 @@ projects:
     - python
     - python-airflow
     mode: profile
-    note: 'simulacro final pre-lunes (cal-itp/data-infra, clon ajeno, push deshabilitado); monorepo 2008 archivos, dbt 611 modelos, 1 de 48 flujos extraido'
+    note: 'verificacion final de las 6 correcciones (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos (611 modelos dbt + 206 tablas externas de Airflow), 1 de 44 flujos extraido; corrida anterior conservada en .nexus_run1/'
