@@ -95,7 +95,13 @@ inventory_rules:
                                         # Nombres que NUNCA son SCD2 (staging, temporales):
                                         # una tabla de staging con columnas de versionado NO versiona
                                         # nada, solo las transporta (error real, WWI 2026-08-29)
-      applies_to: [<glob>…]             # opcional — acota a rutas (ej. models/**, ddl/**)
+      applies_to: [<glob>…]             # opcional — acota a rutas (ej. models/**, ddl/**).
+                                        # PUEDE apuntar a archivos FUERA de language_extensions:
+                                        # un orquestador declara sus tablas y sus tareas en YAML
+                                        # o JSON aunque su lenguaje sea Python, y sin esto esas
+                                        # unidades no existen para NEXUS (208 tablas externas
+                                        # invisibles en un almacen real, cal-itp 2026-08-30).
+                                        # La regla manda sobre la extension, no al reves.
 
 # — DATA_RULES: aristas entre unidades de estado y parametrización (v3, opcional) —
 data_rules:

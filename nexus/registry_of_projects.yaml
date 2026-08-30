@@ -216,3 +216,48 @@ projects:
     - dbt
     mode: profile
     note: 'banco E3 (cagov/data-infrastructure, clon ajeno, sin commit/push); verificacion del schema v3: 4 perfiles'
+  - project_id: simulacro
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/simulacro
+    registered_at: '2026-08-29'
+    last_inventory_hash: 87efd0d
+    last_seen: '2026-08-29'
+    last_nexus_action: inventory
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: not_started
+      map: not_started
+      extract: not_started
+      audit: not_started
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+    - python-fastapi
+    - python-airflow
+    - sql
+    mode: profile
+    note: simulacro de onboarding via nexus-prepare; clon efimero de data-warehouse@develop
+  - project_id: calitp
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/calitp
+    registered_at: '2026-08-30'
+    last_inventory_hash: 6d8033e
+    last_inventory_run_id: inv-20260829-235815
+    last_seen: '2026-08-30'
+    last_nexus_action: audit
+    branch: main
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied:
+    - sql
+    - dbt
+    - python
+    - python-airflow
+    mode: profile
+    note: 'simulacro final pre-lunes (cal-itp/data-infra, clon ajeno, push deshabilitado); monorepo 2008 archivos, dbt 611 modelos, 1 de 48 flujos extraido'

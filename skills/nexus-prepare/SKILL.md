@@ -289,6 +289,22 @@ architect: `resume_with_input` · `accept_partial` (override + audit trail) · `
 **Retry (mecanismo 5).** Halt con causa en `retry_eligible` de la skill — retry
 automático (max 1, backoff). Causas estructurales no son elegibles.
 
+**Presupuesto de sesión (M6).** Antes de encadenar EXTRACT flujo por flujo, PREPARE dice cuántos
+faltan y cuánto cuesta, y ofrece un tope para esta sesión:
+
+```
+  Quedan <N> flujos por extraer, ~<t> min cada uno y una pausa por flujo: ~<total> en total.
+  recomendado : extraer los <k> más críticos ahora (los que más te van a servir) y dejar el
+                resto para otra sesión. El conocimiento parcial es válido y acumulativo.
+  si eliges otra : `todos` encadena los <N>; `ninguno` deja el mapa como está, que ya
+                responde qué existe y cómo se conecta.
+  reversible : sí — cada flujo extraído queda guardado; se retoma cuando quieras.
+```
+
+Medido el 2026-08-30: un almacén real quedó con 48 flujos por extraer, dos horas de proceso y 48
+pausas. Encadenarlos sin avisar hace que la persona abandone a los tres o cuatro y se quede con la
+impresión de que NEXUS no termina nunca, cuando en realidad ya le había entregado el mapa completo.
+
 **Skip permissions (M4).** `inputs.skip` permitido solo para audit/registry/extract-per-flow
 con justificación registrada en `_decision_log.yaml`. INVENTORY/DISCOVER/MAP nunca skippeables.
 

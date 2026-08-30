@@ -61,6 +61,14 @@ inventory_rules:
       applies_to:
         - '**/models/**/*.sql'          # cualquier profundidad: dbt/transform/models/... tambien
       declared_at_line: 1               # el modelo se declara por existir el archivo, no por una linea
+      # El SCD2 de dbt no siempre es un snapshot: muchos equipos lo hacen con macros dentro
+      # de modelos. Sin estos markers aqui, un almacen que versiona a la vista daba 0 de 568
+      # con scd2 (100% de falsos negativos, cal-itp 2026-08-30). Corregir un modo de falla
+      # no es corregir el defecto: el otro lado tambien miente.
+      scd2_markers:
+        - '(valid_from|valid_to|_valid_from|_valid_to)'
+        - '(dbt_valid_from|dbt_valid_to|is_current|current_flag)'
+        - 'make_historical|scd_?2|slowly_changing'
       scd2_excludes:
         - '^stg_|_stg\b|/staging/'
     - rule_id: RULE-ST-DBT-SNAPSHOT

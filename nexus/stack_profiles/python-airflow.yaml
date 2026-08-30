@@ -48,6 +48,25 @@ inventory_rules:
     - 'def\s+\w+\s*\(\*\*context\)'
     - 'python_callable\s*='
 
+  # Airflow declarativo: muchos proyectos definen sus DAGs y sus TABLAS en YAML, no en
+  # Python (gusty, dag-factory, y los operadores propios de cada equipo). Sin estas reglas
+  # las tablas que el orquestador crea NO EXISTEN para NEXUS y el linaje del almacen
+  # arranca en el aire: 208 tablas externas invisibles en un almacen real, con 568 unidades
+  # modeladas contra 774 reales (cal-itp, 2026-08-30). `applies_to` apunta a .yml a
+  # proposito: la regla manda sobre la extension (contrato §2).
+  state_rules:
+    - rule_id: RULE-ST-AIRFLOW-EXTERNAL-TABLE
+      state_kind: table
+      classification_confidence: high
+      pattern: 'destination_project_dataset_table:\s*["'']?(?P<name>[\w.${}\-]+)'
+      applies_to: ['**/dags/**/*.yml', '**/dags/**/*.yaml']
+    - rule_id: RULE-ST-AIRFLOW-DEST-TABLE
+      state_kind: table
+      classification_confidence: medium
+      # variantes comunes de otros operadores (BigQuery, Snowflake, JDBC)
+      pattern: '^\s*(?:destination_table|target_table|table_id|destination_dataset_table):\s*["'']?(?P<name>[\w.${}\-]+)'
+      applies_to: ['**/dags/**/*.yml', '**/dags/**/*.yaml']
+
 # señales para la fase cognitiva (DISCOVER)
 discover_hints:
   dependency_manifests:
@@ -59,11 +78,42 @@ discover_hints:
     - 'HttpOperator\(|HttpSensor\('      # llamada externa (Airbyte, APIs)
     - 'for\s+\w+\s+in\s+\w+:\s*$'        # DAGs generados en bucle: N instancias por config
 
+# v3: aristas. Lo que un operador declarativo lee y escribe esta en su propio YAML.
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-AIRFLOW-WRITES
+      edge_kind: writes
+      pattern: 'destination_project_dataset_table:\s*["'']?(?P<target>[\w.${}\-]+)'
+      classification_confidence: high
+    - rule_id: RULE-LIN-AIRFLOW-READS-GCS
+      edge_kind: reads
+      # el origen de una tabla externa es un bucket, no otra tabla: queda como fuente
+      # externa al repo, que es exactamente lo que es
+      pattern: '^\s*-?\s*(?:source_objects|source_uri_prefix|source_bucket):\s*["'']?(?P<source>[\w./${}\-*]+)'
+      classification_confidence: medium
+  template_rules:
+    - rule_id: RULE-TPL-AIRFLOW-ENVVAR
+      placeholder_pattern: '\{\{\s*env_var\(\s*[''"](?P<var>\w+)[''"]'
+      instances_from: >-
+        variables de ambiente del despliegue del orquestador. Nunca viven en el repo:
+        el conteo de instancias queda HIPOTESIS.
+
 # patrones de enumeración de command kinds para MAP Fase 1
 map_hints:
   cli_patterns: []
   worker_patterns: []
   scheduled_patterns:
+    - rule_id: MAP-SCH-AIRFLOW-DECLARATIVE-DAG
+      # Airflow declarativo (gusty y similares): el DAG es el DIRECTORIO que contiene un
+      # METADATA.yml, y cada otro YAML del directorio es una tarea suya. Sin esta regla el
+      # mapa vio 11 DAGs donde habia 26 (cal-itp, 2026-08-30).
+      pattern: '^(?:schedule_interval|schedule):\s*'
+      confidence: high
+      applies_to: ['**/dags/**/METADATA.yml', '**/dags/**/METADATA.yaml']
+      notes: >-
+        El dag_id es el nombre del directorio que contiene el METADATA.yml, no un campo del
+        archivo. Los demas YAML del mismo directorio son sus tareas, y su campo `operator`
+        dice que hace cada una.
     - rule_id: MAP-SCH-AIRFLOW-DAG-CTX
       pattern: 'with\s+DAG\('
       confidence: high

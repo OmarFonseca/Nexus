@@ -333,7 +333,11 @@ primario (contrato §4 regla 3).
 **2.3 — Reglas estructurales genéricas** (universales — convención, no sintaxis de un
 lenguaje; INV-006-compatibles). Convención de directorio: archivo bajo `handlers/` →
 `handler`; bajo `validators/` → `validator`; bajo `plugins/`/`extensions/`/`middleware/`
-→ `plugin`; `classification_confidence: medium` (convención, no prueba). Feature flags:
+→ `plugin`; `classification_confidence: medium` (convención, no prueba). **Excepciones que la
+convención no debe capturar**: archivos sin código del lenguaje del proyecto (`.jar`, `.zip`,
+`.gitkeep`, binarios) y los `__init__.py` vacíos. Estar en un directorio no convierte un `.jar` en
+un plugin, y esas unidades inflan `structural_units`, que es el denominador de la cobertura: 30 de
+72 plugins de un repo real eran ruido (cal-itp, 2026-08-30). Feature flags:
 env/constantes `FEATURE_*`/`FLAG_*` → `feature_flag`, `low`. Lo que estas reglas no
 capten con confianza lo refina DISCOVER (cognitivo). Patrones de detección **específicos
 de un stack** (ej. `class .* BaseModel`, `@register_plugin`) NO viven aquí — son
