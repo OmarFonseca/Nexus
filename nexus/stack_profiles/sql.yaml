@@ -54,7 +54,11 @@ inventory_rules:
       scd2_markers:
         - '\[Valid From\]|\[Valid To\]'
         - '\bvalid_from\b|\bvalid_to\b'
-        - '\bind_activo\b|\bnum_version\b'
+        # `ind_activo` SOLO no es versionado: en tablas puente y de detalle es una bandera de
+        # borrado logico. Versionar exige la marca de version junto a la de vigencia: exigir el
+        # par quito 11 falsos positivos (hec_emergencia_arma, pnt_*) sin perder ninguna de las
+        # 110 dimensiones legitimas (DWH del equipo, 2026-08-30).
+        - '\bind_activo\b[\s\S]{0,800}?\bnum_version\b|\bnum_version\b[\s\S]{0,800}?\bind_activo\b'
         - '\bfec_inicio\b.*\bfec_fin\b'
         - '\bis_current\b|\bdbt_valid_to\b'
       scd2_excludes:
@@ -128,6 +132,25 @@ data_rules:
       # del CREATE. Sin esta regla, 18 tablas *_Archive quedan sin ninguna arista (D4).
       pattern: 'SYSTEM_VERSIONING\s*=\s*ON\s*\(\s*HISTORY_TABLE\s*=\s*(?P<target>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
       classification_confidence: high
+  # De quien son las lecturas de un archivo que no declara ningun objeto. Una plantilla ETL
+  # no tiene CREATE PROCEDURE ni CREATE TABLE: solo INSERT y SELECT. Sin esto, sus lecturas
+  # quedan sin actor y la pregunta "quien consume esta tabla" se responde a medias: 182 de
+  # 185 lecturas sin dueño en un almacen real (2026-08-30). El archivo casi siempre dice su
+  # proposito: en un encabezado, o en su propio nombre.
+  file_owner_rules:
+    - rule_id: RULE-OWN-SQL-HEADER
+      # `-- Tabla destino : dwh.hec_emergencia_arma` en el encabezado de la plantilla
+      pattern: '(?i)tabla\s+destino\s*:\s*(?P<owner>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
+      classification_confidence: high
+    - rule_id: RULE-OWN-SQL-TARGET-EN
+      pattern: '(?i)(?:target|destination)\s+table\s*:\s*(?P<owner>(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)(?:\s*\.\s*(?:\[[^\]]+\]|`[^`]+`|\{\w+\}|\w+)){0,2})'
+      classification_confidence: high
+    - rule_id: RULE-OWN-SQL-FIRST-WRITE
+      # Si no hay encabezado: el objeto que el archivo ESCRIBE es su dueño. Un archivo que
+      # solo escribe una tabla es, a efectos del linaje, el productor de esa tabla.
+      from_edge: writes
+      classification_confidence: medium
+
   template_rules:
     - rule_id: RULE-TPL-SQL-BRACES
       # (?<!\$) excluye ${...} de plantillas de JS embebido en UDFs: matcheaba codigo que no
@@ -147,7 +170,14 @@ data_rules:
 dialect_declared_by:
   - {source: manifest_dependency, pattern: 'dbt-(?P<dialect>bigquery|snowflake|postgres|redshift|databricks|duckdb)'}
   - {source: file, path: 'profiles.yml', pattern: 'type:\s*(?P<dialect>bigquery|snowflake|postgres|redshift|databricks|duckdb)'}
-  - {source: manifest_dependency, pattern: '(?P<dialect>snowflake-connector-python|google-cloud-bigquery|psycopg2|mysql-connector-python)'}
+  # Los drivers no se llaman como su dialecto: el grupo captura el NOMBRE del driver y hay
+  # que traducirlo, o el artefacto termina diciendo `dialect: mysql-connector-python`
+  # (defecto latente detectado el 2026-08-30). `pyodbc` faltaba, y es el driver del motor
+  # mayoritario del almacen que teniamos medido.
+  - {source: manifest_dependency, pattern: '(?P<driver>pyodbc|pymssql|snowflake-connector-python|google-cloud-bigquery|psycopg2(?:-binary)?|mysql-connector-python|PyMySQL)',
+     driver_map: {pyodbc: tsql, pymssql: tsql, snowflake-connector-python: snowflake,
+                  google-cloud-bigquery: bigquery, psycopg2: postgres, psycopg2-binary: postgres,
+                  mysql-connector-python: mysql, PyMySQL: mysql}}
 
 dialect_detection:
   - dialect: tsql
@@ -174,10 +204,14 @@ dialect_detection:
       # (46 modelos de cal-itp salieron mysql por esto, 2026-08-30)
       - '\bSHOW\s+TABLES\b|\bLIMIT\s+\d+\s*,\s*\d+'
   - dialect: postgres
+    # `::cast` y NOW() se retiraron: los comparten T-SQL, MySQL y Snowflake, y marcaban
+    # como postgres 142 archivos de un almacen que no tiene postgres (DWH del equipo,
+    # 2026-08-30). Es el falso positivo mas visible: aparece en la primera pantalla del
+    # inventario y hace dudar del resto del artefacto.
     markers:
       - '\bSERIAL\b|\bBIGSERIAL\b'
-      - '::\w+|\bNOW\s*\(\)'
       - '\bRETURNS\s+SETOF\b|\bLANGUAGE\s+plpgsql\b'
+      - '\bILIKE\b|\bRETURNING\b|\bON\s+CONFLICT\b'
   - dialect: bigquery
     markers:
       - '`[\w-]+\.\w+\.\w+`'

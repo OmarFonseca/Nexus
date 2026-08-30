@@ -281,6 +281,12 @@ no son el mismo (defecto D2, 2026-08-29):
 - **lector que no es handler**: si el archivo no tiene `CREATE PROCEDURE|FUNCTION` pero declara una
   unidad de estado (una vista), el lector ES esa unidad: `handler_id: null` y `source_unit` con la
   unidad declarada más cercana por encima del match (contrato §5b.1 regla 4).
+- **archivo que no declara nada** (una plantilla ETL: solo `INSERT` y `SELECT`): aplicar
+  `data_rules.file_owner_rules` del perfil. Primero las reglas con `pattern` (el archivo suele
+  decir su propósito en un encabezado: `-- Tabla destino: dwh.x`); si ninguna matchea, la regla con
+  `from_edge: writes` toma como dueño el objeto que el archivo escribe. Sin esto, las lecturas de
+  esas plantillas quedan sin actor, y "quién consume esta tabla" (la primera pregunta de cualquiera
+  con un almacén) se contesta a medias.
 Las aristas se deduplican por `(origen, destino, archivo, línea)`: dos reglas pueden matchear la
 misma línea y producir la misma arista dos veces (§5b.1 regla 3).
 Confundirlos cuelga un `INSERT` de la tabla que un `ALTER TABLE` dejó abierta doce líneas antes.

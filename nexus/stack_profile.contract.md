@@ -111,6 +111,20 @@ data_rules:
       pattern: <regex con grupos (?P<target>…) y/o (?P<source>…)>
       classification_confidence: high | medium | low   # §21.2. NO `confidence`: ese enum es
                                         # framework-wide y vale EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS
+  file_owner_rules:                     # v3 — de quién son las lecturas de un archivo que no
+                                        # declara ningún objeto (una plantilla ETL: solo INSERT
+                                        # y SELECT, sin CREATE). Sin esto sus lecturas quedan sin
+                                        # actor y "quién consume esta tabla" se responde a medias
+                                        # (182 de 185 lecturas sin dueño, 2026-08-30)
+    - rule_id: <RULE-OWN-…>
+      pattern: <regex con grupo (?P<owner>…)>   # el archivo declara su propósito en un encabezado
+      classification_confidence: high | medium | low
+    - rule_id: <RULE-OWN-…-FALLBACK>
+      from_edge: writes                 # sin encabezado: el objeto que el archivo ESCRIBE es su
+                                        # dueño; un archivo que solo escribe una tabla es, para el
+                                        # linaje, el productor de esa tabla
+      classification_confidence: medium
+
   template_rules:                       # una unidad parametrizada = N instancias por configuración
     - rule_id: <RULE-TPL-…>
       placeholder_pattern: <regex>      # ej. \{schema\} · \{\{\s*var\(
