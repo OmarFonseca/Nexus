@@ -137,8 +137,18 @@ data_rules:
         el valor lo aporta quien ejecuta la plantilla (orquestador, runner, variable de ambiente).
         Si no está en el repo, el conteo de instancias queda HIPOTESIS.
 
-# dialecto por archivo: en un repo con varios motores, los patrones del motor
-# equivocado producen falsos positivos. El dialecto con más marcas gana.
+# Dialecto por archivo. ORDEN DE AUTORIDAD (contrato §2): 1) el motor DECLARADO por el
+# proyecto (dependencia `dbt-<motor>`, `type:` de profiles.yml, driver de conexion) es
+# evidencia dura y gana siempre; 2) path_hints; 3) marcas de contenido. Contar marcas
+# primero dio 71% unknown, 17% falso snowflake y solo 7% bigquery en un proyecto que
+# declara `dbt-bigquery` en su manifest (cal-itp, 2026-08-30). Decir "snowflake" sobre un
+# almacen de BigQuery no es un error menor: es lo que hace que alguien deje de confiar en
+# el artefacto entero.
+dialect_declared_by:
+  - {source: manifest_dependency, pattern: 'dbt-(?P<dialect>bigquery|snowflake|postgres|redshift|databricks|duckdb)'}
+  - {source: file, path: 'profiles.yml', pattern: 'type:\s*(?P<dialect>bigquery|snowflake|postgres|redshift|databricks|duckdb)'}
+  - {source: manifest_dependency, pattern: '(?P<dialect>snowflake-connector-python|google-cloud-bigquery|psycopg2|mysql-connector-python)'}
+
 dialect_detection:
   - dialect: tsql
     path_hints: ['/mssql/', '_mssql\.']
@@ -160,7 +170,9 @@ dialect_detection:
     markers:
       - '\bENGINE\s*=\s*InnoDB|\bAUTO_INCREMENT\b'
       - 'SET\s+GLOBAL\s+event_scheduler|DELIMITER\s'
-      - '`\w+`'
+      # el acento grave se retiro: NO es marca de MySQL, BigQuery cita igual
+      # (46 modelos de cal-itp salieron mysql por esto, 2026-08-30)
+      - '\bSHOW\s+TABLES\b|\bLIMIT\s+\d+\s*,\s*\d+'
   - dialect: postgres
     markers:
       - '\bSERIAL\b|\bBIGSERIAL\b'
@@ -175,7 +187,8 @@ dialect_detection:
     markers:
       - '\bVARIANT\b|\bLATERAL\s+FLATTEN\b'
       - '\bCOPY\s+INTO\b|\bWAREHOUSE\s*='
-      - '\bQUALIFY\b'
+      # QUALIFY se retiro: NO discrimina, BigQuery tambien lo tiene y lo usaban 118
+      # modelos de un proyecto BigQuery que por eso salio snowflake (cal-itp 2026-08-30)
 
 notes: >-
   Perfil base de SQL, agnóstico de motor: el dialecto se resuelve por archivo. Cubre las

@@ -110,7 +110,16 @@ data_rules:
       placeholder_pattern: <regex>      # ej. \{schema\} · \{\{\s*var\(
       instances_from: <texto — de dónde salen las instancias; si vive fuera del repo, HIPOTESIS>
 
-# — DIALECT_DETECTION: dialecto POR ARCHIVO (v3, opcional) —
+# — DIALECTO (v3, opcional). Orden de autoridad: lo DECLARADO gana a lo inferido —
+dialect_declared_by:                    # evidencia dura: el motor que el proyecto declara
+  - {source: manifest_dependency, pattern: <regex con grupo (?P<dialect>…)>}
+  - {source: file, path: <archivo>, pattern: <regex con grupo (?P<dialect>…)>}
+# Si alguna de estas resuelve, ESE es el dialecto de los archivos del sub-root, y no se
+# cuentan marcas. Un proyecto que declara `dbt-bigquery` en su manifest ES BigQuery, por
+# más que su SQL use sintaxis que otro motor comparte. Contar marcas primero dio 71% de
+# archivos sin dialecto y 17% con el motor equivocado (cal-itp, 2026-08-30), y un dialecto
+# mal atribuido aplica los patrones de otro motor: el error se propaga a las aristas.
+
 dialect_detection:
   - dialect: <tsql | mysql | postgres | bigquery | snowflake | oracle | spark_sql>
     markers: [<regex>…]                 # el dialecto con más marcas gana; empate → unknown

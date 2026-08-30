@@ -1866,7 +1866,7 @@ NEXUS-HEALTH valida que cada SKILL.md declare estos enums con exactamente estos 
 | `classification_confidence` | inventory | `high` · `medium` · `low` |
 | `state_kind` | inventory · map | `table` · `view` · `materialized_view` · `procedure` · `function` · `scheduled_event` · `model` · `sequence` · `type` |
 | `edge_kind` | map | `writes` · `reads` · `fk` · `ref` · `source` · `versioned_by` |
-| `dialect` | inventory · map | `tsql` · `mysql` · `postgres` · `bigquery` · `snowflake` · `oracle` · `spark_sql` |
+| `dialect` | inventory · map | `tsql` · `mysql` · `postgres` · `bigquery` · `snowflake` · `oracle` · `spark_sql` · `unknown` (ninguna evidencia alcanza: se declara, no se adivina) |
 | `project_type` | discover | `web_service` · `api_only` · `cli_tool` · `orchestrated_backend` · `hybrid_command_pipeline` · `library_only` · `script_only` |
 | `extraction_classification` | extract | `complete` · `partial` · `incomplete` · `failure` |
 | `tc_kind` | registry | `external_api` · `internal_schema` · `outcome_schema` |

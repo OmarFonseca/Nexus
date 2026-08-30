@@ -52,10 +52,11 @@ inventory_rules:
     - rule_id: RULE-ST-DBT-MODEL
       state_kind: model
       classification_confidence: high
-      # Un modelo dbt es un archivo bajo models/: el nombre del archivo ES el nombre de la
-      # unidad, asi que el patron solo CONFIRMA que el archivo es un modelo (§2, name_from).
-      # La materializacion efectiva la decide dbt_project.yml sobre el config() local.
-      pattern: '\{\{\s*(?:config|ref|source)\s*\('
+      # Un modelo dbt es un archivo bajo models/: lo define su UBICACION (applies_to), no su
+      # contenido. Anclar en {{ config|ref|source }} perdia 44 de 611 modelos (7%) cuyo cuerpo
+      # es una llamada a macro, y casi todos eran de la capa mart, la que consume el negocio
+      # (medido en cal-itp, 2026-08-30). El patron solo exige que sea SQL con algo de Jinja.
+      pattern: '\{\{|\{%'
       name_from: file_basename
       applies_to:
         - '**/models/**/*.sql'          # cualquier profundidad: dbt/transform/models/... tambien
@@ -78,11 +79,14 @@ data_rules:
   lineage_rules:
     - rule_id: RULE-LIN-DBT-REF
       edge_kind: ref
-      pattern: "\\{\\{\\s*ref\\s*\\(\\s*['\"](?P<source>[\\w]+)['\"]"
+      # Sin el ancla `{{`: un ref() como argumento de otra macro
+      # ({{ get_latest(table_name = ref('x')) }}) es una dependencia igual de real, y el
+      # ancla perdia 132 de 927 (14%) (medido en cal-itp, 2026-08-30).
+      pattern: "\\bref\\s*\\(\\s*['\"](?P<source>[\\w]+)['\"]"
       classification_confidence: high
     - rule_id: RULE-LIN-DBT-SOURCE
       edge_kind: source
-      pattern: "\\{\\{\\s*source\\s*\\(\\s*['\"](?P<system>[\\w]+)['\"]\\s*,\\s*['\"](?P<source>[\\w]+)['\"]"
+      pattern: "\\bsource\\s*\\(\\s*['\"](?P<system>[\\w]+)['\"]\\s*,\\s*['\"](?P<source>[\\w]+)['\"]"
       classification_confidence: high
   template_rules:
     - rule_id: RULE-TPL-DBT-VAR
