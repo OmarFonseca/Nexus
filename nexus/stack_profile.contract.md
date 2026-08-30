@@ -89,7 +89,10 @@ inventory_rules:
       scd2_markers: [<regex>…]          # opcional — columnas de versionado, evaluadas SOLO dentro del
                                         # bloque de la unidad (de su declaración a la siguiente), nunca
                                         # sobre el archivo entero: un init con 200 tablas las marcaría todas
-      scd2_excludes: [<regex>…]         # opcional — nombres que NUNCA son SCD2 (staging, temporales):
+      scd2_excludes: [<regex>…]         # opcional — evaluados contra el ULTIMO SEGMENTO del nombre
+                                        # (el objeto), no contra el id calificado: `^stg_` no matchea
+                                        # `dwh.stg_x` y el exclude no muerde (medido 2026-08-29).
+                                        # Nombres que NUNCA son SCD2 (staging, temporales):
                                         # una tabla de staging con columnas de versionado NO versiona
                                         # nada, solo las transporta (error real, WWI 2026-08-29)
       applies_to: [<glob>…]             # opcional — acota a rutas (ej. models/**, ddl/**)

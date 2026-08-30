@@ -306,7 +306,11 @@ el mandato determinista de la Capa 1.
 - `endpoint_rules` — patrones → `kind: endpoint` con su `classification_confidence`.
 - `generated_patterns` — globs → `generated: true`.
 - `language_extensions` — extensión → `language`.
-- `state_rules` (v3, opcional) — unidades de estado. Por cada match, registrar en el archivo
+- `state_rules` (v3, opcional) — unidades de estado. **Antes de aplicarlas, descartar el texto
+  comentado** (`--` hasta fin de línea, `/* */`), igual que hace MAP en su Fase 4b. Sin esta pasada,
+  un comentario como `-- 1) CREATE TABLE via SELECT INTO` produce las unidades `DATA:via`,
+  `DATA:may` y `DATA:de` en el inventario del usuario (medido el 2026-08-29): tablas que no existen,
+  en el primer artefacto que alguien abre. Por cada match, registrar en el archivo
   `defines_data_units: [{data_unit_id, state_kind, line, rule_id}]`. El nombre sale de `name_from`
   de la regla: `pattern_group` (default) toma el grupo `(?P<name>)`; `file_basename` toma el nombre
   del archivo sin extensión, para stacks donde la unidad se nombra por su archivo (dbt). Se registra

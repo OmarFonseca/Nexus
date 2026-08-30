@@ -132,8 +132,18 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 **P.3 — Handoff de MAP.** `pipeline.map.status == done`, `repo_hash` match. Cargar
 `operational_map.yaml`.
 
-**P.4 — Precondition NEXUS-INV-002.** `operational_skeleton_coverage >= 0.85`. Si < 0.85
--> halt `operational_skeleton_below_threshold`. **No bypass — invariante duro.**
+**P.4 — Precondition NEXUS-INV-002.** `operational_skeleton_coverage >= 0.85`. Si < 0.85:
+leer `_state.yaml#pipeline.map.override`. **Con `approve_partial_skeleton` registrado por el
+architect** (MAP 6.2 se lo ofreció y él lo aceptó): continuar, declarando en la Tarjeta y en cada
+flujo producido que el esqueleto era parcial (`skeleton_partial: true` + el valor y el motivo), de
+modo que quien lea el flujo sepa sobre qué base se construyó. **Sin override**: halt
+`operational_skeleton_below_threshold`.
+
+El invariante sigue siendo duro en lo que importa: nadie sigue sin decisión explícita del architect
+y sin que quede escrita. Lo que se corrige es una contradicción real entre dos skills: MAP daba un
+permiso que EXTRACT desconocía, y el pipeline moría en el paso 4 de 6 con un mensaje sin salida
+(medido el 2026-08-29 sobre un data warehouse con `validators_total: 0`). Un override que la skill
+siguiente ignora no es un invariante duro: es una trampa.
 
 **P.5 — Resolver flow target.**
 - `inputs.next == true` (M1): cargar `criticality_ranking` del map + `flows.yaml`;

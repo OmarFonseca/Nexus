@@ -319,7 +319,8 @@ el ranking resultante no refleja la criticidad real del proyecto. Buckets:
 ### Fase 6 — Cobertura final
 
 **6.1** Calcular `operational_skeleton_coverage` (fórmula en `operational_map.contract.md`
-§11) y escribir `map_coverage.data_units` (`not_modeled`, o `{total, with_lineage, rules_from}`;
+§11; **un término con `total == 0` se omite del numerador y del denominador**, y se declara cuál en
+`map_coverage.terms_omitted`: un DWH sin validators no debe ser penalizado ni premiado por eso) y escribir `map_coverage.data_units` (`not_modeled`, o `{total, with_lineage, rules_from}`;
 no entra en la fórmula, §5b). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` -> OK. `< 0.85` -> si hay
 `pending_completion` sin resolver -> halt `operational_skeleton_below_threshold`; si el
 architect aceptó `approve_partial_skeleton` -> continuar con override registrado.

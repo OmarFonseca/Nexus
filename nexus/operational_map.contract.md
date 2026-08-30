@@ -368,6 +368,16 @@ operational_skeleton_coverage =
   ) / (w_commands + w_paths + w_plugins + w_handlers + w_validators)
 ```
 
+**Términos vacíos (`total == 0`).** Un sistema real puede no tener una de estas categorías: un data
+warehouse no tiene capa de validators, un servicio sin plugins no tiene plugins. En ese caso el
+término **se omite del numerador Y del denominador** (se renormaliza), no se cuenta como 0 ni como 1:
+- contarlo 0 penaliza por no tener algo que el sistema no necesita;
+- contarlo 1 regala cobertura que nadie midió.
+
+Sin esta regla el resultado quedaba indefinido y el destino del pipeline dependía de qué eligiera el
+ejecutor: sobre el mismo data warehouse, descartar el término daba 0.8438 (halt) y tratarlo como 1.0
+daba 0.8594 (pasa). Medido el 2026-08-29. `map_coverage` declara qué términos se omitieron.
+
 Pesos default: `commands=0.30, paths=0.30, plugins=0.15, handlers=0.15, validators=0.10`.
 Overrideable por proyecto en `_state.yaml#map_config.criticality_weights`.
 
