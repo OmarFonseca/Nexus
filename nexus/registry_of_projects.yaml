@@ -241,7 +241,7 @@ projects:
     repo_root: C:/Proyectos_MOFV/Nexus_bancos/calitp
     registered_at: '2026-08-30'
     last_inventory_hash: 6d8033e
-    last_inventory_run_id: inv-20260830-031500
+    last_inventory_run_id: inv-20260830-103100
     last_seen: '2026-08-30'
     last_nexus_action: audit
     branch: main
@@ -260,4 +260,4 @@ projects:
     - python
     - python-airflow
     mode: profile
-    note: 'verificacion final de las 6 correcciones (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos (611 modelos dbt + 206 tablas externas de Airflow), 1 de 44 flujos extraido; corrida anterior conservada en .nexus_run1/'
+    note: 'run3, corrida de confirmacion (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos, 52 modelos SCD2 (eran 149), 13 fuentes externas + 205 ubicaciones de almacenamiento (eran 33 mezcladas); run1 y run2 conservadas en .nexus_run1/ y .nexus_run2/'

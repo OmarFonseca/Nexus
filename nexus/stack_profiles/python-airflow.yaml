@@ -94,7 +94,19 @@ data_rules:
       # es lo primero que abre quien usa un almacen (23 de 33 fuentes eran rutas, cal-itp
       # 2026-08-30). Se marca como ubicacion de almacenamiento, no como unidad de datos.
       target_section: storage_locations
-      pattern: '^\s*-?\s*(?:source_objects|source_uri_prefix|source_bucket):\s*["'']?(?P<source>[\w./${}\-*:]+)'
+      # `[ \t]*` y NO `\s*`: en Python `\s` cruza renglon, y ante la forma de lista YAML
+      #   source_objects:
+      #     - "ruta/*.jsonl.gz"
+      # el patron capturaba el guion del item y producia 216 entradas con path "-"
+      # (cal-itp, 2026-08-30). Es basura visible, y la basura visible hace desconfiar del
+      # artefacto entero aunque el resto este bien.
+      pattern: '^[ \t]*(?:source_objects|source_uri_prefix|source_bucket):[ \t]*["'']?(?P<source>[\w./${}\-*:]+)'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-AIRFLOW-READS-BUCKET-ITEM
+      edge_kind: reads
+      target_section: storage_locations
+      # la otra forma: el valor en un item de lista, en la linea siguiente a la clave
+      pattern: '(?:source_objects|source_uri_prefix|source_bucket):[ \t]*\n(?:[ \t]*-[ \t]*["'']?(?P<source>[\w./${}\-*:]+)["'']?[ \t]*\n?)+'
       classification_confidence: medium
   template_rules:
     - rule_id: RULE-TPL-AIRFLOW-ENVVAR
