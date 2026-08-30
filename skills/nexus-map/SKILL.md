@@ -323,7 +323,24 @@ el ranking resultante no refleja la criticidad real del proyecto. Buckets:
 `map_coverage.terms_omitted`: un DWH sin validators no debe ser penalizado ni premiado por eso) y escribir `map_coverage.data_units` (`not_modeled`, o `{total, with_lineage, rules_from}`;
 no entra en la fórmula, §5b). **6.2 — Gate NEXUS-INV-002:** `>= 0.85` -> OK. `< 0.85` -> si hay
 `pending_completion` sin resolver -> halt `operational_skeleton_below_threshold`; si el
-architect aceptó `approve_partial_skeleton` -> continuar con override registrado.
+architect aceptó `approve_partial_skeleton` -> continuar con override registrado (EXTRACT lo
+respeta y marca los flujos como derivados de esqueleto parcial).
+
+La pausa **traduce el número antes de pedir la decisión** (CORE §22.5). No se muestra
+`0.8438 < 0.85` a secas, sino qué significa para su proyecto:
+
+```
+  El mapa quedó al <X>%: <N> de tus <M> caminos son suposición, porque <la causa concreta:
+  la configuración vive fuera del repo / el dispatch se arma en runtime / faltan N comandos>.
+
+  recomendado : approve_partial_skeleton si la causa es que el dato vive fuera del repo
+                (una variable del orquestador, una config de ambiente). El mapa sirve igual
+                para lo que ya resolvió, y lo incompleto queda marcado como tal.
+  si eliges otra : resolve pide que aportes el dato faltante ahora; declare_irrecoverable
+                deja constancia de que no se puede saber desde el repo; manual_override
+                fuerza el número sin registrar la causa (no recomendado: pierde la razón).
+  reversible : sí — aportando el dato faltante y re-corriendo MAP.
+```
 
 ### Fase 7 — Self-audit + Write + Report
 

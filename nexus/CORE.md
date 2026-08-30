@@ -1962,6 +1962,33 @@ PREPARE → handoff <skill_N> → <skill_N+1>:
 Si falla: `→ done_corrupted` + la causa. El architect ve la cadena verificarse paso a
 paso — no solo el resultado final.
 
+### 22.5 Contrato de la pausa — cómo se le pregunta al architect
+
+Toda pausa que pide una decisión (Review Session, gate con opciones, halt recuperable) **rinde tres
+líneas fijas, además de las opciones**:
+
+```
+  recomendado : <opción> — <por qué, en una línea>
+  si eliges otra : <qué cambia en el resultado>
+  reversible : sí, <cómo> | no, <qué queda fijo>
+```
+
+Y **traduce sus números a consecuencias**: no `operational_skeleton_coverage 0.8438 < 0.85`, sino
+*"119 de tus 127 caminos son suposición, porque la configuración de los DAGs vive en Airflow y no en
+el repo"*. Un número sin consecuencia no es información para quien decide: es una contraseña que no
+tiene.
+
+**Por qué es contrato y no estilo.** Medido el 2026-08-29 simulando el recorrido de una persona que
+conoce su proyecto pero no NEXUS: de siete pausas, **contestó cinco a ciegas**. Las dos que contestó
+bien fueron las que estaban en *su* vocabulario (el valor de una variable de su orquestador,
+reconocer su tabla de hechos en un ranking); las cinco restantes le pedían juzgar
+`stage_pipeline` contra `hexagonal`, aceptar una confianza `INFERIDA` o elegir entre cuatro opciones
+ante un decimal. Una pausa sin recomendación no protege al architect: lo obliga a firmar a ciegas, y
+una firma a ciegas es peor que un default, porque además queda registrada como decisión suya.
+
+**La regla no cede la decisión:** el architect sigue eligiendo, y puede ignorar la recomendación. Lo
+que cambia es que ahora elige informado.
+
 ### 22.4 Garantía
 
 `nexus-health` valida que toda SKILL.md rinda la Tarjeta de Skill conforme a §22.1-22.2.

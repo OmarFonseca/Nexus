@@ -264,6 +264,25 @@ entre "ejecutó el pipeline" y "el sistema está comprendido".
 `halt_recovery_context[]` con opciones: `resolve` · `skip_with_justification` (-> `skipped`) · `declare_irrecoverable` (-> `permanently_blocked`) · `manual_override`.
 Reportar, persistir, terminar. Re-invocación resume desde el halt point.
 
+La pausa rinde el contrato de CORE §22.5, y **empieza por decir qué se detuvo y por qué**, en
+términos del proyecto y no del framework:
+
+```
+  Se detuvo <skill> porque <causa en una frase sobre SU proyecto>.
+  Lo que ya se produjo NO se pierde: <artefactos listos>.
+
+  recomendado : resolve si la causa es un dato que puedes aportar ahora;
+                skip_with_justification si esa parte no te interesa hoy (queda registrada
+                como saltada, no como hecha).
+  si eliges otra : declare_irrecoverable marca esa parte como imposible desde el repo y no
+                se vuelve a intentar; manual_override sigue sin registrar la causa, así que
+                nadie sabrá después por qué el pipeline pasó.
+  reversible : sí en los tres primeros — re-invocando PREPARE se resume desde este punto.
+```
+
+Sin estas líneas, el architect elige entre cuatro palabras del framework justo después de un
+mensaje de error: es el peor momento para pedirle vocabulario que no tiene (medido, 2026-08-29).
+
 **Incomplete (mecanismo 3).** Skill `incomplete` — reportar `pending_completion`;
 architect: `resume_with_input` · `accept_partial` (override + audit trail) · `abort`.
 

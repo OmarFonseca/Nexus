@@ -301,7 +301,21 @@ extraídos -> sugerir promote a chassis.
 **7.7 — _state.yaml** -> `pipeline.extract.status = review_pending`; backup antes. Log +
 engram. Liberar lock.
 
-**7.8 — STOP.** Architect confirma `flow_kind` (Regla 6) + aprueba para promoción.
+**7.8 — STOP.** Architect confirma `flow_kind` (Regla 6) + aprueba para promoción. La pregunta se
+hace **en los términos del proyecto, no del framework** (CORE §22.5): el architect casi nunca conoce
+el vocabulario `chassis|variation|independent`, pero siempre sabe el dato que lo decide.
+
+```
+  Este flujo, ¿es el patrón que otros repiten cambiando un parámetro (región, cliente,
+  esquema), es una copia de otro con cambios, o es único?
+     el patrón que otros repiten  -> chassis
+     una copia con cambios        -> variation
+     único                        -> independent
+
+  recomendado : <el inferido en 1.2, con la evidencia que lo sugiere>
+  si eliges otra : cambia qué flujos se comparan contra este y cuáles se dan por cubiertos.
+  reversible : sí — se corrige en flows.yaml sin re-extraer.
+```
 
 ## Schema de `flows.yaml` (condensado)
 

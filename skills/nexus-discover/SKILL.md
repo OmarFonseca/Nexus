@@ -163,9 +163,17 @@ Monorepo detectado: <N> sub-roots independientes
   <lista: path · stack/manifiesto · entrypoint>
 
 ¿Cómo modelo?
-  [1] Un sub-root — elegí cuál; los demás van a scope_exclusions (CORE §10.8)
-  [2] Todo como un proyecto único — modelado polyglot completo, sin exclusiones
-  [3] Abortar — halt monorepo_detected (modelar manualmente sub-root por sub-root)
+  [1] Un sub-root — elige cuál; los demás quedan fuera del modelo y de la cobertura
+  [2] Todo como un proyecto único — modela los <N> juntos; tarda más y mezcla lenguajes
+  [3] Abortar — no modela nada; vuelves a empezar sub-root por sub-root
+
+  recomendado : [2] si quieres ver el sistema completo, que es lo normal en un almacén de
+                datos donde el SQL y el orquestador son el mismo sistema. [1] solo si un
+                sub-root es de otro equipo o no te interesa.
+  si eliges otra : [1] deja fuera del mapa lo que excluyas, y no aparece en el linaje ni
+                en el impacto. [3] no produce ningún artefacto.
+  reversible : sí — se cambia editando scope_exclusions en project_profile.yaml y
+                re-corriendo DISCOVER; nada del código se toca.
 ```
 
 - `[1]` → registrar `monorepo_focus: <sub-root>` en `project_profile.yaml`; los otros
@@ -297,6 +305,21 @@ clara -> `understanding: modeled_partial`.
 resumen de scope exclusions propuestas (si las hay). El architect revisa:
 - Stack, frameworks, patrón arquitectónico
 - Scope exclusions propuestas: puede aceptar, rechazar o agregar custom
+
+La pausa rinde el contrato de CORE §22.5, y traduce lo que se le pide juzgar:
+
+```
+  recomendado : approve, si reconocés tu stack y las exclusiones propuestas son
+                material que no te interesa modelar (tests, docs, ejemplos).
+  si eliges otra : reject_with_feedback re-corre DISCOVER entero con tu texto;
+                request_changes corrige puntos sin re-correr y vuelve a preguntar.
+  reversible : sí — las exclusiones se editan después en project_profile.yaml.
+
+  qué NO necesitas juzgar: el patrón arquitectónico y su confianza. `INFERIDA` significa
+  que las skills siguientes lo tratan como hipótesis y lo dicen; no bloquea nada ni
+  corrompe nada. Si el stack y las exclusiones están bien, `approve` es correcto aunque
+  el patrón te resulte desconocido.
+```
 
 El architect responde una de tres: `approve` (promueve) · `reject_with_feedback "<texto>"`
 (DISCOVER re-corre con feedback) · `request_changes [...]` (correcciones puntuales sin
