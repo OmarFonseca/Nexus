@@ -573,6 +573,7 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   evaluation_protocol.md    # six-hats adaptado
   error_templates.yaml      # plantillas de mensajes de halt/escalación
   architecture_decisions.md # ADR del framework
+  MEJORAS.md                # registro de mejoras de los tres frentes con su estado (control)
   INSTALL.md
   stack_profiles/           # registry de perfiles de stack (§20, NEXUS-INV-006)
   migrations/               # scripts de migración entre versiones MAJOR (§19)
