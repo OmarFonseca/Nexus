@@ -1,32 +1,3 @@
-# REGLA: SYNC DE FRAMEWORK NEXUS — consultar el manifiesto de acoplamiento
-
-Antes de **agregar, editar o quitar cualquier cosa del framework NEXUS** —archivos en
-`nexus/`, `skills/nexus-*/`, `hooks/`, los instaladores (`install.ps1`/`install.sh`), o el
-template del `CLAUDE.md` de proyecto— **consulta `nexus/framework_coupling.md`** para saber
-qué más hay que sincronizar. Ese manifiesto es la fuente única de "si tocas X, actualiza Y":
-cubre lo mecánico (que el gate `pre-commit` bloquea igual) **y lo semántico** (que el gate NO
-ve — cambiar el output de una skill que otra consume, agregar un hook sin cablearlo, etc.).
-
-El `pre-commit` (`check-encoding.py` + `check-consistency.py`) es la red reactiva; el
-manifiesto es el mapa proactivo. Si descubres un acoplamiento que no está en el manifiesto,
-**agrégalo ahí** antes de cerrar la tarea. Aplica solo al trabajar sobre el repo del framework
-(`~/.claude`); en proyectos normales, ignora esta regla.
-
----
-
-# REGLA: PLAN VIVO — disciplina de ejecución (obligatoria en toda actividad)
-Toda actividad de más de un paso trabaja contra un plan visible en un ARCHIVO, no solo en la
-conversación: `.nexus/_plan-<tarea>.md` si el proyecto tiene `.nexus/`, o `PLAN-<tarea>.md` si no.
-El plan se muestra completo ANTES del primer paso. Cada paso se anuncia, se ejecuta y se tacha
-con evidencia. Estados: `[ ]` pendiente · `[>]` en curso (solo uno) · `[x]` hecho con evidencia ·
-`[~]` descartado con motivo · `[+]` agregado con motivo. Todo desvío se declara (`⚠ Desvío`) y se
-resuelve con `↩ Retorno` o `✎ Edición del plan`: seguir fuera del plan sin declararlo es una
-violación. El plan cierra explícito — completo, o con cada `[ ]` restante con destino.
-
-Formatos, ejemplos, violaciones típicas y la articulación con NEXUS: `~/.claude/nexus/GUIA-PLAN-VIVO.md`.
-
----
-
 # REGLA: ALCANCE DE EDICIÓN — no tocar lo que no es el objetivo
 
 Antes de editar, lista los archivos que vas a tocar y espera confirmación.
@@ -172,6 +143,23 @@ Procedimiento completo, orden de ejecución y cuándo NO usar un notebook:
 
 ---
 
+<!-- NEXUS:BEGIN id=doctrina v=1.29.0 gestiona=nexus/install/claude_md.py -->
+<!-- Bloque gestionado por NEXUS. Se reescribe al instalar o actualizar.
+     Lo que edites aqui a mano se pierde en la proxima instalacion. -->
+
+# REGLA: PLAN VIVO — disciplina de ejecución (obligatoria en toda actividad)
+Toda actividad de más de un paso trabaja contra un plan visible en un ARCHIVO, no solo en la
+conversación: `.nexus/_plan-<tarea>.md` si el proyecto tiene `.nexus/`, o `PLAN-<tarea>.md` si no.
+El plan se muestra completo ANTES del primer paso. Cada paso se anuncia, se ejecuta y se tacha
+con evidencia. Estados: `[ ]` pendiente · `[>]` en curso (solo uno) · `[x]` hecho con evidencia ·
+`[~]` descartado con motivo · `[+]` agregado con motivo. Todo desvío se declara (`⚠ Desvío`) y se
+resuelve con `↩ Retorno` o `✎ Edición del plan`: seguir fuera del plan sin declararlo es una
+violación. El plan cierra explícito — completo, o con cada `[ ]` restante con destino.
+
+Formatos, ejemplos, violaciones típicas y la articulación con NEXUS: `~/.claude/nexus/GUIA-PLAN-VIVO.md`.
+
+---
+
 # REGLA: SKILLS Y AGENTES
 
 Al crear o modificar una skill, consulta `~/.claude/nexus/GUIA-SKILLS.md`; para un agente,
@@ -212,3 +200,45 @@ de otro y lo decide el architect.
 
 Lista completa y el bloque exacto que se escribe: `NEXUS-INV-004` en
 `~/.claude/nexus/framework_invariants.yaml` y `nexus-inventory` P.5.
+
+---
+
+# REGLA: EL WORKSPACE TEMPORAL — dónde van los archivos de trabajo
+
+Todo archivo que se crea para analizar, probar o experimentar —un script suelto, un volcado,
+las notas de una corrida— va a `solo_temporal/` en la raíz del repo. Nunca a la raíz del
+proyecto, nunca a `.nexus/`.
+
+El motivo es concreto y no es de orden: `.nexus/` **se versiona a propósito** (regla anterior),
+así que un script de análisis escrito ahí entra al commit y llega al PR de tu equipo.
+`solo_temporal/` está ignorado por git y excluido del scan de NEXUS: fuera del modelo y fuera
+de la historia. Si la carpeta no existe, créala; `nexus-inventory` escribe su entrada en el
+`.gitignore` dentro de su bloque firmado.
+
+La regla nace de medirlo: en la sesión que la escribió había 17 scripts de análisis dentro de
+`.nexus/`, y solo no llegaron a un commit porque ese repo tiene una lista blanca. Un repo
+normal no tiene esa red.
+
+<!-- NEXUS:END id=doctrina -->
+
+---
+
+<!-- NEXUS:BEGIN id=desarrollo-framework v=1.29.0 gestiona=manual -->
+<!-- Solo aplica en la maquina donde se desarrolla NEXUS (~/.claude).
+     No se instala en maquinas que unicamente usan el framework. -->
+
+# REGLA: SYNC DE FRAMEWORK NEXUS — consultar el manifiesto de acoplamiento
+
+Antes de **agregar, editar o quitar cualquier cosa del framework NEXUS** —archivos en
+`nexus/`, `skills/nexus-*/`, `hooks/`, los instaladores (`install.ps1`/`install.sh`), o el
+template del `CLAUDE.md` de proyecto— **consulta `nexus/framework_coupling.md`** para saber
+qué más hay que sincronizar. Ese manifiesto es la fuente única de "si tocas X, actualiza Y":
+cubre lo mecánico (que el gate `pre-commit` bloquea igual) **y lo semántico** (que el gate NO
+ve — cambiar el output de una skill que otra consume, agregar un hook sin cablearlo, etc.).
+
+El `pre-commit` (`check-encoding.py` + `check-consistency.py`) es la red reactiva; el
+manifiesto es el mapa proactivo. Si descubres un acoplamiento que no está en el manifiesto,
+**agrégalo ahí** antes de cerrar la tarea. Aplica solo al trabajar sobre el repo del framework
+(`~/.claude`); en proyectos normales, ignora esta regla.
+
+<!-- NEXUS:END id=desarrollo-framework -->

@@ -339,7 +339,16 @@ llegó a READY).
 
 Verificar `<repo_root>/CLAUDE.md`:
 
-- **Sección `## NEXUS` ausente**: proponer inserción al architect ([y]/[n]). Si aprueba —
+La detección es **por la firma `NEXUS:BEGIN id=claude-md-proyecto`** (B42), no por el
+encabezado `## NEXUS`. **Migración del formato sin firma:** hasta v1.29.0 el bloque se
+insertaba con el encabezado como única marca de apertura y **sin cierre** — lo cerraba por
+accidente el siguiente `## ` del archivo. Si aparece un `## NEXUS` sin firma envolvente,
+reemplazar ese tramo (desde el encabezado hasta el siguiente `## ` de igual nivel, o hasta
+la línea `*Gestionado por nexus-prepare*` si está) por el bloque firmado; **nunca anexar
+uno nuevo al lado**, que dejaría el `CLAUDE.md` con dos bloques de NEXUS. Reportar la
+migración al architect: es su archivo y cambió de forma.
+
+- **Bloque ausente**: proponer inserción al architect ([y]/[n]). Si aprueba —
   insertar con `Edit` nativo (NUNCA PowerShell) tras la primera sección `## ` del archivo.
   Usar el **template canónico de abajo (fuente única desde CORE 1.21.0 — §24.3 lo referencia)** — sustituir:
   - `{N_BRS}` — conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
@@ -348,7 +357,7 @@ Verificar `<repo_root>/CLAUDE.md`:
   El template incluye: Regla 1 (NEXUS antes que el código), Regla de arranque (charter
   primero para construcción nueva — CORE ciclo §6.1), Regla 2 (tabla de routing por
   intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
-- **Sección `## NEXUS` presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
+- **Bloque firmado presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
   / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
 - **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
@@ -356,6 +365,10 @@ Verificar `<repo_root>/CLAUDE.md`:
 **Template canónico** (único origen; CORE §24.3 es la referencia):
 
 ```markdown
+<!-- NEXUS:BEGIN id=claude-md-proyecto v={NEXUS_CORE_VERSION} gestiona=nexus-prepare -->
+<!-- Bloque gestionado por NEXUS (B42). Lo que edites aqui a mano se pierde
+     en la proxima corrida de /nexus-prepare. -->
+
 ## NEXUS — Framework activo
 
 > **Leé esto antes de responder cualquier tarea de código en este proyecto.**
@@ -437,6 +450,8 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 
 ---
 *Gestionado por nexus-prepare (CORE §24) — no editar manualmente*
+
+<!-- NEXUS:END id=claude-md-proyecto -->
 ```
 
 ## Gates donde PREPARE SIEMPRE pausa

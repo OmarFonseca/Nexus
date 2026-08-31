@@ -164,10 +164,13 @@ está en la lista, se versiona. v1.27.0 excepcionaba también `*.bak*`/`*.pre_*`
 `.nexus_preview/` no-greenfield por "ruido vs. señal"; el architect decidió que esa
 distinción no la hace una skill.
 
-- `.gitignore`: leer/crear. Verificar dos bloques comentados, **aditivo**:
+- `.gitignore`: leer/crear. Escribir **un solo bloque firmado** (B42), aditivo. La firma es
+  ASCII a propósito: un `.gitignore` ajeno puede estar en cualquier encoding y el em-dash
+  vuelve frágil la detección.
 
-  (1) `# NEXUS — estado de sesion (efimero, de una persona: NO se versiona)`
   ```gitignore
+  # NEXUS:BEGIN id=gitignore v=<nexus_core_version> gestiona=nexus-inventory
+  # estado de sesion (efimero, de una persona: NO se versiona)
   .nexus/.lock
   .nexus/_task_contract.json
   .nexus/_anchor_counter.json
@@ -176,14 +179,25 @@ distinción no la hace una skill.
   .nexus/_parte-*.yaml
   .nexus/invocations.log
   .nexus/_verificacion.json
+  # el resto de .nexus/ (flows, registry, mapa, validation, .nexus_preview, respaldos...)
+  # SE VERSIONA a proposito: es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)
+  #
+  # scratch workspace: aqui van los scripts de analisis, pruebas y experimentos.
+  # Fuera del modelo (el scan lo excluye, §1.1) Y fuera de los commits.
+  solo_temporal/
+  # NEXUS:END id=gitignore
   ```
-  Y en el mismo bloque, como comentario para quien lea el archivo:
-  `# el resto de .nexus/ (flows, registry, mapa, validation, .nexus_preview, respaldos...)`
-  `# SE VERSIONA a proposito: es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)`
 
-  (2) `# NEXUS — scratch workspace (analisis/experimentos, no versionado)` con
-  `solo_temporal/` — el mismo dir que el scan excluye (§1.1): fuera del modelo Y fuera
-  de los commits, coherente.
+  **Migración del formato sin firma (obligatoria antes de escribir).** Hasta v1.29.0 esto se
+  escribía como dos bloques con comentario de apertura y **sin cierre**. Un repo que ya los
+  tiene no se reconoce por la firma, y escribir sin migrar deja el bloque **duplicado** — el
+  modo de falla que se detectó al diseñar la firma. Antes de agregar nada: buscar las líneas
+  de apertura del formato viejo, tolerando las dos grafías con que se escribieron
+  (`# NEXUS — estado de sesion` y `# NEXUS - estado de sesion`; igual para `scratch
+  workspace`). Si aparece alguna, **reemplazar** el tramo viejo por el bloque firmado en vez
+  de anexar. Si ya hay un bloque con `NEXUS:BEGIN id=gitignore`, reemplazarlo entero
+  (idempotente: correr dos veces deja el mismo archivo). Registrar la migración en
+  `decisions[]` — el architect tiene que poder ver que su `.gitignore` cambió de forma.
 
   Faltantes → agregar. Atomic write. Registrar en `decisions[]`. Solo entradas gestionadas
   por NEXUS; nunca se quitan entradas ajenas. **Si el `.gitignore` trae un `.nexus/` a secas
@@ -194,9 +208,11 @@ distinción no la hace una skill.
   ignora `CLAUDE.md` de forma independiente a NEXUS: reportar, no tocar.
 
 - `.dockerignore`: si existe → excluir `.nexus/` **COMPLETO** (y `.nexus_preview/`,
-  `solo_temporal/`). La asimetría con git es deliberada: el conocimiento viaja con el repo,
-  nunca dentro de la imagen. Si hay `Dockerfile`/`docker-compose` pero no `.dockerignore` →
-  warning, no halt.
+  `solo_temporal/`), dentro de su propio bloque firmado `# NEXUS:BEGIN id=dockerignore
+  v=<nexus_core_version> gestiona=nexus-inventory` / `# NEXUS:END id=dockerignore`, con la misma regla de migración
+  del formato sin firma. La asimetría con git es deliberada: el conocimiento viaja con el
+  repo, nunca dentro de la imagen. Si hay `Dockerfile`/`docker-compose` pero no
+  `.dockerignore` → warning, no halt.
 
 - **Aviso al architect la primera vez (una sola vez, en el reporte):** los artefactos de
   conocimiento citan código con `file:line` y llevan excerpts. Van a git — en un repo privado
