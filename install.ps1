@@ -136,6 +136,9 @@ try {
     # instaladores son idempotentes, asi que re-correr el install no duplica entries.
     Write-Host "-> Cableando hooks de enforcement..."
     $WiringFailed = $false
+    # --settings explicito: los dos install.py resuelven ~/.claude/settings.json por su
+    # cuenta, asi que con -ClaudeDir a otra ruta copiaban los archivos a un lado y cableaban
+    # el otro (medido el 2026-08-31 al probar la instalacion limpia).
     foreach ($Installer in @("$ClaudeDir\hooks\install\install.py",
                              "$ClaudeDir\skills\nexus-anclaje\install\install.py")) {
         if (-not (Test-Path $Installer)) {
@@ -143,11 +146,28 @@ try {
             $WiringFailed = $true
             continue
         }
-        & $Py $Installer
+        & $Py $Installer --settings "$ClaudeDir\settings.json"
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "  fallo: $Installer (exit $LASTEXITCODE)"
             $WiringFailed = $true
         }
+    }
+
+    # Bloque de doctrina en el CLAUDE.md global. No se copia el archivo: es del usuario y
+    # lleva sus reglas. Se inyecta un bloque firmado (B42) y no se toca nada afuera. Sin
+    # esto, las reglas que NEXUS necesita para trabajar - donde van los archivos de trabajo,
+    # que se versiona - no llegan a la maquina, y quien instala arranca sin ellas.
+    Write-Host "-> Instalando el bloque de doctrina en CLAUDE.md..."
+    $Doctrina = "$ClaudeDir\nexus\install\claude_md.py"
+    if (Test-Path $Doctrina) {
+        & $Py $Doctrina --claude-md "$ClaudeDir\CLAUDE.md"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "  fallo: $Doctrina (exit $LASTEXITCODE)"
+            $WiringFailed = $true
+        }
+    } else {
+        Write-Warning "  no encontrado: $Doctrina"
+        $WiringFailed = $true
     }
 
     # --- Resultado ---------------------------------------------------------

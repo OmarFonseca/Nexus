@@ -73,14 +73,15 @@ un **bloque firmado** (B42) y no toca nada afuera. `nexus/tools/check_firmas.py`
 | `<repo>/.dockerignore` | `# NEXUS:BEGIN id=dockerignore` | `nexus-inventory` |
 | `settings.json` | **excepción declarada**: JSON no admite comentarios, la propiedad se deduce de la ruta del script | los dos `install.py` |
 
-**Pendiente conocido:** `install.ps1` / `install.sh` todavía **no invocan**
-`nexus/install/claude_md.py`, así que el bloque de doctrina hay que instalarlo a mano:
-`python ~/.claude/nexus/install/claude_md.py`. Sin él, las reglas que NEXUS necesita (dónde
-van los archivos de trabajo, qué se versiona) no llegan a la máquina.
+El bloque de doctrina lo instala `nexus/install/claude_md.py`, que los dos instaladores
+invocan como tercer paso del cableado. Se puede correr suelto para reinstalarlo o
+quitarlo:
 
-**Pendiente conocido:** el parámetro `-ClaudeDir` no llega al cableado de hooks. Con un
-destino distinto del default, los archivos se copian a un lado y los hooks se cablean al
-`settings.json` del home. Usar el destino por defecto.
+```
+python ~/.claude/nexus/install/claude_md.py              # instala o actualiza
+python ~/.claude/nexus/install/claude_md.py --dry-run    # muestra que haria
+python ~/.claude/nexus/install/claude_md.py --uninstall  # quita SOLO su bloque
+```
 
 ---
 

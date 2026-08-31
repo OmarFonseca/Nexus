@@ -144,6 +144,9 @@ done
 # son idempotentes, así que re-correr el install no duplica entries.
 echo "→ Cableando hooks de enforcement..."
 WIRING_FAILED=0
+# --settings explícito: los dos install.py resuelven ~/.claude/settings.json por su cuenta,
+# así que con -ClaudeDir/$CLAUDE_DIR a otra ruta copiaban los archivos a un lado y cableaban
+# el otro (medido el 2026-08-31 al probar la instalación limpia).
 for installer in "$CLAUDE_DIR/hooks/install/install.py" \
                  "$CLAUDE_DIR/skills/nexus-anclaje/install/install.py"; do
   if [ ! -f "$installer" ]; then
@@ -151,11 +154,27 @@ for installer in "$CLAUDE_DIR/hooks/install/install.py" \
     WIRING_FAILED=1
     continue
   fi
-  if ! "$PY" "$installer"; then
+  if ! "$PY" "$installer" --settings "$CLAUDE_DIR/settings.json"; then
     echo "  AVISO: falló: $installer" >&2
     WIRING_FAILED=1
   fi
 done
+
+# Bloque de doctrina en el CLAUDE.md global. No se copia el archivo: es del usuario y lleva
+# sus reglas. Se inyecta un bloque firmado (B42) y no se toca nada afuera. Sin esto, las
+# reglas que NEXUS necesita para trabajar —dónde van los archivos de trabajo, qué se
+# versiona— no llegan a la máquina, y quien instala arranca sin ellas.
+echo "→ Instalando el bloque de doctrina en CLAUDE.md..."
+DOCTRINA="$CLAUDE_DIR/nexus/install/claude_md.py"
+if [ -f "$DOCTRINA" ]; then
+  if ! "$PY" "$DOCTRINA" --claude-md "$CLAUDE_DIR/CLAUDE.md"; then
+    echo "  AVISO: falló: $DOCTRINA" >&2
+    WIRING_FAILED=1
+  fi
+else
+  echo "  AVISO: no encontrado: $DOCTRINA" >&2
+  WIRING_FAILED=1
+fi
 
 # ─── Resultado ────────────────────────────────────────────────────────────────
 VERSION=$(grep 'version:' "$CLAUDE_DIR/nexus/CORE.md" 2>/dev/null | head -1 | sed 's/.*version: *//' | tr -d '"' || echo "desconocida")
