@@ -1,0 +1,62 @@
+# Que verifica cada fila del manifiesto de acoplamiento.
+#
+# El manifiesto (framework_coupling.md) dice QUE hay que sincronizar. Este registro dice
+# QUIEN LO COMPRUEBA. Sin el, una fila es doctrina: se consulta al empezar y se olvida al
+# terminar, que es exactamente como se incumplio B37 en la misma sesion en que se escribia
+# B39. Una fila sin verificador NO es un error: es deuda, y tiene que ser visible.
+#
+# Valores de `verifica`:
+#   <comando>  el check mecanico que lo atrapa
+#   manual     no es mecanizable; queda del lado de quien revisa, con el motivo
+#   ninguno    todavia nadie lo comprueba - DEUDA declarada
+
+schema_version: 1
+artifact_type: acoplamiento_verificadores
+nexus_core_version: 1.29.0
+
+filas:
+  B1: {verifica: ninguno}
+  B2: {verifica: ninguno}
+  B3: {verifica: ninguno}
+  B4: {verifica: ninguno}
+  B5: {verifica: ninguno}
+  B6: {verifica: ninguno}
+  B7: {verifica: ninguno}
+  B8: {verifica: ninguno}
+  B9: {verifica: ninguno}
+  B10: {verifica: ninguno}
+  B11: {verifica: ninguno}
+  B12: {verifica: ninguno}
+  B13: {verifica: ninguno}
+  B14: {verifica: ninguno}
+  B15: {verifica: "hooks/check-consistency.py"}
+  B16: {verifica: ninguno}
+  B20: {verifica: ninguno}
+  B25: {verifica: ninguno}
+  B26: {verifica: "nexus/tools/check_lexico.py"}
+  B33: {verifica: "nexus/tools/check_procedencia.py"}
+  B32: {verifica: ninguno}
+  B31: {verifica: ninguno}
+  B30: {verifica: ninguno}
+  B29: {verifica: "nexus/tools/check_procedencia.py"}
+  B34: {verifica: ninguno}
+  B28: {verifica: "nexus/tools/check_wiring.py"}
+  B27: {verifica: "nexus/tools/check_lexico.py"}
+  B24: {verifica: ninguno}
+  B23: {verifica: "nexus/tools/check_wiring.py"}
+  B21: {verifica: ninguno}
+  B22: {verifica: ninguno}
+  B19: {verifica: "nexus/tools/check_wiring.py"}
+  B18: {verifica: "nexus/tools/check_wiring.py"}
+  B17: {verifica: ninguno}
+  B35: {verifica: ninguno}
+  B36: {verifica: ninguno}
+  B37: {verifica: ninguno}
+  B38: {verifica: ninguno}
+  B39: {verifica: ninguno}
+  B40: {verifica: ninguno}
+  B41: {verifica: ninguno}
+  B43: {verifica: "nexus/tools/check_guia.py"}
+  # el mapa de INSTALL.md se compara a mano contra una instalacion limpia
+  B44: {verifica: manual}
+  B42: {verifica: "nexus/tools/check_firmas.py"}

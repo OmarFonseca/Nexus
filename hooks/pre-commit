@@ -44,4 +44,18 @@ BANCO="$TOP/nexus/tools/test_ciclo_roto.py"
 if [ -f "$BANCO" ]; then
     "$PY" "$BANCO" --quiet || exit 1
 fi
+
+# 4) Control del acoplamiento (B42/B43/B44). El manifiesto dice QUE sincronizar; estos tres
+#    dicen si se hizo. Van al pre-commit porque un manifiesto se consulta al empezar y se
+#    olvida al terminar: asi se incumplio B37 en la misma sesion en que se escribia B39.
+#      check_acoplamiento — una fila nueva del manifiesto sin verificador declarado FRENA
+#      check_guia         — perfil o skill que existe y la guia del equipo no nombra
+#      check_firmas       — bloque de NEXUS abierto, cruzado o con version vieja en un
+#                           archivo compartido (CLAUDE.md, .gitignore)
+for CHK in check_acoplamiento check_guia check_firmas; do
+    RUTA="$TOP/nexus/tools/$CHK.py"
+    if [ -f "$RUTA" ]; then
+        "$PY" "$RUTA" || exit 1
+    fi
+done
 exit 0
