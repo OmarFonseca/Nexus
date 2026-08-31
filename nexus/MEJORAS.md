@@ -8,7 +8,7 @@ está el control.
 **Estados**: `terminado` · `listo, sin probar` · `en curso` · `pendiente` · `bloqueado` ·
 `descartado`. Una mejora no pasa a `terminado` sin una corrida que la mida.
 
-Última actualización: 2026-08-30.
+Última actualización: 2026-08-31.
 
 ---
 
@@ -104,7 +104,18 @@ Ninguna es del diseño; todas pueden morder en una máquina que no es la nuestra
 
 | id | Qué | Estado | Riesgo |
 |---|---|---|---|
-| T-01 | **Instalación limpia** (`install.ps1` en máquina virgen, con los perfiles nuevos) | pendiente, **alto** | Es lo primero que hará el compañero y nunca se probó |
+| T-01 | **Instalación limpia** (`install.ps1` en máquina virgen, con los perfiles nuevos) | **terminado** | Corrida el 2026-08-31 contra un destino virgen: 32 skills, CORE 1.29.0, los 8 perfiles parsean, 17 hooks cableados y todos apuntan al destino instalado. `check_wiring` VERDE. El `settings.json` de la máquina quedó intacto |
+| T-07 | **`-ClaudeDir` no llega al cableado** | pendiente | Descubierto al probar T-01: `install.ps1` invoca los dos `install.py` sin pasarles el destino, y ambos resuelven `Path.home()/.claude/settings.json`. Con el destino por defecto no se nota; con `-ClaudeDir` custom se copian los archivos a un lado y se cablea el otro |
+| T-09 | **Firma de bloque en archivos mixtos** | **terminado en esta máquina, falta llevarlo al instalador** | Los 4 archivos mixtos (`CLAUDE.md`, `settings.json`, `.gitignore`, `settings.local.json`) tenían apertura sin cierre o ningún marcador. Aplicado el 2026-08-31 en `~/.claude/CLAUDE.md`: dos bloques firmados (`doctrina`, `desarrollo-framework`), las 10 reglas verificadas íntegras contra el backup. Verificador `nexus/tools/check_firmas.py`, falsado en sus 3 modos de falla |
+| T-10 | **Firma en los archivos mixtos del proyecto** | **terminado** | `nexus-inventory` (`.gitignore`, `.dockerignore`) y `nexus-prepare` (`CLAUDE.md` del repo) escriben bloque firmado con regla de migración del formato viejo. Probado el 2026-08-31 sobre el `.gitignore` real de `Nexus_DWH`: 13 líneas del formato sin cierre migradas, **1 solo bloque** (sin duplicar), idempotente al re-correr, y las **46 entradas ajenas del repo intactas** |
+| T-11 | **El bloque de doctrina llega por instalación** | **terminado** | `nexus/install/claude_md.py` inyecta el bloque firmado en el `CLAUDE.md` global desde `nexus/plantillas/claude-md-doctrina.md`. Falsado en sus 4 caminos: crea el archivo, lo agrega a uno ajeno sin tocar sus reglas, es idempotente, y al desinstalar deja el archivo exactamente como estaba. Cierra el hueco del workspace temporal: la regla ahora viaja |
+| T-12 | **Control permanente del acoplamiento** | **terminado** | `nexus/acoplamiento_verificadores.yaml` declara quién comprueba cada fila del manifiesto, y `check_acoplamiento.py` **falla si una fila nueva no lo declara**. Estado medido: 44 filas, 11 con check mecánico, 1 manual, **32 de deuda declarada**. Falsado en 3 modos. Cableado al `hooks/pre-commit` y falsado con un commit real: una fila sin verificador **bloquea el commit** |
+| T-13 | **La guía del equipo tiene detector de desfase** | **terminado** | `check_guia.py` compara la guía contra los perfiles del índice y las skills instaladas. Falsado: un perfil nuevo sin mención da ROJO. **No** verifica que el artefacto publicado esté al día, que es la otra mitad de B43 y sigue siendo manual |
+| T-14 | **`cruce_solapes.py` sembraba `.nexus/` fuera de un repo** | **terminado** | `--salida .nexus/...` se resolvía contra el directorio actual: corrido desde otro lado creaba un `.nexus/` ahí. Apareció uno dentro del directorio de memoria de Claude Code. Ahora se niega si el padre no es raíz de un repo git; falsado, y el uso legítimo sigue funcionando. El intruso fue borrado |
+| T-15 | **`PROYECTO.md`: el archivo de dos autores** | pendiente | Es el único mixto sin tratamiento. NEXUS lo siembra en borrador y **el architect lo completa a mano**, así que una firma que diga "lo que edites se pierde" sería falsa. Necesita marcar los campos sembrados, no envolver el archivo. Toca `nexus-charter` |
+| T-16 | **Limpieza de residuos de esta máquina** | pendiente | 125 archivos de instalaciones viejas (`_build/`, `_nexus_install_archive_*`, 3 `nexus_replaced_*`, `aegis_archive_*`, demos, `.codegraph/`), 19 backups de `settings.json` y 4 documentos sueltos en la raíz. No viaja al equipo: es sedimento local |
+| T-17 | **El instalador no invoca `claude_md.py`** | pendiente | `nexus/install/claude_md.py` existe y está probado, pero `install.ps1`/`install.sh` no lo llaman: el bloque de doctrina hay que instalarlo a mano. Declarado en `INSTALL.md` §2 |
+| T-08 | **Lo construido no está publicado** | pendiente, **alto** | El instalador clona del remoto del equipo, y ese remoto está **24 commits atrás**: todo el frente 1 vive solo en esta máquina. Quien instale hoy recibe la versión del 28 de agosto, sin perfiles v3 ni `data_units`. Decisión del architect |
 | T-02 | **Concurrencia**: dos personas corriendo NEXUS a la vez | pendiente | Ver F2-06 |
 | T-03 | Otro sistema operativo (Linux, Mac) | pendiente | Todo se probó en Windows |
 | T-04 | Escala extrema (más de 10 mil archivos SQL) | pendiente | El mayor medido fue 2008 archivos |

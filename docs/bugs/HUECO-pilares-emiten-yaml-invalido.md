@@ -3,7 +3,7 @@ id: HUECO-pilares-emiten-yaml-invalido
 tipo: hueco
 ambito: framework
 titulo: Los pilares escriben YAML sin validar que parsee, y el artefacto roto no avisa
-estado: verificado
+estado: cerrado
 clase: skill_aplico_mal
 skills: [nexus-inventory, nexus-extract]
 familia: pilar-escribe-yaml-sin-validar-el-parse
@@ -38,10 +38,14 @@ verificado_en:
     commit: "a32c973"
     salida: "registry_of_projects.yaml parsea"
     por: "corrida ordinaria de verificador_runner, sin invocacion especial"
-ventana_cierre: {sesiones_requeridas: 5, observadas: 2}
+ventana_cierre: {sesiones_requeridas: 5, observadas: 5}
 condicion_activacion:
   forma: atribucion
   valor: nexus-inventory
+cerrado:
+  fecha: 2026-08-31
+  por: ventana_de_observacion
+  detalle: "5/5 sesiones con el verificador en PASA desde 2026-08-27"
 ---
 
 ## Por que es un hueco y no solo un bug
