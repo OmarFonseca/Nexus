@@ -171,7 +171,18 @@ def main():
 
     if a.salida:
         try:
-            os.makedirs(os.path.dirname(os.path.abspath(a.salida)), exist_ok=True)
+            destino = os.path.dirname(os.path.abspath(a.salida))
+            # `--salida .nexus/_skills.json` es relativa al cwd: corrido desde otro lado,
+            # sembraba un `.nexus/` donde no habia repo. Medido el 2026-08-31: aparecio uno
+            # dentro del directorio de memoria de Claude Code. NEXUS no escribe fuera de un
+            # repo git; antes de crear el directorio, se exige que su padre lo sea.
+            if os.path.basename(destino) == ".nexus" and not os.path.isdir(destino):
+                padre = os.path.dirname(destino)
+                if not os.path.isdir(os.path.join(padre, ".git")):
+                    print("[cruce] me niego a crear %s: %s no es la raiz de un repo git. "
+                          "Corre esto desde la raiz, o pasa una ruta absoluta." % (destino, padre))
+                    return 2
+            os.makedirs(destino, exist_ok=True)
             tmp = a.salida + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(r, fh, ensure_ascii=False, indent=1)

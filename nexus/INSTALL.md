@@ -35,67 +35,52 @@ git clone https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git $env
 
 ## 2. Qué instala
 
-Los scripts copian desde el repo a `~/.claude/`:
+Medido sobre una instalación limpia (2026-08-31). El instalador toca **cuatro cosas** en
+`~/.claude` y ninguna más:
 
-```
-~/.claude/
-├── nexus/                        # framework — 10 archivos de spec
-│   ├── CORE.md                   # especificación fundacional
-│   ├── RULES.md                  # 11 reglas de comportamiento
-│   ├── coverage_ledger.contract.md
-│   ├── operational_map.contract.md
-│   ├── stack_profile.contract.md
-│   ├── framework_invariants.yaml # 7 invariantes NEXUS-INV-*
-│   ├── evaluation_protocol.md    # protocolo de evaluación (6 sombreros)
-│   ├── error_templates.yaml
-│   ├── architecture_decisions.md
-│   ├── reconciliation.contract.md
-│   ├── migrations/               # historial de cambios MINOR
-│   ├── stack_profiles/           # perfiles python-fastapi, python-flask, node-express
-│   ├── health_reports/           # vacío — lo puebla /nexus-health
-│   └── probe_history/            # vacío — lo puebla /nexus-health cross_project
-│
-└── skills/
-    ├── nexus/                    # alias: /nexus abre el dashboard (entrypoint)
-    ├── nexus-inventory/SKILL.md  # Capa 1
-    ├── nexus-discover/SKILL.md   # Capa 2
-    ├── nexus-map/SKILL.md        # Capa 2
-    ├── nexus-extract/SKILL.md    # Capa 2
-    ├── nexus-registry/SKILL.md   # Capa 2
-    ├── nexus-audit/SKILL.md      # Capa 2-rev
-    ├── nexus-sentinel/SKILL.md   # Capa 3
-    ├── nexus-prepare/SKILL.md    # Capa 3
-    ├── nexus-entrypoint/SKILL.md # Capa 3
-    ├── nexus-health/SKILL.md     # meta
-    ├── nexus-validate/SKILL.md   # Capa K
-    ├── nexus-fix/SKILL.md        # Capa K
-    ├── nexus-debug/SKILL.md      # Capa K
-    ├── nexus-correct/SKILL.md    # Capa K
-    ├── nexus-capture/SKILL.md    # Capa K
-    ├── nexus-testing/SKILL.md    # Capa K
-    ├── nexus-code-review/SKILL.md # Capa K
-    ├── nexus-rpe/SKILL.md        # Capa K
-    ├── nexus-design/SKILL.md     # Capa K
-    ├── nexus-build/SKILL.md      # Capa K
-    ├── nexus-impact/SKILL.md     # Capa K — retirada 2026-08-26, sigue instalada
-    ├── nexus-trace/SKILL.md      # Capa K — retirada 2026-08-26, sigue instalada
-    ├── nexus-refine-hu/SKILL.md  # Capa K (eje bootstrap)
-    ├── nexus-rule-validator/SKILL.md # Capa K (eje bootstrap)
-    ├── nexus-bootstrap/SKILL.md  # Capa K (eje bootstrap)
-    ├── nexus-anclaje/            # acompañante — contrato de tarea + sus 5 hooks e instalador
-    ├── nexus-explorar/           # acompañante — triage por clase de cambio
-    ├── nexus-create-skills/      # acompañante
-    ├── nexus-create-agents/      # acompañante
-    ├── atlas/                    # acompañante — documentar repos sin NEXUS
-    └── las-4/                    # acompañante — depuración en vivo
+| Ruta | Qué llega | Política |
+|---|---|---|
+| `nexus/` | 215 archivos: CORE, los 5 contratos, los **8 perfiles de stack**, `tools/`, guías, plantillas, ledger, manifiesto de acoplamiento y la guía del equipo en `docs/` | copia recursiva, sobrescribe |
+| `skills/nexus*` | **32 skills** (27 canónicas + 5 acompañantes), directorio completo con sus hooks e instaladores | copia, sobrescribe |
+| `hooks/` | 23 archivos: los 15 hooks de enforcement, el `pre-commit` y los instaladores del cableado | copia, agrega |
+| `settings.json` | **17 entradas de hook**, cableadas por los dos `install.py` | **merge, nunca reemplazo**: purga solo lo propio por marcador, y hace backup con timestamp |
 
-~/.claude/hooks/                  # 12 hooks de framework + instalador del cableado (hooks/install/)
-```
+**No se toca nada más.** Ni `projects/`, ni `commands/`, ni `mcp/`, ni `history.jsonl`, ni
+credenciales, ni las skills propias de quien instala: el filtro es `nexus*`.
 
-**No se sobreescribe:**
-- `health_reports/` y `probe_history/` si ya existen (datos del usuario)
-- `registry_of_projects.yaml` si ya tiene entradas; si no existe, se escribe uno **vacío**
-  (el del repo lleva los proyectos y rutas de quien lo publicó y nunca se copia)
+### Lo que se protege
+
+- `health_reports/` y `probe_history/`: son corridas de esa máquina, no se pisan.
+- `registry_of_projects.yaml`: si ya tiene entradas, **se conserva**. Si no existe, se escribe
+  uno **vacío**. El del repo lleva los proyectos y rutas de quien lo publicó y nunca se copia.
+
+### Lo que está en el repo y NO se instala
+
+`CLAUDE.md`, `README.md`, `docs/` de la raíz, `install.ps1`, `install.sh`, `.github/`,
+`.gitignore`, `.gitattributes`. Y dos skills que existen pero el filtro `nexus*` deja fuera:
+`skills/atlas/` y `skills/las-4/`.
+
+### Archivos compartidos: qué es de NEXUS dentro de ellos
+
+Un archivo mixto lleva contenido del usuario y de NEXUS a la vez. NEXUS no lo copia: escribe
+un **bloque firmado** (B42) y no toca nada afuera. `nexus/tools/check_firmas.py` los lista.
+
+| Archivo | Firma | Quién lo escribe |
+|---|---|---|
+| `~/.claude/CLAUDE.md` | `<!-- NEXUS:BEGIN id=doctrina -->` | `nexus/install/claude_md.py` |
+| `<repo>/CLAUDE.md` | `<!-- NEXUS:BEGIN id=claude-md-proyecto -->` | `nexus-prepare` |
+| `<repo>/.gitignore` | `# NEXUS:BEGIN id=gitignore` | `nexus-inventory` |
+| `<repo>/.dockerignore` | `# NEXUS:BEGIN id=dockerignore` | `nexus-inventory` |
+| `settings.json` | **excepción declarada**: JSON no admite comentarios, la propiedad se deduce de la ruta del script | los dos `install.py` |
+
+**Pendiente conocido:** `install.ps1` / `install.sh` todavía **no invocan**
+`nexus/install/claude_md.py`, así que el bloque de doctrina hay que instalarlo a mano:
+`python ~/.claude/nexus/install/claude_md.py`. Sin él, las reglas que NEXUS necesita (dónde
+van los archivos de trabajo, qué se versiona) no llegan a la máquina.
+
+**Pendiente conocido:** el parámetro `-ClaudeDir` no llega al cableado de hooks. Con un
+destino distinto del default, los archivos se copian a un lado y los hooks se cablean al
+`settings.json` del home. Usar el destino por defecto.
 
 ---
 
