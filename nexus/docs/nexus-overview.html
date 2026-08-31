@@ -263,7 +263,7 @@
 <header class="topbar">
   <button class="menu" id="menu" aria-label="Abrir el índice" aria-expanded="false">&#9776;</button>
   <a class="brand" href="#inicio"><span class="mark"></span>Guía de NEXUS</a>
-  <p class="tmeta">CORE v1.29.0 &nbsp;·&nbsp; 30 de agosto de 2026</p>
+  <p class="tmeta">CORE v1.29.0 &nbsp;·&nbsp; 31 de agosto de 2026</p>
   <div class="themes" role="group" aria-label="Tema">
     <button data-tema="light" aria-pressed="false">Claro</button>
     <button data-tema="dark" aria-pressed="false">Oscuro</button>
@@ -322,7 +322,7 @@
   </ul>
   <p style="margin-top:18px; font-size:15px; color:var(--ink-soft)">Los ejemplos vienen de dos fuentes reales y se nombran: <strong>el piloto</strong> (un servicio conversacional en producción, FastAPI, ~660 archivos Python, donde NEXUS lleva tres meses en uso) y <strong>el propio framework</strong>, que se mide a sí mismo. Ninguno se redactó para esta página.</p>
 
-  <p class="stamp">Estado del framework al 30 de agosto de 2026 &nbsp;·&nbsp; NEXUS-CORE v1.29.0 &nbsp;·&nbsp; 34 skills &nbsp;·&nbsp; 17 hooks &nbsp;·&nbsp; 21 verificadores</p>
+  <p class="stamp">Estado del framework al 31 de agosto de 2026 &nbsp;·&nbsp; NEXUS-CORE v1.29.0 &nbsp;·&nbsp; 34 skills &nbsp;·&nbsp; 17 hooks &nbsp;·&nbsp; 21 verificadores</p>
   <div class="map">
     <div class="mp"><p class="part">I · Fundamentos</p>
       <a href="#que-es"><i>01</i><span>Qué es NEXUS</span></a>
@@ -692,7 +692,8 @@ arr = hooks.setdefault(event, [])</pre>
   <p>La regla mental ante cualquier archivo: ¿responde <em>"qué sabemos del sistema"</em> o <em>"qué está haciendo esta persona ahora"</em>? Lo primero se commitea; lo segundo no. Y la lista de lo segundo es <strong>cerrada</strong>: ocho archivos, sin interpretación. Así está en el <code>.gitignore</code> del piloto, con el comentario que NEXUS escribe:</p>
   <div class="ex">
     <div class="exlabel"><b>del piloto</b><span><code>.gitignore</code>, bloque que escribe <code>nexus-inventory</code></span></div>
-<pre># NEXUS: estado de sesion (efimero, de una persona: NO se versiona)
+<pre># NEXUS:BEGIN id=gitignore v=1.29.0 gestiona=nexus-inventory
+# estado de sesion (efimero, de una persona: NO se versiona)
 .nexus/.lock
 .nexus/_task_contract.json
 .nexus/_anchor_counter.json
@@ -701,11 +702,24 @@ arr = hooks.setdefault(event, [])</pre>
 .nexus/_parte-*.yaml
 .nexus/invocations.log
 .nexus/_verificacion.json
-# el resto de .nexus/ (mapa, flujos, registry, auditoria.nexus_preview, respaldos...)
-# SE VERSIONA a proposito: es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)</pre>
+# el resto de .nexus/ (mapa, flujos, registry, auditoria, .nexus_preview, respaldos...)
+# SE VERSIONA a proposito: es el conocimiento del proyecto y viaja con el repo (NEXUS-INV-004)
+#
+# scratch workspace: aqui van los scripts de analisis, pruebas y experimentos.
+# Fuera del modelo (el scan lo excluye) Y fuera de los commits.
+solo_temporal/
+# NEXUS:END id=gitignore</pre>
     <figcaption>Esto tiene historia: durante meses <code>.nexus/</code> entero estaba ignorado, y el conocimiento vivía en una sola máquina, un <code>git clean</code> lo borraba y quien clonaba arrancaba de cero. La reformulación (v1.27–1.28) invirtió la regla. <span class="tag e">[E]</span></figcaption>
   </div>
   <p><code>.dockerignore</code> es al revés a propósito: si hay <code>Dockerfile</code>, excluye <code>.nexus/</code> <strong>completo</strong>. El conocimiento viaja en git, nunca dentro de la imagen.</p>
+  <h3>Dónde van tus archivos de trabajo</h3>
+  <p>Los scripts de análisis, los volcados y las notas de una corrida van a <code>solo_temporal/</code>, en la raíz del repo. Nunca a la raíz del proyecto, y <strong>nunca a <code>.nexus/</code></strong>. El motivo no es de orden: como <code>.nexus/</code> se versiona a propósito, un script escrito ahí entra al commit y llega al PR del equipo. <code>solo_temporal/</code> está ignorado por git y excluido del scan.</p>
+  <figcaption>La regla se escribió midiendo el caso: en la sesión que la originó había 17 scripts de análisis dentro de <code>.nexus/</code>, y solo no llegaron a un commit porque ese repo tiene una lista blanca. Un repo normal no tiene esa red. <span class="tag e">[E]</span></figcaption>
+
+  <h3>Cómo saber qué es de NEXUS dentro de un archivo compartido</h3>
+  <p>Hay archivos que NEXUS no crea pero sí modifica: el <code>.gitignore</code>, el <code>.dockerignore</code>, el <code>CLAUDE.md</code> del repo y el global. Son tuyos, y NEXUS escribe sólo dentro de un bloque firmado que declara <strong>qué bloque es, con qué versión se escribió y quién lo mantiene</strong>. Fuera de esa firma no toca una línea, y <code>--uninstall</code> retira el bloque dejando el archivo como estaba.</p>
+  <p>Para verlos todos de un vistazo: <code>python ~/.claude/nexus/tools/check_firmas.py</code>. Lista cada bloque con su versión, avisa si alguno quedó abierto o con versión vieja, y declara su única excepción: <code>settings.json</code> es JSON y no admite comentarios, así que ahí la propiedad se deduce de la ruta del script.</p>
+
   <p>En el piloto, hoy, el estado de sesión que <em>no</em> viaja son 18 partes de exploración y unos 60 planes de tarea, el rastro de trabajo de una persona, útil para ella y ruido para el resto. Lo que sí viaja es lo de la sección 09.</p>
 </section>
 
@@ -1813,7 +1827,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 
 <footer>
   <div class="wrap" style="padding:0">
-    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 30 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del piloto y del propio framework, sin retocar
+    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 31 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del piloto y del propio framework, sin retocar
   </div>
 </footer>
 

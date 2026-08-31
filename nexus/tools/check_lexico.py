@@ -68,7 +68,11 @@ MARCADOR_MENCION = "lexico:mencion"
 
 # Extensiones de PROSA. Deliberadamente acotado: el codigo fuente puede tener
 # identificadores que coincidan y no son prosa dirigida a una persona.
-EXT_PROSA = (".md", ".txt", ".yaml", ".yml")
+# `.html` entra el 2026-08-31: la guia del equipo (nexus/docs/nexus-overview.html) es el
+# artefacto que MAS gente lee, y estaba fuera del universo. Se metio voseo en ella y el
+# check dio VERDE. Un detector que no cubre el texto mas leido no protege el registro:
+# protege la ilusion de que esta protegido.
+EXT_PROSA = (".md", ".txt", ".yaml", ".yml", ".html")
 
 # Dirs que nunca se barren (ni son prosa nuestra, ni la queremos reescribir).
 DIRS_EXCLUIDOS = {
