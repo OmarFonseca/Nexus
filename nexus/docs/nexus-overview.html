@@ -263,7 +263,7 @@
 <header class="topbar">
   <button class="menu" id="menu" aria-label="Abrir el índice" aria-expanded="false">&#9776;</button>
   <a class="brand" href="#inicio"><span class="mark"></span>Guía de NEXUS</a>
-  <p class="tmeta">CORE v1.29.0 &nbsp;·&nbsp; 28 de agosto de 2026</p>
+  <p class="tmeta">CORE v1.29.0 &nbsp;·&nbsp; 30 de agosto de 2026</p>
   <div class="themes" role="group" aria-label="Tema">
     <button data-tema="light" aria-pressed="false">Claro</button>
     <button data-tema="dark" aria-pressed="false">Oscuro</button>
@@ -298,8 +298,9 @@
   <a href="#gobierno"><i>14</i><span>Cómo se gobierna</span></a>
   <a href="#costos"><i>15</i><span>Costos y límites</span></a>
   <p class="part">V · Manos a la obra</p>
-  <a href="#empezar"><i>16</i><span>Empezar</span></a>
-  <a href="#catalogo"><i>17</i><span>Catálogo de skills</span></a>
+  <a href="#datos"><i>16</i><span>Almacenes de datos</span></a>
+  <a href="#empezar"><i>17</i><span>Empezar</span></a>
+  <a href="#catalogo"><i>18</i><span>Catálogo de skills</span></a>
   <p class="part">Referencia</p>
   <a href="#ap-flujos"><i>A1</i><span>Los seis flujos</span></a>
   <a href="#ap-faq"><i>A2</i><span>Preguntas frecuentes</span></a>
@@ -321,7 +322,7 @@
   </ul>
   <p style="margin-top:18px; font-size:15px; color:var(--ink-soft)">Los ejemplos vienen de dos fuentes reales y se nombran: <strong>el piloto</strong> (un servicio conversacional en producción, FastAPI, ~660 archivos Python, donde NEXUS lleva tres meses en uso) y <strong>el propio framework</strong>, que se mide a sí mismo. Ninguno se redactó para esta página.</p>
 
-  <p class="stamp">Estado del framework al 28 de agosto de 2026 &nbsp;·&nbsp; NEXUS-CORE v1.29.0 &nbsp;·&nbsp; 34 skills &nbsp;·&nbsp; 17 hooks &nbsp;·&nbsp; 21 verificadores</p>
+  <p class="stamp">Estado del framework al 30 de agosto de 2026 &nbsp;·&nbsp; NEXUS-CORE v1.29.0 &nbsp;·&nbsp; 34 skills &nbsp;·&nbsp; 17 hooks &nbsp;·&nbsp; 21 verificadores</p>
   <div class="map">
     <div class="mp"><p class="part">I · Fundamentos</p>
       <a href="#que-es"><i>01</i><span>Qué es NEXUS</span></a>
@@ -347,8 +348,9 @@
       <a href="#costos"><i>15</i><span>Costos y límites</span></a>
     </div>
     <div class="mp"><p class="part">V · Manos a la obra</p>
-      <a href="#empezar"><i>16</i><span>Empezar</span></a>
-      <a href="#catalogo"><i>17</i><span>Catálogo de skills</span></a>
+      <a href="#datos"><i>16</i><span>Almacenes de datos</span></a>
+  <a href="#empezar"><i>17</i><span>Empezar</span></a>
+      <a href="#catalogo"><i>18</i><span>Catálogo de skills</span></a>
     </div>
     <div class="mp"><p class="part">Referencia</p>
       <a href="#ap-flujos"><i>A1</i><span>Los seis flujos</span></a>
@@ -958,6 +960,28 @@ nexus check (skills.yaml): VERDE (con huecos declarados) · check-wiring: VERDE
    (d) El architect decide si se aplica.</pre>
     <figcaption>El orden importa: evidencia → razonamiento → confianza → decisión. Confianza primero es el hábito que NEXUS existe para romper.</figcaption>
   </div>
+
+  <h4>C&oacute;mo se te pregunta cuando hay que decidir <span class="chip">CORE &sect;22.5</span></h4>
+  <p>El pipeline se detiene en las decisiones que son tuyas, no suyas. El problema es que durante mucho tiempo
+  las hac&iacute;a <em>en su vocabulario</em>: te ped&iacute;a elegir entre <code>chassis</code> y
+  <code>variation</code>, o aceptar un <code>0.8438 &lt; 0.85</code>. Se midi&oacute; simulando a una persona que
+  conoce su proyecto y no el framework: de siete pausas, <strong>contest&oacute; cinco a ciegas</strong>.</p>
+  <p>Desde entonces toda pausa rinde tres l&iacute;neas fijas, y traduce sus n&uacute;meros a consecuencias:</p>
+  <div class="ex">
+    <div class="exlabel"><b>una pausa real</b><span>el mapa qued&oacute; por debajo del umbral</span></div>
+<pre>El mapa quedo al 84%: 119 de tus 127 caminos son suposicion, porque la
+configuracion de los DAGs vive en Airflow y no en el repo.
+
+  recomendado    : approve_partial_skeleton, si la causa es que el dato vive
+                   fuera del repo. El mapa sirve igual para lo que ya resolvio,
+                   y lo incompleto queda marcado como tal.
+  si eliges otra : resolve pide que aportes el dato ahora; declare_irrecoverable
+                   deja constancia de que no se puede saber desde el repo.
+  reversible     : si, aportando el dato faltante y re-corriendo MAP.</pre>
+    <figcaption>La regla no te quita la decisi&oacute;n: sigues eligiendo, y puedes ignorar la recomendaci&oacute;n.
+    Lo que cambia es que ahora eliges informado. Una pausa sin recomendaci&oacute;n no protege a nadie: obliga a
+    firmar sin saber, y esa firma queda registrada como decisi&oacute;n tuya.</figcaption>
+  </div>
 </section>
 
 <!-- ============================================================ 09 -->
@@ -1430,8 +1454,96 @@ control-de-skills · S4 Vuelta completa 60% · global 86% · bloqueos 1 · DoD 3
 </section>
 
 <!-- ============================================================ 16 -->
+<section id="datos">
+  <p class="eyebrow">16 &middot; Almacenes de datos</p>
+  <h2>C&oacute;mo aprendi&oacute; a leer un data warehouse</h2>
+  <p>NEXUS naci&oacute; mirando c&oacute;digo con puntos de entrada: un endpoint, un handler, una respuesta. Un
+  almac&eacute;n de datos no tiene nada de eso. Su unidad no es una funci&oacute;n sino <strong>una tabla</strong>,
+  y su flujo no es una petici&oacute;n sino <strong>el linaje</strong>: qu&eacute; alimenta a qu&eacute;. La primera
+  vez que se le pidi&oacute; leer uno, contest&oacute; 7 de 18 preguntas y fall&oacute; las cinco que importaban.</p>
+
+  <div class="ex">
+    <div class="exlabel"><b>medido</b><span>banco cerrado sobre un almac&eacute;n real, antes de construir nada</span></div>
+<pre>clase 1  puntos de entrada (DAGs, API, workers)   4 de 4   <i># lo que corre por Python: bien</i>
+clase 2  tablas, linaje, claves foraneas, vistas  0 de 5   <i># el activo central del almacen: nada</i></pre>
+    <figcaption>El diagn&oacute;stico no fue "falta un perfil": la fase cognitiva <em>s&iacute;</em> ve&iacute;a las
+    tablas y el linaje. Lo que faltaba era <strong>d&oacute;nde recibirlos</strong>. Sin un lugar en el contrato,
+    cada corrida inventaba su propia secci&oacute;n, con calidad desigual y sin poder reproducirse.</figcaption>
+  </div>
+
+  <h4>Los perfiles de stack, y por qu&eacute; se componen</h4>
+  <p>Un perfil declara c&oacute;mo se detecta y se lee un stack. Antes se aplicaba <em>uno</em> por lenguaje, y eso
+  bastaba para una API. Un almac&eacute;n mezcla lenguajes y herramientas en el mismo repositorio, as&iacute; que
+  ahora se aplica <strong>un primario m&aacute;s los aditivos que confirmen</strong>:</p>
+  <div class="ex">
+    <div class="exlabel"><b>del banco</b><span>un repo con dbt, Airflow y una API, todo junto</span></div>
+<pre>python          base       manifiestos en 13 sub-carpetas   <i># respaldo del lenguaje</i>
+python-fastapi  primary    api/pyproject.toml               <i># gana por prioridad</i>
+python-airflow  additive   firma en 94 archivos             <i># se suma, no compite</i>
+sql             base       659 archivos .sql                <i># SQL no tiene manifiesto: confirma por presencia</i>
+dbt             additive   warehouse/dbt_project.yml        <i># aporta el linaje declarado</i></pre>
+    <figcaption>Dos hallazgos que costaron una corrida cada uno: los manifiestos <strong>no siempre est&aacute;n
+    en la ra&iacute;z</strong> (la API viv&iacute;a en <code>api/</code> y quedaba invisible), y un aditivo suele
+    confirmar <strong>por firma y no por dependencia</strong>: Airflow llega en la imagen del contenedor, as&iacute;
+    que su nombre no aparece en ning&uacute;n manifiesto, pero sus DAGs est&aacute;n a la vista.</figcaption>
+  </div>
+
+  <h4>Unidades de estado y aristas de datos <span class="chip">schema v3</span></h4>
+  <p>Un perfil puede declarar ahora qu&eacute; es una <strong>unidad de estado</strong> (tabla, vista,
+  procedimiento, modelo, evento) y qu&eacute; es una <strong>arista</strong> entre ellas. Cada unidad y cada arista
+  llevan la regla que las deriv&oacute; y su <code>archivo:l&iacute;nea</code>:</p>
+<pre>data_units:
+  - data_unit_id: DATA:dwh.hec_emergencia
+    state_kind: table
+    declared_in: [{file: sql/ddl/hec_emergencia.sql, line: 12}]
+    rule_id: RULE-ST-SQL-TABLE          <i># de que regla salio: sin esto, es una opinion</i>
+    scd2: true                          <i># versiona historia (y staging nunca lo hace)</i>
+    written_by: [...]  read_by: [...]  fk_to: [...]</pre>
+  <p>La diferencia con lo anterior no es que NEXUS "vea m&aacute;s", sino que <strong>lo que ve es
+  reproducible</strong>: otra corrida, con otro ejecutor, da lo mismo. Un gate lo exige
+  (<code>data_units_from_rules_only</code>): si no hay regla que lo derive, no se escribe.</p>
+
+  <h4>Lo que se midi&oacute;, sobre tres almacenes reales</h4>
+  <div class="ex">
+    <div class="exlabel"><b>antes y despu&eacute;s</b><span>un almac&eacute;n de gobierno de 2.008 archivos, nunca visto</span></div>
+<pre>tablas declaradas por el orquestador en YAML     0 de 206  -&gt;  206
+dialecto de los modelos            72% sin resolver, 16% mal  -&gt;  100% correcto
+modelos de dbt reconocidos                       568 de 611  -&gt;  611
+aristas de linaje capturadas                     795 de 927  -&gt;  924
+unidades conectadas al grafo (otro almacen)            8,5%  -&gt;  97,7%</pre>
+    <figcaption>Y lo que m&aacute;s importa para quien lo usa: el recorrido completo, que antes mor&iacute;a a mitad
+    de camino, ahora llega hasta el final.</figcaption>
+  </div>
+
+  <h4>Lo que NEXUS no sabe leer, lo dice</h4>
+  <p>Cubrir todas las herramientas del mundo de datos es imposible; callarse las que no se cubren, no. El registro
+  declara <strong>once familias que NEXUS reconoce y no sabe modelar</strong>, y cuando aparecen en un repositorio
+  las nombra con su consecuencia:</p>
+  <div class="ex">
+    <div class="exlabel"><b>en la Tarjeta</b><span>parte 3, "&iquest;qu&eacute; no s&eacute;?"</span></div>
+<pre>Encontre 2 paquetes SSIS. No tengo perfil para ellos:
+el flujo de carga que orquestan no entra al mapa ni al linaje.</pre>
+    <figcaption>Paquetes SSIS, notebooks, Azure Data Factory, Prefect, Dagster, Spark, migraciones, capa
+    sem&aacute;ntica de BI, suites de calidad, linaje externo y ETL gr&aacute;fico. Un hueco declarado deja decidir;
+    uno silencioso hace creer que se mir&oacute; algo que ni siquiera se abri&oacute;.</figcaption>
+  </div>
+
+  <h4>Los l&iacute;mites, declarados</h4>
+  <ul>
+    <li><strong>El linaje es a nivel tabla, no de columna.</strong> "&iquest;Qu&eacute; pasa si cambio esta
+    columna?" se contesta sobre la tabla entera.</li>
+    <li><strong>Una tabla todav&iacute;a no es una unidad del ledger.</strong> El vocabulario del n&uacute;cleo no
+    tiene un tipo para ella, as&iacute; que <code>sentinel</code> no la invalida cuando cambia su definici&oacute;n.</li>
+    <li><strong>Lo que no est&aacute; versionado no existe.</strong> Las tablas que solo viven desplegadas se pueden
+    anclar a un volcado con fecha, y eso a&uacute;n no se usa.</li>
+  </ul>
+  <p>El estado de cada mejora, con lo que la justifica medido, vive en <code>nexus/MEJORAS.md</code>. Una mejora
+  pasa a terminada <strong>solo con una corrida que la mida</strong>.</p>
+</section>
+
+<!-- ============================================================ 17 -->
 <section id="empezar">
-  <p class="eyebrow">16 · Empezar</p>
+  <p class="eyebrow">17 · Empezar</p>
   <h2>Probarlo cuesta una tarde; aportar, menos</h2>
 
   <h4>Instalar <span class="chip">15 minutos</span></h4>
@@ -1468,7 +1580,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 
 <!-- ============================================================ A1 -->
 <section id="catalogo">
-  <p class="eyebrow">17 · Catálogo</p>
+  <p class="eyebrow">18 · Catálogo</p>
   <h2>Las 34 skills, una por una</h2>
   <p>Agrupadas por lo que quieres hacer, no por su capa interna. De cada una: qué es, qué hace y
   para qué sirve. Los datos de puerta, artefactos y precondiciones salen del manifiesto
@@ -1476,7 +1588,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 
   <div class="buscador">
     <input id="q" type="search" autocomplete="off" spellcheck="false"
-           placeholder="Filtrar por nombre, función o artefacto: hipótesis, hash, evidencia, flows.yaml…"
+           placeholder="Filtrar por nombre, función o artefacto: tabla, linaje, perfil, hipótesis, evidencia…"
            aria-label="Filtrar el catalogo de skills">
     <p class="cuenta" id="qcuenta" aria-live="polite"></p>
   </div>
@@ -1488,9 +1600,9 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
   <div class="scroller"><table class="cat">
     <thead><tr><th style="width:23%">Skill</th><th style="width:43%">Qué hace</th><th style="width:34%">Para qué sirve</th></tr></thead>
     <tbody>
-      <tr><td><span class="k">inventory</span><em class="qes">El censo del repo</em></td><td>Recorre el repo entero y enumera cada unidad estructural con un hash de contenido: archivos, módulos, endpoints, handlers, validadores, plugins y flags.<span class="deja">deja escrito: <code>.nexus/</code> · <code>.nexus/_state.yaml</code> · <code>.nexus/inventory.yaml</code></span></td><td>Para tener una lista exhaustiva y reproducible contra la cual comparar después. Es la única skill que puede decir «cero faltantes», porque cuenta en vez de interpretar.</td></tr>
+      <tr><td><span class="k">inventory</span><em class="qes">El censo del repo</em></td><td>Recorre el repo entero y enumera cada unidad estructural con un hash de contenido: archivos, módulos, endpoints, handlers, validadores, plugins y flags. En un almacén de datos aplica además las reglas de estado del perfil: reconoce tablas, vistas, procedimientos y modelos, y declara las familias que ve y no sabe modelar.<span class="deja">deja escrito: <code>.nexus/</code> · <code>.nexus/_state.yaml</code> · <code>.nexus/inventory.yaml</code></span></td><td>Para tener una lista exhaustiva y reproducible contra la cual comparar después. Es la única skill que puede decir «cero faltantes», porque cuenta en vez de interpretar.</td></tr>
       <tr><td><span class="k">discover</span><em class="qes">La identidad del proyecto</em></td><td>Identifica stack, frameworks, módulos y el patrón arquitectónico, verificándolo contra todos los entrypoints en vez de deducirlo de la estructura de carpetas.<span class="deja">deja escrito: <code>.nexus_preview/{project,architecture,project_profile}.yaml</code></span></td><td>Para que el resto del pipeline sepa qué está mirando y aplique el perfil de stack correcto.</td></tr>
-      <tr><td><span class="k">map</span><em class="qes">El mapa de carreteras</em></td><td>Traza la topología operacional: qué comandos existen, por qué caminos pasan, qué handlers alcanzan, dónde hay bucles y qué quedó desconectado. Añade un ranking de criticidad.<span class="deja">deja escrito: <code>.nexus_preview/operational_map.yaml</code></span></td><td>Es el mapa que lee alguien nuevo en vez de abrir carpetas. Y es el gate: hasta que no cubre el 85% del esqueleto, no se permite profundizar.</td></tr>
+      <tr><td><span class="k">map</span><em class="qes">El mapa de carreteras</em></td><td>Traza la topología operacional: qué comandos existen, por qué caminos pasan, qué handlers alcanzan, dónde hay bucles y qué quedó desconectado. Añade un ranking de criticidad.<span class="deja">deja escrito: <code>.nexus_preview/operational_map.yaml</code></span> En un almac&eacute;n de datos construye adem&aacute;s el grafo de los datos (el linaje): qu&eacute; tabla alimenta a cu&aacute;l, qu&eacute; claves for&aacute;neas la apuntan y qu&eacute; fuentes de fuera del repo la nutren, cada arista con la regla que la deriv&oacute; y su archivo y l&iacute;nea.</td><td>Es el mapa que lee alguien nuevo en vez de abrir carpetas. Y es el gate: hasta que no cubre el 85% del esqueleto, no se permite profundizar.</td></tr>
       <tr><td><span class="k">extract</span><em class="qes">El biógrafo de un flujo</em></td><td>Modela un flujo de punta a punta: entrada, validaciones, ramas, lógica, efectos y salida. Cada regla que encuentra cita archivo y línea.<span class="deja">deja escrito: <code>.nexus_preview/flows.yaml</code></span></td><td>Para convertir «este endpoint hace cosas» en un documento que explica qué hace y dónde lo comprueba cualquiera.</td></tr>
       <tr><td><span class="k">audit</span><em class="qes">El revisor del conocimiento</em></td><td>Revisa el conocimiento ya producido y clasifica los problemas en cinco dimensiones excluyentes, aplicando los seis sombreros.<span class="deja">deja escrito: <code>.nexus/audit.yaml</code></span></td><td>Para que nadie firme su propio trabajo. No produce conocimiento nuevo: lo cuestiona.</td></tr>
       <tr><td><span class="k">registry</span><em class="qes">El notario de las reglas</em></td><td>Congela lo descriptivo como contrato: reglas de negocio, criterios de aceptación, invariantes y contratos técnicos, cada uno con ID, evidencia y dueño.<span class="deja">deja escrito: <code>.nexus_preview/registry/{business_rules,acceptance_criteria,invariants,technical_contracts}.yaml</code></span></td><td>Para que una regla deje de ser folclore oral. A partir de aquí, contradecirla es un hallazgo. Está dormida por defecto: congelar tiene consecuencias y se decide a propósito.</td></tr>
@@ -1701,7 +1813,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 
 <footer>
   <div class="wrap" style="padding:0">
-    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 28 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del piloto y del propio framework, sin retocar
+    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 30 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del piloto y del propio framework, sin retocar
   </div>
 </footer>
 
