@@ -320,7 +320,7 @@
     <li><span class="tag i">[I]</span><span><strong>Inferido</strong>: se deduce de algo medido, pero no se midió directo.</span></li>
     <li><span class="tag h">[H]</span><span><strong>Hipótesis</strong>: todavía no se probó. Se dice igual, marcado.</span></li>
   </ul>
-  <p style="margin-top:18px; font-size:15px; color:var(--ink-soft)">Los ejemplos vienen de dos fuentes reales y se nombran: <strong>el piloto</strong> (un servicio conversacional en producción, FastAPI, ~660 archivos Python, donde NEXUS lleva tres meses en uso) y <strong>el propio framework</strong>, que se mide a sí mismo. Ninguno se redactó para esta página.</p>
+  <p style="margin-top:18px; font-size:15px; color:var(--ink-soft)">Los ejemplos vienen de dos fuentes reales y se nombran: <strong>el proyecto de referencia</strong> (un servicio conversacional en producción, FastAPI, ~660 archivos Python, donde NEXUS lleva tres meses en uso) y <strong>el propio framework</strong>, que se mide a sí mismo. Ninguno se redactó para esta página. Los números de un ejemplo son de ESE proyecto y no se generalizan: <strong>NEXUS corre hoy en 9 proyectos del equipo</strong>, y se probó además sobre 5 repositorios más —tres de ellos públicos y ajenos— usados como banco de pruebas cerrado.</p>
 
   <p class="stamp">Estado del framework al 31 de agosto de 2026 &nbsp;·&nbsp; NEXUS-CORE v1.29.0 &nbsp;·&nbsp; 34 skills &nbsp;·&nbsp; 17 hooks &nbsp;·&nbsp; 21 verificadores</p>
   <div class="map">
@@ -468,7 +468,7 @@
     <tbody>
       <tr><td><span class="k">CLAUDE.md / reglas de Cursor</span></td><td>Instrucciones estables escritas a mano: estilo, convenciones, qué no tocar.</td><td>No saben nada del código: no citan evidencia, no tienen grado y no caducan cuando el archivo que describían cambió. NEXUS las usa como puerta de entrada, pero el conocimiento vive en artefactos con <code>archivo:línea</code> y hash por archivo. <span class="tag e">[E]</span></td></tr>
       <tr><td><span class="k">Memoria del asistente</span> <em>(auto-memory, engram)</em></td><td>Recordar entre sesiones lo que una conversación concluyó.</td><td>Es por persona y por máquina, guarda conclusiones sin evidencia ni grado, y no viaja con el repo. Lo de NEXUS se commitea, se revisa en un PR y lleva <span class="tag e">[E]</span><span class="tag i">[I]</span><span class="tag h">[H]</span>. Se complementan: la memoria recuerda <em>qué pasó</em>; NEXUS sostiene <em>qué es cierto del sistema</em>.</td></tr>
-      <tr><td><span class="k">RAG / índice del código</span> <em>(embeddings, grafo de llamadas)</em></td><td>Responder "dónde está X" rápido y barato.</td><td>Localiza; no dice qué regla de negocio implementa X, si contradice otra, ni si alguien la verificó. Se reconstruye, no se audita. NEXUS evaluó un grafo de código sobre el piloto (12.919 nodos en 3,4 s, cero tokens) y lo adoptó como <strong>capa computada</strong> del atlas: cálculo al servicio del conocimiento, no conocimiento. <span class="tag e">[E]</span></td></tr>
+      <tr><td><span class="k">RAG / índice del código</span> <em>(embeddings, grafo de llamadas)</em></td><td>Responder "dónde está X" rápido y barato.</td><td>Localiza; no dice qué regla de negocio implementa X, si contradice otra, ni si alguien la verificó. Se reconstruye, no se audita. NEXUS evaluó un grafo de código sobre el proyecto de referencia (12.919 nodos en 3,4 s, cero tokens) y lo adoptó como <strong>capa computada</strong> del atlas: cálculo al servicio del conocimiento, no conocimiento. <span class="tag e">[E]</span></td></tr>
       <tr><td><span class="k">Un agente autónomo</span></td><td>Ejecutar una tarea de punta a punta sin intervención.</td><td>NEXUS es lo contrario en un punto: <strong>falla cerrado</strong>. Si falta conocimiento o la decisión es tuya, se detiene y lo dice. No commitea, no pushea, no borra, es un invariante del núcleo, no una preferencia de prompt.</td></tr>
       <tr><td><span class="k">Un servicio / un MCP</span></td><td>Capacidad externa detrás de una API.</td><td>No hay servidor ni red: skills en Markdown, hooks en Python con la librería estándar, conocimiento en YAML dentro del repo. Se instala con un clon y se desinstala borrando una carpeta.</td></tr>
     </tbody>
@@ -495,7 +495,7 @@
     <p><strong>Hubo un primer intento que se descartó entero.</strong> La decisión fundacional del framework (ADR-001) es literalmente un reinicio conceptual del diseño anterior, que tenía 13 skills. Lo que sobrevivió fue el diagnóstico, no la solución: <strong>el problema no era que el asistente supiera poco, era que no había forma de auditar lo que creía saber.</strong> <span class="tag e">[E]</span></p>
   </div>
 
-  <h4>La misma tarea, con y sin NEXUS <span class="chip">un bug real del piloto</span></h4>
+  <h4>La misma tarea, con y sin NEXUS <span class="chip">un bug real del proyecto de referencia</span></h4>
   <p>Lo que cambia no es el arreglo. Es lo que queda después.</p>
   <div class="two">
     <div class="quote" style="border-left:3px solid var(--rule)">
@@ -689,9 +689,9 @@ arr = hooks.setdefault(event, [])</pre>
   </div>
 
   <h4>Lo que se versiona y lo que no <span class="chip">invariante 4</span></h4>
-  <p>La regla mental ante cualquier archivo: ¿responde <em>"qué sabemos del sistema"</em> o <em>"qué está haciendo esta persona ahora"</em>? Lo primero se commitea; lo segundo no. Y la lista de lo segundo es <strong>cerrada</strong>: ocho archivos, sin interpretación. Así está en el <code>.gitignore</code> del piloto, con el comentario que NEXUS escribe:</p>
+  <p>La regla mental ante cualquier archivo: ¿responde <em>"qué sabemos del sistema"</em> o <em>"qué está haciendo esta persona ahora"</em>? Lo primero se commitea; lo segundo no. Y la lista de lo segundo es <strong>cerrada</strong>: ocho archivos, sin interpretación. Así está en el <code>.gitignore</code> del proyecto de referencia, con el comentario que NEXUS escribe:</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.gitignore</code>, bloque que escribe <code>nexus-inventory</code></span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.gitignore</code>, bloque que escribe <code>nexus-inventory</code></span></div>
 <pre># NEXUS:BEGIN id=gitignore v=1.29.0 gestiona=nexus-inventory
 # estado de sesion (efimero, de una persona: NO se versiona)
 .nexus/.lock
@@ -720,7 +720,7 @@ solo_temporal/
   <p>Hay archivos que NEXUS no crea pero sí modifica: el <code>.gitignore</code>, el <code>.dockerignore</code>, el <code>CLAUDE.md</code> del repo y el global. Son tuyos, y NEXUS escribe sólo dentro de un bloque firmado que declara <strong>qué bloque es, con qué versión se escribió y quién lo mantiene</strong>. Fuera de esa firma no toca una línea, y <code>--uninstall</code> retira el bloque dejando el archivo como estaba.</p>
   <p>Para verlos todos de un vistazo: <code>python ~/.claude/nexus/tools/check_firmas.py</code>. Lista cada bloque con su versión, avisa si alguno quedó abierto o con versión vieja, y declara su única excepción: <code>settings.json</code> es JSON y no admite comentarios, así que ahí la propiedad se deduce de la ruta del script.</p>
 
-  <p>En el piloto, hoy, el estado de sesión que <em>no</em> viaja son 18 partes de exploración y unos 60 planes de tarea, el rastro de trabajo de una persona, útil para ella y ruido para el resto. Lo que sí viaja es lo de la sección 09.</p>
+  <p>En el proyecto de referencia, hoy, el estado de sesión que <em>no</em> viaja son 18 partes de exploración y unos 60 planes de tarea, el rastro de trabajo de una persona, útil para ella y ruido para el resto. Lo que sí viaja es lo de la sección 09.</p>
 </section>
 
 <!-- ============================================================ 05 -->
@@ -732,7 +732,7 @@ solo_temporal/
   <h4>La cabecera común</h4>
   <p>Todo artefacto empieza igual. Cada campo existe por un defecto que se sufrió:</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span>primeras líneas de <code>inventory.yaml</code>, <code>flows.yaml</code>, <code>audit.yaml</code></span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span>primeras líneas de <code>inventory.yaml</code>, <code>flows.yaml</code>, <code>audit.yaml</code></span></div>
 <pre>schema_version: 1                       <i># para migrar sin adivinar: un lector sabe que forma esperar</i>
 artifact_type: inventory                <i># un archivo se identifica por su contenido, no por su nombre</i>
 nexus_core_version: 1.28.0              <i># con que version del nucleo se escribio; prepare migra si es vieja</i>
@@ -862,9 +862,9 @@ produced_by: nexus-extract v1.1.0 (…)   <i># quien lo escribio, con que overri
   </table></div>
 
   <h4>Sentinel, con un evento real</h4>
-  <p>Un fix de tres líneas en la capa de presentación del piloto:</p>
+  <p>Un fix de tres líneas en la capa de presentación del proyecto de referencia:</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/drift.yaml</code>, evento DRIFT-20260820-004, recortado</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/drift.yaml</code>, evento DRIFT-20260820-004, recortado</span></div>
 <pre>drift_event_id: DRIFT-20260820-004
 detected_by: nexus-sentinel
 commit_messages:
@@ -899,7 +899,7 @@ reconciliation_entry_id: REC-20260820-001</pre>
   </div>
 
   <div class="note">
-    <p><strong>Cuánto envejece el conocimiento si nadie lo vigila.</strong> Se midió sobre el piloto, con los criterios sellados antes de mirar: de <strong>536 citas</strong> <code>archivo:línea</code>, el 45% seguía vigente, el <strong>27% estaba rota</strong> por deriva del código, y otro <strong>27% nunca fue cierta</strong>: la cita ya nacía apuntando a otra cosa. <span class="tag e">[E]</span></p>
+    <p><strong>Cuánto envejece el conocimiento si nadie lo vigila.</strong> Se midió sobre el proyecto de referencia, con los criterios sellados antes de mirar: de <strong>536 citas</strong> <code>archivo:línea</code>, el 45% seguía vigente, el <strong>27% estaba rota</strong> por deriva del código, y otro <strong>27% nunca fue cierta</strong>: la cita ya nacía apuntando a otra cosa. <span class="tag e">[E]</span></p>
     <p>Menos de la mitad era verdad. Y las dos mitades malas son enfermedades distintas: la deriva la ve <code>sentinel</code> por hash; la procedencia falsa no la ve ningún detector de drift, porque nunca hubo un estado sano contra el cual comparar. De ahí salió <code>procedencia_gate</code>: una cita nueva tiene que existir en el momento en que se escribe.</p>
   </div>
 
@@ -959,9 +959,9 @@ nexus check (skills.yaml): VERDE (con huecos declarados) · check-wiring: VERDE
   </div>
 
   <h4>Lo que un proyecto le pide al modelo, y cómo NEXUS lo alimenta</h4>
-  <p>El piloto tiene desde siempre una regla dura: <em>no se toca código sin 95% de confianza</em>. NEXUS no la afloja: la hace demostrable. Así está escrita en su <code>CLAUDE.md</code>:</p>
+  <p>El proyecto de referencia tiene desde siempre una regla dura: <em>no se toca código sin 95% de confianza</em>. NEXUS no la afloja: la hace demostrable. Así está escrita en su <code>CLAUDE.md</code>:</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>CLAUDE.md</code> del proyecto, reglas 1–2</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>CLAUDE.md</code> del proyecto, reglas 1–2</span></div>
 <pre>1. Consultar NEXUS primero. Ejecutar /nexus como primera accion de la sesion.
    Consultar el conocimiento (.nexus/) NO esta sujeto al gate del 95%, informarse
    no es actuar.
@@ -1002,7 +1002,7 @@ configuracion de los DAGs vive en Airflow y no en el repo.
 <section id="conocimiento">
   <p class="eyebrow">09 · El producto</p>
   <h2>El conocimiento que produce, con ejemplos reales</h2>
-  <p>Esto es lo que hay en el tronco del piloto hoy:</p>
+  <p>Esto es lo que hay en el tronco del proyecto de referencia hoy:</p>
   <div class="stats">
     <div class="stat"><b>30</b><span>flujos modelados</span></div>
     <div class="stat"><b>273</b><span>reglas de negocio</span></div>
@@ -1013,9 +1013,9 @@ configuracion de los DAGs vive en Airflow y no en el repo.
   <p style="margin-top:14px; font-size:15px; color:var(--ink-soft)">Ese último número está a propósito. Las 273 reglas tienen evidencia <code>archivo:línea</code>, pero <code>architect_verified</code> (la única marca que no genera un modelo) está en <code>null</code> en todas. El conocimiento es bueno; nadie lo ha firmado todavía. NEXUS no lo esconde: lo cuenta. <span class="tag e">[E]</span></p>
 
   <h4>Un flujo <span class="chip">flows.yaml</span></h4>
-  <p>El flujo principal del piloto: el turno conversacional. Cada etapa cita dónde está y qué cubre. El campo <code>reanclado</code> es lo que pasa cuando el código se mueve: la cita se corrige y queda registrado quién y cuándo.</p>
+  <p>El flujo principal del proyecto de referencia: el turno conversacional. Cada etapa cita dónde está y qué cubre. El campo <code>reanclado</code> es lo que pasa cuando el código se mueve: la cita se corrige y queda registrado quién y cuándo.</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/flows.yaml</code>, flujo <code>request_pipeline_ask</code>, recortado</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/flows.yaml</code>, flujo <code>request_pipeline_ask</code>, recortado</span></div>
 <pre>flow_kind: chassis
 flow_kind_confidence: EXPLICITA
 description: Flujo principal del turno conversacional - POST /adv/llm/ask
@@ -1042,13 +1042,13 @@ stages_traced:
 - stage: injection_guard_pre
   evidence: src/Agents/OrquestadorGeneral/Pipeline.py:1945-1971
   covers: InjectionGuard closed-set R1/R2 - cortocircuita TODO el flujo</pre>
-    <figcaption>Tres tipos de flujo: <code>chassis</code> (el esqueleto que otros heredan), <code>independent</code> y <code>variation</code>. En el piloto: 7 / 14 / 9. <span class="tag e">[E]</span></figcaption>
+    <figcaption>Tres tipos de flujo: <code>chassis</code> (el esqueleto que otros heredan), <code>independent</code> y <code>variation</code>. En el proyecto de referencia: 7 / 14 / 9. <span class="tag e">[E]</span></figcaption>
   </div>
 
   <h4>Una regla de negocio <span class="chip">registry</span></h4>
   <p>Una regla no es una frase: es un contrato con evidencia, confianza, severidad, radio de impacto y dueño. Y con historia: esta fue marcada para re-validación por un drift, y antes había sido re-verificada por otro, <em>leyendo el código, no asumiendo</em>.</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/registry/business_rules.yaml</code>, BR-001</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/registry/business_rules.yaml</code>, BR-001</span></div>
 <pre>br_id: BR-001
 description: Si command.state == True (flujo en recoleccion de inputs), el OrquestadorGlobal
   NO puede reclasificar como response=3 (reset), previene reset de comando resuelto via bypass.
@@ -1068,13 +1068,13 @@ revalidation_cleared:
   at: '2026-08-11T05:20:00+00:00'
   hash: 939830e
   reason: ninguna cita evidence solapa un hunk cambiado, verificado, no asumido</pre>
-    <figcaption>Confianza en el piloto: 264 <code>EXPLICITA</code> · 7 <code>INFERIDA</code> · 2 <code>CONDICIONAL</code>. <code>EXPLICITA</code> quiere decir que el código lo dice; no que un humano lo aprobó. <span class="tag e">[E]</span></figcaption>
+    <figcaption>Confianza en el proyecto de referencia: 264 <code>EXPLICITA</code> · 7 <code>INFERIDA</code> · 2 <code>CONDICIONAL</code>. <code>EXPLICITA</code> quiere decir que el código lo dice; no que un humano lo aprobó. <span class="tag e">[E]</span></figcaption>
   </div>
 
   <h4>Una unidad del ledger <span class="chip">coverage_ledger</span></h4>
   <p>El ledger responde la pregunta que ningún índice responde: <em>¿qué tan bien entendemos cada pieza, y sigue vigente?</em> Cuatro estados que no se colapsan: <code>modeled_confident</code>, <code>modeled_partial</code>, <code>stale</code>, <code>unknown</code>.</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/coverage_ledger.yaml</code>, unidad <code>main.py</code></span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/coverage_ledger.yaml</code>, unidad <code>main.py</code></span></div>
 <pre>- path: main.py
   kind: endpoint
   understanding: stale
@@ -1085,13 +1085,13 @@ revalidation_cleared:
   revalidated_at: '2026-08-11T05:25:00+00:00'
   revalidation_note: marcada stale por DRIFT-20260811-001 y re-verificada tras el
     re_extract; sus reglas se releyeron contra el codigo de HEAD</pre>
-    <figcaption>En el piloto: 29 confiables · 36 parciales · 10 obsoletas · 2 desconocidas. Una nota del propio ledger cuenta que 40 unidades citadas por flujos <em>no existían en él</em> hasta agosto, "un drift sobre ellas medía 0 impacto por ceguera, no por ausencia de impacto". El framework registra sus propios puntos ciegos cuando los encuentra. <span class="tag e">[E]</span></figcaption>
+    <figcaption>En el proyecto de referencia: 29 confiables · 36 parciales · 10 obsoletas · 2 desconocidas. Una nota del propio ledger cuenta que 40 unidades citadas por flujos <em>no existían en él</em> hasta agosto, "un drift sobre ellas medía 0 impacto por ceguera, no por ausencia de impacto". El framework registra sus propios puntos ciegos cuando los encuentra. <span class="tag e">[E]</span></figcaption>
   </div>
 
   <h4>Una ficha de bug <span class="chip">docs/bugs</span></h4>
   <p>Un bug cerrado no es un mensaje de commit: es una ficha con reproducción, verificador y la evidencia de que falló <em>antes</em> del fix. Sin ese "antes", un test verde no prueba nada.</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>docs/bugs/BUG-DISPATCHER-NO-CORRE-SIN-EXPLICAR.md</code>, front-matter</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>docs/bugs/BUG-DISPATCHER-NO-CORRE-SIN-EXPLICAR.md</code>, front-matter</span></div>
 <pre>id: BUG-DISPATCHER-NO-CORRE-SIN-EXPLICAR
 titulo: turn_continuity reengancha por un slot YA lleno y silencia al IntentDispatcher
 estado: cerrado
@@ -1109,7 +1109,7 @@ evidencia_fallo: 2</pre>
 
   <h4>Un diseño aprobado <span class="chip">designs/</span></h4>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/designs/DESIGN-20260616-001.md</code>, cabecera</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/designs/DESIGN-20260616-001.md</code>, cabecera</span></div>
 <pre>DESIGN-20260616-001. Ejemplos geograficos localizados a Miami en turnos EN
 status: approved · blast_radius: module
 
@@ -1183,7 +1183,7 @@ hoy? cuanto tarda cada uno? Sin esto, el "por que ahora" y el criterio de exito 
     <div class="card"><h3>Lo que queda fuera</h3><p>Las skills de Capa K (fix, design, build…) no están en la cadena de <code>prepare</code>: son interactivas, corren cuando tú lo pides, y sus precondiciones las hace cumplir el manifiesto y los hooks.</p></div>
   </div>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>.nexus/_state.yaml</code>, verificación de traspaso de <code>inventory</code></span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>.nexus/_state.yaml</code>, verificación de traspaso de <code>inventory</code></span></div>
 <pre>pipeline:
   inventory:
     status: done
@@ -1239,9 +1239,9 @@ seguridad                  3/6            6/6</pre>
 
   <h4>Conjeturar primero <span class="chip">medir sin hipótesis es divagar</span></h4>
   <p>Una investigación sin hipótesis que la acote <strong>no termina: se abandona</strong>. Por eso el análisis arranca conjeturando (la explicación más simple del síntoma, barata y escrita para ser matada) y recién después investiga, con una regla dura: <strong>cada lectura declara qué hipótesis intenta refutar</strong>. Si no puedes nombrarla, no hagas la lectura. El lazo busca lo que <em>mata</em> la conjetura, no lo que la confirma. Cada hipótesis muerta se guarda con la evidencia que la mató. Y hay tope: <strong>tres refutaciones y se para</strong>: un cuarto intento no converge, lo que falta es reproducir.</p>
-  <p>Así se ve en un bug real del piloto. Lo interesante no es la hipótesis que ganó: es la que se descartó <em>mal</em> y luego se corrigió.</p>
+  <p>Así se ve en un bug real del proyecto de referencia. Lo interesante no es la hipótesis que ganó: es la que se descartó <em>mal</em> y luego se corrigió.</p>
   <div class="ex">
-    <div class="exlabel"><b>del piloto</b><span><code>BUG-DISPATCHER-NO-CORRE-SIN-EXPLICAR.md</code>, sección "Descartado"</span></div>
+    <div class="exlabel"><b>del proyecto de referencia</b><span><code>BUG-DISPATCHER-NO-CORRE-SIN-EXPLICAR.md</code>, sección "Descartado"</span></div>
 <pre>- "Existe un septimo camino oculto que salta _classify_intent", refutada. El primer
   intento de repro (reconstruyendo _last_executed.inputs_keys=["subcentro"], un valor
   INCORRECTO) hizo que el spy SI se disparara, llevando a descartar esto por error de
@@ -1475,7 +1475,7 @@ control-de-skills · S4 Vuelta completa 60% · global 86% · bloqueos 1 · DoD 3
   <h4>Límites declarados</h4>
   <ul>
     <li><strong>Un solo evaluador, un repo piloto.</strong> Todo lo medido viene de ahí. Es el límite principal y está en su propio registro de auditoría. <span class="tag e">[E]</span></li>
-    <li><strong>Ninguna regla con sello humano todavía.</strong> 0 de 273 <code>architect_verified</code> en el piloto. El conocimiento es de grado cognitivo; el externo falta.</li>
+    <li><strong>Ninguna regla con sello humano todavía.</strong> 0 de 273 <code>architect_verified</code> en el proyecto de referencia. El conocimiento es de grado cognitivo; el externo falta.</li>
     <li><strong>Dos niveles de la jerarquía son referencia, no enforcement.</strong> El protocolo de sesión (POE) y la Regla Cero se leen; no se hacen cumplir.</li>
     <li><strong>El charter casi no se usa.</strong> 1 de 9 proyectos. El mecanismo está vivo e inerte.</li>
     <li><strong>El sensor de uso es frágil por diseño.</strong> Depende de un campo interno de Claude Code. Está registrado como volátil, con la versión en que se observó.</li>
@@ -1517,6 +1517,22 @@ dbt             additive   warehouse/dbt_project.yml        <i># aporta el linaj
     confirmar <strong>por firma y no por dependencia</strong>: Airflow llega en la imagen del contenedor, as&iacute;
     que su nombre no aparece en ning&uacute;n manifiesto, pero sus DAGs est&aacute;n a la vista.</figcaption>
   </div>
+
+
+  <p>Estos son los siete perfiles que trae una instalación, y el papel de cada uno. El <strong>base</strong> es el respaldo del lenguaje cuando ningún primario confirma; el <strong>primario</strong> gana por prioridad y solo hay uno por lenguaje; los <strong>aditivos</strong> se suman todos los que confirmen, sin competir entre sí.</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Perfil</th><th>Papel</th><th>Reglas de estado</th><th>Reglas de linaje</th><th>Qué aporta</th></tr></thead>
+    <tbody>
+      <tr><td><code>sql</code></td><td>base</td><td><strong>8</strong></td><td><strong>8</strong></td><td>Tablas, vistas, vistas materializadas, procedimientos, funciones, secuencias, tipos y eventos programados. Cinco dialectos con su detección</td></tr>
+      <tr><td><code>dbt</code></td><td>aditivo</td><td>2</td><td>2</td><td>Modelos y el linaje declarado por <code>ref()</code> y <code>source()</code>, que es linaje explícito y no inferido</td></tr>
+      <tr><td><code>python-airflow</code></td><td>aditivo</td><td>2</td><td>3</td><td>DAGs, tareas declaradas en YAML, tablas destino y rutas de almacenamiento</td></tr>
+      <tr><td><code>python</code></td><td>base</td><td>0</td><td>0</td><td>Respaldo del lenguaje: un proyecto Python sin framework web deja de caer en "stack desconocido"</td></tr>
+      <tr><td><code>python-fastapi</code></td><td>primario</td><td>0</td><td>0</td><td>Endpoints, dependencias y middlewares</td></tr>
+      <tr><td><code>python-flask</code></td><td>primario</td><td>0</td><td>0</td><td>Rutas y blueprints</td></tr>
+      <tr><td><code>node-express</code></td><td>primario</td><td>0</td><td>0</td><td>Rutas y middlewares de Express</td></tr>
+    </tbody>
+  </table></div>
+  <figcaption>Los tres primeros son los que nacieron para almacenes de datos: <strong>18 reglas de estado y 13 de linaje</strong> entre ellos. Los cuatro de abajo ya existían y no se tocaron. Un perfil nuevo no reemplaza nada: se agrega al índice y el resto sigue igual. <span class="tag e">[E]</span></figcaption>
 
   <h4>Unidades de estado y aristas de datos <span class="chip">schema v3</span></h4>
   <p>Un perfil puede declarar ahora qu&eacute; es una <strong>unidad de estado</strong> (tabla, vista,
@@ -1730,6 +1746,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
     <code>health</code> valida, más 7 acompañantes, que cooperan sin contrato de fase. El manifiesto
     tiene 35 filas porque incluye dos entradas de skills externas que conviven con NEXUS, y no cuenta
     el alias <code>nexus</code>, que no es una skill sino un atajo a <code>entrypoint</code>.</p>
+    <p>Y un tercero que importa al instalar: <strong>el instalador entrega 32</strong>, no 34. El filtro copia <code>skills/nexus*</code>, así que dos acompañantes que no llevan ese prefijo existen en el repositorio y no llegan a una instalación nueva. Es deliberado y está medido sobre una instalación limpia, pero conviene saberlo antes de buscarlas.</p>
     <p>Ninguno de esos conteos se escribe a mano: salen de comparar el manifiesto contra el disco, y
     hay un check que falla si difieren. <span class="tag e">[E]</span></p>
   </div>
@@ -1843,7 +1860,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 
 <footer>
   <div class="wrap" style="padding:0">
-    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 31 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del piloto y del propio framework, sin retocar
+    Guía de NEXUS · NEXUS-CORE v1.29.0 · estado al 31 de agosto de 2026 &nbsp;·&nbsp; <span class="tag e">[E]</span> medido &nbsp;·&nbsp; <span class="tag i">[I]</span> inferido &nbsp;·&nbsp; <span class="tag h">[H]</span> hipótesis &nbsp;·&nbsp; ejemplos del proyecto de referencia y del propio framework, sin retocar
   </div>
 </footer>
 
