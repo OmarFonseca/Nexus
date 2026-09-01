@@ -60,3 +60,7 @@ filas:
   # el mapa de INSTALL.md se compara a mano contra una instalacion limpia
   B44: {verifica: manual}
   B42: {verifica: "nexus/tools/check_firmas.py"}
+  # el sello del texto medido vive en EVAL_escalera-banco.md; cruzarlo contra la
+  # plantilla instalada es mecanizable y todavia no esta hecho
+  B45: {verifica: ninguno}
+

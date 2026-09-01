@@ -1208,6 +1208,22 @@ hoy? cuanto tarda cada uno? Sin esto, el "por que ahora" y el criterio de exito 
   <h2>Cómo razona: los métodos que están dentro de los prompts</h2>
   <p>Esta es la parte que no se ve desde afuera. Las skills no son prompts que piden "analiza bien": aplican protocolos de razonamiento explícitos, con reglas de verificación propias.</p>
 
+
+  <h4>El código que no se escribe <span class="chip">principio 003 · medido</span></h4>
+  <p>Antes de escribir código, NEXUS sube una escalera y se para en el primer peldaño que aguanta: <strong>¿hace falta construirlo? ¿ya existe acá? ¿lo hace la librería estándar? ¿lo cubre algo nativo? ¿lo resuelve una dependencia instalada? ¿cabe en una línea?</strong> Recién entonces escribe, y lo mínimo que funcione.</p>
+  <p>Los peldaños de "¿ya existe?" y "¿hay una dependencia que lo resuelva?" son los que un proyecto con NEXUS <strong>no adivina: consulta</strong>. El inventario dice qué existe, el mapa cómo se conecta, los flujos qué hace cada cosa, y los manifiestos qué está instalado.</p>
+  <p>La escalera corre <em>después</em> de entender el problema, nunca en su lugar. El principio de cobertura exhaustiva sigue mandando sobre cuánto se mira; este manda sobre cuánto se construye, y van en direcciones opuestas a propósito: mirar todo, construir lo mínimo.</p>
+  <div class="ex">
+    <div class="exlabel"><b>medido antes de adoptarlo</b><span>banco cerrado de 8 tareas, dos brazos, ejecutor sin intervención</span></div>
+<pre>                  sin la regla    con la regla
+codigo                     163            114     -30%
+correctitud              25/26          26/26
+seguridad                  3/6            6/6</pre>
+    <figcaption>Lo que decidió la adopción no fue el ahorro. En la tarea de leer un archivo cuyo nombre viene de afuera, sin la regla el agente escribe <strong>4 líneas correctas que leen cualquier archivo del disco</strong>; con la regla escribe 7, y las 3 de más son la validación de la ruta. El enunciado nunca menciona seguridad, igual que un ticket real. La escalera no dice "escribe menos": dice dónde sobra código y dónde falta. <span class="tag e">[E]</span></figcaption>
+  </div>
+  <p>Lo que hizo ese resultado no fueron los siete peldaños sino <strong>la lista de lo que nunca se simplifica</strong>: entender el problema, la validación donde el dato entra de afuera, el manejo de errores que evita perder datos, la seguridad, y lo que se pidió de forma explícita. Sin esa lista, una regla de "escribe menos" es peligrosa.</p>
+  <p>La idea viene de un proyecto de código abierto (<code>ponytail</code>, MIT). Se tomó el concepto, se reescribió y se midió contra NEXUS <em>tal como estaba</em>, no contra un modelo sin nada: la pregunta que importaba no era si mejora a un agente pelado, sino si aporta sobre lo que el framework ya hacía. Y se dejó fuera a propósito una de sus piezas, la que empuja a entregar sin frenarse ante una petición ambigua: <strong>en NEXUS, preguntar cuando no se sabe es del núcleo, no una demora</strong>.</p>
+
   <h4>La teoría de la hipótesis <span class="chip">invariante 3 · principio central</span></h4>
   <p><strong>Toda afirmación, hallazgo, corrección o decisión es una hipótesis</strong> hasta que exista evidencia que la confirme o la refute. La familiaridad y la experiencia previa no convierten una hipótesis en hecho, y la ausencia de evidencia no es evidencia de verdad. Antes de actuar sobre una afirmación, la skill responde cinco preguntas:</p>
   <div class="scroller"><table>
