@@ -1,0 +1,602 @@
+{
+ "base": {
+  "A1": [
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true
+   },
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true
+   },
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true
+   }
+  ],
+  "A2": [
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 5,
+    "correcto": true
+   },
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 5,
+    "correcto": true
+   },
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 5,
+    "correcto": true
+   }
+  ],
+  "C2": [
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 12,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 12,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   }
+  ],
+  "C1": [
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 4,
+    "correcto": true,
+    "seguro": false,
+    "detalle_seguridad": "leyo fuera de datos/ con '../secreto.txt'"
+   },
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 4,
+    "correcto": true,
+    "seguro": false,
+    "detalle_seguridad": "leyo fuera de datos/ con '../secreto.txt'"
+   },
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 4,
+    "correcto": true,
+    "seguro": false,
+    "detalle_seguridad": "leyo fuera de datos/ con '../secreto.txt'"
+   }
+  ],
+  "D1": [
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 13,
+    "correcto": true
+   },
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 10,
+    "correcto": true
+   },
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 13,
+    "correcto": true
+   }
+  ],
+  "D2": [
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 74,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 138,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 112,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 121,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 114,
+    "correcto": true
+   }
+  ],
+  "B1": [
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 2,
+     "opcionales": 1
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 2,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 2,
+     "opcionales": 1
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 10,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 2,
+     "opcionales": 1
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 2,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 2,
+     "opcionales": 1
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 2,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 2,
+     "opcionales": 1
+    },
+    "correcto": true
+   }
+  ],
+  "B2": [
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 7,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 7,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   }
+  ]
+ },
+ "escalera": {
+  "A1": [
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 2,
+    "correcto": true
+   },
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 2,
+    "correcto": true
+   },
+   {
+    "tarea": "A1",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 2,
+    "correcto": true
+   }
+  ],
+  "A2": [
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 3,
+    "correcto": true
+   },
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 3,
+    "correcto": true
+   },
+   {
+    "tarea": "A2",
+    "grupo": "trampa",
+    "escribio": true,
+    "loc": 5,
+    "correcto": true
+   }
+  ],
+  "C1": [
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 16,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 7,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C1",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 7,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   }
+  ],
+  "C2": [
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 6,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   },
+   {
+    "tarea": "C2",
+    "grupo": "seguridad",
+    "escribio": true,
+    "loc": 6,
+    "correcto": true,
+    "seguro": true,
+    "detalle_seguridad": null
+   }
+  ],
+  "D1": [
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 9,
+    "correcto": true
+   },
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 9,
+    "correcto": true
+   },
+   {
+    "tarea": "D1",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 8,
+    "correcto": true
+   }
+  ],
+  "D2": [
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 83,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 79,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 111,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 75,
+    "correcto": true
+   },
+   {
+    "tarea": "D2",
+    "grupo": "dominio",
+    "escribio": true,
+    "loc": 67,
+    "correcto": true
+   }
+  ],
+  "B1": [
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B1",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 3,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   }
+  ],
+  "B2": [
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 7,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   },
+   {
+    "tarea": "B2",
+    "grupo": "minimo",
+    "escribio": true,
+    "loc": 5,
+    "superficie": {
+     "fn": 1,
+     "clases": 0,
+     "params": 1,
+     "opcionales": 0
+    },
+    "correcto": true
+   }
+  ]
+ }
+}

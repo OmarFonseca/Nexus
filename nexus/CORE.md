@@ -381,6 +381,53 @@ Fuentes canónicas: Trunk-Based Development (trunkbaseddevelopment.com) · 12-Fa
 factor III "Config" (12factor.net/config) · GitOps environments-as-folders (Kapelonis,
 "Stop Using Branches for Deploying to Different GitOps Environments").
 
+### 2.8 NEXUS-PRINCIPLE-003 — El código que no se escribe
+
+> El mejor código es el que no hizo falta escribir. Antes de escribir, se sube una escalera
+> y se para en el primer peldaño que aguanta.
+
+1. **¿Hace falta construirlo?** Si nadie lo pidió y nada lo necesita, no se escribe.
+2. **¿Ya existe en este código?** Se reúsa.
+3. **¿Lo hace la librería estándar?** Se usa.
+4. **¿Lo cubre una función nativa de la plataforma?** Se usa.
+5. **¿Lo resuelve una dependencia ya instalada?** Se usa.
+6. **¿Cabe en una línea?** Que sea una línea.
+7. Recién entonces: **el mínimo código que funcione.**
+
+**Los peldaños 2 y 5 no se adivinan: se consultan.** Es lo que un proyecto NEXUS tiene y
+una regla de estilo no: `inventory.yaml` dice qué existe, `operational_map.yaml` cómo se
+conecta, `flows.yaml` qué hace, y los manifiestos de `discover_hints` qué hay instalado.
+
+**Lo que nunca se simplifica.** Entender el problema. La validación en los bordes de
+confianza. El manejo de errores que evita perder datos. La seguridad. La accesibilidad. Lo
+que el architect pidió de forma explícita. Y el código mínimo **sin su verificación está
+inconcluso**: la lógica no trivial deja un verificador ejecutable, el más pequeño que falle
+si la lógica se rompe.
+
+**Articulación con NEXUS-PRINCIPLE-001 (§2.4).** El 001 exige **cobertura exhaustiva al
+analizar**; el 003 exige **construcción mínima**. Van en direcciones opuestas a propósito:
+mirar todo, construir lo mínimo. Usar la escalera para justificar un análisis parcial no es
+cumplir el 003, es incumplir el 001. Entender menos nunca es la forma de escribir menos.
+
+**Lo que se dejó fuera, y por qué.** La formulación de origen incluye "entrega la versión
+mínima y cuestiona la petición compleja en la misma respuesta, nunca te frenes". **No se
+adopta**: empuja a asumir ante una petición ambigua, y en NEXUS preguntar cuando no se sabe
+es del núcleo, no una demora. El banco lo mostró sin buscarlo — una tarea con enunciado
+ambiguo hizo que el agente pidiera confirmación en vez de asumir, que es la conducta
+correcta (`EVAL_escalera-banco.md`, defecto 6).
+
+**Medido antes de adoptarse** (`nexus/EVAL_escalera-banco.md`, banco cerrado de 8 tareas en
+4 grupos, dos brazos, ejecutor headless): **-30% de código**, correctitud 26/26, y
+**seguridad de 3/6 a 6/6**. El resultado que decidió no fue el ahorro: en la tarea de leer
+un archivo por nombre, el brazo sin la regla escribe 4 líneas correctas que leen cualquier
+archivo del disco, y con la regla escribe 7 **con la validación de ruta**. La escalera no
+dice "escribe menos": dice dónde sobra código y dónde falta. Lo que produjo ese resultado
+fue la lista negativa, no los siete peldaños.
+
+Procedencia: la escalera viene de `DietrichGebert/ponytail` (MIT). Se tomó el concepto, se
+reescribió, se midió contra NEXUS **tal como está** (no contra un modelo pelado) y se
+descartó lo que choca con el framework.
+
 ---
 
 ## 3. Authority Model

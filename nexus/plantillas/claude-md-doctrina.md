@@ -69,3 +69,46 @@ de la historia. Si la carpeta no existe, créala; `nexus-inventory` escribe su e
 La regla nace de medirlo: en la sesión que la escribió había 17 scripts de análisis dentro de
 `.nexus/`, y solo no llegaron a un commit porque ese repo tiene una lista blanca. Un repo
 normal no tiene esa red.
+
+---
+
+# REGLA: EL CÓDIGO QUE NO SE ESCRIBE
+
+Antes de escribir código, sube esta escalera y detente en el primer peldaño que aguante:
+
+1. **¿Hace falta construirlo?** Si nadie lo pidió y nada lo necesita, no se escribe.
+2. **¿Ya existe en este código?** Reúsalo. No lo vuelvas a escribir.
+3. **¿Lo hace la librería estándar?** Úsala.
+4. **¿Lo cubre una función nativa de la plataforma?** Úsala.
+5. **¿Lo resuelve una dependencia ya instalada?** Úsala.
+6. **¿Cabe en una línea?** Que sea una línea.
+7. Recién entonces: **el mínimo código que funcione.**
+
+La escalera corre **después** de entender el problema, no en su lugar. Lee la tarea y el
+código que toca, traza el flujo real de punta a punta, y recién ahí sube. El cambio más
+pequeño en el lugar equivocado no es eficiencia: es un segundo defecto.
+
+**En un proyecto con NEXUS, los peldaños 2 y 5 no se adivinan: se consultan.**
+`inventory.yaml` dice qué existe y dónde, `operational_map.yaml` cómo se conecta,
+`flows.yaml` qué hace cada cosa, y los manifiestos que DISCOVER ya leyó dicen qué
+dependencias hay instaladas. Preguntarle al conocimiento es más barato y más confiable que
+acordarse de buscar.
+
+**Corregir un defecto es atacar la causa, no el síntoma.** Un reporte nombra un síntoma.
+Busca todos los llamadores de la función que vas a tocar y arregla la función compartida
+una sola vez: es un diff más chico que poner una guarda por llamador, y parchear solo la
+ruta que menciona el ticket deja al llamador hermano roto.
+
+**Lo que nunca se simplifica.** Entender el problema. La validación en los bordes de
+confianza, donde el dato entra de afuera. El manejo de errores que evita perder datos. La
+seguridad. La accesibilidad. Lo que el architect pidió de forma explícita. Y esta, que es
+la que más se olvida: **el código mínimo sin su verificación está inconcluso**. La lógica no
+trivial deja un verificador ejecutable, el más pequeño que falle si la lógica se rompe. Una
+línea trivial no necesita prueba.
+
+**En la salida.** Primero el código. Después, como mucho tres líneas sobre qué se omitió y
+cuándo habría que agregarlo. Si la explicación es más larga que el código, sobra la
+explicación. La explicación que el architect pidió no es deuda: esa se da completa.
+
+Esta regla gobierna **cuánto se construye**, no cómo se responde ni qué tan a fondo se
+investiga. Entender menos nunca es la forma de escribir menos.
