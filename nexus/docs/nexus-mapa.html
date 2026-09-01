@@ -1,0 +1,258 @@
+<title>Dónde vive NEXUS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  :root{
+    --papel:#EEF1F4;      --punto:#C9D2DA;      --tarjeta:#FFFFFF;
+    --tinta:#16212B;      --medio:#5D6C7B;      --linea:#D6DDE4;
+    --crea:#F2C230;       --comparte:#2E9E8F;   --nada:#AEB9C4;
+    --acento:#E4572E;
+    --crea-suave:#FDF3D4; --comparte-suave:#DCF0ED; --nada-suave:#E8ECEF;
+    --sombra:0 1px 2px rgba(22,33,43,.05), 0 8px 24px -12px rgba(22,33,43,.18);
+    --display:"Bricolage Grotesque",Georgia,serif;
+    --texto:"Archivo",system-ui,-apple-system,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --papel:#101820;    --punto:#26333F;      --tarjeta:#18232D;
+      --tinta:#E7EDF2;    --medio:#93A3B1;      --linea:#26333F;
+      --crea:#F2C230;     --comparte:#3FBBA9;   --nada:#5D6C7B;
+      --acento:#FF7A4F;
+      --crea-suave:#33290C;--comparte-suave:#0E2E2A;--nada-suave:#1E2A34;
+      --sombra:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --papel:#101820;      --punto:#26333F;      --tarjeta:#18232D;
+    --tinta:#E7EDF2;      --medio:#93A3B1;      --linea:#26333F;
+    --crea:#F2C230;       --comparte:#3FBBA9;   --nada:#5D6C7B;
+    --acento:#FF7A4F;
+    --crea-suave:#33290C; --comparte-suave:#0E2E2A;--nada-suave:#1E2A34;
+    --sombra:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--papel); color:var(--tinta);
+    font-family:var(--texto); font-size:16px; line-height:1.55;
+    background-image:radial-gradient(var(--punto) 1.2px, transparent 1.2px);
+    background-size:26px 26px; background-position:-13px -13px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .lienzo{max-width:1080px; margin:0 auto; padding:48px 20px 96px}
+
+  header{margin:8px 0 44px}
+  .kicker{
+    font-family:var(--mono); font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--medio); margin:0 0 10px
+  }
+  h1{
+    font-family:var(--display); font-weight:800; font-size:clamp(34px,6vw,60px);
+    line-height:1.02; margin:0 0 14px; letter-spacing:-.02em; text-wrap:balance;
+  }
+  .bajada{font-size:clamp(16px,2vw,19px); color:var(--medio); max-width:60ch; margin:0}
+
+  /* leyenda de propiedad: el codigo de color es el contenido, no decoracion */
+  .leyenda{display:flex; flex-wrap:wrap; gap:10px; margin:26px 0 0}
+  .chip{
+    display:inline-flex; align-items:center; gap:8px; padding:7px 13px 7px 10px;
+    background:var(--tarjeta); border:1px solid var(--linea); border-radius:999px;
+    font-size:13px; font-weight:500; box-shadow:var(--sombra);
+  }
+  .punto{width:11px; height:11px; border-radius:3px; flex:none}
+  .p-crea{background:var(--crea)} .p-comparte{background:var(--comparte)} .p-nada{background:var(--nada)}
+
+  /* tarjetas de la pizarra */
+  .bloque{position:relative; margin:0 0 18px}
+  .cinta{
+    display:inline-block; transform:rotate(-.7deg);
+    background:var(--tinta); color:var(--papel); font-family:var(--mono);
+    font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    padding:6px 14px; border-radius:3px; margin:0 0 -8px 22px; position:relative; z-index:2;
+  }
+  .tarjeta{
+    background:var(--tarjeta); border:1px solid var(--linea); border-radius:14px;
+    box-shadow:var(--sombra); padding:26px 24px 22px; position:relative;
+  }
+  .tarjeta h2{
+    font-family:var(--display); font-weight:600; font-size:clamp(20px,3vw,26px);
+    margin:0 0 6px; letter-spacing:-.01em; text-wrap:balance;
+  }
+  .tarjeta .nota{color:var(--medio); font-size:15px; margin:0 0 20px; max-width:66ch}
+
+  /* el arbol */
+  .arbol{
+    font-family:var(--mono); font-size:13.5px; line-height:1.85;
+    overflow-x:auto; margin:0; padding:18px 16px; white-space:pre;
+    background:var(--papel); border:1px solid var(--linea); border-radius:10px;
+  }
+  .arbol b{font-weight:600; color:var(--tinta)}
+  .arbol i{font-style:normal; color:var(--medio)}
+  .r{color:var(--crea); font-weight:600}
+  .g{color:var(--comparte); font-weight:600}
+  .n{color:var(--nada); font-weight:600}
+  .a{color:var(--acento); font-weight:600}
+
+  /* conector entre tarjetas */
+  .conector{
+    height:42px; margin:0 0 0 46px; border-left:2px dashed var(--medio);
+    opacity:.5; position:relative;
+  }
+  .conector::after{
+    content:""; position:absolute; left:-5px; bottom:-1px;
+    width:9px; height:9px; border-right:2px solid var(--medio);
+    border-bottom:2px solid var(--medio); transform:rotate(45deg);
+  }
+
+  .pie{
+    margin:44px 0 0; padding:20px 22px; background:var(--tarjeta);
+    border:1px solid var(--linea); border-radius:14px; box-shadow:var(--sombra);
+    color:var(--medio); font-size:14.5px;
+  }
+  .pie strong{color:var(--tinta)}
+  .medido{
+    display:inline-block; font-family:var(--mono); font-size:11px; font-weight:600;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--comparte);
+    border:1px solid var(--comparte); border-radius:4px; padding:2px 7px;
+    margin-left:8px; vertical-align:2px;
+  }
+  @media (max-width:640px){
+    .lienzo{padding:32px 14px 64px}
+    .arbol{font-size:11.5px}
+    .conector{margin-left:26px}
+  }
+</style>
+
+<div class="lienzo">
+
+  <header>
+    <p class="kicker">Claude Code · NEXUS</p>
+    <h1>Dónde vive NEXUS</h1>
+    <p class="bajada">Cuatro mapas para entender qué se instala en tu máquina, qué toca de lo que ya tenías, qué deja en tus proyectos, y cómo se usa un día cualquiera.</p>
+    <div class="leyenda">
+      <span class="chip"><span class="punto p-crea"></span> lo crea NEXUS, es todo suyo</span>
+      <span class="chip"><span class="punto p-comparte"></span> lo comparte, escribe solo en su bloque</span>
+      <span class="chip"><span class="punto p-nada"></span> no lo toca</span>
+    </div>
+  </header>
+
+  <div class="bloque">
+    <span class="cinta">Mapa 1 de 4</span>
+    <div class="tarjeta">
+      <h2>Qué usa Claude Code en tu máquina</h2>
+      <p class="nota">Antes de NEXUS. Claude Code crea una carpeta en tu disco y ahí guarda todo. No es un servicio remoto: es esto.</p>
+<pre class="arbol"><b>~/.claude/</b>                    <i>la carpeta que Claude crea en tu disco</i>
+│
+├── <b>settings.json</b>             <i>configuración: hooks, tema, plugins activos</i>
+├── <b>CLAUDE.md</b>                 <i>instrucciones que Claude lee en TODO proyecto</i>
+│
+├── <b>skills/</b>                   <i>capacidades que invocas con /nombre</i>
+├── <b>commands/</b>                 <i>tus comandos propios</i>
+├── <b>plugins/</b>                  <i>extensiones instaladas</i>
+│
+├── <b>projects/</b>                 <i>tus conversaciones y tu memoria, por proyecto</i>
+├── <b>history.jsonl</b>             <i>historial de lo que escribiste</i>
+└── <b>.credentials.json</b>         <i>tu sesión</i></pre>
+    </div>
+  </div>
+
+  <div class="conector"></div>
+
+  <div class="bloque">
+    <span class="cinta">Mapa 2 de 4</span>
+    <div class="tarjeta">
+      <h2>Qué de eso usa NEXUS, y qué hace</h2>
+      <p class="nota">Instalar NEXUS toca cuatro rutas y ni una más. Lo demás queda intacto.<span class="medido">medido sobre una instalación limpia</span></p>
+<pre class="arbol"><b>~/.claude/</b>
+│
+├── <span class="r">[ CREA · todo suyo ]</span>
+│   ├── <b>nexus/</b>                <i>el cerebro: núcleo, contratos, 7 perfiles de stack,</i>
+│   │                        <i>guías, plantillas y herramientas de verificación</i>
+│   ├── <b>skills/nexus-*/</b>       <i>las 32 skills (inventory, discover, map, extract...)</i>
+│   └── <b>hooks/</b>                <i>15 guardias que se disparan solos: al editar,</i>
+│                            <i>al abrir sesión, y antes de cada commit</i>
+│
+├── <span class="g">[ COMPARTE · escribe solo dentro de su bloque firmado ]</span>
+│   ├── <b>settings.json</b>         <i>agrega 17 entradas de hook. Respeta las tuyas</i>
+│   │                        <i>y hace respaldo antes de escribir</i>
+│   └── <b>CLAUDE.md</b>             <i>inyecta un bloque NEXUS:BEGIN ... NEXUS:END</i>
+│                            <i>con su doctrina. Fuera del bloque no toca nada</i>
+│
+└── <span class="n">[ NO TOCA ]</span>
+    ├── <b>projects/</b>             <i>tus conversaciones y tu memoria</i>
+    ├── <b>plugins/  commands/</b>   <i>tus extensiones</i>
+    ├── <b>skills/</b>               <i>las tuyas: el filtro solo copia nexus-*</i>
+    └── <b>.credentials.json</b>     <i>tu sesión</i></pre>
+    </div>
+  </div>
+
+  <div class="conector"></div>
+
+  <div class="bloque">
+    <span class="cinta">Mapa 3 de 4</span>
+    <div class="tarjeta">
+      <h2>Qué deja NEXUS dentro de un proyecto</h2>
+      <p class="nota">Acá está la idea que más importa: el conocimiento se versiona y viaja con el repositorio. Quien clona hereda lo que el equipo ya entendió, en vez de arrancar de cero.</p>
+<pre class="arbol"><b>tu-repositorio/</b>
+│
+├── <span class="r">.nexus/</span>                  <i>el conocimiento del proyecto</i>
+│   ├── <b>inventory.yaml</b>        <i>qué existe y dónde</i>
+│   ├── <b>operational_map.yaml</b>  <i>cómo se conecta</i>
+│   ├── <b>flows.yaml</b>            <i>qué hace cada flujo, de punta a punta</i>
+│   ├── <b>registry/</b>             <i>las reglas de negocio, congeladas</i>
+│   ├── <b>coverage_ledger.yaml</b>  <i>qué está modelado y qué no</i>
+│   │
+│   │                        <span class="r">▲ todo lo de arriba SE VERSIONA</span>
+│   │                        <span class="n">▼ esto no: es de una persona</span>
+│   │
+│   └── <b>_plan-*.md  _handoff.md</b>  <i>el estado de tu sesión</i>
+│
+├── <span class="g">.gitignore</span>               <i>bloque firmado: qué se ignora y qué no</i>
+├── <span class="g">CLAUDE.md</span>                <i>bloque firmado: estado del proyecto y routing</i>
+├── <b>PROYECTO.md</b>              <i>el charter, cuando se usa</i>
+└── <b>solo_temporal/</b>           <i>tus scripts de análisis: fuera del repositorio</i></pre>
+    </div>
+  </div>
+
+  <div class="conector"></div>
+
+  <div class="bloque">
+    <span class="cinta">Mapa 4 de 4</span>
+    <div class="tarjeta">
+      <h2>Cómo se usa un día cualquiera</h2>
+      <p class="nota">Primero se prepara el terreno, una sola vez. Después se entra por lo que quieres hacer, no por el nombre de la herramienta.</p>
+<pre class="arbol"><b>Trabajo con NEXUS</b>
+│
+├── <span class="a">Repositorio nuevo · NEXUS todavía no sabe nada</span>
+│   ├── <b>/nexus</b>                <i>¿qué sabe de este proyecto? Solo lectura</i>
+│   └── <b>/nexus-prepare</b>        <i>prepara el terreno: encadena el pipeline</i>
+│       ├── <b>inventory</b>         <i>qué existe y dónde        (mecánico)</i>
+│       ├── <b>discover</b>          <i>qué arquitectura tiene    (cognitivo)</i>
+│       ├── <b>map</b>               <i>cómo se conecta</i>
+│       ├── <b>extract</b>           <i>qué hace cada flujo</i>
+│       ├── <b>audit</b>             <i>coherencia entre lo modelado</i>
+│       └── <b>registry</b>          <i>congela las reglas de negocio</i>
+│
+├── <span class="a">Con el terreno listo · se entra por la intención</span>
+│   ├── <i>"algo se rompió"</i>         →  <b>/nexus-fix</b>
+│   ├── <i>"qué cambió"</i>             →  <b>/nexus-sentinel</b>
+│   ├── <i>"quiero agregar X"</i>       →  <b>/nexus-design</b> → <b>/nexus-build</b>
+│   ├── <i>"¿esto está bien?"</i>       →  <b>/nexus-validate</b>
+│   ├── <i>"¿dónde está X?"</i>         →  <b>/nexus-trace</b>
+│   ├── <i>"¿qué toca este cambio?"</i> →  <b>/nexus-impact</b>
+│   └── <i>"¿cómo vamos?"</i>           →  <b>/nexus</b>
+│
+└── <span class="a">Sin que nadie lo pida</span>
+    ├── <b>los hooks</b>             <i>vigilan cada edición mientras trabajas</i>
+    └── <b>el pre-commit</b>         <i>corre 7 verificaciones antes de cada commit</i></pre>
+    </div>
+  </div>
+
+  <div class="pie">
+    <strong>Lo que no se ve en estos mapas.</strong> NEXUS no sube tu código a ningún lado ni lo comparte: trabaja sobre el repositorio que ya tienes en tu disco. No hace commits ni push por su cuenta. Y todo lo que escribe en un archivo que no es suyo va dentro de un bloque firmado que se puede quitar con un comando, dejando el archivo como estaba.
+  </div>
+
+</div>
