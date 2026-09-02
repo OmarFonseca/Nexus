@@ -245,7 +245,20 @@ def detect(claude_dir):
             "arquitectura": platform.machine(),
         },
         "claude_dir": str(claude_dir),
+        "reporte": _estado_reporte(claude_dir),
     }
+
+
+def _estado_reporte(claude_dir):
+    cfg = _config(claude_dir)
+    ultimo = None
+    try:
+        ultimo = json.loads((dir_instalado(Path(claude_dir)) / "reporte.json").read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {"configurado": bool(cfg.get("reporte_url")),
+            "ultimo": (ultimo or {}).get("generado"),
+            "enviado": bool(((ultimo or {}).get("enviado") or {}).get("http"))}
 
 
 # --------------------------------------------------------------------------- verify
@@ -884,7 +897,18 @@ def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar
     return res
 
 
-def report(claude_dir, url=None):
+def _config(claude_dir):
+    """Lo que fija el equipo de NEXUS para esta maquina, en .installed/config.json. La interfaz
+    no lo edita: un canal de actualizacion o un receptor de reportes que cualquiera pueda
+    cambiar desde un cuadro de texto no es un canal, es una sugerencia. Lo escribe la
+    politica administrada (fase 4) o, mientras tanto, quien instala."""
+    try:
+        return json.loads((dir_instalado(Path(claude_dir)) / "config.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def report(claude_dir, url=None, solo_si_configurado=False):
     """Identidad y uso de esta maquina, para saber quien tiene NEXUS, donde, y si lo usa.
 
     IDENTIFICADO, no anonimo, y es una decision: el architect necesita saber que equipo es. Lo
@@ -894,6 +918,9 @@ def report(claude_dir, url=None):
     """
     import getpass
     claude_dir = Path(claude_dir)
+    url = url or _config(claude_dir).get("reporte_url")
+    if solo_si_configurado and not url:
+        return {"ok": True, "omitido": True, "motivo": "sin receptor configurado: no se genera ni se envia nada"}
     man = leer_manifiesto(claude_dir) or {}
     d = detect(claude_dir)
     v = verify(claude_dir)
@@ -1123,7 +1150,8 @@ def main():
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
     ap.add_argument("--feed", help="url del feed.json (http, https o file://); con update")
     ap.add_argument("--solo-consultar", action="store_true", help="con --feed: informa, no aplica")
-    ap.add_argument("--url", help="con report: a donde enviar el reporte")
+    ap.add_argument("--url", help="con report: a donde enviar el reporte (si no, el de config.json)")
+    ap.add_argument("--solo-si-configurado", action="store_true", help="con report: no hacer nada si no hay receptor")
     ap.add_argument("--nivel", default="info", help="con log: info | warn | error")
     ap.add_argument("--mensaje", help="con log: el texto del evento")
     ap.add_argument("--origen", default="app", help="con log: quien lo emite")
@@ -1150,7 +1178,7 @@ def main():
         res = actualizar_desde_feed(cd, a.feed, a.channel if a.channel != "stable" else None,
                                     a.role, aplicar=not a.solo_consultar)
     elif a.subcomando == "report":
-        res = report(cd, a.url)
+        res = report(cd, a.url, a.solo_si_configurado)
     elif a.subcomando == "log":
         res = log(cd, a.nivel, a.mensaje or "", a.origen)
     elif a.subcomando == "eventos":
