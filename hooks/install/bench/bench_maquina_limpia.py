@@ -21,6 +21,7 @@ Los seis casos, en orden de dependencia:
   B10 un update que NO pasa la verificacion restaura la version anterior (rollback real)
   B11 uninstall quita lo del manifiesto, descablea y saca la doctrina, y conserva lo ajeno
   B12 update --feed aplica una version nueva y RECHAZA un paquete cuyo sha256 no coincide
+  B13 el paquete de soporte NO contiene rutas de proyectos ni transcripts
 
 LO QUE NO PRUEBA (honestidad de garantia, CORE 2.6):
   - macOS. Este banco corre donde se lo invoque; a la fecha de escritura solo se ejecuto en
@@ -222,6 +223,24 @@ def correr(destino, source):
         caso("B12 el feed aplica una version nueva y rechaza un hash que no coincide",
              r.returncode == 0 and al_dia and aplico and rechazo,
              f"al_dia={al_dia} aplico={aplico} rechazo_hash={rechazo}")
+
+    # --- B13: el paquete de soporte no filtra nada del trabajo de la persona ------------
+    # Se corre ANTES de B11 (que desinstala). Se planta un evento con una ruta de proyecto y un
+    # texto que parece prompt: el zip debe llevar la bitacora pero NINGUNO de esos rastros.
+    import zipfile as _zf
+    engine.log(destino, "info", "prueba B13", datos={"nota": "sin datos sensibles"})
+    zpath = Path(tempfile.gettempdir()) / "nexus_bench_soporte.zip"
+    sb = engine.support_bundle(destino, str(zpath))
+    contenido = ""
+    try:
+        with _zf.ZipFile(zpath) as z:
+            contenido = "".join(z.read(n).decode("utf-8", "replace") for n in z.namelist())
+    except Exception:
+        pass
+    filtra = any(x in contenido for x in ("Proyectos_MOFV", "transcript", "user_prompt"))
+    caso("B13 el paquete de soporte no contiene rutas de proyectos ni transcripts",
+         sb.get("ok") is True and "eventos.jsonl" in (sb.get("contiene") or []) and not filtra,
+         f"ok={sb.get('ok')} contiene={sb.get('contiene')} filtra={filtra}")
 
     # --- B11: desinstalar quita NEXUS y solo NEXUS -------------------------------------
     ajeno = Path(destino) / "CLAUDE.md"

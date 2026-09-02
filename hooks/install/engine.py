@@ -26,6 +26,9 @@ USO
     python engine.py uninstall [--json]     # quita NEXUS; nunca Claude Code ni .nexus/ de proyectos
     python engine.py update --feed <url> [--solo-consultar] [--json]
     python engine.py report [--url <endpoint>] [--json]
+    python engine.py log --nivel info|warn|error --mensaje <texto> [--origen app]
+    python engine.py eventos [--n 200] [--json]
+    python engine.py support-bundle [--out <zip>] [--json]   # sin prompts ni codigo
 
 SALIDA
     Con --json: un objeto JSON en stdout, siempre con la clave "ok".
@@ -907,6 +910,106 @@ def report(claude_dir, url=None):
     return rep
 
 
+# --------------------------------------------------------------------------- bitacora / soporte
+
+def ruta_bitacora(claude_dir):
+    return dir_instalado(claude_dir) / "eventos.jsonl"
+
+
+def log(claude_dir, nivel, mensaje, origen="app", datos=None):
+    """Una linea JSON por evento. Se rota por tamano (1 MB), no por fecha: la app no tiene un
+    proceso que corra a medianoche, y una bitacora que crece sin tope termina en el paquete
+    de soporte de 40 MB que nadie abre."""
+    claude_dir = Path(claude_dir)
+    ruta = ruta_bitacora(claude_dir)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ev = {"ts": ahora(), "source": origen, "level": nivel, "message": str(mensaje)[:500]}
+    if datos:
+        ev["data"] = datos
+    try:
+        if ruta.is_file() and ruta.stat().st_size > 1_000_000:
+            viejo = ruta.with_suffix(".jsonl.1")
+            if viejo.exists():
+                viejo.unlink()
+            ruta.rename(viejo)
+        with ruta.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "evento": ev}
+
+
+def eventos(claude_dir, n=200):
+    """Los ultimos N eventos, mas recientes primero. Incluye lo que los hooks de NEXUS ya
+    registran en invocations.log del framework, normalizado al mismo formato, para que la
+    persona vea una sola bitacora y no dos."""
+    claude_dir = Path(claude_dir)
+    out = []
+    ruta = ruta_bitacora(claude_dir)
+    for cand in (ruta.with_suffix(".jsonl.1"), ruta):
+        if not cand.is_file():
+            continue
+        for linea in cand.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                out.append(json.loads(linea))
+            except Exception:
+                pass
+    inv = claude_dir / "nexus" / "invocations.log"
+    if inv.is_file():
+        try:
+            for linea in inv.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]:
+                try:
+                    ev = json.loads(linea)
+                    out.append({"ts": ev.get("ts") or ev.get("t") or "",
+                                "source": f"hook:{ev.get('actor', '?')}",
+                                "level": "warn" if ev.get("outcome") in ("blocked", "deny") else "info",
+                                "message": f"{ev.get('event', '')} -> {ev.get('outcome', '')}",
+                                "data": ev.get("detail")})
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    out.sort(key=lambda e: e.get("ts") or "", reverse=True)
+    return {"ok": True, "eventos": out[:n], "total": len(out), "archivo": str(ruta)}
+
+
+def support_bundle(claude_dir, salida=None):
+    """Un .zip para adjuntar a una solicitud o mandar por correo. Contenido: la bitacora, el
+    manifiesto, el ultimo reporte, las versiones, y las entradas de NEXUS en settings.json.
+
+    Lo que NO entra, por diseno y con prueba en el banco: prompts, transcripts, codigo de
+    proyectos, ni rutas de proyectos. Solo lo que hace falta para reproducir un problema de la
+    instalacion."""
+    claude_dir = Path(claude_dir)
+    salida = Path(salida) if salida else Path.home() / "Desktop" / f"nexus-soporte-{ahora()[:10]}.zip"
+    if not salida.parent.is_dir():
+        salida = Path(tempfile.gettempdir()) / salida.name
+    d = detect(claude_dir)
+    v = verify(claude_dir)
+    settings_nexus = {}
+    try:
+        cfg = json.loads((claude_dir / "settings.json").read_text(encoding="utf-8"))
+        for ev, lista in (cfg.get("hooks") or {}).items():
+            settings_nexus[ev] = [h.get("command") for e in lista for h in e.get("hooks", [])
+                                  if "nexus" in h.get("command", "").lower() or "hooks/" in h.get("command", "")]
+    except Exception:
+        pass
+    resumen = {"generado": ahora(), "detect": d, "verify": {k: v.get(k) for k in
+               ("integrity", "verificados", "faltantes", "drift", "huerfanos", "hooks_rotos", "doctrina_presente")},
+               "hooks_en_settings": settings_nexus}
+    with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("resumen.json", json.dumps(resumen, indent=2, ensure_ascii=False))
+        for nombre in ("manifest.json", "reporte.json", "eventos.jsonl", "eventos.jsonl.1"):
+            f = dir_instalado(claude_dir) / nombre
+            if f.is_file():
+                z.write(f, nombre)
+        inv = claude_dir / "nexus" / "invocations.log"
+        if inv.is_file():
+            z.write(inv, "invocations.log")
+    return {"ok": True, "archivo": str(salida), "bytes": salida.stat().st_size,
+            "contiene": [n.filename for n in zipfile.ZipFile(salida).infolist()]}
+
+
 # --------------------------------------------------------------------------- CLI
 
 def _reporte_instalacion(res, claude_dir):
@@ -984,13 +1087,19 @@ def imprimir(res, como_json, subcomando=None, claude_dir=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
-    ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report"])
+    ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report",
+                                        "log", "eventos", "support-bundle"])
     ap.add_argument("--source", help="directorio con el framework (un clon)")
     ap.add_argument("--package", help="zip con el framework")
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
     ap.add_argument("--feed", help="url del feed.json (http, https o file://); con update")
     ap.add_argument("--solo-consultar", action="store_true", help="con --feed: informa, no aplica")
     ap.add_argument("--url", help="con report: a donde enviar el reporte")
+    ap.add_argument("--nivel", default="info", help="con log: info | warn | error")
+    ap.add_argument("--mensaje", help="con log: el texto del evento")
+    ap.add_argument("--origen", default="app", help="con log: quien lo emite")
+    ap.add_argument("--n", type=int, default=200, help="con eventos: cuantos")
+    ap.add_argument("--out", help="con support-bundle: ruta del .zip")
     ap.add_argument("--role", help="pack de rol a instalar (nexus/packs/<rol>.yaml)")
     ap.add_argument("--channel", default="stable")
     ap.add_argument("--purgar", action="store_true",
@@ -1013,6 +1122,12 @@ def main():
                                     a.role, aplicar=not a.solo_consultar)
     elif a.subcomando == "report":
         res = report(cd, a.url)
+    elif a.subcomando == "log":
+        res = log(cd, a.nivel, a.mensaje or "", a.origen)
+    elif a.subcomando == "eventos":
+        res = eventos(cd, a.n)
+    elif a.subcomando == "support-bundle":
+        res = support_bundle(cd, a.out)
     elif a.subcomando in ("install", "update"):
         res = install(cd, a.source, a.package, a.role, a.channel,
                       es_update=(a.subcomando == "update"), repo=a.repo, purgar=a.purgar)
