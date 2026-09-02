@@ -1,0 +1,795 @@
+#!/usr/bin/env python3
+"""
+NEXUS framework - motor de instalacion. Punto de entrada unico y sin humano.
+
+PROBLEMA QUE RESUELVE: hasta hoy la instalacion vivia en dos scripts gemelos (install.ps1 e
+install.sh) que duplicaban las reglas de exclusion, el trato del registry y el orden de
+cableado. Dos copias de una regla divergen: la de Windows se corrigio dos veces sin que la de
+POSIX se enterara. Ademas ninguno de los dos dejaba rastro de QUE quedo instalado, asi que
+nadie podia responder "lo que hay en disco, es lo que se publico?".
+
+Este modulo es esa fuente unica, y agrega lo que faltaba: un manifiesto de hashes por
+instalacion, un cache de la version aplicada, y restauracion sin red.
+
+NO reimplementa el cableado: importa install.py (framework) e invoca al instalador de
+nexus-anclaje y a claude_md.py, que son quienes saben escribir settings.json y el bloque de
+doctrina. Este motor orquesta y mide; ellos escriben lo suyo.
+
+USO
+    python engine.py detect  [--json]
+    python engine.py verify  [--json]
+    python engine.py smoke   [--json]
+    python engine.py install --source <dir> | --package <zip> | --repo <url> [--role <rol>] [--json]
+    python engine.py install --package <zip> [--role <rol>] [--json]
+    python engine.py update  --source <dir> | --package <zip> [--json]
+    python engine.py restore [--version <v>] [--json]
+
+SALIDA
+    Con --json: un objeto JSON en stdout, siempre con la clave "ok".
+    Sin --json: lineas legibles. La clave "ok" se refleja en el codigo de salida.
+    Exit 0 = ok · 2 = fallo · 3 = fallo y se restauro la version previa.
+
+HONESTIDAD DE GARANTIA (CORE 2.6). Lo que este motor NO verifica:
+  - Que los hooks DISPAREN. verify comprueba que esten cableados y que su interprete exista;
+    que el evento ocurra en runtime no se deduce del cableado (misma frontera que check_wiring).
+  - Que el contenido instalado sea correcto. Compara contra el manifiesto de lo que se
+    instalo, no contra un juicio sobre si eso estaba bien.
+  - macOS. Todo lo especifico de macOS en este archivo es razonamiento sobre el codigo; a la
+    fecha de escritura no se ejecuto en una maquina macOS (DESIGN-20260902-1, supuesto [I]).
+"""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import install as wiring_mod  # hermano: WIRING, atomic_write, python_command, _smoke_o_excluir
+
+SCHEMA = 1
+CLAUDE_DIR_DEFAULT = Path.home() / ".claude"
+
+# Reglas de exclusion. Fuente unica: hasta hoy vivian duplicadas en install.ps1 e install.sh.
+DIRS_EXCLUIDOS = {"__pycache__", "health_reports", "probe_history", ".git", ".installed"}
+SUFIJOS_EXCLUIDOS = {".pyc", ".pyo"}
+# Estado de ESTA maquina, no del framework: que proyectos hay y donde. Se conserva al
+# instalar y se excluye del manifiesto, o verify reportaria deriva permanente (DESIGN C3).
+ESTADO_DE_MAQUINA = {"nexus/registry_of_projects.yaml"}
+
+REGISTRY_VACIO = (
+    "schema_version: 1\n"
+    "artifact_type: registry_of_projects\n"
+    "last_updated: {stamp}\n"
+    "projects: []\n"
+)
+
+
+def ahora():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def es_binario(rel):
+    return Path(rel).suffix.lower() in {
+        ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".woff", ".woff2", ".db"
+    }
+
+
+def hash_archivo(path, rel):
+    """sha256 sobre bytes normalizados a LF en texto, crudos en binario.
+
+    Sin la normalizacion, un checkout con CRLF en Windows y otro con LF en macOS producen
+    hashes distintos para el mismo contenido, y verify reportaria deriva en archivos que
+    nadie toco.
+    """
+    data = path.read_bytes()
+    if not es_binario(rel):
+        data = data.replace(b"\r\n", b"\n")
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def _excluido(rel_parts, nombre):
+    if any(p in DIRS_EXCLUIDOS for p in rel_parts):
+        return True
+    if Path(nombre).suffix.lower() in SUFIJOS_EXCLUIDOS:
+        return True
+    return ".bak_" in nombre or nombre.endswith(".bak")
+
+
+def enumerar_fuente(source, pack=None):
+    """Archivos que componen una instalacion, como rutas relativas con barras normales.
+
+    Reproduce lo que install.ps1 copia: nexus/ completo, skills/nexus* completos, hooks/
+    completo. Con `pack`, filtra las skills a las que el rol declara (el nucleo siempre entra).
+    """
+    source = Path(source)
+    archivos = []
+
+    def barrer(base, prefijo):
+        if not base.is_dir():
+            return
+        for p in sorted(base.rglob("*")):
+            if not p.is_file():
+                continue
+            rel_parts = p.relative_to(base).parts
+            if _excluido(rel_parts, p.name):
+                continue
+            archivos.append(f"{prefijo}/{'/'.join(rel_parts)}")
+
+    barrer(source / "nexus", "nexus")
+    barrer(source / "hooks", "hooks")
+    skills_dir = source / "skills"
+    if skills_dir.is_dir():
+        for d in sorted(skills_dir.iterdir()):
+            # `nexus*` y no `nexus-*`: el alias `skills/nexus/` no lleva guion.
+            if not d.is_dir() or not d.name.startswith("nexus"):
+                continue
+            if pack is not None and d.name not in pack:
+                continue
+            barrer(d, f"skills/{d.name}")
+    return archivos
+
+
+def leer_pack(source, role):
+    """Conjunto de nombres de skill que instala un rol: nucleo + las del pack.
+
+    Sin `role`, o sin packs en la fuente, devuelve None = instalar todas (comportamiento
+    historico de install.ps1, que no conoce roles).
+    """
+    if not role:
+        return None
+    packs_dir = Path(source) / "nexus" / "packs"
+    nucleo = packs_dir / "_nucleo.yaml"
+    pack = packs_dir / f"{role}.yaml"
+    if not pack.is_file():
+        return None
+    nombres = set()
+    for f in (nucleo, pack):
+        if not f.is_file():
+            continue
+        for linea in f.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\s*-\s+(nexus[\w-]*)\s*$", linea)
+            if m:
+                nombres.add(m.group(1))
+    return nombres or None
+
+
+def version_de(source):
+    core = Path(source) / "nexus" / "CORE.md"
+    if not core.is_file():
+        return "desconocida"
+    for linea in core.read_text(encoding="utf-8", errors="replace").splitlines()[:40]:
+        m = re.match(r"\s*version:\s*[\"']?([\w.\-]+)", linea)
+        if m:
+            return m.group(1)
+    return "desconocida"
+
+
+def dir_instalado(claude_dir):
+    return Path(claude_dir) / "nexus" / ".installed"
+
+
+def ruta_manifiesto(claude_dir):
+    return dir_instalado(claude_dir) / "manifest.json"
+
+
+def leer_manifiesto(claude_dir):
+    p = ruta_manifiesto(claude_dir)
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+# --------------------------------------------------------------------------- detect
+
+def _cmd(args):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+        return (r.stdout or r.stderr).strip() if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def detect(claude_dir):
+    claude_bin = shutil.which("claude")
+    version_cc = _cmd([claude_bin, "--version"]) if claude_bin else None
+    man = leer_manifiesto(claude_dir)
+    core_local = Path(claude_dir) / "nexus" / "CORE.md"
+    return {
+        "ok": True,
+        "claude_code": {
+            "instalado": bool(claude_bin),
+            "ruta": claude_bin,
+            "version": (version_cc or "").split()[0] if version_cc else None,
+        },
+        "nexus": {
+            "instalado": core_local.is_file(),
+            "version": version_de(claude_dir) if core_local.is_file() else None,
+            "manifiesto": bool(man),
+            "version_manifiesto": (man or {}).get("nexus_version"),
+            "rol": (man or {}).get("role"),
+        },
+        "git": {"instalado": bool(shutil.which("git")), "version": _cmd(["git", "--version"])},
+        "python": {"ejecutable": Path(sys.executable).as_posix(), "version": platform.python_version()},
+        "os": {
+            "sistema": platform.system(),
+            "version": platform.release(),
+            "arquitectura": platform.machine(),
+        },
+        "claude_dir": str(claude_dir),
+    }
+
+
+# --------------------------------------------------------------------------- verify
+
+def wiring_instalado(claude_dir):
+    """El cableado que DEBE tener esta maquina: el que declara el install.py INSTALADO.
+
+    No el del motor que esta corriendo. Son cosas distintas y se separan a proposito: la app
+    lleva su propio motor empaquetado, que puede ser mas nuevo o mas viejo que el NEXUS que hay
+    en disco. Verificar contra el WIRING del motor acusaria de 'hook sin cablear' a una
+    instalacion sana cuya version simplemente no declara ese hook todavia.
+
+    Si el instalado no se puede leer, cae al del motor: es peor no verificar nada.
+    """
+    ruta = Path(claude_dir) / "hooks" / "install" / "install.py"
+    if not ruta.is_file():
+        return wiring_mod.WIRING
+    try:
+        import ast
+        arbol = ast.parse(ruta.read_text(encoding="utf-8", errors="replace"))
+        for nodo in arbol.body:
+            if isinstance(nodo, ast.Assign) and any(
+                    getattr(t, "id", None) == "WIRING" for t in nodo.targets):
+                return [tuple(ast.literal_eval(e)) for e in nodo.value.elts]
+    except Exception:
+        pass
+    return wiring_mod.WIRING
+
+
+
+def verificar_interprete(cmd):
+    """Extrae el interprete de un comando cableado y dice si existe.
+
+    Es el hueco que check_wiring no cubria: un hook cableado contra un binario inexistente
+    pasa como 'cableado'. En macOS `python` a secas no existe desde 12.3.
+    """
+    cmd = cmd.strip()
+    if cmd.startswith('"'):
+        fin = cmd.find('"', 1)
+        interprete = cmd[1:fin] if fin > 0 else cmd
+    else:
+        interprete = cmd.split()[0] if cmd.split() else ""
+    if not interprete:
+        return None, False
+    existe = Path(interprete).is_file() or bool(shutil.which(interprete))
+    return interprete, existe
+
+
+def verify(claude_dir):
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir)
+
+    faltantes, derivados = [], []
+    for rel, esperado in sorted((man or {}).get("files", {}).items()):
+        p = claude_dir / rel
+        if not p.is_file():
+            faltantes.append(rel)
+            continue
+        actual = hash_archivo(p, rel)
+        if actual != esperado:
+            derivados.append({
+                "path": rel,
+                "esperado": esperado,
+                "actual": actual,
+                "modificado": datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            })
+
+    # Cableado: presente y con interprete que existe.
+    settings_path = claude_dir / "settings.json"
+    hooks_cfg = {}
+    if settings_path.is_file():
+        try:
+            hooks_cfg = json.loads(settings_path.read_text(encoding="utf-8")).get("hooks", {})
+        except Exception:
+            hooks_cfg = {}
+    hooks_estado, hooks_rotos = [], []
+    for evento, _m, script, _t in wiring_instalado(claude_dir):
+        entradas = hooks_cfg.get(evento, [])
+        cmd = None
+        for e in entradas:
+            for h in e.get("hooks", []):
+                if script in h.get("command", ""):
+                    cmd = h["command"]
+        interprete, existe = verificar_interprete(cmd) if cmd else (None, False)
+        estado = {"event": evento, "script": script, "wired": bool(cmd),
+                  "interprete": interprete, "interprete_existe": existe}
+        hooks_estado.append(estado)
+        if not cmd or not existe:
+            hooks_rotos.append(estado)
+
+    doctrina = claude_dir / "CLAUDE.md"
+    doctrina_ok = doctrina.is_file() and "NEXUS:BEGIN" in doctrina.read_text(encoding="utf-8", errors="replace")
+
+    # Huerfanos: lo que una version anterior instalo y la actual ya no trae. La lista la
+    # calculo `install` comparando los dos manifiestos; aca solo se confirma cuales siguen en
+    # disco. Importan porque una skill retirada que se queda sigue ofreciendose a Claude, y
+    # porque mientras esten, lo instalado NO es igual a lo publicado.
+    huerfanos = [h for h in (man or {}).get("huerfanos", []) if (claude_dir / h).is_file()]
+
+    # El cableado se mide SIEMPRE, con manifiesto o sin el: no depende de que la instalacion
+    # se haya hecho con este motor. Devolver un verify vacio por falta de manifiesto escondia
+    # el estado del enforcement, que es justo lo que mas necesita ver quien llega a esta
+    # pantalla con una instalacion vieja.
+    # Un manifiesto SIN archivos no puede estar integro: no se comparo nada. Decir "ok" ahi es
+    # una verdad vacia que se lee como tranquilidad, y es peor que no decir nada. Medido el
+    # 2026-09-02 en la app: mostraba "Integro 0/0" con un manifiesto de prueba en blanco.
+    manifiesto_vacio = bool(man) and not man.get("files")
+    integro = (not faltantes and not derivados and not hooks_rotos
+               and not huerfanos and doctrina_ok)
+    if not man:
+        integridad = "sin_manifiesto"
+    elif manifiesto_vacio:
+        integridad = "manifiesto_vacio"
+    elif integro:
+        integridad = "ok"
+    else:
+        integridad = "drift"
+    return {
+        "ok": integro and man is not None and not manifiesto_vacio,
+        "integrity": integridad,
+        "detalle": ("no hay .installed/manifest.json: esta instalacion no se hizo con engine.py, "
+                    "asi que no hay contra que comparar los archivos. El cableado de hooks SI se "
+                    "verifico.") if not man else
+                   ("el manifiesto existe pero no lista ningun archivo: no se comparo nada. "
+                    "Reinstalar para regenerarlo.") if manifiesto_vacio else None,
+        "nexus_version": (man or {}).get("nexus_version"),
+        "role": (man or {}).get("role"),
+        "verificados": len((man or {}).get("files", {})),
+        "faltantes": faltantes,
+        "drift": derivados,
+        "huerfanos": huerfanos,
+        "hooks": hooks_estado,
+        "hooks_rotos": hooks_rotos,
+        "doctrina_presente": doctrina_ok,
+    }
+
+
+# --------------------------------------------------------------------------- install / update
+
+def _clonar(repo, destino):
+    """Trae el framework a un directorio temporal.
+
+    Vive aca y no en los scripts porque la app tambien necesita traerlo, y si cada quien clona
+    a su manera volvemos a tener tres implementaciones de lo mismo. `--depth=1`: nadie instala
+    desde la historia, solo desde la punta.
+    """
+    cmd = ["git", "clone", "--depth=1", "--quiet", repo, str(destino)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if r.returncode != 0:
+        raise RuntimeError(f"git clone fallo: {(r.stderr or r.stdout).strip()[:300]}")
+    return destino
+
+
+def _preparar_fuente(source, package, tmp, repo=None):
+    if repo:
+        return _clonar(repo, Path(tmp) / "repo")
+    if package:
+        destino = Path(tmp) / "pkg"
+        destino.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(package) as z:
+            z.extractall(destino)
+        hijos = [d for d in destino.iterdir() if d.is_dir()]
+        return hijos[0] if len(hijos) == 1 and not (destino / "nexus").is_dir() else destino
+    return Path(source).resolve()
+
+
+def _copiar(source, claude_dir, archivos):
+    copiados = 0
+    for rel in archivos:
+        origen = Path(source) / rel
+        destino = Path(claude_dir) / rel
+        if rel in ESTADO_DE_MAQUINA:
+            if destino.is_file() and destino.stat().st_size > 50:
+                continue                      # se conserva el de esta maquina
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text(REGISTRY_VACIO.format(stamp=ahora()), encoding="utf-8")
+            continue
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, destino)
+        copiados += 1
+    return copiados
+
+
+def _cablear(claude_dir, py=None):
+    """Invoca a quienes saben escribir settings.json y el bloque de doctrina."""
+    py = py or sys.executable
+    claude_dir = Path(claude_dir)
+    resultados = []
+    objetivos = [
+        (claude_dir / "hooks" / "install" / "install.py", ["--settings", str(claude_dir / "settings.json")]),
+        (claude_dir / "skills" / "nexus-anclaje" / "install" / "install.py", ["--settings", str(claude_dir / "settings.json")]),
+        (claude_dir / "nexus" / "install" / "claude_md.py", ["--claude-md", str(claude_dir / "CLAUDE.md")]),
+    ]
+    for script, args in objetivos:
+        if not script.is_file():
+            resultados.append({"script": script.name, "ok": False, "motivo": "no encontrado"})
+            continue
+        try:
+            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=300)
+            resultados.append({"script": script.name, "ok": r.returncode == 0, "exit": r.returncode})
+        except Exception as e:
+            resultados.append({"script": script.name, "ok": False, "motivo": str(e)})
+    return resultados
+
+
+def _escribir_manifiesto(claude_dir, source, archivos, version, role, channel, huerfanos=None):
+    claude_dir = Path(claude_dir)
+    files = {}
+    for rel in archivos:
+        if rel in ESTADO_DE_MAQUINA:
+            continue
+        p = claude_dir / rel
+        if p.is_file():
+            files[rel] = hash_archivo(p, rel)
+    man = {
+        "schema": SCHEMA,
+        "nexus_version": version,
+        "role": role,
+        "channel": channel,
+        "installed_at": ahora(),
+        "engine_version": version,
+        "python": Path(sys.executable).as_posix(),
+        "os": f"{platform.system().lower()} {platform.release()} {platform.machine()}",
+        "excluidos_por_diseno": sorted(ESTADO_DE_MAQUINA),
+        # Lo que la version anterior traia y esta ya no, y sigue en disco. Se registra aca
+        # porque es el UNICO lugar donde la comparacion entre dos versiones existe: verify
+        # sola no puede deducirlo sin barrer el disco y acusar en falso.
+        "huerfanos": list(huerfanos or []),
+        "files": files,
+    }
+    d = dir_instalado(claude_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    wiring_mod.atomic_write(ruta_manifiesto(claude_dir), man)
+    return man
+
+
+def _guardar_cache(claude_dir, source, archivos, version):
+    """Copia integra de una version, para reparar sin red (`restore`).
+
+    Se escribe DESPUES de que la verificacion pase. Antes se escribia antes, y eso destruia el
+    unico respaldo de la version saliente cuando la entrante declaraba la misma cadena de
+    version: el rollback restauraba la version rota creyendo que era la buena.
+    """
+    cache = dir_instalado(claude_dir) / "cache" / version
+    if cache.is_dir():
+        shutil.rmtree(cache, ignore_errors=True)
+    for rel in archivos:
+        if rel in ESTADO_DE_MAQUINA:
+            continue
+        origen = Path(source) / rel
+        if not origen.is_file():
+            continue
+        destino = cache / rel
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, destino)
+    return str(cache)
+
+
+# Ranura FIJA con el estado anterior a la ultima instalacion. Fija y no por version a
+# proposito: es lo unico que garantiza tener a donde volver aunque la version entrante declare
+# la misma cadena que la saliente, que es el caso que rompia el rollback.
+SALIENTE = "_saliente"
+
+
+def _snapshot_saliente(claude_dir, previo):
+    """Respalda lo que HAY instalado ahora, antes de pisarlo. Devuelve la ruta, o None."""
+    if not previo or not previo.get("files"):
+        return None
+    cache = dir_instalado(claude_dir) / "cache" / SALIENTE
+    if cache.is_dir():
+        shutil.rmtree(cache, ignore_errors=True)
+    n = 0
+    for rel in previo["files"]:
+        origen = Path(claude_dir) / rel
+        if not origen.is_file():
+            continue
+        destino = cache / rel
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, destino)
+        n += 1
+    return str(cache) if n else None
+
+
+def _huerfanos(previo, archivos_nuevos):
+    """Lo que la version instalada traia y la entrante ya no.
+
+    Se calcula comparando los DOS manifiestos, no barriendo el disco: barrer produciria falsos
+    positivos con todo lo que el runtime escribe bajo nexus/ (telemetria, reportes), y un
+    detector que acusa en falso se apaga. Aca la respuesta es exacta o no es.
+
+    Los ya registrados se ARRASTRAN. Sin eso, un huerfano detectado hoy desaparecia del
+    manifiesto en la siguiente instalacion —porque ya no esta en `files` de ninguna de las dos
+    versiones— y el archivo se quedaba en disco para siempre, invisible. Medido al escribir el
+    caso B9 del banco: la purga no encontraba nada que purgar.
+    """
+    nuevos = set((previo or {}).get("files", {})) - set(archivos_nuevos)
+    arrastrados = set((previo or {}).get("huerfanos", [])) - set(archivos_nuevos)
+    return sorted(nuevos | arrastrados)
+
+
+def _purgar(claude_dir, huerfanos):
+    """Borra los huerfanos. Solo se llama con --purgar explicito: CORE 3 dice propose_only."""
+    borrados = []
+    for rel in huerfanos:
+        f = Path(claude_dir) / rel
+        try:
+            if f.is_file():
+                f.unlink()
+                borrados.append(rel)
+        except Exception:
+            pass
+    for rel in huerfanos:                      # una skill retirada deja su carpeta vacia
+        d = (Path(claude_dir) / rel).parent
+        for _ in range(4):
+            try:
+                if d.is_dir() and not any(d.iterdir()):
+                    d.rmdir()
+                    d = d.parent
+                else:
+                    break
+            except Exception:
+                break
+    return borrados
+
+
+def install(claude_dir, source=None, package=None, role=None, channel="stable",
+            es_update=False, repo=None, purgar=False):
+    if not source and not package and not repo:
+        return {"ok": False, "error": "hace falta --source <dir>, --package <zip> o --repo <url>"}
+    claude_dir = Path(claude_dir)
+    previo = leer_manifiesto(claude_dir)
+    with tempfile.TemporaryDirectory(prefix="nexus_engine_") as tmp:
+        try:
+            src = _preparar_fuente(source, package, tmp, repo)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        if not (src / "nexus" / "CORE.md").is_file():
+            return {"ok": False, "error": f"la fuente no parece el framework (falta nexus/CORE.md): {src}"}
+        version = version_de(src)
+        pack = leer_pack(src, role)
+        archivos = enumerar_fuente(src, pack)
+
+        # ORDEN, y este orden ES el arreglo: respaldar lo saliente ANTES de pisarlo.
+        saliente = _snapshot_saliente(claude_dir, previo)
+        huerfanos = _huerfanos(previo, archivos)
+        copiados = _copiar(src, claude_dir, archivos)
+        borrados = _purgar(claude_dir, huerfanos) if purgar else []
+        pendientes = [] if purgar else [h for h in huerfanos if (claude_dir / h).is_file()]
+        cableado = _cablear(claude_dir)
+        man = _escribir_manifiesto(claude_dir, src, archivos, version, role, channel,
+                                   huerfanos=pendientes)
+
+        humo = smoke()
+        post = verify(claude_dir)
+
+        # DOS veredictos, y la diferencia entre ellos decide si se revierte.
+        #
+        #   roto  = la version entrante NO quedo bien puesta: falta un archivo suyo, alguno no
+        #           coincide, el cableado fallo o la doctrina no entro. Eso SI se revierte.
+        #   sobras= quedaron archivos de la version anterior que esta ya no trae. La entrante
+        #           esta bien; lo que pasa es que el disco tiene de mas. Revertir por esto
+        #           seria tirar una actualizacion correcta por una limpieza pendiente.
+        #
+        # Confundirlos costo caro al escribirlo: con un solo veredicto, retirar una skill en la
+        # version nueva disparaba un rollback y la actualizacion nunca se aplicaba.
+        roto = (bool(post.get("faltantes")) or bool(post.get("drift"))
+                or bool(post.get("hooks_rotos")) or not post.get("doctrina_presente")
+                or not all(c["ok"] for c in cableado))
+        ok = not roto and not pendientes
+
+        # El cache de la entrante se guarda si la entrante quedo bien, aunque haya sobras: sus
+        # archivos son correctos y sirven para reparar.
+        cache = _guardar_cache(claude_dir, src, archivos, version) if not roto else None
+
+    resultado = {
+        "ok": ok,
+        "from": (previo or {}).get("nexus_version"),
+        "to": version,
+        "role": role,
+        "archivos": copiados,
+        "en_manifiesto": len(man["files"]),
+        "cache": cache,
+        "cableado": cableado,
+        "smoke": humo,
+        "verify": {"integrity": post["integrity"], "drift": len(post.get("drift", [])),
+                   "hooks_rotos": len(post.get("hooks_rotos", []))},
+        "instalacion_rota": roto,
+        "huerfanos": pendientes,
+        "huerfanos_borrados": borrados,
+        "rolled_back": False,
+    }
+
+    # Rollback: solo en update, solo si la verificacion fallo, y solo hacia la ranura saliente,
+    # que es el unico respaldo que esta corrida no pudo pisar.
+    if es_update and roto and saliente:
+        r = _restaurar_desde(claude_dir, Path(saliente),
+                             (previo or {}).get("nexus_version"),
+                             (previo or {}).get("role"),
+                             (previo or {}).get("channel", "stable"))
+        resultado["rolled_back"] = True
+        resultado["restaurado_a"] = (previo or {}).get("nexus_version")
+        resultado["restaurados"] = len(r.get("restaurados", []))
+    return resultado
+
+
+def _restaurar_desde(claude_dir, cache, version, role=None, channel="stable"):
+    """Devuelve el arbol al contenido de un cache y reescribe el manifiesto a esa version."""
+    claude_dir = Path(claude_dir)
+    restaurados = []
+    rels = [f.relative_to(cache).as_posix() for f in cache.rglob("*") if f.is_file()]
+    for rel in rels:
+        origen = cache / rel
+        destino = claude_dir / rel
+        if destino.is_file() and hash_archivo(destino, rel) == hash_archivo(origen, rel):
+            continue
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, destino)
+        restaurados.append(rel)
+    _cablear(claude_dir)
+    _escribir_manifiesto(claude_dir, cache, rels, version, role, channel, huerfanos=[])
+    post = verify(claude_dir)
+    return {"ok": post["ok"], "version": version, "restaurados": restaurados,
+            "integrity": post["integrity"]}
+
+
+def restore(claude_dir, version=None):
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir)
+    version = version or (man or {}).get("nexus_version")
+    if not version:
+        return {"ok": False, "error": "no se sabe que version restaurar: sin manifiesto y sin --version"}
+    raiz = dir_instalado(claude_dir) / "cache"
+    cache = raiz / version
+    if not cache.is_dir():
+        disponibles = sorted(d.name for d in raiz.glob("*") if d.is_dir()) if raiz.is_dir() else []
+        return {"ok": False, "error": f"no hay cache de la version {version}",
+                "disponibles": disponibles}
+    return _restaurar_desde(claude_dir, cache, version,
+                            (man or {}).get("role"), (man or {}).get("channel", "stable"))
+
+
+def smoke():
+    """Expone la prueba de humo del timeout que install.py ya usa para decidir el cableado."""
+    script = Path(__file__).resolve().parent.parent.parent / "nexus" / "tools" / "smoke_timeout.py"
+    if not script.is_file():
+        return {"ok": False, "motivo": f"no existe {script}"}
+    try:
+        r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=180)
+        return {"ok": r.returncode == 0, "salida": (r.stdout or r.stderr).strip().splitlines()[-2:]}
+    except Exception as e:
+        return {"ok": False, "motivo": str(e)}
+
+
+# --------------------------------------------------------------------------- CLI
+
+def _reporte_instalacion(res, claude_dir):
+    """El reporte que ve quien instala. Vive aca y no en los scripts: install.ps1 e install.sh
+    son envoltorios, y dos copias de un reporte divergen igual que dos copias de una regla."""
+    skills = len([d for d in (Path(claude_dir) / "skills").iterdir()
+                  if d.is_dir() and d.name.startswith("nexus")]) if (Path(claude_dir) / "skills").is_dir() else 0
+    print("")
+    if res.get("ok"):
+        print("  +======================================+")
+        print("  |      NEXUS instalado correctamente   |")
+        print("  +======================================+")
+    else:
+        print("  +======================================+")
+        print("  |   NEXUS instalado CON PROBLEMAS      |")
+        print("  +======================================+")
+    print("")
+    print(f"  Version  : CORE {res.get('to')}")
+    if res.get("from") and res.get("from") != res.get("to"):
+        print(f"  Anterior : {res.get('from')}")
+    print(f"  Skills   : {skills} skills instaladas" + (f" (pack {res['role']})" if res.get("role") else ""))
+    print(f"  Archivos : {res.get('archivos')} copiados, {res.get('en_manifiesto')} en el manifiesto")
+    print(f"  Ubicacion: {claude_dir}")
+    print("")
+    fallidos = [c["script"] for c in res.get("cableado", []) if not c["ok"]]
+    v = res.get("verify", {})
+    if fallidos:
+        print(f"  ATENCION: el cableado no quedo completo ({', '.join(fallidos)}).")
+        print("  Sin eso NEXUS responde pero no aplica ningun gate. Corrige y vuelve a correr.")
+    elif v.get("integrity") != "ok" or v.get("hooks_rotos"):
+        print(f"  ATENCION: la verificacion post-instalacion no cerro "
+              f"(integridad={v.get('integrity')}, hooks rotos={v.get('hooks_rotos')}).")
+        print("  Diagnostico: python hooks/install/engine.py verify")
+    else:
+        print("  Enforcement : hooks cableados y verificados en settings.json")
+        print("  Integridad  : manifiesto escrito; verificar cuando quieras con")
+        print("                python hooks/install/engine.py verify")
+    huerfanos = res.get("huerfanos") or []
+    if huerfanos:
+        print(f"  ATENCION: {len(huerfanos)} archivos de la version anterior siguen en disco y")
+        print("  esta version ya no los trae. Mientras esten, lo instalado NO es igual a lo")
+        print("  publicado. Se listan en el manifiesto; para quitarlos, re-correr con --purgar:")
+        for h in huerfanos[:6]:
+            print(f"    - {h}")
+        if len(huerfanos) > 6:
+            print(f"    ... y {len(huerfanos) - 6} mas")
+        print("")
+    if res.get("huerfanos_borrados"):
+        print(f"  Se quitaron {len(res['huerfanos_borrados'])} archivos que esta version ya no trae.")
+        print("")
+    if res.get("rolled_back"):
+        print(f"  SE RESTAURO la version {res.get('restaurado_a')}: la nueva no paso la verificacion.")
+    print("")
+    print("  Verificar en Claude Code : /nexus-health")
+    print("  Primer uso en un proyecto: /nexus-entrypoint")
+    print("")
+    if not fallidos:
+        print("  REINICIA Claude Code para que los hooks tomen efecto.")
+        print("")
+
+
+def imprimir(res, como_json, subcomando=None, claude_dir=None):
+    if como_json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return
+    if subcomando in ("install", "update") and "archivos" in res:
+        _reporte_instalacion(res, claude_dir)
+        return
+    for k, v in res.items():
+        if isinstance(v, (dict, list)):
+            print(f"  {k}: {json.dumps(v, ensure_ascii=False)[:400]}")
+        else:
+            print(f"  {k}: {v}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
+    ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke"])
+    ap.add_argument("--source", help="directorio con el framework (un clon)")
+    ap.add_argument("--package", help="zip con el framework")
+    ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
+    ap.add_argument("--role", help="pack de rol a instalar (nexus/packs/<rol>.yaml)")
+    ap.add_argument("--channel", default="stable")
+    ap.add_argument("--purgar", action="store_true",
+                    help="borra los archivos que la version nueva ya no trae "
+                         "(por defecto solo se reportan: CORE 3, deletion propose_only)")
+    ap.add_argument("--version", help="version a restaurar (restore)")
+    ap.add_argument("--claude-dir", default=str(CLAUDE_DIR_DEFAULT))
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    cd = Path(a.claude_dir).expanduser()
+
+    if a.subcomando == "detect":
+        res = detect(cd)
+    elif a.subcomando == "verify":
+        res = verify(cd)
+    elif a.subcomando == "smoke":
+        res = smoke()
+    elif a.subcomando in ("install", "update"):
+        res = install(cd, a.source, a.package, a.role, a.channel,
+                      es_update=(a.subcomando == "update"), repo=a.repo, purgar=a.purgar)
+    elif a.subcomando == "restore":
+        res = restore(cd, a.version)
+
+    imprimir(res, a.json, a.subcomando, cd)
+    if res.get("rolled_back"):
+        sys.exit(3)
+    sys.exit(0 if res.get("ok") else 2)
+
+
+if __name__ == "__main__":
+    main()
