@@ -232,6 +232,9 @@ def detect(claude_dir):
         },
         "nexus": {
             "instalado": core_local.is_file(),
+            # Un clon = alguien desarrolla NEXUS aqui. La deriva es su trabajo, no un defecto,
+            # y restaurar se lo pisaria. La interfaz y `restore` se comportan distinto.
+            "es_clon": (Path(claude_dir) / ".git").is_dir(),
             "version": version_de(claude_dir) if core_local.is_file() else None,
             "manifiesto": bool(man),
             "version_manifiesto": (man or {}).get("nexus_version"),
@@ -712,8 +715,15 @@ def adopt(claude_dir, role=None, channel="stable"):
 
 
 
-def restore(claude_dir, version=None):
+def restore(claude_dir, version=None, forzar=False):
     claude_dir = Path(claude_dir)
+    if (claude_dir / ".git").is_dir() and not forzar:
+        # Pedido por el architect al ver el boton rojo en su propia maquina: un clic pisaria lo
+        # que esta desarrollando. En un clon, deshacer se hace con git, que sabe que cambio.
+        return {"ok": False, "clon": True,
+                "error": "esta carpeta es un clon del framework: restaurar pisaria tu trabajo. "
+                         "Usa git para deshacer (git checkout -- <archivo>) o vuelve a adoptar para "
+                         "tomar la huella nueva. Si de verdad quieres restaurar: --forzar"}
     man = leer_manifiesto(claude_dir)
     version = version or (man or {}).get("nexus_version")
     if not version:
@@ -1163,6 +1173,7 @@ def main():
                     help="borra los archivos que la version nueva ya no trae "
                          "(por defecto solo se reportan: CORE 3, deletion propose_only)")
     ap.add_argument("--version", help="version a restaurar (restore)")
+    ap.add_argument("--forzar", action="store_true", help="con restore: aun si esta carpeta es un clon del framework")
     ap.add_argument("--claude-dir", default=str(CLAUDE_DIR_DEFAULT))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
@@ -1189,7 +1200,7 @@ def main():
         res = install(cd, a.source, a.package, a.role, a.channel,
                       es_update=(a.subcomando == "update"), repo=a.repo, purgar=a.purgar)
     elif a.subcomando == "restore":
-        res = restore(cd, a.version)
+        res = restore(cd, a.version, a.forzar)
     elif a.subcomando == "uninstall":
         res = uninstall(cd)
     elif a.subcomando == "adopt":
