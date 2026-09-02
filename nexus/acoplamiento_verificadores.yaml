@@ -64,3 +64,21 @@ filas:
   # plantilla instalada es mecanizable y todavia no esta hecho
   B45: {verifica: ninguno}
 
+  # La enumeracion de lo que se instala vive en engine.py y el banco la ejerce en un
+  # destino limpio: si un archivo entra o sale del conjunto, B1 y B2 lo miden.
+  B46: {verifica: "hooks/install/bench/bench_maquina_limpia.py"}
+  # W1 comprueba que el script exista y W2 que este cableado en esta maquina; declarar
+  # un hook y no cablearlo sale como falla, no como aviso.
+  B47: {verifica: "nexus/tools/check_wiring.py"}
+  # W5b: un interprete que no sea ruta absoluta delata cableado viejo, que es el sintoma
+  # exacto de haber cambiado python_command() en un instalador y no en el otro.
+  B48: {verifica: "nexus/tools/check_wiring.py"}
+  # P1 del manifiesto de skills exige fila por directorio; que ademas este en un pack de
+  # rol no lo comprueba nadie todavia.
+  B49: {verifica: ninguno}
+  # Que un archivo de la raiz entre a la lista blanca del .gitignore es mecanizable
+  # (git check-ignore sobre lo que git status no muestra) y todavia no esta escrito.
+  B50: {verifica: ninguno}
+  # B7 del banco: busca en los envoltorios las huellas que solo el motor debe conocer,
+  # ignorando comentarios. Falsado el 2026-09-02 metiendo una regresion real.
+  B51: {verifica: "hooks/install/bench/bench_maquina_limpia.py"}
