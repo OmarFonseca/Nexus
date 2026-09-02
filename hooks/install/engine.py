@@ -23,6 +23,9 @@ USO
     python engine.py install --package <zip> [--role <rol>] [--json]
     python engine.py update  --source <dir> | --package <zip> [--json]
     python engine.py restore [--version <v>] [--json]
+    python engine.py uninstall [--json]     # quita NEXUS; nunca Claude Code ni .nexus/ de proyectos
+    python engine.py update --feed <url> [--solo-consultar] [--json]
+    python engine.py report [--url <endpoint>] [--json]
 
 SALIDA
     Con --json: un objeto JSON en stdout, siempre con la clave "ok".
@@ -669,6 +672,91 @@ def restore(claude_dir, version=None):
                             (man or {}).get("role"), (man or {}).get("channel", "stable"))
 
 
+def uninstall(claude_dir, purgar_cache=True):
+    """Quita NEXUS de esta maquina y NADA mas.
+
+    Lo que se quita: los archivos del manifiesto, el cableado de hooks (los tres instaladores
+    saben descablear lo suyo con --uninstall), el bloque de doctrina del CLAUDE.md global, y el
+    estado de instalacion. Lo que NO se toca, y es a proposito: Claude Code, el resto del
+    CLAUDE.md (es del usuario), settings.json fuera de las entradas de NEXUS, y el `.nexus/` de
+    cada proyecto, que es conocimiento del equipo y no de esta instalacion.
+
+    Sin manifiesto no hay lista de que borrar: se descablea y se saca la doctrina, pero los
+    archivos se dejan y se dice. Borrar `nexus/` entero a ciegas podria llevarse algo que no
+    instalo este motor.
+    """
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir)
+    resultado = {"ok": True, "descableado": [], "borrados": 0, "doctrina_quitada": False,
+                 "sin_manifiesto": man is None, "avisos": []}
+
+    # 1) descablear ANTES de borrar los scripts: los instaladores necesitan existir para correr
+    py = sys.executable
+    objetivos = [
+        (claude_dir / "hooks" / "install" / "install.py", ["--uninstall", "--settings", str(claude_dir / "settings.json")]),
+        (claude_dir / "skills" / "nexus-anclaje" / "install" / "install.py", ["--uninstall", "--settings", str(claude_dir / "settings.json")]),
+        (claude_dir / "nexus" / "install" / "claude_md.py", ["--uninstall", "--claude-md", str(claude_dir / "CLAUDE.md")]),
+    ]
+    for script, args in objetivos:
+        if not script.is_file():
+            resultado["avisos"].append(f"no encontrado: {script.name}; se sigue")
+            continue
+        try:
+            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=120)
+            ok = r.returncode == 0
+        except Exception as e:
+            ok, r = False, None
+            resultado["avisos"].append(f"{script.name}: {e}")
+        resultado["descableado"].append({"script": script.name, "ok": ok})
+        if script.name == "claude_md.py" and ok:
+            resultado["doctrina_quitada"] = True
+
+    # 2) los archivos del manifiesto, y solo esos
+    if man:
+        for rel in list(man.get("files", {})) + list(man.get("huerfanos", [])):
+            f = claude_dir / rel
+            try:
+                if f.is_file():
+                    f.unlink()
+                    resultado["borrados"] += 1
+            except Exception as e:
+                resultado["avisos"].append(f"no se pudo borrar {rel}: {e}")
+        # carpetas que quedaron vacias, de abajo hacia arriba, solo bajo lo que gobierna NEXUS.
+        # Antes, los __pycache__: no van al manifiesto (los .pyc se excluyen a proposito) y
+        # sin esto quedaban como unico rastro de la instalacion.
+        for raiz in ("nexus", "hooks", "skills"):
+            base = claude_dir / raiz
+            if not base.is_dir():
+                continue
+            for d in list(base.rglob("__pycache__")):
+                shutil.rmtree(d, ignore_errors=True)
+            for d in sorted((x for x in base.rglob("*") if x.is_dir()), key=lambda x: -len(x.parts)):
+                try:
+                    if not any(d.iterdir()):
+                        d.rmdir()
+                except Exception:
+                    pass
+    else:
+        resultado["avisos"].append("sin manifiesto: se descableo y se quito la doctrina, pero los "
+                                   "archivos no se borraron porque no hay lista de cuales son de NEXUS")
+
+    # 3) el estado de instalacion, con o sin cache
+    if purgar_cache:
+        shutil.rmtree(dir_instalado(claude_dir), ignore_errors=True)
+    else:
+        try:
+            ruta_manifiesto(claude_dir).unlink()
+        except Exception:
+            pass
+
+    resultado["ok"] = all(d["ok"] for d in resultado["descableado"]) and not any(
+        "no se pudo" in a for a in resultado["avisos"])
+    resultado["no_tocado"] = ["Claude Code", "el resto de CLAUDE.md", "settings.json fuera de NEXUS",
+                              ".nexus/ de cada proyecto"]
+    return resultado
+
+
+
 def smoke(claude_dir=None):
     """Expone la prueba de humo del timeout que install.py ya usa para decidir el cableado.
 
@@ -686,6 +774,126 @@ def smoke(claude_dir=None):
         return {"ok": r.returncode == 0, "salida": (r.stdout or r.stderr).strip().splitlines()[-2:]}
     except Exception as e:
         return {"ok": False, "motivo": str(e)}
+
+
+# --------------------------------------------------------------------------- feed / report
+
+def _leer_url(url, timeout=20):
+    """http(s) o file://. file:// existe a proposito: en una red corporativa, una carpeta
+    compartida es un canal de distribucion legitimo y no necesita servidor ni token."""
+    import urllib.request
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return r.read()
+
+
+def _resolver(base_url, ref):
+    from urllib.parse import urljoin
+    return ref if "://" in ref else urljoin(base_url, ref)
+
+
+def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar=True):
+    """Consulta el feed, y si hay version nueva para este canal, la baja, verifica su sha256
+    y la aplica con `install(es_update=True)`, que ya sabe respaldar y revertir.
+
+    Con aplicar=False solo informa. Nunca aplica sin que el sha256 coincida: el feed y el
+    paquete pueden venir por rutas distintas y la unica prueba de que son el mismo es el hash.
+    """
+    import hashlib
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir) or {}
+    channel = channel or man.get("channel") or "stable"
+    role = role or man.get("role")
+    actual = man.get("nexus_version")
+    try:
+        feed = json.loads(_leer_url(feed_url).decode("utf-8"))
+    except Exception as e:
+        return {"ok": False, "error": f"no se pudo leer el feed: {e}", "feed": feed_url}
+    canal = (feed.get("channels") or {}).get(channel)
+    if not canal:
+        return {"ok": False, "error": f"el feed no tiene el canal '{channel}'",
+                "canales": sorted((feed.get("channels") or {}).keys())}
+    disponible = canal.get("version")
+    info = (feed.get("versions") or {}).get(disponible) or {}
+    res = {"ok": True, "canal": channel, "actual": actual, "disponible": disponible,
+           "al_dia": disponible == actual, "notas": info.get("notes") or [],
+           "publicada": info.get("published_at"), "firmado": bool(feed.get("signed")),
+           "aplicado": False}
+    if res["al_dia"] or not aplicar:
+        return res
+    paquetes = info.get("packages") or {}
+    pkg = paquetes.get(role or "core") or paquetes.get("core")
+    if not pkg:
+        res.update(ok=False, error=f"la version {disponible} no trae paquete para el rol '{role}'")
+        return res
+    try:
+        datos = _leer_url(_resolver(feed_url, pkg["url"]), timeout=600)
+    except Exception as e:
+        res.update(ok=False, error=f"no se pudo bajar el paquete: {e}")
+        return res
+    if hashlib.sha256(datos).hexdigest() != pkg.get("sha256"):
+        res.update(ok=False, error="el sha256 del paquete no coincide con el feed: NO se aplica")
+        return res
+    with tempfile.TemporaryDirectory(prefix="nexus_feed_") as tmp:
+        zpath = Path(tmp) / "paquete.zip"
+        zpath.write_bytes(datos)
+        r = install(claude_dir, package=str(zpath), role=role, channel=channel, es_update=True)
+    res.update(aplicado=True, resultado=r, ok=bool(r.get("ok")))
+    return res
+
+
+def report(claude_dir, url=None):
+    """Identidad y uso de esta maquina, para saber quien tiene NEXUS, donde, y si lo usa.
+
+    IDENTIFICADO, no anonimo, y es una decision: el architect necesita saber que equipo es. Lo
+    que NO viaja sigue siendo lo de siempre: prompts, codigo, nombres de proyecto, rutas. Se
+    escribe siempre a .installed/reporte.json; se envia solo si hay URL. Sin servidor que lo
+    reciba, la cola local es el registro.
+    """
+    import getpass
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir) or {}
+    d = detect(claude_dir)
+    v = verify(claude_dir)
+    uso = None
+    try:
+        tools = claude_dir / "nexus" / "tools"
+        if (tools / "skill_metrics.py").is_file():
+            sys.path.insert(0, str(tools))
+            import skill_metrics
+            _, payload = skill_metrics.exportar(dias=30, destino=str(Path(tempfile.gettempdir()) / "nexus_uso.json"))
+            uso = {"sensor": payload.get("sensor"),
+                   "skills_con_uso": sum(1 for f in payload.get("skills", []) if f.get("sesiones")),
+                   "skills": [f for f in payload.get("skills", []) if f.get("sesiones")],
+                   "ventana_dias": 30}
+    except Exception as e:
+        uso = {"error": f"no se pudo medir el uso: {type(e).__name__}"}
+    rep = {
+        "schema": 1,
+        "equipo": platform.node(),
+        "usuario": getpass.getuser(),
+        "os": d["os"],
+        "nexus": {"version": man.get("nexus_version") or d["nexus"]["version"],
+                  "rol": man.get("role"), "canal": man.get("channel"),
+                  "instalado_en": man.get("installed_at"), "integridad": v.get("integrity")},
+        "claude_code": d["claude_code"]["version"],
+        "python": d["python"]["version"],
+        "uso": uso,
+        "generado": ahora(),
+        "enviado": None,
+    }
+    if url:
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, data=json.dumps(rep).encode("utf-8"),
+                                         headers={"content-type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=15) as r:
+                rep["enviado"] = {"en": ahora(), "http": r.status}
+        except Exception as e:
+            rep["enviado"] = {"error": str(e)[:200]}
+    dir_instalado(claude_dir).mkdir(parents=True, exist_ok=True)
+    wiring_mod.atomic_write(dir_instalado(claude_dir) / "reporte.json", rep)
+    rep["ok"] = True
+    return rep
 
 
 # --------------------------------------------------------------------------- CLI
@@ -765,10 +973,13 @@ def imprimir(res, como_json, subcomando=None, claude_dir=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
-    ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke"])
+    ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report"])
     ap.add_argument("--source", help="directorio con el framework (un clon)")
     ap.add_argument("--package", help="zip con el framework")
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
+    ap.add_argument("--feed", help="url del feed.json (http, https o file://); con update")
+    ap.add_argument("--solo-consultar", action="store_true", help="con --feed: informa, no aplica")
+    ap.add_argument("--url", help="con report: a donde enviar el reporte")
     ap.add_argument("--role", help="pack de rol a instalar (nexus/packs/<rol>.yaml)")
     ap.add_argument("--channel", default="stable")
     ap.add_argument("--purgar", action="store_true",
@@ -786,11 +997,18 @@ def main():
         res = verify(cd)
     elif a.subcomando == "smoke":
         res = smoke(cd)
+    elif a.subcomando == "update" and a.feed:
+        res = actualizar_desde_feed(cd, a.feed, a.channel if a.channel != "stable" else None,
+                                    a.role, aplicar=not a.solo_consultar)
+    elif a.subcomando == "report":
+        res = report(cd, a.url)
     elif a.subcomando in ("install", "update"):
         res = install(cd, a.source, a.package, a.role, a.channel,
                       es_update=(a.subcomando == "update"), repo=a.repo, purgar=a.purgar)
     elif a.subcomando == "restore":
         res = restore(cd, a.version)
+    elif a.subcomando == "uninstall":
+        res = uninstall(cd)
 
     imprimir(res, a.json, a.subcomando, cd)
     if res.get("rolled_back"):

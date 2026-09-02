@@ -19,6 +19,8 @@ Los seis casos, en orden de dependencia:
   B8  un archivo que la version nueva ya no trae se DETECTA como huerfano y verify lo dice
   B9  con --purgar ese huerfano desaparece del disco y verify vuelve a ok
   B10 un update que NO pasa la verificacion restaura la version anterior (rollback real)
+  B11 uninstall quita lo del manifiesto, descablea y saca la doctrina, y conserva lo ajeno
+  B12 update --feed aplica una version nueva y RECHAZA un paquete cuyo sha256 no coincide
 
 LO QUE NO PRUEBA (honestidad de garantia, CORE 2.6):
   - macOS. Este banco corre donde se lo invoque; a la fecha de escritura solo se ejecuto en
@@ -190,6 +192,61 @@ def correr(destino, source):
              and v10["integrity"] == "ok",
              f"rota={r10.get('instalacion_rota')} rolled_back={r10.get('rolled_back')} "
              f"version={(man10 or {}).get('nexus_version')} integrity={v10['integrity']}")
+
+    # ---------------------------------------------------------------- B11, B12
+    # --- B12: el feed, con un servidor que es una carpeta (file://) ----------------------
+    # Se prueba con file:// a proposito: es el canal de una carpeta compartida corporativa y
+    # no exige levantar nada. La logica de version, descarga y hash es la misma que por http.
+    import json as _json
+    import subprocess as _sp
+    with tempfile.TemporaryDirectory(prefix="nexus_bench_feed_") as d_feed:
+        r = _sp.run([sys.executable, str(RAIZ / "hooks" / "install" / "build_feed.py"),
+                     "--source", str(source), "--out", d_feed], capture_output=True, text=True)
+        feed_path = Path(d_feed) / "feed.json"
+        url = "file:///" + str(feed_path).replace("\\", "/")
+        c1 = engine.actualizar_desde_feed(destino, url, aplicar=False)
+        al_dia = bool(c1.get("ok")) and c1.get("al_dia") is True
+        # version "nueva": mismo contenido, otra etiqueta
+        f = _json.loads(feed_path.read_text(encoding="utf-8"))
+        vieja = f["channels"]["stable"]["version"]
+        f["channels"]["stable"]["version"] = "9.9.9"
+        f["versions"]["9.9.9"] = f["versions"].pop(vieja)
+        feed_path.write_text(_json.dumps(f), encoding="utf-8")
+        c2 = engine.actualizar_desde_feed(destino, url, aplicar=True)
+        aplico = bool(c2.get("aplicado")) and bool((c2.get("resultado") or {}).get("ok"))
+        # hash alterado: NO se aplica
+        f["versions"]["9.9.9"]["packages"]["core"]["sha256"] = "0" * 64
+        feed_path.write_text(_json.dumps(f), encoding="utf-8")
+        c3 = engine.actualizar_desde_feed(destino, url, aplicar=True)
+        rechazo = c3.get("ok") is False and "sha256" in (c3.get("error") or "")
+        caso("B12 el feed aplica una version nueva y rechaza un hash que no coincide",
+             r.returncode == 0 and al_dia and aplico and rechazo,
+             f"al_dia={al_dia} aplico={aplico} rechazo_hash={rechazo}")
+
+    # --- B11: desinstalar quita NEXUS y solo NEXUS -------------------------------------
+    ajeno = Path(destino) / "CLAUDE.md"
+    ajeno_antes = ajeno.read_text(encoding="utf-8") if ajeno.is_file() else ""
+    marca = "\n# regla propia del usuario, no es de NEXUS\n"
+    ajeno.write_text(ajeno_antes + marca, encoding="utf-8")
+    n_antes = len(list(Path(destino).rglob("*")))
+    u = engine.uninstall(destino)
+    settings = Path(destino) / "settings.json"
+    hooks_quedan = 0
+    try:
+        cfg = _json.loads(settings.read_text(encoding="utf-8"))
+        hooks_quedan = sum(len(e.get("hooks", [])) for l in (cfg.get("hooks") or {}).values() for e in l)
+    except Exception:
+        pass
+    despues = ajeno.read_text(encoding="utf-8") if ajeno.is_file() else ""
+    conserva_ajeno = marca.strip() in despues and "NEXUS:BEGIN" not in despues
+    quedan = [p for p in Path(destino).rglob("*") if p.is_file()
+              and not p.name.startswith("settings.json") and not p.name.startswith("CLAUDE.md")
+              and p.name != "registry_of_projects.yaml"]
+    caso("B11 uninstall quita NEXUS y solo NEXUS",
+         u.get("ok") is True and u.get("borrados", 0) > 200 and hooks_quedan == 0
+         and conserva_ajeno and len(quedan) == 0,
+         f"borrados={u.get('borrados')} hooks_quedan={hooks_quedan} ajeno_conservado={conserva_ajeno} "
+         f"restos={[str(q.relative_to(destino)) for q in quedan][:3]} antes={n_antes}")
 
     return casos
 
