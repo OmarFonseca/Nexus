@@ -82,3 +82,5 @@ filas:
   # B7 del banco: busca en los envoltorios las huellas que solo el motor debe conocer,
   # ignorando comentarios. Falsado el 2026-09-02 metiendo una regresion real.
   B51: {verifica: "hooks/install/bench/bench_maquina_limpia.py"}
+  # las etapas viven en una lista del tool; que coincidan con CORE 5 es mecanizable y no esta hecho
+  B52: {verifica: ninguno}

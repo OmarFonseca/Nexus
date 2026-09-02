@@ -472,6 +472,22 @@ pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
   architect-invocadas; la cadena de PREPARE termina en `registry` (CORE §7.1, §11, §16.2).
 - No declara READY sin el comprehension check — "pipeline corrido" != "sistema comprendido".
 
+## Bitácora y avance (CORE §22.2 regla 5)
+
+Después de cada Tarjeta —la de cada skill orquestada y la propia al cerrar— PREPARE la anexa
+al proyecto y muestra el avance:
+
+```
+python nexus/tools/bitacora.py append --skill <skill> --outcome <outcome> --run-id <run_id> --archivo -
+python nexus/tools/bitacora.py avance
+```
+
+La línea de avance (`pipeline: etapa N de 6 · nn% · [x]inventory [x]discover [ ]map …`) se
+rinde junto a cada línea de handoff (§22.3). Sale de `_state.yaml`, no de un porcentaje
+escrito: si el estado no dice `done`, no suma. Lo que se persigue es que el architect vea
+dónde va el análisis sin abrir el plan, y que lo observado a mitad de camino no muera en la
+terminal.
+
 ## Tarjeta de Skill (CORE §22)
 
 Al terminar — en cualquier outcome — PREPARE rinde:
@@ -494,6 +510,7 @@ Al terminar — en cualquier outcome — PREPARE rinde:
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] Anexa cada Tarjeta (la propia y la de cada skill orquestada) a `.nexus/bitacora.md` con `nexus/tools/bitacora.py append`, y muestra la línea de avance `etapa N de 6 · nn%` en cada handoff (CORE §22.2 regla 5, T-25).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md. Pipeline lock (CORE §13).
 - [x] `runtime_mode: governance` + capacidad `promote` (CORE §7, §9).
 - [x] Orden enforced — gate NEXUS-INV-002 estructural post-MAP.

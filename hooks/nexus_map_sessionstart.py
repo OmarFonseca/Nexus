@@ -628,6 +628,40 @@ def seccion_parte_de_guardia(repo, L, alertas):
         pass
 
 
+
+def seccion_avance(repo, L):
+    """Una linea: donde va el pipeline (proyectos) o que hay atendido (repo del framework).
+    Pedido tras la primera instalacion real del equipo (T-25): ver el progreso sin abrir el
+    plan. Fail-safe: si el tool no esta o falla, no se imprime nada y no se rompe el arranque."""
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        tools = None
+        for _ in range(4):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                tools = cand
+                break
+            base = os.path.dirname(base)
+        if not tools:
+            return
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        es_framework = os.path.isfile(os.path.join(repo, "nexus", "MEJORAS.md")) and             os.path.isfile(os.path.join(repo, "nexus", "CORE.md"))
+        if es_framework:
+            import mejoras_estado
+            fr = mejoras_estado.leer()
+            t = mejoras_estado.resumen(fr)
+            L.append(f"  mejoras: {sum(t.values())} registradas · {t.get('terminado', 0)} terminadas · "
+                     f"{t.get('en curso', 0)} en curso · {t.get('pendiente', 0)} pendientes "
+                     f"(python nexus/tools/mejoras_estado.py para la lista)")
+        else:
+            import bitacora
+            av = bitacora.avance(repo)
+            if av.get("ok"):
+                L.append("  " + av["linea"])
+    except Exception:
+        return
+
 def main():
     try:
         raw = sys.stdin.read()
@@ -643,6 +677,7 @@ def main():
         L = []
         alertas = []
 
+        seccion_avance(repo, L)
         seccion_mapa_operacional(repo, L, alertas)
         seccion_parte_de_guardia(repo, L, alertas)
 

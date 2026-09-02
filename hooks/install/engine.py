@@ -24,6 +24,7 @@ USO
     python engine.py update  --source <dir> | --package <zip> [--json]
     python engine.py restore [--version <v>] [--json]
     python engine.py uninstall [--json]     # quita NEXUS; nunca Claude Code ni .nexus/ de proyectos
+    python engine.py adopt [--role <rol>]   # manifiesto de lo que ya hay, sin copiar nada
     python engine.py update --feed <url> [--solo-consultar] [--json]
     python engine.py report [--url <endpoint>] [--json]
     python engine.py log --nivel info|warn|error --mensaje <texto> [--origen app]
@@ -670,6 +671,34 @@ def _restaurar_desde(claude_dir, cache, version, role=None, channel="stable"):
             "integrity": post["integrity"]}
 
 
+def adopt(claude_dir, role=None, channel="stable"):
+    """Escribe el manifiesto de lo que YA esta instalado, sin copiar ni borrar nada.
+
+    Para quien tiene NEXUS por otro camino: un clon del repo (el architect, que desarrolla ahi
+    mismo) o una instalacion por script anterior al motor. Reinstalar desde el canal les
+    pisaria el arbol de trabajo; adoptar solo toma huella. A partir de aqui verify compara
+    contra ESTA huella: si la persona edita el framework a mano, verify lo dira, y eso es lo
+    que se quiere. Recablear es idempotente y se hace para que el intérprete quede registrado.
+    """
+    claude_dir = Path(claude_dir)
+    if not (claude_dir / "nexus" / "CORE.md").is_file():
+        return {"ok": False, "error": f"no hay NEXUS en {claude_dir}: nada que adoptar"}
+    version = version_de(claude_dir)
+    pack = leer_pack(claude_dir, role)
+    archivos = enumerar_fuente(claude_dir, pack)
+    cableado = _cablear(claude_dir)
+    man = _escribir_manifiesto(claude_dir, claude_dir, archivos, version, role, channel, huerfanos=[])
+    cache = _guardar_cache(claude_dir, claude_dir, archivos, version)
+    post = verify(claude_dir)
+    es_clon = (claude_dir / ".git").is_dir()
+    return {"ok": post["ok"], "nexus_version": version, "en_manifiesto": len(man["files"]),
+            "cableado": cableado, "cache": cache, "verify": {"integrity": post["integrity"],
+            "hooks_rotos": len(post.get("hooks_rotos", []))}, "es_clon_del_framework": es_clon,
+            "nota": ("esta carpeta es un clon del framework: verify reportara deriva cada vez que "
+                     "edites NEXUS aqui, y es correcto" if es_clon else None)}
+
+
+
 def restore(claude_dir, version=None):
     claude_dir = Path(claude_dir)
     man = leer_manifiesto(claude_dir)
@@ -1088,7 +1117,7 @@ def imprimir(res, como_json, subcomando=None, claude_dir=None):
 def main():
     ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
     ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report",
-                                        "log", "eventos", "support-bundle"])
+                                        "log", "eventos", "support-bundle", "adopt"])
     ap.add_argument("--source", help="directorio con el framework (un clon)")
     ap.add_argument("--package", help="zip con el framework")
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
@@ -1135,6 +1164,8 @@ def main():
         res = restore(cd, a.version)
     elif a.subcomando == "uninstall":
         res = uninstall(cd)
+    elif a.subcomando == "adopt":
+        res = adopt(cd, a.role, a.channel)
 
     imprimir(res, a.json, a.subcomando, cd)
     if res.get("rolled_back"):

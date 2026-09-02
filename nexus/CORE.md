@@ -2002,6 +2002,12 @@ report ad-hoc.
    parte 5 muestra la causa exacta + las opciones del architect (`error_templates.yaml`).
 4. **La evidencia es inspeccionable.** La parte 4 da rutas a artefactos reales que el
    architect puede abrir — no resúmenes.
+5. **La Tarjeta se persiste, y el avance se ve.** Rendirla en la terminal no basta: lo que
+   la skill observó se pierde con el scroll. Toda Tarjeta se anexa a `<repo>/.nexus/bitacora.md`
+   con `python nexus/tools/bitacora.py append --skill <skill> --outcome <o> --run-id <id> --archivo -`,
+   que además estampa la línea de avance del pipeline (`etapa N de 6 · nn%`), calculada de
+   `_state.yaml`, nunca escrita a mano. La bitácora es conocimiento del proyecto y se versiona.
+   Pedido tras la primera instalación real del equipo (T-25, 2026-09-02).
 
 ### 22.3 Verificación de handoff visible
 
