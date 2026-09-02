@@ -280,6 +280,14 @@ correcto en ambos casos por separado.
 Nadie lo habría notado hasta que uno de los dos intérpretes desapareciera o cambiara, y
 entonces el enforcement se apaga en silencio. Es la misma familia del defecto que motivó `W5b`.
 
+**Segundo hallazgo, misma tarde.** `python3` y `py` en el PATH de Windows **no son Python**: son
+lanzadores de la Tienda o del Python Install Manager que arrancan el intérprete real como
+proceso hijo. La bandera que oculta la consola se aplicaba al lanzador y el hijo abría la
+suya: cada cambio de vista mostraba una ventana negra titulada "python". Ahora la app busca un
+`python.exe` real en disco (instalación de sistema, luego de usuario, la versión mayor) y solo
+al final prueba nombres del PATH, con `python` antes que los lanzadores. Se resuelve una vez
+por corrida.
+
 **Mitigado, no resuelto.** La app ahora lee el intérprete del manifiesto de la instalación
 existente y solo prueba el PATH si no hay manifiesto. Eso la vuelve consistente con lo que ya
 está instalado, pero no arregla la causa: mientras la app dependa del PATH, depende de algo que
