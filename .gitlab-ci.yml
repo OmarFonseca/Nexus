@@ -1,0 +1,64 @@
+# NEXUS - CI del framework en el GitLab del equipo.
+#
+# POR QUE EXISTE. Los guards viven en hooks/pre-commit, pero ese hook depende de
+# `core.hooksPath`, que es configuracion del clon y NO viaja con el repo: quien clona para
+# mejorar algo commitea sin un solo gate y sin aviso. Habia un workflow que resolvia esto, pero
+# esta escrito para GitHub Actions y el repo del equipo vive aca, asi que nunca corrio para el
+# equipo. Este archivo es ese workflow portado, del lado del servidor, donde nadie lo saltea.
+#
+# Gemelo de .github/workflows/consistencia.yml: si se agrega un check alla, va aca.
+
+stages:
+  - guards
+  - release
+
+default:
+  image: python:3.12-slim
+  before_script:
+    - git --version || (apt-get update -qq && apt-get install -y -qq git)
+
+# --------------------------------------------------------------------- guards
+consistencia:
+  stage: guards
+  script:
+    # Codificacion: BOM, mojibake, U+FFFD (CORE 19)
+    - python hooks/check-encoding.py
+    # Consistencia cross-archivo: version, catalogo, routing, contratos
+    - python hooks/check-consistency.py
+    # --check, nunca --write: el CI verifica, no reescribe el repo
+    - python nexus/tools/gen_skill_diagram.py --check
+    # Banco del ciclo de la puerta «roto»: prueba las piezas JUNTAS
+    - python nexus/tools/test_ciclo_roto.py
+    # Manifiesto de skills: cobertura, solapes, grafo cerrado y aciclico
+    - python nexus/tools/check_manifest.py
+    # Registro morfologico de voseo en la prosa del framework
+    - python nexus/tools/check_lexico.py
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# El motor de instalacion es la pieza de la que depende toda maquina del equipo: se prueba el
+# ciclo entero contra un destino limpio, no solo que importe.
+motor:
+  stage: guards
+  script:
+    - python hooks/install/bench/bench_maquina_limpia.py --json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# --------------------------------------------------------------------- release
+# Un tag `v<version>` publica un .zip por rol y el feed.json que la app consulta.
+# MINISIGN_KEY va como variable protegida y enmascarada del proyecto. Sin ella el feed sale
+# sin firmar y lo declara (`signed: false`): la entrega no se bloquea por infraestructura.
+publicar:
+  stage: release
+  script:
+    - python hooks/install/build_feed.py --out dist --base-url "$CI_PROJECT_URL/-/releases/$CI_COMMIT_TAG/downloads" --sign
+    - ls -la dist
+  artifacts:
+    paths:
+      - dist/
+    expire_in: never
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

@@ -1,0 +1,31 @@
+# Nucleo de NEXUS. Va en TODA instalacion, sea cual sea el rol.
+#
+# Que entra aca y que no: entra lo que sin ello NEXUS no es NEXUS -- las capas 1 a 3 (el
+# pipeline que produce el conocimiento y la puerta de entrada) y la disciplina transversal.
+# El trabajo especializado (corregir, construir, revisar, greenfield) va en los packs de rol,
+# porque cargar 32 skills a alguien que usa 6 no lo hace mas capaz: le esconde las que usa.
+schema_version: 1
+artifact_type: pack
+pack: _nucleo
+etiqueta: Nucleo
+skills:
+  # Capa 3 -- puerta de entrada y orquestacion
+  - nexus
+  - nexus-entrypoint
+  - nexus-prepare
+  - nexus-sentinel
+  # Capa 1-2 -- la cadena que produce el conocimiento
+  - nexus-inventory
+  - nexus-discover
+  - nexus-map
+  - nexus-extract
+  - nexus-audit
+  - nexus-registry
+  # Transversal -- disciplina de contexto y exploracion; sin esto el resto se desvia
+  - nexus-anclaje
+  - nexus-explorar
+  # Meta -- validar el framework en la maquina de quien lo instalo
+  - nexus-health
+  # El canal de vuelta: sin esto un hueco detectado muere en la pantalla
+  - nexus-solicitar
+perfiles_stack: []          # el nucleo no impone perfiles; los trae el rol

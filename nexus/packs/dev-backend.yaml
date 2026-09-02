@@ -1,0 +1,22 @@
+schema_version: 1
+artifact_type: pack
+pack: dev-backend
+etiqueta: Dev backend
+# El ciclo de defecto completo (fix -> debug -> correct -> testing) mas construccion de
+# funcion nueva. Es el rol que mas toca logica de servidor y el que mas necesita el
+# aparato adversarial.
+skills:
+  - nexus-fix
+  - nexus-debug
+  - nexus-correct
+  - nexus-testing
+  - nexus-code-review
+  - nexus-bugs
+  - nexus-design
+  - nexus-build
+  - nexus-trace
+  - nexus-impact
+  - nexus-rpe
+perfiles_stack:
+  - python
+  - python-fastapi

@@ -1,0 +1,25 @@
+schema_version: 1
+artifact_type: pack
+pack: datos
+etiqueta: Datos y base de datos
+# El rol que trabaja sobre almacenes y pipelines. Lleva captura de conocimiento tacito
+# (nexus-capture) y validacion normativa, porque en datos la regla de negocio vive en el
+# SQL y casi nunca esta escrita en otro lado. El eje bootstrap va aca: los proyectos de
+# datos arrancan seguido desde una HU sin codigo.
+skills:
+  - nexus-fix
+  - nexus-debug
+  - nexus-correct
+  - nexus-testing
+  - nexus-bugs
+  - nexus-capture
+  - nexus-validate
+  - nexus-trace
+  - nexus-impact
+  - nexus-refine-hu
+  - nexus-rule-validator
+  - nexus-bootstrap
+perfiles_stack:
+  - python
+  - python-airflow
+  - sql

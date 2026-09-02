@@ -1,0 +1,19 @@
+schema_version: 1
+artifact_type: pack
+pack: dev-frontend
+etiqueta: Dev frontend
+# Mismo ciclo de defecto, sin la planificacion de remediacion masiva (rpe), que aparece
+# cuando hay muchos hallazgos de auditoria sobre un backend grande.
+skills:
+  - nexus-fix
+  - nexus-debug
+  - nexus-correct
+  - nexus-testing
+  - nexus-code-review
+  - nexus-bugs
+  - nexus-design
+  - nexus-build
+  - nexus-trace
+perfiles_stack:
+  - node
+  - react
