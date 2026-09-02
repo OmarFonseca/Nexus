@@ -580,7 +580,7 @@ def install(claude_dir, source=None, package=None, role=None, channel="stable",
         man = _escribir_manifiesto(claude_dir, src, archivos, version, role, channel,
                                    huerfanos=pendientes)
 
-        humo = smoke()
+        humo = smoke(claude_dir)
         post = verify(claude_dir)
 
         # DOS veredictos, y la diferencia entre ellos decide si se revierte.
@@ -669,11 +669,18 @@ def restore(claude_dir, version=None):
                             (man or {}).get("role"), (man or {}).get("channel", "stable"))
 
 
-def smoke():
-    """Expone la prueba de humo del timeout que install.py ya usa para decidir el cableado."""
-    script = Path(__file__).resolve().parent.parent.parent / "nexus" / "tools" / "smoke_timeout.py"
+def smoke(claude_dir=None):
+    """Expone la prueba de humo del timeout que install.py ya usa para decidir el cableado.
+
+    Se corre desde el NEXUS INSTALADO, no desde el motor. El script importa otras herramientas
+    del framework, asi que una copia suelta junto al motor empaquetado no puede ejecutarlo:
+    lo intentamos y fallaba con "no module named verificador_runner". Antes de instalar no hay
+    nada que probar, y despues de instalar el arbol completo esta en su sitio.
+    """
+    base = Path(claude_dir) if claude_dir else Path(__file__).resolve().parent.parent.parent
+    script = base / "nexus" / "tools" / "smoke_timeout.py"
     if not script.is_file():
-        return {"ok": False, "motivo": f"no existe {script}"}
+        return {"ok": False, "motivo": f"no existe {script}: se corre sobre el NEXUS instalado"}
     try:
         r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=180)
         return {"ok": r.returncode == 0, "salida": (r.stdout or r.stderr).strip().splitlines()[-2:]}
@@ -778,7 +785,7 @@ def main():
     elif a.subcomando == "verify":
         res = verify(cd)
     elif a.subcomando == "smoke":
-        res = smoke()
+        res = smoke(cd)
     elif a.subcomando in ("install", "update"):
         res = install(cd, a.source, a.package, a.role, a.channel,
                       es_update=(a.subcomando == "update"), repo=a.repo, purgar=a.purgar)
