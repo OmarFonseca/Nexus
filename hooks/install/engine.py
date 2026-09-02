@@ -75,6 +75,17 @@ REGISTRY_VACIO = (
 )
 
 
+def _sin_consola():
+    """Bandera para lanzar procesos hijos sin ventana en Windows.
+
+    Sin ella, un programa de consola (git, claude, python) lanzado desde un proceso que no tiene
+    consola —la app de escritorio— abre una ventana negra por unos milisegundos. Se veia al cambiar
+    de vista en la app: cada `detect` corre `claude --version` y `git --version`. En otros
+    sistemas no existe y no hace falta.
+    """
+    return getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
+
 def ahora():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -197,7 +208,7 @@ def leer_manifiesto(claude_dir):
 
 def _cmd(args):
     try:
-        r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+        r = subprocess.run(args, capture_output=True, text=True, timeout=20, creationflags=_sin_consola())
         return (r.stdout or r.stderr).strip() if r.returncode == 0 else None
     except Exception:
         return None
@@ -378,7 +389,7 @@ def _clonar(repo, destino):
     desde la historia, solo desde la punta.
     """
     cmd = ["git", "clone", "--depth=1", "--quiet", repo, str(destino)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, creationflags=_sin_consola())
     if r.returncode != 0:
         raise RuntimeError(f"git clone fallo: {(r.stderr or r.stdout).strip()[:300]}")
     return destino
@@ -429,7 +440,7 @@ def _cablear(claude_dir, py=None):
             resultados.append({"script": script.name, "ok": False, "motivo": "no encontrado"})
             continue
         try:
-            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=300)
+            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=300, creationflags=_sin_consola())
             resultados.append({"script": script.name, "ok": r.returncode == 0, "exit": r.returncode})
         except Exception as e:
             resultados.append({"script": script.name, "ok": False, "motivo": str(e)})
@@ -702,7 +713,7 @@ def uninstall(claude_dir, purgar_cache=True):
             resultado["avisos"].append(f"no encontrado: {script.name}; se sigue")
             continue
         try:
-            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=120)
+            r = subprocess.run([py, str(script)] + args, capture_output=True, text=True, timeout=120, creationflags=_sin_consola())
             ok = r.returncode == 0
         except Exception as e:
             ok, r = False, None
@@ -770,7 +781,7 @@ def smoke(claude_dir=None):
     if not script.is_file():
         return {"ok": False, "motivo": f"no existe {script}: se corre sobre el NEXUS instalado"}
     try:
-        r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=180)
+        r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=180, creationflags=_sin_consola())
         return {"ok": r.returncode == 0, "salida": (r.stdout or r.stderr).strip().splitlines()[-2:]}
     except Exception as e:
         return {"ok": False, "motivo": str(e)}
