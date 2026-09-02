@@ -38,9 +38,9 @@ de verdad es el scope, y lo bloquea el hook, no tu voluntad.
 
 Al iniciar una tarea no trivial, ANTES de tocar nada:
 
-1. **Reformulá en una línea** y confirma con el usuario si hay ambigüedad: **tarea**,
+1. **Reformula en una línea** y confirma con el usuario si hay ambigüedad: **tarea**,
    **criterio de éxito verificable**, **scope_in** (qué archivos/áreas tocar) y **scope_out**
-   (qué NO tocar). Preferí rutas y rangos (`src/x.py:45-67`), no referencias vagas.
+   (qué NO tocar). Prefiere rutas y rangos (`src/x.py:45-67`), no referencias vagas.
    **Declara la `puerta`** de la tarea: `roto` · `construir` · `entender` · `revisar`
    (`nexus/GUIA-PUERTAS.md`).
 
@@ -71,7 +71,7 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
    el alcance, y existe para que los guards sepan qué exigirle a la tarea: con `roto`, la
    puerta que más se salta el protocolo, `parte_bug_guard` avisa si se edita sin un
    parte-bug válido. Sin este campo las cuatro puertas eran doctrina que nada leía.
-2. **Escribí el contrato** en `<repo>/.nexus/_task_contract.json`.
+2. **Escribe el contrato** en `<repo>/.nexus/_task_contract.json`.
    **Pérdida declarada:** este artefacto vive en `.nexus/` (ignorado, borrable con `git clean`). Es estado efímero de sesión/tarea: nada aquí debe asumirse persistente más allá de la sesión — lo que deba sobrevivir va a un artefacto versionado. Esto **enciende** el
    scope-guard (el hook empieza a denegar fuera de scope). Schema:
 
@@ -88,7 +88,7 @@ Al iniciar una tarea no trivial, ANTES de tocar nada:
 }
 ```
 
-3. **Acotá el scope al `blast_radius`** si el repo tiene `.nexus/` de NEXUS (el contrato es un
+3. **Acota el scope al `blast_radius`** si el repo tiene `.nexus/` de NEXUS (el contrato es un
    subconjunto del blast_radius del trabajo, no más amplio). Si la petición es enorme
    (`system_wide` o varios flujos no relacionados), **ofrece dividirla en sub-tareas** — un
    contrato monolítico mezcla decisiones independientes y es más difícil de cumplir.
@@ -113,14 +113,14 @@ Si dispara un proxy → **re-ancla (P.C)** antes de seguir. No acumules correcci
 
 ## P.C — Re-anclaje
 
-Reafirmá, en voz alta: **objetivo + estado actual + scope**, con restricciones negativas
-explícitas ("solo `src/loader.py`; no toques el resto"). Releé `.nexus/_handoff.md` si te falta
-contexto. **Si fue el usuario quien reportó el desvío**, nombrá la divergencia ("me fui a X,
+Reafirma, en voz alta: **objetivo + estado actual + scope**, con restricciones negativas
+explícitas ("solo `src/loader.py`; no toques el resto"). Relee `.nexus/_handoff.md` si te falta
+contexto. **Si fue el usuario quien reportó el desvío**, nombra la divergencia ("me fui a X,
 volviendo a Y") y **confirma antes de reanudar**.
 
 ## P.D — Intervención de contexto (RECOMENDAR — el usuario decide)
 
-Elegí según si el contexto previo suma o estorba. Detalle en
+Elige según si el contexto previo suma o estorba. Detalle en
 `references/arbol-de-decision.md`. Resumen:
 
 | Situación | Recomienda |
@@ -150,7 +150,7 @@ correr una sesión indefinida — `SessionStart` lo carga.
 
 ## Cierre de tarea
 
-Al terminar (o al pivotar): poné `"active": false` en el contrato (apaga el guard, evita
+Al terminar (o al pivotar): pon `"active": false` en el contrato (apaga el guard, evita
 bloquear trabajo futuro fuera del scope viejo). Para **expandir scope** a mitad de tarea:
 reescribí `scope_in` **tras confirmación del usuario** (la escotilla) — nunca en silencio.
 

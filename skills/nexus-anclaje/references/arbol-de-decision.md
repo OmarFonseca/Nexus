@@ -1,7 +1,7 @@
 # Árbol de decisión — intervención de contexto (RECOMENDAR, no ejecutar)
 
 El modelo NO ejecuta estos comandos: los recomienda con el comando exacto y el usuario los tipea
-en la TUI. Elegí según si el contexto acumulado **suma** (vale conservarlo) o **estorba**.
+en la TUI. Elige según si el contexto acumulado **suma** (vale conservarlo) o **estorba**.
 
 ## 1. `/clear` — borrón total (irreversible, SIN recuperación)
 **Cuándo:** el contexto está envenenado (un supuesto incorrecto se repite y contamina cada
@@ -39,6 +39,6 @@ preserva mejor y evita que el rot ya te haya desviado.
 | Señal | Intervención | Antes de recomendarla |
 |---|---|---|
 | supuesto incorrecto recurrente / pivote total | `/clear` | handoff escrito (DURO) |
-| misma tarea, ventana ruidosa | `/compact <dirigido>` | nombrá qué preservar |
+| misma tarea, ventana ruidosa | `/compact <dirigido>` | nombra qué preservar |
 | un tramo reciente se torció | `Esc Esc` / `/rewind` | identificá el checkpoint |
 | proxy de drift disparó | `/compact` preventivo | re-ancla primero (P.C) |

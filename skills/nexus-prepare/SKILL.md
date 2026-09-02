@@ -371,7 +371,7 @@ migración al architect: es su archivo y cambió de forma.
 
 ## NEXUS — Framework activo
 
-> **Leé esto antes de responder cualquier tarea de código en este proyecto.**
+> **Lee esto antes de responder cualquier tarea de código en este proyecto.**
 
 **Estado**: ~{N_BRS} BRs congeladas · ~{N_FLOWS} flujos modelados · {PIPELINE_STATUS}
 
@@ -394,7 +394,7 @@ ignorado es el estado de sesión (`.lock`, `_task_contract.json`, `_plan-*.md`, 
 
 Si la tarea es construir algo que hoy no existe y vivirá más de una sesión (proyecto,
 módulo, feature significativa, rediseño de arquitectura), ejecuta el protocolo
-**NEXUS-ciclo-de-proyecto** ANTES de diseñar o codear: buscá o creá `PROYECTO.md` y no
+**NEXUS-ciclo-de-proyecto** ANTES de diseñar o codear: busca o crea `PROYECTO.md` y no
 escribas código de producto hasta que esté **aprobado** (`Estado: APROBADO`). En proyectos
 gobernados, el hook `proyecto_gate` bloquea el código de producto mientras el charter esté
 en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas → contrato de tarea.

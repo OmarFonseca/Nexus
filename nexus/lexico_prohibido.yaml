@@ -416,6 +416,46 @@ formas:
 #
 # ARCHIVOS EXENTOS del barrido dentro del propio framework: los que DEFINEN la
 # familia necesariamente citan las formas prohibidas. Es mencion, no uso.
+
+  # --- imperativos vistos en los SKILL.md del propio framework ---------------
+  # Agregadas el 2026-09-01 tras verlas EN VIVO con el check en verde. Estuvieron
+  # unos dias bajo `exentos_por_mencion` por error, que es la lista de RUTAS exentas:
+  # ahi no vigilaban nada y el archivo con voseo seguia pasando. El error no se veia
+  # porque el check no valida que cada entrada este bajo la clave que le toca.
+  - forma: reformulá
+    tipo: imperativo
+    neutro: "reformula"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  - forma: acotá
+    tipo: imperativo
+    neutro: "acota"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  - forma: reafirmá
+    tipo: imperativo
+    neutro: "reafirma"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  - forma: releé
+    tipo: imperativo
+    neutro: "relee"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  - forma: nombrá
+    tipo: imperativo
+    neutro: "nombra"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  # `elegi` acentuada NO se vigila, y no es un olvido: es homografa. Es el
+  # imperativo voseante (`elegi vos`) y tambien la primera persona del preterito
+  # (`yo elegi`), que es espanol neutro correcto. Al agregarla, el check acuso a
+  # dos EVAL_ que decian 'yo elegi la taxonomia'. Un detector que acusa en falso
+  # se apaga, y apagado enforza 0%. Este caso queda del lado del LLM.
+  - forma: leé
+    tipo: imperativo
+    neutro: "lee"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+  - forma: buscá
+    tipo: imperativo
+    neutro: "busca"
+    observado_en: "SKILL.md de nexus-anclaje y nexus-prepare; el equipo lo VIO en una sesion real (2026-09-01) con el check en VERDE"
+
 exentos_por_mencion:
   - nexus/lexico_prohibido.yaml         # este archivo: es el lexicon
   - nexus/tools/check_lexico.py         # el check: cita ejemplos en su docstring
