@@ -22,7 +22,7 @@ Ocho archivos. Los dos primeros son la puerta; el tercero es donde está toda la
 | `skills/nexus-anclaje/install/install.py` | 174 | Cableado de los 5 hooks de anclaje |
 | `nexus/install/claude_md.py` | 113 | Bloque firmado de doctrina en el `CLAUDE.md` global |
 | `hooks/install/build_feed.py` | 129 | Empaqueta por rol y arma el `feed.json` |
-| `hooks/install/bench/bench_maquina_limpia.py` | 232 | El banco: 10 casos contra un destino vacío |
+| `hooks/install/bench/bench_maquina_limpia.py` | 290 | El banco: 12 casos contra un destino vacío |
 
 Estado en disco tras instalar, todo bajo `~/.claude/nexus/.installed/`: `manifest.json` con
 los hashes, y `cache/<version>/` con una copia íntegra para restaurar sin red. Va al
@@ -222,24 +222,25 @@ una versión vieja pasa como correcto. La firma de bloque lleva versión justame
 
 Arreglo propuesto: comparar la versión de la firma contra la instalada y reportar desajuste.
 
-### P-09 · No hay `--dry-run` ni desinstalación
-**Severidad: media.**
+### P-09 · RESUELTO · `uninstall` existe
+**Cerrado el 2026-09-02. Caso B11 del banco.**
 
-`engine.py` acepta seis subcomandos y ninguno responde "qué harías" ni "quítalo todo".
-`install.py` sí tiene `--dry-run` y `--uninstall` para el cableado; el motor no los expone.
+Quita los archivos del manifiesto, descablea con los tres instaladores (`--uninstall`, que ya
+sabían hacerlo), saca el bloque de doctrina y borra el estado de instalación. **No toca** Claude
+Code, el resto del `CLAUDE.md`, `settings.json` fuera de las entradas de NEXUS ni el `.nexus/`
+de los proyectos; B11 lo comprueba dejando una regla ajena en el `CLAUDE.md` y verificando que
+sobrevive. Sin manifiesto, descablea y saca la doctrina pero **no borra archivos**, y lo dice:
+sin lista de qué es de NEXUS, borrar `nexus/` a ciegas podría llevarse algo ajeno.
 
-Arreglo propuesto: `--dry-run` en `install`/`update`, y un `uninstall` que quite lo del
-manifiesto, descablee y saque el bloque de doctrina, dejando el conocimiento de los proyectos
-intacto.
+`--dry-run` sigue sin existir.
 
-### P-10 · `detect` no sabe si hay sesión iniciada en Claude Code
-**Severidad: media, bloquea la Fase 1.**
+### P-10 · RESUELTO · `detect` no sabía si había sesión; la app sí
+**Cerrado el 2026-09-02, del lado de la app.**
 
-Informa versión y ruta, no si la persona inició sesión. El paso 2 del asistente de instalación
-de la app depende exactamente de ese dato para saber cuándo continuar.
-
-Arreglo propuesto: agregar el estado de sesión a `detect`, con el mecanismo que Claude Code
-exponga, y declararlo `desconocido` si no hay forma fiable en vez de adivinar.
+`claude auth status` devuelve JSON con `loggedIn`. La cáscara lo lee y la pantalla de
+instalación lo usa: si no hay sesión lanza `claude auth login`, sondea cada tres segundos hasta
+diez minutos, y deja continuar sin sesión, porque NEXUS no la necesita para instalarse. Si el
+comando no responde se declara "no comprobado" en vez de adivinar.
 
 ### P-11 · Nada verifica el paquete descargado
 **Severidad: media. Es Fase 2, se anota para no perderlo.**
@@ -328,7 +329,9 @@ Para que la lista de arriba no dé una impresión equivocada, esto es lo que se 
 
 | Verificación | Resultado |
 |---|---|
-| Banco de máquina limpia, 10 casos | 10/10 en Windows |
+| Banco de máquina limpia, 12 casos | 12/12 en Windows |
+| Feed: consultar, aplicar, rechazar hash alterado | B12 |
+| Desinstalar sin tocar lo ajeno | B11 |
 | Huérfanos: detectar, reportar y purgar | B8 y B9, falsados |
 | Rollback de un update que no verifica | B10, falsado |
 | Instalación limpia sobre destino vacío | 297 archivos, íntegra |
