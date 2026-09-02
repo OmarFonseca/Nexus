@@ -7,8 +7,8 @@
 
 ## 0. Veredicto
 
-> **Actualización, misma tarde.** B2, B3 y B4 quedaron cerrados y verificados; B1 y B5 siguen
-> siendo tuyos (push y firma). Lo que se agregó después de la auditoría está en la sección 8.
+> **Actualización, misma tarde.** B1, B2, B3 y B4 quedaron cerrados y verificados; el framework
+> se publicó al remoto del equipo en `833f8a4` con el motor, el CI y la skill nueva. Queda B5 (firma). Lo que se agregó después de la auditoría está en la sección 8.
 
 **Veredicto original: no distribuir hoy. Sí distribuir en cuanto se cierren cinco cosas chicas, y a una sola
 persona primero.** La app existe, compila, abre y hace lo que dice en esta máquina. Pero tiene
@@ -54,7 +54,7 @@ con `PYTHONDONTWRITEBYTECODE=1`.
 
 ## 3. Bloqueantes antes de dárselo a alguien
 
-### B1 · El framework que la app instala no está publicado
+### B1 · RESUELTO · El framework que la app instala ya está publicado
 La app clona `skills-nexus` del GitLab del equipo y copia lo que encuentra. Hoy ese remoto va
 nueve commits atrás: sin el motor, sin el guard de framework, sin `nexus-solicitar`, sin los
 packs. La app instalaría un NEXUS distinto al que se probó, y el manifiesto lo daría por bueno.
