@@ -518,6 +518,21 @@ skills:
     metricas: {disparos: no_computable, hallazgo: captures consumidos por fix/debug}
     estado: activa
 
+  - id: nexus-solicitar
+    tipo: companion
+    capa: K
+    runtime_mode: interactive
+    puertas: [entender]
+    proposito: convierte un hueco DEL FRAMEWORK en una solicitud con el contexto ya medido, para que salga de la maquina
+    requiere: []
+    produce:
+      - {artefacto: solicitudes, patron: ".nexus/solicitudes/SOL-local-<NNN>.yaml"}
+    solapes:
+      - {con: nexus-bugs, donde: ambas registran algo que anda mal, resolucion: la prueba es donde vive el arreglo � en ~/.claude es solicitar, en el repo del proyecto es bugs}
+      - {con: nexus-capture, donde: ambas persisten en .nexus/, resolucion: capture guarda conocimiento del PROYECTO para que las skills lo usen; solicitar saca un hueco del FRAMEWORK de la maquina}
+    metricas: {disparos: no_computable, hallazgo: huecos del framework que llegan a quien lo mantiene}
+    estado: activa
+
   # ---------- COMPANIONS standalone / registro ----------
 
   - id: nexus-bugs

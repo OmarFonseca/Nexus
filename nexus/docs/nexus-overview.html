@@ -1627,7 +1627,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
 <!-- ============================================================ A1 -->
 <section id="catalogo">
   <p class="eyebrow">18 · Catálogo</p>
-  <h2>Las 34 skills, una por una</h2>
+  <h2>Las 35 skills, una por una</h2>
   <p>Agrupadas por lo que quieres hacer, no por su capa interna. De cada una: qué es, qué hace y
   para qué sirve. Los datos de puerta, artefactos y precondiciones salen del manifiesto
   <code>skills.yaml</code>, que es la misma fuente que verifican los checks.</p>
@@ -1709,6 +1709,7 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
     <tbody>
       <tr><td><span class="k">validate</span><em class="qes">El sello humano</em></td><td>Presenta las reglas una por una con su evidencia para que confirmes si la intención es esa.<span class="deja">deja escrito: <code>.nexus/validation.yaml</code> · <code>.nexus/validation_gaps.yaml</code></span></td><td>Es el <strong>único</strong> camino al sello humano. Ninguna skill puede auto-asignárselo, y hay un check que lo vigila.</td></tr>
       <tr><td><span class="k">capture</span><em class="qes">La memoria del equipo</em></td><td>Persiste conocimiento tácito tuyo: escenarios, decisiones, restricciones y playbooks que no están en el código.<span class="deja">deja escrito: <code>.nexus/captures/&lt;name&gt;.yaml</code></span></td><td>Para que lo que solo vive en una conversación quede disponible para fix, debug y design.</td></tr>
+      <tr><td><span class="k">solicitar</span><em class="qes">El canal de vuelta</em></td><td>Convierte un hueco <strong>del framework</strong> —una familia de stack que NEXUS reconoce y no sabe modelar, una skill que falta, una regla que no cubre tu caso— en una solicitud con el contexto ya medido: versi&oacute;n, sistema, proyecto, evidencia. Nunca adjunta el contenido de tus prompts ni c&oacute;digo del proyecto.<span class="deja">deja escrito: <code>.nexus/solicitudes/SOL-local-&lt;NNN&gt;.yaml</code></span></td><td>Para que un hueco detectado no muera en tu pantalla ni termine «arreglado» en una sola instalaci&oacute;n. El framework se mantiene en un solo lugar: lo que le falta se pide, no se parchea. Un hook lo hace cumplir.</td></tr>
       <tr><td><span class="k">code-review</span><em class="qes">El contraste contra el contrato</em></td><td>Contrasta el código contra las reglas documentadas y señala dónde las contradice.<span class="deja">deja escrito: <code>.nexus/code_review_reports/&lt;ISO&gt;.yaml</code></span></td><td>Se invoca explícitamente: para una revisión genérica el análisis normal alcanza y es más barato. Esto sirve cuando hay contrato contra el cual comparar.</td></tr>
       <tr><td><span class="k">health</span><em class="qes">El médico del framework</em></td><td>Valida el framework contra sí mismo: archivos, versiones, inventario de skills contra el disco, encoding, aislamiento y los siete invariantes.<span class="deja">deja escrito: <code>~/.claude/nexus/health_reports/health-&lt;run_id&gt;.yaml</code> · <code>~/.claude/nexus/probe_history/probe-&lt;run_id&gt;.yaml</code></span></td><td>Es de solo lectura, y por eso se le puede creer. Su veredicto certifica coherencia, y el propio reporte aclara que la eficacia es otra cosa.</td></tr>
     </tbody>
