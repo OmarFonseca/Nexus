@@ -443,7 +443,11 @@ descartó lo que choca con el framework.
 | **client_knowledge_authority** | skills, scoped a `<repo>/.nexus/` + `.nexus_preview/` | el knowledge base del proyecto |
 
 **Invariante absoluto:** ninguna skill commitea ni ejecuta git; las skills proponen, el
-architect dispone. Dos ejecutores de la Capa K escriben código **productivo** en el
+architect dispone. `framework_authority` la **enforza el hook `framework_guard`** desde
+2026-09-02: hasta entonces estaba declarada y nada la hacia cumplir, porque `scope_guard`
+solo actua dentro de un contrato de tarea y ninguna ruta del framework entra en el scope de
+un proyecto. Un hueco del framework se **reporta y se solicita** (`/nexus-solicitar`), nunca
+se corrige desde la sesion de un proyecto. Dos ejecutores de la Capa K escriben código **productivo** en el
 working-tree bajo gate explícito y nunca commit/push — CORRECT en modo `apply` (corrige un
 `defecto`, ADR-013) y BUILD (construye un `cambio` desde un DESIGN aprobado, ADR-014); sus
 barandas están en §11. El `code_authority` sobre la historia de git sigue siendo del architect.
@@ -630,12 +634,12 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 32 SKILL.md bajo el prefijo `nexus-*`: 27 canonical (10 pipeline
-                            # + 17 Capa K) + alias `nexus` + 4 companion con prefijo (anclaje,
+~/.claude/skills/nexus-*/   # 33 SKILL.md bajo el prefijo `nexus-*`: 28 canonical (10 pipeline
+                            # + 18 Capa K) + alias `nexus` + 4 companion con prefijo (anclaje,
                             # explorar, create-skills, create-agents).
                             # DESGLOSE COMPLETO (los conteos difieren por SCOPE, no por drift):
-                            #   34 dirs en skills/ = 34 SKILL.md en disco
-                            #   -2 companions §16.3 SIN prefijo nexus- (atlas, las-4) = 32 ← este glob
+                            #   35 dirs en skills/ = 35 SKILL.md en disco
+                            #   -2 companions §16.3 SIN prefijo nexus- (atlas, las-4) = 33 ← este glob
                             #   -1 alias `nexus` sin fila propia (vive en entrypoint.alias) = 33 filas
                             #      en nexus/skills.yaml, que verifica check_manifest P1
                             #   27 canonical = las que declaran nexus_core_version; las otras 7 son
@@ -1602,6 +1606,7 @@ skill es a la vez productor y revisor de su propio output.
 | `nexus-debug` | executor | K | interactive | nexus-fix | confirma hipótesis en runtime; produce evidencia para fix --confirm |
 | `nexus-correct` | executor | K | interactive | nexus-fix | genera el prompt de corrección o lo aplica (modo apply, ADR-013); valida post-aplicación |
 | `nexus-capture` | executor | K | interactive | .nexus/_state.yaml | persiste conocimiento tácito del architect; consultado por fix/debug/design antes del análisis |
+| `nexus-solicitar` | executor | K | interactive | — | convierte un hueco DEL FRAMEWORK en solicitud con contexto medido; es la salida que reemplaza a corregir NEXUS desde un proyecto (§3) |
 | `nexus-testing` | reviewer | K | interactive | nexus-inventory | validación adversarial post-cambio; intenta romper el sistema; genera evidencia para fix/correct |
 | `nexus-code-review` | reviewer | K | interactive | nexus-inventory | revisión técnica adversarial; 12 fases de calidad; code_quality_score; fix_packages para fix/correct (ADR-017) |
 | `nexus-rpe` | planner | K | interactive | — (precondición: >=1 fuente — code-review o reconciliation) | Fix Dependency Graph; sort topológico; Critical Path; plan de remediación ordenado (ADR-018) |

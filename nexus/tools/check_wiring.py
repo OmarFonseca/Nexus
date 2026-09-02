@@ -10,6 +10,14 @@ QUE VERIFICA (mecanico, sin juicio):
   W2  todo (evento, script) declarado esta presente en settings.json de esta maquina
   W3  ningun script nuestro quedo HUERFANO en settings.json bajo un evento que ya no
       declara su WIRING (residuo de una migracion de evento — el bug B16)
+  W5  el INTERPRETE con el que quedo cableado cada hook: que exista aqui (W5a) y que sea la
+      ruta absoluta que el instalador escribe, no un nombre suelto (W5b). W2 solo mira
+      que el nombre del script aparezca en el comando: un hook cableado contra un binario
+      inexistente pasaba en VERDE. Medido el 2026-09-02: los 5 hooks de nexus-anclaje seguian
+      cableados con `python` pelado en esta maquina — cableado escrito antes del fix del
+      2026-08-19 (commit 4ec3026) y nunca reescrito, porque su instalador no volvio a correr.
+      En macOS 12.3+ el binario `python` no existe: alli ese cableado es ENFORCEMENT-FANTASMA
+      silencioso. El instalador ya escribe la ruta absoluta; lo que faltaba era el detector.
 
 QUE NO VERIFICA, Y POR QUE (honestidad de garantia, CORE §2.6):
   - Que el evento REALMENTE DISPARE. Eso no se deduce del cableado: exige observacion
@@ -28,9 +36,35 @@ Exit: 0 sin fallas · 1 con fallas · 2 error de entorno.
 import ast
 import datetime
 import json
+import shutil
 import re
 import sys
 from pathlib import Path
+
+
+def interprete_de(comando):
+    """Primer token de un comando cableado: el ejecutable. Respeta el entrecomillado, que es
+    como se escribe una ruta de Windows con espacios."""
+    c = (comando or "").strip()
+    if not c:
+        return None
+    if c.startswith('"'):
+        fin = c.find('"', 1)
+        return c[1:fin] if fin > 0 else None
+    partes = c.split()
+    return partes[0] if partes else None
+
+
+def existe_ejecutable(interprete):
+    """Ruta absoluta en disco, o nombre resoluble en el PATH. Ante duda, existe: un falso
+    positivo aca acusaria en falso a un cableado sano, y un check que acusa en falso se apaga."""
+    try:
+        if Path(interprete).is_file():
+            return True
+        return shutil.which(interprete) is not None
+    except Exception:
+        return True
+
 
 ROOT = Path(__file__).resolve().parents[2]
 # Ventana minima antes de acusar a un hook de fantasma. N en SESIONES, no en dias: la sesion
@@ -133,8 +167,31 @@ def main():
                 continue
             # W2 — esta instalado en el evento declarado
             entradas = hooks_cfg.get(evento, [])
-            presente = any(script in h.get("command", "")
-                           for e in entradas for h in e.get("hooks", []))
+            comando = None
+            for e in entradas:
+                for h in e.get("hooks", []):
+                    if script in h.get("command", ""):
+                        comando = h.get("command", "")
+            presente = comando is not None
+            if presente:
+                # W5 — el interprete cableado existe. Ver el docstring: W2 no lo mira.
+                interprete = interprete_de(comando)
+                if interprete and not existe_ejecutable(interprete):
+                    fallas.append(f"W5a {script}: cableado en {evento} con el interprete "
+                                  f"'{interprete}', que NO existe en esta maquina. El hook no "
+                                  f"corre y nada avisa — correr el instalador "
+                                  f"({inst.relative_to(ROOT)}) para recablear con la ruta real")
+                elif interprete and not Path(interprete).is_absolute():
+                    # Los dos instaladores escriben SIEMPRE ruta absoluta (sys.executable).
+                    # Un nombre pelado no lo produjo el instalador de hoy: es cableado viejo.
+                    # Aca resuelve por PATH y por eso W5a calla, pero es la apuesta que el
+                    # commit 4ec3026 elimino a proposito, y en macOS 12.3+ `python` no existe.
+                    fallas.append(f"W5b {script}: cableado en {evento} con el interprete "
+                                  f"'{interprete}' (nombre suelto, no ruta absoluta). Aca "
+                                  f"resuelve por PATH, pero el instalador escribe la ruta real "
+                                  f"desde 2026-08-19: este cableado es VIEJO y no sobrevive a "
+                                  f"una maquina con otro PATH ni a macOS — correr "
+                                  f"{inst.relative_to(ROOT)}")
             if not presente:
                 # FALLA, no aviso: un hook declarado y no cableado es ENFORCEMENT-FANTASMA por
                 # definicion — el mecanismo promete enforcar y no esta enchufado (B14). Salio

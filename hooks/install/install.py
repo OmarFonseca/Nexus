@@ -34,6 +34,10 @@ WIRING = [
     # PreToolUse aunque hoy solo avise: promoverlo a bloqueo desde PostToolUse exigiria
     # migrar de evento, y esa migracion es la que deja residuos huerfanos (B16).
     ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit",      "parte_bug_guard.py",      10),
+    # framework_authority (CORE 3) estaba declarada y no la enforzaba nada: scope_guard solo
+    # actua dentro de un contrato de tarea, y ninguna ruta del framework entra en un scope de
+    # proyecto. Inerte cuando el cwd ya esta dentro del framework, o bloquearia su desarrollo.
+    ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit|Bash", "framework_guard.py",      10),
     ("SessionStart",     "startup|resume|clear|compact",           "proyecto_sessionstart.py", 10),
     ("SessionStart",     "startup|resume|clear|compact",           "nexus_map_sessionstart.py", 10),
     # Solo LANZA el runner desprendido y sale; no ejecuta verificadores en linea. La corrida
