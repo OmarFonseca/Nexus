@@ -50,6 +50,7 @@ Lo construido está medido sobre tres almacenes reales: el del equipo, WideWorld
 | F1-H | **Enum de unidad de estado** (pieza 3) | bloqueado | Sin `kind: state`, SENTINEL no invalida una tabla cuando cambia su DDL. Exige bump de CORE y re-estampar 27 skills. Costo en `.nexus/_costo-pieza-3.md`. **Antes va P.8** |
 | F1-I | **Seeds de dbt sin regla** | pendiente | 25 aristas `ref()` cuelgan porque apuntan a `seeds/*.csv` |
 | F1-J | **`structural_units` desacoplado** | pendiente | El refinamiento de DISCOVER no aterriza en `inventory.yaml`: su contrato no lo declara en `produces`, y es el denominador de la cobertura |
+| F1-13 | **EXTRACT no extrae la semántica del dato: SCD, deduplicación, claves, convención cve/id** | pendiente | Primer caso real de uso ajeno (Berenice, 2026-09-02, sobre el DWH): preguntó qué términos de negocio ofrece NEXUS y la respuesta fue exacta y desalentadora: 19 flujos, todos de plataforma (CAPI, worker, DAGs); ninguna BR del modelo dimensional, porque vive en `sql/guanajuato/` que INVENTORY vio y EXTRACT no procesó; y 22 contratos técnicos sin descripción, índice y no documentación. Es el mismo hueco que midió el banco E3 (la cognición ve estado y linaje, el contrato no lo recibe). Su comentario, que es el criterio: *se enfoca a desarrollo, y no todos los proyectos tienen las reglas de negocio en el repositorio*. Dos frentes: (a) EXTRACT sobre unidades SQL con el perfil v3; (b) para lo que no está en el repo, el camino existe y no se ofrece: `nexus-capture` y el eje bootstrap (`refine-hu` produce glosario). La respuesta de ENTRYPOINT debería nombrar ese camino en vez de terminar en «hoy no están en el registro» |
 
 ### Familias declaradas sin perfil, por prioridad
 
@@ -71,7 +72,7 @@ en el catálogo, por probabilidad de aparecer en un equipo de datos:
 
 ## Frente 2 — Conocimiento centralizado entre proyectos
 
-**Estado del frente: sin empezar. Espera al cierre del frente 1.**
+**Estado del frente: abierto por el instalador (2026-09-02). F2-07 cerrado; el resto sigue esperando al frente 1.**
 
 | id | Mejora | Estado | Qué la dispara |
 |---|---|---|---|
@@ -81,17 +82,17 @@ en el catálogo, por probabilidad de aparecer en un equipo de datos:
 | F2-04 | Banco de 10 preguntas del tipo "qué proyecto ya tiene X" | pendiente | Sin banco no se construye (regla de los tres frentes) |
 | F2-05 | Migración a MySQL | pendiente | Solo si el índice en git demuestra uso |
 | **F2-06** | **Un solo escritor para `registry_of_projects.yaml`** | **pendiente, urgente** | Se corrompió **tres veces** en esta sesión. `projects` es una lista: un append mal indentado se anida en la entrada anterior y **el YAML sigue parseando**. Es el prerequisito de cualquier vista multi-proyecto |
-| F2-07 | Versión de NEXUS entre compañeros y cómo se actualiza | pendiente | Hoy la instalación es manual por script; nada avisa si dos personas tienen versiones distintas |
+| F2-07 | Versión de NEXUS entre compañeros y cómo se actualiza | **terminado** | NEXUS Desktop (T-24): manifiesto de integridad por máquina, `update --feed` con canal y sha256, y `report` que identifica equipo, usuario, versión, rol e integridad. Lo que falta no es medir sino **recibir**: un endpoint que guarde el JSON (fase 3). El instalador abre el camino a F2-01..F2-04, porque por primera vez cada máquina puede decir qué tiene y en qué proyectos |
 
 ---
 
 ## Frente 3 — Skills creadas por el equipo
 
-**Estado del frente: sin empezar. Espera al primer caso real.**
+**Estado del frente: el primer caso real ocurrió (F3-01). El instalador le da canal (solicitar) y distribución (packs por rol); no lo cierra.**
 
 | id | Mejora | Estado | Qué la dispara |
 |---|---|---|---|
-| F3-01 | Observar el primer caso real de un compañero pidiendo una skill | pendiente | La decisión se toma con ese caso, no antes |
+| F3-01 | Observar el primer caso real de un compañero pidiendo una skill | **observado (2026-09-02)** | Berenice pidió, sin saber que lo pedía, semántica del modelo dimensional (F1-13). El canal para que ese pedido salga de su máquina ya existe: `/nexus-solicitar` y la pantalla de Solicitudes de la app. Lo que el frente esperaba, la necesidad enunciada, ya ocurrió; F3-02 sigue abierto |
 | F3-02 | Crear una skill desde una necesidad enunciada, sin `inventory.yaml` | pendiente | `nexus-create-skills` deriva del conocimiento extraído; ese camino no existe hoy y es el hueco más probable |
 | F3-03 | Solape `create-skills` / `create-agents` | pendiente | Comparten todo el procedimiento salvo una fase; la fusión quedó diferida y un usuario nuevo va a preguntar cuál usar |
 | F3-04 | Defaults en la sesión de revisión de perfil | **terminado** | Era el muro medido del frente 3 y lo cerró F1-10: la pausa ahora dice qué recomienda y qué NO hace falta juzgar |
@@ -128,6 +129,8 @@ Ninguna es del diseño; todas pueden morder en una máquina que no es la nuestra
 | T-04 | Escala extrema (más de 10 mil archivos SQL) | pendiente | El mayor medido fue 2008 archivos |
 | T-05 | Repos con submódulos, worktrees o historia muy larga | pendiente | |
 | T-06 | Pendientes P.1 a P.10 del plan (gates ciegos, voseo, `rc 2`, export) | pendiente | P.8 bloquea F1-H |
+| T-25 | **Las observaciones del pipeline se pierden y el avance no se ve** | pendiente, diseño propuesto | Cada skill rinde su Tarjeta en la terminal y nada la persiste (medido: ninguna referencia en CORE ni en prepare). Propuesta: (1) cada Tarjeta se anexa a `.nexus/bitacora.md`, que es conocimiento y se versiona; (2) una línea de avance `etapa N de 6 · nn%` en cada Tarjeta y en el arranque de sesión, calculada de `_state.yaml`, no escrita a mano (misma doctrina que `progreso.py`). Toca CORE §22, nexus-prepare y el hook de SessionStart: requiere aprobación antes de editar |
+| T-26 | **Prohibido modificar NEXUS desde una sesión de Claude** | **terminado** | `hooks/framework_guard.py` (2026-09-02): deniega Edit/Write/MultiEdit/NotebookEdit y Bash con destino detectable bajo `nexus/`, `skills/nexus*/` y `hooks/`, salvo que el cwd esté dentro del repo del framework. El mensaje de denegación dirige a `/nexus-solicitar`. Cableado en los 18 hooks de esta máquina y viaja en el instalador. Límite declarado: escritura ofuscada en Bash (cp, mv, python -c) es fail-open a propósito; el manifiesto de integridad y las políticas administradas (fase 4, `allowManagedHooksOnly`) cubren lo que el hook no ve |
 
 ---
 
