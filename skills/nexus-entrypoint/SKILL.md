@@ -138,11 +138,18 @@ CORE instalado en MINOR: mostrar aviso `→ artefactos en v<X.Y> → MINOR migra
 - `⚠ debt <clasificación>` — `knowledge_debt_score` ∈ {`degrading`, `critical_debt`} (cuenta SOLO reconciliations `status: open`; cerradas últimos 7d → señal positiva, CORE §10.7).
 - `⚠ code_quality <clasificación>` ∈ {`poor`, `critical`} · `⚠ code_quality stale` (`last_run_hash != HEAD`) · `⚠ sin code review` (`last_reviewed_at` null).
 - `⚠ external_artifacts stale` — listar los `status: stale`.
+- `⚠ <N> unidades de datos escritas · <M> modeladas` — solo si `operational_map.yaml#data_units[]`
+  existe (v3). N = unidades con `written_by` no vacío; M = las que alguna entrada de `flows.yaml` cita
+  en `map_linkage.data_unit_ids`. Dispara si N > M. Acción en ROUTE: `/nexus-extract DATA:<la no
+  modelada con mayor fan-in>` (más `read_by` y `fk_to` entrantes). Es la alerta que faltaba el día que
+  un compañero preguntó qué términos de negocio ofrecía NEXUS sobre su almacén y el dashboard mostraba
+  19 flujos de plataforma sin decir que 178 tablas con carga conocida no tenían ninguno (2026-09-02).
 
 **(c) Contadores de una línea** (detalle vía view/drill, NO inline):
 - `coverage: documentado <X>% · operational_modeling <X>% · branch <X>%` → 5 dimensiones como cadena de dependencia (CORE §15) en `view=coverage`.
 - `knowledge_layer: validate <estado> · fix <estado>` (+ nota `Tier 2 diferido: <N> BRs sin señales detectables` si `tier2_pending>0`; si registry completo y validate nunca corrió → sugerir `/nexus-validate`).
 - `debt <score>/<clasif>` → `view=debt` · `code_quality <score>/<clasif>` → `view=quality`.
+- `BRs: <N> · del modelo de datos <M>` (M = BRs cuyo flujo de origen tiene `flow_target_kind: data_unit`; omitir la línea si el registry está vacío, y el segundo número si el mapa no tiene `data_units`).
 - `captures: <N> activos` (si alguno `active` y `captured_at`>30d → acción `/nexus-capture --promote <name>` en ROUTE) · `architect_verified: <N> BRs` (omitir si 0 — su ausencia no es problema, CORE §4.2) · `test_coverage: covered N · partial N · untested N` (si untested>30% → nota informacional) · `scope parcial: <N> módulos excluidos` (solo si `declared_by: architect_confirmed`; omitir si completo — el denominador no se infla con excluidos, CORE §10.8).
 - recent activity (`invocations.log`) · **diff since last attach** (M2) · **notifications** (M4) → 1-2 líneas de resumen.
 
@@ -233,6 +240,24 @@ está en contexto desde P.1; desde 1.21.0 esta skill NO duplica la tabla — la 
 ya derivó una vez, G9.4: faltaba la fila de rpe). Si la conversación contiene señales de
 intención del architect, mapear contra §24.1 e incluir la skill como primera acción.
 
+**Cuando preguntan por el negocio y el registro no lo tiene.** Si la intención es "qué términos,
+reglas o criterios del negocio conoce NEXUS" y el registry no tiene BRs de ese dominio (o no tiene
+ninguna del modelo de datos en un proyecto con `data_units`), la respuesta NUNCA termina en "hoy no
+están en el registro". Termina en el camino, que son dos y se nombran los dos:
+
+```
+  Lo que está en el código y no se ha modelado
+    -> /nexus-extract DATA:<unidad con mayor fan-in>   (si hay unidades escritas sin flujo)
+    -> /nexus-extract --next                           (si quedan paths sin flujo)
+  Lo que NO vive en el código (criterio del negocio, convención, glosario: "cve_ es catálogo, id_ es fuente")
+    -> /nexus-capture        una regla, decisión o patrón que el equipo sabe y el repo no dice
+    -> /nexus-refine-hu      si llega como historia de usuario
+```
+
+Fue la primera pregunta real de un compañero sobre NEXUS (2026-09-02) y su comentario es el criterio:
+"se enfoca a desarrollo, y no todos los proyectos tienen las reglas de negocio en el repositorio".
+Ambos caminos existían; ninguno se ofrecía.
+
 **Routing por estado del pipeline:**
 
 | Estado | Acciones |
@@ -244,6 +269,7 @@ intención del architect, mapear contra §24.1 e incluir la skill como primera a
 | reconciliation activa | `/nexus-prepare` (CICLO) |
 | SENTINEL stale (>48h) o `sentinel_pending` activo | `/nexus-sentinel` |
 | grafo del proyecto `stale`/`missing` (`gen_project_graph.py --check`) | `python ~/.claude/nexus/tools/gen_project_graph.py --project <repo_root> --write` |
+| unidades de datos escritas sin modelar (alerta de 2.2b) | `/nexus-extract DATA:<mayor fan-in>` |
 | READY + 0 review_queue | extract more · activate registry · audit · drill |
 
 Cada acción incluye el comando exacto copiable (M3). Si hay >1 proyecto — mostrar

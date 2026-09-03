@@ -2077,8 +2077,9 @@ actuar. Esta tabla es la única fuente de verdad del routing:
 | Cambios en código · drift · diff · PR | `/nexus-sentinel` | "qué cambió", "hubo cambios", "merguearon X" |
 | Validar · "¿es correcto?" · "¿está bien?" | `/nexus-validate` | "valida X", "¿debería funcionar así?" |
 | Capturar decisión · "recuerda que" | `/nexus-capture` | "guarda esto", "recuerda que", "decido que" |
+| Regla o término del negocio que NO vive en el código · criterio · convención · glosario | `/nexus-capture` (si llega como HU: `/nexus-refine-hu`) | "esta regla no está en el repo", "el negocio decide que", "qué significa `cve_` frente a `id_`", "los términos del almacén" |
 | Estado · "¿cómo vamos?" · overview | `/nexus-entrypoint` | "estado del proyecto", "¿qué sabe nexus?" |
-| Modelar flujo · "extrae X" | `/nexus-extract` | "extrae el flujo de X", "modela X" |
+| Modelar flujo · "extrae X" · reglas de una tabla | `/nexus-extract` | "extrae el flujo de X", "modela X", "qué reglas tiene la tabla X" (`DATA:<esquema>.<tabla>`) |
 | Implementar fix · "corregí" · "aplica" | `/nexus-correct` | "implementa el fix", "corregí eso" |
 | Debug · trazado · "seguí la ejecución" | `/nexus-debug` | "debug", "traza", "¿por qué pasa X?" |
 | Pipeline · terreno · CADENA | `/nexus-prepare` | "preparé el terreno", "corre el pipeline" |

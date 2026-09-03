@@ -1,6 +1,6 @@
 ---
 name: nexus-extract
-description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
+description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Desde 2026-09-02 también modela una UNIDAD DE DATOS del mapa (`/nexus-extract DATA:<esquema>.<tabla>`): la carga que la escribe es el flujo, y sus reglas (clave, versionado SCD, deduplicación) son las candidatas. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "qué reglas tiene la tabla X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
 ---
 
 # NEXUS-EXTRACT v1.29.0 (Capa 2 — cognitiva)
@@ -14,6 +14,16 @@ Es depth-first: cubre UN flujo desde input hasta side effects/outcome. Está
 (NEXUS-INV-002). Toma el path del `operational_map` como skeleton — no re-enumera nodes,
 profundiza en el comportamiento de cada uno. Es el productor primario de evidencia
 trazable que REGISTRY congelará.
+
+**Dos clases de objetivo, un mismo procedimiento.** Un flujo es un path del mapa (un comando y
+su secuencia) **o una unidad de datos** (`DATA:<esquema>.<nombre>` de `operational_map.yaml#data_units`,
+v3). En el segundo caso el skeleton no es una `sequence[]`: es la declaración de la unidad
+(`declared_in[]`) más las sentencias que la escriben (`written_by[]`), y lo que se extrae es la
+semántica del dato: grano, clave, versionado, deduplicación, fuentes. Existe porque el primer
+compañero que usó NEXUS sobre un almacén de datos preguntó qué términos de negocio ofrecía y la
+respuesta fue exacta y vacía: 19 flujos de plataforma y ninguna regla del modelo dimensional. El mapa
+ya conocía 178 tablas con quién las escribe; EXTRACT no tenía forma de tomarlas como objetivo, así que
+la lógica de carga (541 plantillas SQL, 295 de dimensiones) quedaba fuera del registro (2026-09-02).
 
 ## nexus_contract
 
@@ -30,8 +40,8 @@ produces:
   - .nexus_preview/flows.yaml                  # entry agregada/actualizada
   - coverage_ledger (UPDATE)
 inputs:
-  flow_name: {required: false}                 # opcional si --next
-  next: {required: false, default: false}      # M1 — selecciona próximo flow por criticality
+  flow_name: {required: false}                 # opcional si --next · path/comando del mapa, o `DATA:<unidad>` (data_units, v3)
+  next: {required: false, default: false}      # M1 — próximo flow por criticality; agotados los paths, unidades de datos por fan-in
   flow_kind: {required: false, default: inferred}
   inherits_from: {required: false}
   anchor: {required: false}                    # path_id del map si flow_name ambiguo
@@ -49,6 +59,7 @@ exit_gates:
   - branch_coverage_explicit: true
   - secrets_scrubbed: true                     # NEXUS-INV-005
   - extraction_classification: complete        # NEXUS-PRINCIPLE-001 — partial NO es done
+  - data_semantics_declared: true              # solo flow_target_kind: data_unit — grano, clave, scd, dedup, fuentes (2.5)
   - atomic_write_succeeded: true
 objective_check:
   - rule: flows_yaml_parses_clean
@@ -67,7 +78,7 @@ objective_check:
     check: "_extraction_classification derivable from sources_coverage + rules_ratio + branch_coverage"
     severity_if_fail: critical
   - rule: map_linkage_valid
-    check: "every flow.map_linkage.path_ids exists in operational_map.paths[] AND map_linkage.dispatch_confidence == mínimo de las confidence de los path_ids en operational_map.yaml AND dynamic_nodes_in_path == count(sequence con dispatch:dynamic) de los paths"
+    check: "flow_target_kind: path -> every flow.map_linkage.path_ids exists in operational_map.paths[] AND map_linkage.dispatch_confidence == mínimo de las confidence de los path_ids en operational_map.yaml AND dynamic_nodes_in_path == count(sequence con dispatch:dynamic) de los paths. flow_target_kind: data_unit -> every map_linkage.data_unit_ids exists in operational_map.data_units[] (por data_unit_id o aliases[]) AND dispatch_confidence == mínimo de las confidence de esas unidades AND dynamic_nodes_in_path == 0. Un flujo de datos que cita una unidad que el mapa no tiene fue inventado, no extraído (B39)"
     severity_if_fail: critical
   - rule: rule_origin_not_unrelated
     check: "no business_logic[] has rule_origin: unrelated"
@@ -80,6 +91,7 @@ failure_gates:
   - operational_skeleton_below_threshold       # NEXUS-INV-002 — bloqueo duro
   - flow_not_in_map
   - flow_ambiguous
+  - data_units_not_modeled                     # objetivo DATA: y el mapa no tiene data_units (sin perfil con state_rules) -> no se inventan
   - flow_too_complex                           # call graph > 30 archivos
   - flow_more_complex_than_map_indicates       # MAP perdió nodes -> re-MAP
   - chassis_referenced_not_exists
@@ -148,11 +160,28 @@ siguiente ignora no es un invariante duro: es una trampa.
 **P.5 — Resolver flow target.**
 - `inputs.next == true` (M1): cargar `criticality_ranking` del map + `flows.yaml`;
   construir cola de path_ids no cubiertos; ordenar por criticality; tomar el primero.
+  **Cola agotada y el mapa tiene `data_units`**: seguir con las unidades de datos no cubiertas
+  (ninguna entrada de `flows` las cita en `map_linkage.data_unit_ids`) que tengan `written_by`
+  no vacío, ordenadas por fan-in (`len(read_by)` más las `fk_to` que apuntan a ella). Los paths van
+  primero porque la criticidad del mapa solo existe para ellos; entre unidades, la que más se lee
+  es la que más cuesta tener mal. Declarar en el status de inicio de qué cola salió el objetivo.
 - `inputs.flow_name`: resolver contra `commands[]`/`paths[]` del map. Ambiguo + sin
   `anchor` -> halt `flow_ambiguous`. Sin match -> halt `flow_not_in_map` (re-correr MAP,
   no extender EXTRACT).
+- `inputs.flow_name` con prefijo `DATA:`: resolver contra `operational_map.yaml#data_units[]` por
+  `data_unit_id` o por `aliases[]`, con la normalización de `operational_map.contract.md` §5b.1
+  (sin corchetes ni acentos graves, sin distinguir mayúsculas; `dwh.dwh.x` y `dwh.x` son la misma).
+  `flow_target_kind: data_unit`. Sin sección `data_units` o `map_coverage.data_units == not_modeled`
+  -> halt `data_units_not_modeled`: "el mapa no tiene unidades de datos; hace falta un perfil de
+  stack con `state_rules` (`stack_profile.contract.md` §2) y re-correr MAP". EXTRACT **no** deriva
+  unidades por su cuenta: es la cadena perfil -> inventory -> map la única que las produce (B39).
+  Unidad sin `declared_in` ni `written_by` -> halt `no_rules_extractable` diciendo cuál: una tabla que
+  nadie declara ni escribe en el repo no tiene comportamiento que extraer, y su fuente vive fuera
+  (`external_sources`).
 
-**P.6 — State-aware.** Flow ya `complete` @ HEAD actual -> skip a Report.
+**P.6 — State-aware.** Flow ya `complete` @ HEAD actual -> skip a Report. Para una unidad de
+datos, el slug del flujo es `data-<esquema>-<nombre>` (guiones, minúsculas) y la cobertura se
+comprueba por `map_linkage.data_unit_ids`, no por el nombre.
 
 **P.7 — Status de inicio (obligatorio — renderizar antes de cualquier trabajo pesado).**
 
@@ -174,9 +203,12 @@ Renderizar obligatoriamente:
 ```
 --- NEXUS-EXTRACT · Iniciando -------------------------------
   Flow       : <slug>  (<CMD-XXX-001>  ·  <método> <path>)
+               | para una unidad de datos: <slug>  (DATA:<esquema>.<nombre> · <state_kind> · scd2 <sí/no>)
   Por qué    : <si M1: "seleccionado por criticidad · score X · posición N/M pendientes"
+               si M1 sobre unidades: "paths agotados · fan-in <R> lectores · posición N/M unidades"
                si flow_name: "solicitado explícitamente por el architect">
   Scope      : ~<N> archivos fuente · <K> nodos MAP · <B> branches conocidos
+               | unidad de datos: <D> declaraciones · <W> sentencias que la escriben · <R> lectores
   Complejidad: <LOW|MEDIUM|HIGH|UNKNOWN>  ->  estimado <rango>
 
   Progreso   : [ ] F1 resolución   [ ] F2 behavioral trace
@@ -192,13 +224,22 @@ Si hay flows pendientes después de este: indicar también cuántos quedan en la
 
 > -> **F1/7 — Resolución del flujo** · cargando skeleton del map...
 
-**1.1 — Cargar el path del map** como skeleton (la `sequence[]`). Propagar al
+**1.1 — Cargar el path del map** como skeleton (la `sequence[]`). **Para una unidad de datos**, el
+skeleton es la unidad misma: cada entrada de `declared_in[]` (el DDL) y cada entrada de `written_by[]`
+(la sentencia que la carga) es un nodo con `file:line`; `read_by[]` y `fk_to[]` son el contexto de
+salida y de integridad, no nodos a trazar. `dispatch_confidence` = mínimo de la `confidence` de la
+unidad y de sus aristas (por construcción de MAP 4b son EXPLICITA); `dynamic_nodes_in_path: 0`. Propagar al
 `map_linkage` del flow la `confidence` del/los path(s) del map como `dispatch_confidence`
 (el **mínimo**, orden `EXPLICITA > INFERIDA > HIPOTESIS`, si el flow abarca varios paths),
 y contar los nodos con `dispatch: dynamic` de la `sequence[]` como `dynamic_nodes_in_path`.
 Así REGISTRY ve — sin re-leer el map — si las BRs del flow se apoyan en un dispatcher
 resuelto como [E], [I] o [H]. **1.2 — flow_kind:** inferir chassis/variation/independent;
-variation -> verificar chassis existe o halt `chassis_referenced_not_exists`.
+variation -> verificar chassis existe o halt `chassis_referenced_not_exists`. En un almacén, la
+carga de una dimensión casi nunca es única: es una plantilla que N tablas repiten cambiando el
+nombre y la clave (`instances` de `template_rules`, o el mismo esqueleto MERGE/UPDATE/INSERT en
+archivos hermanos). La primera que se extrae es el chassis candidato; las siguientes, variations que
+declaran solo lo que difiere (la clave natural, las columnas comparadas, la fuente). Medido: 295
+plantillas de dimensión con la misma forma en el DWH del equipo (2026-09-02).
 
 ### Fase 2 — Behavioral trace (input -> output)
 
@@ -213,6 +254,32 @@ rama llama función no enumerada en el map -> halt `flow_more_complex_than_map_i
 §21.2, 10 valores). **2.4 — Schemas (M3):** si `pydantic_introspection` -> proyecto usa
 Pydantic -> introspection (`schema_source: pydantic_introspection`); falla -> halt
 `pydantic_introspection_failed`.
+
+**2.5 — Trace de una unidad de datos** (`flow_target_kind: data_unit`). Leer COMPLETA cada
+sentencia de `written_by[]` (el `MERGE`, el `INSERT … SELECT`, el `UPDATE`, el procedimiento o la
+plantilla que la contiene, hasta su fin) y el DDL de `declared_in[]`. De ahí salen, con `file:line`:
+
+| Qué | Dónde se ve | Se vuelve |
+|---|---|---|
+| **Fuentes** | `FROM`/`JOIN` de la sentencia que escribe | `data_semantics.sources[]` (`DATA:` si el mapa la tiene; si no, el nombre y `external`) |
+| **Clave natural** | `ON` del MERGE/JOIN contra la tabla destino, `GROUP BY`, `PARTITION BY` | `data_semantics.natural_key[]` + regla candidata |
+| **Clave subrogada** | `IDENTITY`, `AUTO_INCREMENT`, `SEQUENCE`, `PRIMARY KEY` del DDL | `data_semantics.surrogate_key` |
+| **Versionado** | la sentencia que CIERRA una versión (`ind_activo = 0`, `fec_fin = …`, `valid_to`) y la que ABRE otra (`num_version + 1`, `fec_inicio`) -> `type2`; `UPDATE` en sitio -> `type1`; solo `INSERT` -> `append_only` | `data_semantics.scd` + una regla por transición |
+| **Detección de cambio** | `HASHBYTES`/`hashdiff`, comparación columna a columna, `EXCEPT` | `data_semantics.change_detection` + regla |
+| **Deduplicación** | `ROW_NUMBER() OVER (PARTITION BY …)`, `DISTINCT`, `GROUP BY` sobre la fuente | `data_semantics.dedup` + regla |
+| **Normalización y defaults** | `LTRIM/RTRIM`, `COALESCE`, `CAST`, centinelas (`-1`, `'N/A'`), `DEFAULT` del DDL | reglas candidatas (una por transformación con efecto de negocio; el `CAST` de tipo no lo es) |
+| **Integridad** | `NOT NULL`, `CHECK`, `FOREIGN KEY`, `UNIQUE` del DDL | reglas candidatas; las FK cruzan con `fk_to` |
+| **Grano** | qué identifica una fila: la clave natural más la versión, o la combinación del `GROUP BY` | `data_semantics.grain` (una frase) |
+| **Parametrización** | `{schema}`, `{region}`, tabla por sufijo | `data_semantics.template_instances` (de `instances` del mapa) |
+
+Cada fila de la tabla que aparezca en el código es una `business_logic[]` candidata con
+`rule_origin: local` y su evidencia; lo que NO aparece no se declara (`scd: none` es un hallazgo
+válido, `scd: type2` sin la sentencia que cierra versiones no lo es). La marca `scd2` que el perfil
+puso en la unidad es una pista para saber dónde mirar, no evidencia: si el DDL trae los marcadores
+y ninguna sentencia los usa, va a `_pending_verification` como "versionado declarado, no
+implementado". Las escrituras sobre la unidad son `side_effects.persistence`; las tablas fuente
+son `data_lineage`. Branches (F5): `WHEN MATCHED`/`WHEN NOT MATCHED`, `CASE`, `IF` del
+procedimiento, cuentan igual que en código.
 
 ### Fase 3 — Reglas + confianza + ownership + cross-flow
 
@@ -229,7 +296,9 @@ idénticas -> `cross_flow_presence.shared_status: candidate_for_promotion`.
 > -> **F4/7 — States, flags, configs, schemas**...
 
 States (si hay máquina explícita), feature flags (reglas dependientes -> CONDICIONAL),
-configs consumidos, schemas input/output, data lineage.
+configs consumidos, schemas input/output, data lineage. Para una unidad de datos, `data_lineage`
+se llena desde 2.5 y cita `data_unit_id` del mapa cuando existe: es la misma arista que MAP ya
+tiene, ahora con la regla que la explica.
 
 ### Fase 5 — Branch coverage explícito
 
@@ -293,7 +362,10 @@ es de REGISTRY (Intent Reconciliation Pass §2.5); EXTRACT solo deja la estructu
 anotar `business_logic[].reconciles{br,verdict}` como hint.
 
 **7.5 — UPDATE del ledger.** Crear unit `FLOW:<slug>`. Units estructurales del flow ?
-`behavior_modeled: true`, `understanding: modeled_confident`.
+`behavior_modeled: true`, `understanding: modeled_confident`. **Declarado (§2.6):** la unidad de
+datos misma NO es una unit del ledger (el ledger no tiene `kind` de estado, F1-H), así que un flujo
+de datos sube `FLOW:` pero no mueve el denominador de cobertura: modelar 20 tablas deja
+`operational_modeling` igual. Se dice en la Tarjeta en vez de fingir el avance.
 
 **7.6 — Chassis candidacy (M2).** Si el flow comparte entry pipeline con >=2 flows
 extraídos -> sugerir promote a chassis.
@@ -317,6 +389,9 @@ el vocabulario `chassis|variation|independent`, pero siempre sabe el dato que lo
   reversible : sí — se corrige en flows.yaml sin re-extraer.
 ```
 
+Para una unidad de datos la misma pregunta se hace sobre la carga: "¿esta carga es la plantilla
+que las demás tablas de su tipo repiten cambiando nombre y clave, una copia con cambios, o única?".
+
 ## Schema de `flows.yaml` (condensado)
 
 ```yaml
@@ -331,12 +406,19 @@ intent_flows:
     superseded_by: <flow-slug|null>  # si totalmente reconciliado (se conserva — Regla 7)
 flows:
   <flow-slug>:
+    flow_target_kind: path | data_unit          # v3 (2026-09-02): qué clase de objetivo del mapa es
     flow_kind: chassis|variation|independent
     inherits_from: <chassis-slug|null>
     reconciles_intent_flow: <intent-flow-id|null>   # eje B: intent-flow que este flow realiza (§10.9)
     map_linkage: {path_ids: [...], command_id: <>, criticality_from_map: <>,
+                  data_unit_ids: [DATA:<esquema>.<nombre>, ...],          # data_unit: la(s) unidad(es) del mapa que modela; path: []
                   dispatch_confidence: <EXPLICITA|INFERIDA|HIPOTESIS>,   # confianza del/los path(s) del map — su resolución de dispatch
-                  dynamic_nodes_in_path: <int>}                          # nº de nodos dispatch:dynamic en el/los path(s)
+                  dynamic_nodes_in_path: <int>}                          # nº de nodos dispatch:dynamic en el/los path(s); 0 en data_unit
+    data_semantics:                                                      # SOLO flow_target_kind: data_unit (2.5); cada campo con evidencia en business_logic
+      {grain: <frase>, natural_key: [...], surrogate_key: <col|null>,
+       scd: type1|type2|append_only|none, change_detection: <hashdiff|column_compare|none>,
+       dedup: <row_number|distinct|group_by|none>, sources: [DATA:...|<nombre> external],
+       targets: [DATA:...], template_instances: <int|null>}
     _extraction_classification: {category, sources_coverage_percent, rules_ratio, branch_coverage: {covered, total, percent}}
     entry_point: {...}  schemas: {input: {schema_source}, output}
     inputs: [...]  validations: [...]  branches: [{..., covered_in_extraction}]
@@ -357,7 +439,8 @@ flows:
 
 ## Lo que EXTRACT NO hace
 
-- No enumera comandos ni construye topología (MAP).
+- No enumera comandos ni construye topología (MAP). No deriva unidades de datos: las toma de
+  `data_units` del mapa; sin perfil con `state_rules`, halt `data_units_not_modeled` (B39).
 - No congela reglas formales — `business_logic` son CANDIDATAS; REGISTRY las congela.
 - No modifica código. No escribe directo a `.nexus/` (Shadow Mode).
 - No duplica contenido del chassis en variations.
@@ -419,4 +502,5 @@ ya indica las opciones: `approve · reject_with_feedback · request_changes`.
 - [x] `rule_origin`, `flow_kind`, `side_effect_kind` exactamente como CORE §21.2.
 - [x] Secret scrubbing antes de escribir excerpts (NEXUS-INV-005).
 - [x] `complete` o halt — partial no es done (NEXUS-PRINCIPLE-001).
+- [x] Objetivo `DATA:` resuelto contra `data_units` del mapa (P.5, 2.5); sin sección, halt; la semántica cita `file:line` y el ledger no finge cobertura (7.5).
 - [x] Shadow Mode; atomic write; `_state.yaml.backup`; Project Isolation.
