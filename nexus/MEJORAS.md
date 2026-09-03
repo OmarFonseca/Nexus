@@ -76,8 +76,8 @@ en el catálogo, por probabilidad de aparecer en un equipo de datos:
 
 | id | Mejora | Estado | Qué la dispara |
 |---|---|---|---|
-| F2-01 | Medir cobertura real: cuántos `flows.yaml` y `operational_map` existen y parsean | pendiente | 6 de 9 proyectos tienen pipeline completo, pero un `flows.yaml` malformado ya apareció antes |
-| F2-02 | Índice publicado por CI, con ancla (`repo_hash_at_update`) y vigencia por fila | pendiente | La prueba A midió 41% de citas rotas: un índice sin ancla repite el desfase a escala de equipo |
+| F2-01 | Medir cobertura real: cuántos `flows.yaml` y `operational_map` existen y parsean | **en curso** | El reporte de NEXUS Desktop ya lleva, por máquina, cada proyecto con NEXUS y hasta qué etapa va su pipeline (medido: 12 proyectos en la máquina del architect, 2026-09-02). Falta que el receptor los junte y que se verifique que los artefactos parsean, no solo que el estado diga `done` |
+| F2-02 | Índice publicado por CI, con ancla (`repo_hash_at_update`) y vigencia por fila | pendiente, con camino | El receptor más barato ya funciona: `report --url file://<carpeta compartida>` deja `<equipo>.json` por máquina, sin servidor ni token (probado 2026-09-02). El índice es un script que lee esa carpeta; el ancla sale del `_state.yaml` de cada proyecto, que el reporte todavía no incluye |
 | F2-03 | Skill de consulta de solo lectura sobre el índice | pendiente | CORE prohíbe leer el `.nexus/` de otro repo: el catálogo tiene que ser una capa aparte |
 | F2-04 | Banco de 10 preguntas del tipo "qué proyecto ya tiene X" | pendiente | Sin banco no se construye (regla de los tres frentes) |
 | F2-05 | Migración a MySQL | pendiente | Solo si el índice en git demuestra uso |

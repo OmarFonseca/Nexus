@@ -241,3 +241,54 @@ Lo que **no** se mide, y es decisión: contenido de prompts, código, nombres de
 siempre: no hay razón para otra rama. El `.msi` **no** va al repositorio; va a GitLab Releases
 como adjunto, o a la carpeta compartida junto al feed. El repositorio de la app todavía no
 existe en el GitLab del equipo.
+
+
+---
+
+## 9. La presentación del 2026-09-03
+
+**La historia en tres frases.** NEXUS es el framework de conocimiento del equipo para Claude
+Code. Con dos personas se instalaba por script y funcionaba. Con toda la dirección, en Windows y
+Mac, el problema deja de ser instalar y pasa a ser saber qué tiene cada máquina, mantenerlo igual
+en todas, y que lo que a NEXUS le falta llegue a quien lo mantiene en vez de arreglarse a mano en
+una sola computadora. NEXUS Desktop existe para eso, y para nada más.
+
+**Qué mostrar, en este orden, con la app abierta.**
+
+1. Inicio: qué versión tiene esta máquina, si está íntegra, qué hooks están activos. Es la
+   respuesta a "¿qué tengo instalado?", que antes nadie podía dar.
+2. Diagnóstico: la bitácora de lo que la app hizo y el cableado hook por hook con su intérprete.
+   Y el paquete de soporte: un zip sin prompts ni código.
+3. Solicitudes: la regla de producto. NEXUS no se parchea a mano; lo que falta se pide, con el
+   contexto ya medido. Mencionar que un hook lo hace cumplir dentro de Claude Code.
+4. Actualizaciones: **simular una en vivo** (abajo). Es la parte que convence.
+5. Acerca de: qué hace y qué no. Decir en voz alta lo que no hace: no lee prompts, no toca
+   código, no cambia nada fuera de su carpeta.
+
+**Cómo simular una actualización en vivo sin tocar tu instalación.** Tu máquina es un clon del
+framework y la app se niega a actualizarla; es correcto y conviene decirlo. La demo corre contra
+un destino de prueba con el mismo motor. En PowerShell:
+
+```powershell
+$SB = "$env:TEMP\demo_nexus"; $V2 = "$env:TEMP\demo_v2"; $FD = "$env:TEMP\demo_feed"
+python $HOME\.claude\hooks\install\engine.py install --source $HOME\.claude --role dev-backend --claude-dir $SB
+robocopy $HOME\.claude $V2 /E /XD .git .installed __pycache__ .nexus projects plugins solo_temporal /NFL /NDL /NJH /NJS
+(Get-Content "$V2\nexus\CORE.md") -replace 'version: 1.29.0','version: 1.29.1' | Set-Content "$V2\nexus\CORE.md" -Encoding utf8
+python $HOME\.claude\hooks\install\build_feed.py --source $V2 --out $FD
+'{"feed_url":"file:///' + ($FD -replace '\\','/') + '/feed.json"}' | Set-Content "$SB\nexus\.installed\config.json" -Encoding utf8
+$env:NEXUS_CLAUDE_DIR = $SB
+& "C:\Program Files\NEXUS Desktop\app.exe"
+```
+
+En la app: Actualizaciones muestra 1.29.1 disponible, Aplicar la instala con respaldo, e Inicio
+pasa a 1.29.1. Medido el 2026-09-02 de punta a punta desde la interfaz, con un archivo sobrante de
+la versión anterior señalado en Inicio. Al terminar, cierra la app y quita la variable:
+`Remove-Item Env:\NEXUS_CLAUDE_DIR`.
+
+**Qué decir sin rodeos.** Hoy es Windows, sin firma, sin actualización automática en segundo
+plano, y sin receptor de reportes. Mac y el agente son las siguientes fases. Lo que sí está
+medido: el banco del motor en 13 de 13, y todo lo que la app muestra viene del motor, no de la
+interfaz.
+
+**Cómo lo obtienen.** Hoy, el `.msi` con su hash desde la carpeta compartida. Cuando exista el
+repositorio de la app en el GitLab, desde Releases.
