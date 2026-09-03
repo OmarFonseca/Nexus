@@ -62,7 +62,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import install as wiring_mod  # hermano: WIRING, atomic_write, python_command, _smoke_o_excluir
 
 SCHEMA = 1
-CLAUDE_DIR_DEFAULT = Path.home() / ".claude"
+# NEXUS_CLAUDE_DIR existe para poder ejercitar la app entera contra un destino de prueba sin
+# tocar la instalacion real: es lo que permite simular una actualizacion en la maquina de quien
+# desarrolla el framework (un clon, donde aplicar un paquete pisaria su trabajo).
+CLAUDE_DIR_DEFAULT = Path(os.environ.get("NEXUS_CLAUDE_DIR") or (Path.home() / ".claude"))
+FEED_DEFAULT = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus/-/releases/permalink/latest/downloads/feed.json"
 
 # Reglas de exclusion. Fuente unica: hasta hoy vivian duplicadas en install.ps1 e install.sh.
 DIRS_EXCLUIDOS = {"__pycache__", "health_reports", "probe_history", ".git", ".installed"}
@@ -884,7 +888,12 @@ def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar
            "al_dia": disponible == actual, "notas": info.get("notes") or [],
            "publicada": info.get("published_at"), "firmado": bool(feed.get("signed")),
            "aplicado": False}
+    res["es_clon"] = (claude_dir / ".git").is_dir()
     if res["al_dia"] or not aplicar:
+        return res
+    if res["es_clon"] and not os.environ.get("NEXUS_FORZAR"):
+        res.update(ok=False, error="esta carpeta es un clon del framework: aplicar un paquete pisaria "
+                                    "tu trabajo. Las actualizaciones te llegan por git.")
         return res
     paquetes = info.get("packages") or {}
     pkg = paquetes.get(role or "core") or paquetes.get("core")
@@ -947,6 +956,32 @@ def report(claude_dir, url=None, solo_si_configurado=False):
                    "ventana_dias": 30}
     except Exception as e:
         uso = {"error": f"no se pudo medir el uso: {type(e).__name__}"}
+    # Los proyectos con NEXUS en esta maquina y hasta donde va cada pipeline. Es lo que hace
+    # falta para un indice central (Frente 2): nombre y avance, nunca la ruta. Se lee del
+    # registry de la maquina y del _state.yaml de cada proyecto; si algo no se puede leer, se
+    # omite y se cuenta, no se inventa.
+    proyectos, ilegibles = [], 0
+    try:
+        import re as _re
+        reg = (claude_dir / "nexus" / "registry_of_projects.yaml").read_text(encoding="utf-8", errors="replace")
+        rutas = _re.findall(r"^\s*(?:-\s*)?(?:path|root|ruta|repo_root):\s*['\"]?([^'\"\n]+)", reg, _re.M)
+        tools = claude_dir / "nexus" / "tools"
+        if str(tools) not in sys.path:
+            sys.path.insert(0, str(tools))
+        import bitacora as _bit
+        for ruta in dict.fromkeys(r.strip() for r in rutas):
+            rp = Path(ruta)
+            if not (rp / ".nexus").is_dir():
+                continue
+            av = _bit.avance(str(rp))
+            if not av.get("ok"):
+                ilegibles += 1
+                continue
+            proyectos.append({"proyecto": rp.name, "etapa": av["actual"], "de": av["total"],
+                              "porcentaje": av["porcentaje"],
+                              "hechas": [e["etapa"] for e in av["etapas"] if e["hecha"]]})
+    except Exception:
+        pass
     rep = {
         "schema": 1,
         "equipo": platform.node(),
@@ -958,10 +993,25 @@ def report(claude_dir, url=None, solo_si_configurado=False):
         "claude_code": d["claude_code"]["version"],
         "python": d["python"]["version"],
         "uso": uso,
+        "proyectos": proyectos,
+        "proyectos_ilegibles": ilegibles,
         "generado": ahora(),
         "enviado": None,
     }
-    if url:
+    if url and url.startswith("file://"):
+        # Receptor = carpeta compartida. Cero infraestructura: cada maquina deja su JSON con su
+        # nombre y quien quiera un indice lee la carpeta. Es el mismo truco que el feed.
+        try:
+            from urllib.request import url2pathname
+            from urllib.parse import urlparse
+            carpeta = Path(url2pathname(urlparse(url).path))
+            carpeta.mkdir(parents=True, exist_ok=True)
+            destino = carpeta / f"{platform.node()}.json"
+            destino.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
+            rep["enviado"] = {"en": ahora(), "archivo": str(destino), "http": 200}
+        except Exception as e:
+            rep["enviado"] = {"error": str(e)[:200]}
+    elif url:
         try:
             import urllib.request
             req = urllib.request.Request(url, data=json.dumps(rep).encode("utf-8"),
@@ -1152,13 +1202,20 @@ def imprimir(res, como_json, subcomando=None, claude_dir=None):
 
 
 def main():
+    # Sin consola (lanzado desde la app), Python en Windows escribe stdout en cp1252 y la app lo
+    # lee como UTF-8: cada acento llegaba como un rombo. Medido en la bitacora ("adopci�n").
+    for flujo in (sys.stdout, sys.stderr):
+        try:
+            flujo.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
     ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report",
                                         "log", "eventos", "support-bundle", "adopt"])
     ap.add_argument("--source", help="directorio con el framework (un clon)")
     ap.add_argument("--package", help="zip con el framework")
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
-    ap.add_argument("--feed", help="url del feed.json (http, https o file://); con update")
+    ap.add_argument("--feed", help="con update: url del feed.json (http, https o file://); si falta, config.json o el del equipo")
     ap.add_argument("--solo-consultar", action="store_true", help="con --feed: informa, no aplica")
     ap.add_argument("--url", help="con report: a donde enviar el reporte (si no, el de config.json)")
     ap.add_argument("--solo-si-configurado", action="store_true", help="con report: no hacer nada si no hay receptor")
@@ -1185,8 +1242,9 @@ def main():
         res = verify(cd)
     elif a.subcomando == "smoke":
         res = smoke(cd)
-    elif a.subcomando == "update" and a.feed:
-        res = actualizar_desde_feed(cd, a.feed, a.channel if a.channel != "stable" else None,
+    elif a.subcomando == "update" and not (a.source or a.package or a.repo):
+        feed = a.feed or _config(cd).get("feed_url") or FEED_DEFAULT
+        res = actualizar_desde_feed(cd, feed, a.channel if a.channel != "stable" else None,
                                     a.role, aplicar=not a.solo_consultar)
     elif a.subcomando == "report":
         res = report(cd, a.url, a.solo_si_configurado)
