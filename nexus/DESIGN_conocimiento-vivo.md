@@ -599,7 +599,22 @@ la vista lo dice y no inventa filas).
 **2.4 Reindexar desde Diagnóstico (app).** Botón «Reindexar» que llama `indice_reindexar(null)` y
 muestra duración y hallazgos.
 
-### Fase 3 · El atlas (repo: app)
+### Fase 3 · El atlas (repo: app) — CONSTRUIDA EN PARTE 2026-09-02 (vistas sí, diagramas no)
+
+> **Estado:** las siete páginas existen y leen el índice real (`src/pantallas/Atlas.tsx`, app
+> `atlas: al abrir un proyecto se ve lo que NEXUS sabe`): Empieza aquí, Mapa, Datos con la
+> página de una tabla y su linaje de un nivel por lado, Flujos, Reglas con filtros, Corridas y
+> Lo que falta. Medido en Chrome sobre el almacén: 0 errores de consola, 0 desbordes a 960, 1120 y
+> 1600 px, y la tarjeta ahora abre «Empieza aquí» como manda el marco 23:2.
+> **Por qué se adelantó:** el architect probó la app tras la fase 2 y vio los proyectos vacíos por
+> dentro. La causa fue una desviación del Figma: la tarjeta abría el parte de la corrida, y como
+> ningún proyecto tiene bitácora todavía (existe desde la 1.29), todos parecían vacíos aunque el
+> índice tuviera cientos de reglas de cada uno. La portada tiene que ser lo que SÍ hay.
+> **Lo que NO está:** React Flow y ELK (3.1) no se instalaron; el linaje y las cadenas se dibujan
+> con CSS y el mapa muestra los caminos como filas con su conteo de pasos, porque el índice no
+> guarda la `sequence[]` de cada camino (exige `schema_version` 2 y una tabla `pasos`). D-P3 (a
+> dónde apunta una cita) sigue sin preguntarse: las citas son texto. Tampoco `CODEOWNERS` (3.2):
+> «a quién preguntar» sale solo de git.
 
 **3.1 Dependencias de dibujo.** `@xyflow/react@12`, `elkjs`, `mermaid`. Empaquetadas por Vite; ningún
 `<script src>` externo.
