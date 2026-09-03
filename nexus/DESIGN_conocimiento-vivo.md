@@ -665,6 +665,29 @@ y audit); ninguna vista muestra más de 50 nodos; cero errores de consola; barri
 1120 y 1600 px en verde; captura de cada vista guardada en `solo_temporal/` de la app y comparada a ojo
 con los marcos del Figma (se anota qué difiere y por qué).
 
+### Fase 3b · Catálogo de skills y controles del grafo (repo: app) — CONSTRUIDA 2026-09-03
+
+> Pedido del architect tras probar el msi. Tres cosas, todas medidas en Chrome:
+> **1. Controles del grafo.** Acercar, alejar, encuadrar y pantalla completa, sobre el lienzo;
+> la rueda pasa de 0,2 a 0,55 de sensibilidad con límites de 0,08 a 4; Escape sale de pantalla
+> completa. Defecto medido: los controles desaparecían porque vivían dentro del contenedor que
+> Cytoscape administra y vacía al dibujar; ahora el lienzo es un hijo y los controles su hermano.
+> **2. Skills de NEXUS.** Vista nueva que reemplaza «Solicitudes» en el menú y la absorbe como
+> pestaña. Lee `nexus/skills.yaml` y los packs desde Rust (`src-tauri/src/catalogo.rs`, lectura
+> pura) y muestra las 36 skills agrupadas por las CUATRO PUERTAS de intención, que ya existen en
+> el framework: no se inventó una taxonomía nueva. Cada tarjeta trae nombre legible, propósito
+> textual del manifiesto, si está instalada, su comando, y al abrirla el tipo, la capa, el modo de
+> ejecución en palabras («razona sobre el código», «te pregunta mientras corre») y en qué paquete
+> viene. Medido: 36 tarjetas en 6 grupos (6 roto, 8 construir, 11 entender, 6 revisar, 1 otras,
+> 4 retiradas). **Por qué importa:** la app sabía instalar y mostrar el conocimiento de los
+> proyectos, pero no respondía la primera pregunta de quien acaba de instalar NEXUS, que es qué
+> puede pedirle.
+> **3. Descripciones en todo.** 106 controles de las seis vistas, cero sin descripción (medido con
+> un barrido que recorre cada vista y cuenta los `button`, `input` y `select` sin `title` ni
+> `aria-label`). El texto dice la CONSECUENCIA, no repite la etiqueta: «Compara cada archivo
+> instalado contra la huella de su versión» y no «Verificar». `Boton` de `ui.tsx` no aceptaba
+> `title`; ahora sí.
+
 ### Fase 4 · Vigencia en vivo (repos: app y framework)
 
 **4.1 Observador** (`src-tauri/src/vigilia.rs`). `notify` sobre `<repo_root>/.nexus/` de cada proyecto
