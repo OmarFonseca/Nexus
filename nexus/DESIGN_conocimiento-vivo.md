@@ -610,6 +610,16 @@ muestra duración y hallazgos.
 > dentro. La causa fue una desviación del Figma: la tarjeta abría el parte de la corrida, y como
 > ningún proyecto tiene bitácora todavía (existe desde la 1.29), todos parecían vacíos aunque el
 > índice tuviera cientos de reglas de cada uno. La portada tiene que ser lo que SÍ hay.
+> **Grafo (2026-09-02, tarde):** el architect pidió mostrar grafos «como Graphify». Se agregó la
+> página Grafo del atlas con Cytoscape y layout fcose, empaquetados sin CDN: fuerza dirigida, color
+> por comunidad (esquema en datos, tipo de nodo en código), tamaño por grado, lista aparte de «los
+> nodos por los que todo pasa» (los god nodes de Graphify), búsqueda que apaga lo que no coincide, y
+> expansión desde un nodo. Dos grafos: datos (tablas unidas por escritura, lectura y llaves; se abre
+> por el modelo dimensional, no por las vistas) y código (comandos y sus pasos). Nunca el bosque
+> entero: tope de 60 nodos y «N quedaron fuera» visible (D7). Para el grafo de código el índice subió a
+> **esquema v2** con la tabla `pasos` (la secuencia de cada camino), en las cuatro copias de B54.
+> Medido: solo 1 de 12 mapas de la máquina guarda `sequence[]`; los demás muestran por qué no hay
+> grafo y qué comando lo trae. D6 cambia: Cytoscape en vez de React Flow para esta vista.
 > **Lo que NO está:** React Flow y ELK (3.1) no se instalaron; el linaje y las cadenas se dibujan
 > con CSS y el mapa muestra los caminos como filas con su conteo de pasos, porque el índice no
 > guarda la `sequence[]` de cada camino (exige `schema_version` 2 y una tabla `pasos`). D-P3 (a

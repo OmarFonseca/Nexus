@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 1
+schema_version: 2
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 1)
+## 2. Esquema (versión 2)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -74,6 +74,12 @@ CREATE TABLE caminos (
   project_id TEXT, path_id TEXT, command_id TEXT, confidence TEXT, pasos INTEGER, hipotesis INTEGER,
   PRIMARY KEY (project_id, path_id)
 );
+
+CREATE TABLE pasos (
+  project_id TEXT, path_id TEXT, orden INTEGER, node TEXT, kind TEXT, file TEXT, line INTEGER,
+  dispatch TEXT, conditional INTEGER
+);  -- v2: la secuencia de cada camino, para dibujar el grafo de codigo (nodo = comando, handler,
+    -- validador, resultado; arista = dos pasos consecutivos; dispatch dynamic = hipotesis)
 
 CREATE TABLE datos (
   project_id TEXT, data_unit_id TEXT, state_kind TEXT, esquema TEXT, nombre TEXT,
@@ -119,7 +125,7 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 | `proyectos` | `registry_of_projects.yaml` + `_state.yaml` + `project_profile.yaml` + `git rev-parse`/`rev-list` |
 | `corridas` | `.nexus/bitacora.md` (una Tarjeta por fila) e `invocations.log` |
 | `unidades` | `inventory.yaml#files` + `coverage_ledger.yaml` (understanding, stale) |
-| `comandos`, `caminos` | `operational_map.yaml#commands`, `#paths`, `#criticality_ranking` |
+| `comandos`, `caminos`, `pasos` | `operational_map.yaml#commands`, `#paths` (y su `sequence[]`), `#criticality_ranking` |
 | `datos`, `aristas_datos` | `operational_map.yaml#data_units` (v3) |
 | `flujos` | `flows.yaml#flows` (incluye `data_semantics` y `flow_target_kind`) |
 | `reglas` | `flows.yaml#business_logic` (fuente `flows`) y `registry/business_rules.yaml` (fuente `registry`) |
@@ -176,7 +182,8 @@ defecto a escala de equipo.
 
 ## 5. Versión del esquema
 
-`meta.schema_version` sube cuando cambia una tabla o una columna. Si la app abre un índice cuya
+`meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
+inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código). Si la app abre un índice cuya
 versión no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y
 reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.
