@@ -1549,6 +1549,22 @@ dbt             additive   warehouse/dbt_project.yml        <i># aporta el linaj
   reproducible</strong>: otra corrida, con otro ejecutor, da lo mismo. Un gate lo exige
   (<code>data_units_from_rules_only</code>): si no hay regla que lo derive, no se escribe.</p>
 
+  <h4>De la tabla a sus reglas <span class="chip">2026-09-02</span></h4>
+  <p>Saber que una tabla existe y qui&eacute;n la escribe no es saber qu&eacute; significa. Desde el 2 de
+  septiembre, <code>/nexus-extract DATA:dwh.dim_anio_vehiculo</code> toma una unidad de datos del mapa como
+  objetivo y lee completas las sentencias que la cargan. Lo que sale son las reglas del modelo, con archivo y
+  l&iacute;nea: cu&aacute;l es la clave natural, si versiona historia (SCD tipo 2) y c&oacute;mo cierra y abre
+  versiones, c&oacute;mo deduplica la fuente, qu&eacute; compara para detectar un cambio, qu&eacute; normaliza.
+  Y tambi&eacute;n lo que no cuadra: en la primera tabla medida, una de las tres cargas sobreescribe la historia que
+  las otras dos conservan, y el DDL declara una clave distinta a la que usan las cargas. Doce reglas candidatas,
+  dos conflictos reales, cero evidencia que no resuelva.</p>
+  <p>Con <code>--next</code>, agotados los flujos de plataforma, la cola sigue con las tablas que m&aacute;s se
+  leen. Y el tablero de <code>/nexus</code> ya no calla: <em>168 unidades de datos escritas &middot; 1 modelada</em>,
+  con el comando para la siguiente. Cuando la regla no vive en el c&oacute;digo (un criterio del negocio, una
+  convenci&oacute;n como <code>cve_</code> frente a <code>id_</code>), el camino es <code>/nexus-capture</code>, y
+  ahora se nombra en vez de terminar en "hoy no est&aacute;n en el registro". Naci&oacute; de la primera pregunta
+  real de una compa&ntilde;era sobre su almac&eacute;n.</p>
+
   <h4>Lo que se midi&oacute;, sobre tres almacenes reales</h4>
   <div class="ex">
     <div class="exlabel"><b>antes y despu&eacute;s</b><span>un almac&eacute;n de gobierno de 2.008 archivos, nunca visto</span></div>
