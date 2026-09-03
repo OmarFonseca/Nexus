@@ -34,6 +34,12 @@ import re
 import sys
 
 ETAPAS = ["inventory", "discover", "map", "extract", "audit", "registry"]
+# El nombre que ve una persona. Los nombres de skill NO cambian: esto es la capa de lectura,
+# y la usan el parte de la corrida, el atlas y NEXUS Desktop. Fijados por el architect el
+# 2026-09-02 (D10) tras la primera prueba con alguien del equipo, que no podia decir en que
+# paso iba el pipeline. Si se agrega una etapa, va aca tambien (fila B56 del manifiesto).
+NOMBRES = {"inventory": "Inventario", "discover": "Identidad", "map": "Mapa",
+           "extract": "Flujos", "audit": "Auditoría", "registry": "Registro"}
 HECHO = {"done", "approved", "promoted", "review_pending", "done_corrupted"}
 
 
@@ -80,12 +86,14 @@ def avance(repo=None):
         status = e.get("status") if isinstance(e, dict) else None
         ok = status in HECHO
         hechas += 1 if ok else 0
-        etapas.append({"etapa": et, "status": status or "pendiente", "hecha": ok})
+        etapas.append({"etapa": et, "nombre": NOMBRES.get(et, et),
+                       "status": status or "pendiente", "hecha": ok})
     # "actual" = la primera no hecha; si todas estan hechas, la ultima
     actual = next((i + 1 for i, e in enumerate(etapas) if not e["hecha"]), len(ETAPAS))
     pct = round(100 * hechas / len(ETAPAS))
-    linea = f"pipeline: etapa {actual} de {len(ETAPAS)} · {pct}% · " + " ".join(
-        ("[x]" if e["hecha"] else "[ ]") + e["etapa"] for e in etapas)
+    nombre_actual = etapas[actual - 1]["nombre"] if 0 < actual <= len(etapas) else "?"
+    linea = f"pipeline: {nombre_actual}, etapa {actual} de {len(ETAPAS)} · {pct}% · " + " ".join(
+        ("[x]" if e["hecha"] else "[ ]") + e["nombre"] for e in etapas)
     return {"ok": True, "repo": repo, "hechas": hechas, "total": len(ETAPAS), "actual": actual,
             "porcentaje": pct, "etapas": etapas, "linea": linea}
 

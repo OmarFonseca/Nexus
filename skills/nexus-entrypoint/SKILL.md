@@ -151,6 +151,11 @@ CORE instalado en MINOR: mostrar aviso `→ artefactos en v<X.Y> → MINOR migra
 - `debt <score>/<clasif>` → `view=debt` · `code_quality <score>/<clasif>` → `view=quality`.
 - `BRs: <N> · del modelo de datos <M>` (M = BRs cuyo flujo de origen tiene `flow_target_kind: data_unit`; omitir la línea si el registry está vacío, y el segundo número si el mapa no tiene `data_units`).
 - `captures: <N> activos` (si alguno `active` y `captured_at`>30d → acción `/nexus-capture --promote <name>` en ROUTE) · `architect_verified: <N> BRs` (omitir si 0 — su ausencia no es problema, CORE §4.2) · `test_coverage: covered N · partial N · untested N` (si untested>30% → nota informacional) · `scope parcial: <N> módulos excluidos` (solo si `declared_by: architect_confirmed`; omitir si completo — el denominador no se infla con excluidos, CORE §10.8).
+- `índice de máquina: <N> proyectos · actualizado hace <X>` — de
+  `python ~/.claude/nexus/tools/indice_consulta.py --proyectos`. **Omitir la línea entera si el
+  índice no existe**: su ausencia no es un finding (la app lo construye, y no todas las máquinas la
+  tienen). Si existe y este proyecto está en él con `commits_adelante > 0`, agregar
+  `· este proyecto va <N> commits adelante de lo indexado`.
 - recent activity (`invocations.log`) · **diff since last attach** (M2) · **notifications** (M4) → 1-2 líneas de resumen.
 
 **(d) Punteros:** `Detalle → view=coverage · view=map · view=debt · view=quality · view=decisions · view=graph · --drill-into=<unit> · --impact=<node>`.
