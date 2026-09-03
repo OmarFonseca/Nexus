@@ -140,6 +140,50 @@ pending_completion, reconciliation, halt_recovery_context. PREPARE es resumible.
 
 ### Fase 1 — MODO CADENA
 
+**1.0 — Anunciar el plan antes de correrlo (obligatorio).** Antes del primer paso, una línea
+que diga qué se va a hacer, con las MISMAS palabras con las que se va a cerrar. Los nombres son
+los de `nexus/tools/bitacora.py#NOMBRES`, no los de las skills:
+
+```
+Plan: 6 pasos · inventariar, identificar el stack, mapear, extraer <N> flujos, auditar;
+      el registro queda dormido.
+```
+
+Existe porque la primera persona ajena que corrió esta cadena dijo que no veía qué se estaba
+haciendo (2026-09-02). Una cadena de seis pasos sin plan anunciado es una caja negra que tarda
+minutos, y quien la mira no sabe si va bien, cuánto falta, ni qué le van a preguntar.
+
+**1.0b — Una línea por paso, al empezar y al terminar.** Verbo primero y alineado, como
+`cargo`. Al empezar el paso: `Ahora  <Paso>`. Al terminar:
+
+```
+   Listo  Inventario    1296 archivos · 7 tipos de unidad · hash por archivo          12 s
+   Listo  Identidad     python-fastapi + airflow + sql · 2 familias sin perfil        41 s
+          decidiste: aceptar los perfiles · las familias sin perfil quedan en el informe
+   Ahora  Mapa          18 comandos · 57 caminos · 2068 unidades de datos
+```
+
+Reglas de esa línea, que no son estéticas:
+- **Lo hallado lleva número y, cuando aplica, ubicación; lo hecho lleva conteo.** Son cosas
+  distintas y confundirlas es lo que hacía ilegible el resultado.
+- **Una decisión del architect se registra debajo del paso**, con `decidiste:`. Es lo que
+  convierte una pausa en algo que después se puede releer.
+- **Un paso que falla se muestra completo; uno que sale bien se resume en su línea.** Nadie
+  necesita el detalle de lo que funcionó.
+- Los nombres en español son fijos: Inventario, Identidad, Mapa, Flujos, Auditoría, Registro.
+
+**1.0c — Cerrar con las dos cuentas.** Al terminar la cadena, antes de la Tarjeta:
+
+```
+Hallado   178 tablas (81 versionan historia) · 5 caminos con hipótesis · 2 familias sin perfil
+Hecho     5 artefactos escritos en .nexus/ · 0 archivos del proyecto tocados
+```
+
+**1.0d — Actualizar el índice si la app está instalada.** Tras promover, si existe
+`~/.claude/nexus/.installed/manifest.json`, correr sin ventana
+`"<carpeta de NEXUS Desktop>/app.exe" --indexar <repo_root>` y decir `índice actualizado`. Si la
+app no está instalada, no se dice nada: no es una carencia del proyecto.
+
 Secuencia rígida no negociable: `inventory — discover — map — extract — audit —
 [registry si --activate]`. Por cada skill:
 

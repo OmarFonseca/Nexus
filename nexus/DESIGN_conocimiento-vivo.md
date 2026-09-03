@@ -555,7 +555,22 @@ y no abre ventana (se prueba a mano y se anota).
 Aceptación: prueba unitaria en Rust de la validación (rechaza `DELETE`, `SELECT 1; DROP`, acepta
 `SELECT ... WHERE project_id = ?1`).
 
-### Fase 2 · Proyectos y el parte de la corrida (repos: app y framework)
+### Fase 2 · Proyectos y el parte de la corrida (repos: app y framework) — CONSTRUIDA 2026-09-02
+
+> **Estado: construida y commiteada** (app `3c9af1b`, framework en el commit de registro).
+> `nexus-prepare` gana el plan anunciado, una línea por paso con verbo alineado, las decisiones
+> del architect bajo su paso, y el cierre con las dos cuentas separadas (hallado con ubicación,
+> hecho con conteo). La app gana la vista Proyectos y el parte de cada corrida.
+> **Medido en Chrome sobre los 12 proyectos reales:** 0 errores de consola, 0 desbordes a 960,
+> 1120 y 1600 px, y el almacén mostrando por fin lo que tenía escondido: 2068 unidades de datos,
+> 81 que versionan historia, y el hueco de 168 tablas con carga conocida y sin reglas.
+> **Dos defectos que solo aparecieron con datos reales:** un proyecto sin bitácora mostraba
+> «Hizo 0» y «Decidiste 0», que se lee como fallo cuando en realidad no hay registro (la bitácora
+> existe desde la 1.29; lo anterior no dejó rastro), ahora dice un guion y lo explica; y el botón
+> de volver heredaba el estilo del navegador porque su clase solo existía dentro del pie.
+> **Se agregó lo que el plan no preveía:** un puente de solo lectura al índice en el servidor de
+> desarrollo (`/__indice`), con la MISMA validación que la cáscara, para construir las vistas
+> contra los datos reales de la máquina en vez de contra datos inventados.
 
 **2.1 La corrida en vivo (framework, `nexus-prepare`).** Prosa nueva en Fase 1 CADENA: antes del primer
 paso, la línea de plan («Plan: 6 pasos · inventariar, identificar el stack, mapear, extraer N flujos,
