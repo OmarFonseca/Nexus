@@ -708,6 +708,12 @@ con los marcos del Figma (se anota qué difiere y por qué).
 > su sensibilidad natural: Cytoscape avisa en consola que un valor propio la vuelve rara.
 > **Skills.** Se quita el grupo «Retiradas»: el manifiesto las conserva por trazabilidad del
 > framework, pero quien abre la vista quiere saber qué puede pedir hoy.
+> **Defecto que el architect vio al probar, y su causa exacta:** al resaltar un nodo, los que
+> conecta se aplastaban. En Cytoscape un selector de clase sin calificar alcanza a nodos Y
+> aristas, y `width` significa cosas distintas en cada uno: grosor de línea en una arista, ancho
+> en un nodo. Las reglas `.arriba` y `.abajo` llevaban `width: 2.4`, así que cada nodo resaltado
+> pasaba de 37 píxeles de ancho a 2. Medido antes y después del clic; ahora los selectores dicen
+> `edge.arriba` y `edge.abajo`, y quedan 0 nodos deformados en los tres grafos de prueba.
 > **Aprendizaje de método:** `tsc --noEmit` pasó y `npm run build` falló, porque el build usa
 > `tsc -b` con otra configuración. La comprobación válida antes de empaquetar es `npm run build`.
 
