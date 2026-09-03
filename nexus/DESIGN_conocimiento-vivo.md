@@ -491,7 +491,27 @@ Aceptación: la tabla de §6.3 no tiene ninguna fila «por dibujar».
 **Cierre de fase 0:** commits en el framework, uno por tema (contrato y consulta; enmienda; prepare y
 bitácora; registro). Sin push salvo instrucción.
 
-### Fase 1 · El indexador (repo: app)
+### Fase 1 · El indexador (repo: app) — CONSTRUIDA 2026-09-02
+
+> **Estado: construida y commiteada en la app** (`indice: la app lee los .nexus de la maquina`).
+> Medido sobre los 12 proyectos reales: 8,7 s, y los conteos del almacen coinciden exactamente con
+> `operational_map_summary.md` (2068 unidades de datos, 178 tablas, 81 con historia, 18 comandos,
+> 57 caminos). Índice de 11,5 MB con 8232 unidades, 749 reglas y 11103 filas buscables.
+> Banco `bench/bench_indice.py` I1 a I6 en verde, con I2 e I6 como falsación deliberada. Dos
+> pruebas de Rust sobre la validación del comando de consulta.
+>
+> **HALLAZGO MAYOR, y es lo que más cambió el diseño:** la primera corrida dejó **8 de 12
+> proyectos ilegibles**. Ninguno estaba roto: sus `.nexus/` los escribieron versiones de NEXUS
+> que van de la 1.1 a la 1.29, y seis campos cambiaron de forma entre ellas (perfiles como lista
+> de textos o de objetos; `pipeline` con claves que no son etapas; `commands` y `paths` como lista
+> o como map por familia; `criticality_ranking` en dos formas; `changed` con rutas u objetos;
+> `project_type` como texto o como objeto). Se agregó `flexible.rs` con lectura tolerante, y
+> quedaron 3 ilegibles que son **defectos reales de artefactos**, no variaciones: una clave
+> duplicada en un `_state.yaml`, un `changed` que es un entero, y un `operational_map.yaml` que no
+> parsea. El indexador los nombra en vez de esconderlos.
+>
+> **Consecuencia para el framework, no resuelta aquí:** esos tres defectos existen en proyectos
+> del architect y ninguna skill los había reportado. Es material para una fila de MEJORAS.
 
 **1.1 Dependencias.** `Cargo.toml`: `rusqlite = { version = "0.32", features = ["bundled"] }`,
 `serde_yaml = "0.9"`, `notify = "6"`, `sha2 = "0.10"`, `chrono = "0.4"`. Compilar desde PowerShell
