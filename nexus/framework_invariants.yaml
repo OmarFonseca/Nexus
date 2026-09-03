@@ -26,12 +26,19 @@ invariants:
       Ninguna skill NEXUS lee `.nexus/` de un repo distinto al activo.
       Cross-project reads están prohibidos. El comportamiento de las skills
       nunca ramifica por `domain_signals` — NEXUS es universal.
+      Vía sancionada para el reuso (CORE §12.5, 2026-09-02): el índice de máquina,
+      derivado de solo lectura con ancla por proyecto, consultado SOLO por
+      `nexus/tools/indice_consulta.py`. Devuelve pistas, no evidencia; leer el
+      `.nexus/` ajeno sigue prohibido, incluso para confirmar lo que el índice sugiere.
     holds_throughout: "Toda invocación de cualquier skill, en cualquier repo, en cualquier sesión."
     scope: framework_wide
     defined_in: "CORE.md §12"
     enforced_by:
       - "CORE.md §12 Project Isolation"
       - "CORE.md §18 — prohibido leer .nexus/ de otro proyecto"
+      - "CORE.md §12.5 — el índice de máquina es la única vía de reuso entre proyectos"
+      - "nexus/indice.contract.md §1 — el índice no es verdad ni evidencia"
+      - "nexus/tools/indice_consulta.py — solo lectura; ninguna skill abre el SQLite directo"
       - "Cada SKILL.md: opera SOLO desde `git rev-parse --show-toplevel`"
       - "nexus-health: project_isolation_check escanea framework files por leaks"
     excepciones: []

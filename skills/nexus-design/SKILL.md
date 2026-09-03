@@ -152,6 +152,25 @@ expresa por **flow-slug y BR/AC/TC-ID real**, con `file:line` como evidencia de 
 - **No existe:** confirmado como función genuinamente nueva — y si el área SÍ tenía flows/BRs
   cargados pero ninguno aplica, decir por qué (no basta "no encontré nada").
 
+### P.3b — ¿Otro proyecto de esta máquina ya lo tiene? (índice de máquina, CORE §12.5)
+
+Solo si P.3 concluyó «No existe» o «Existe parcial». Correr
+`python ~/.claude/nexus/tools/indice_consulta.py --buscar "<dos o tres palabras de la función>"
+--excepto <project_id>` y leer las primeras filas. Por cada candidato: proyecto, id, path, commit
+indexado y cuántos commits va adelante ese repositorio.
+
+- **Sin índice o sin filas:** decirlo en una línea y seguir. NO es un halt; el reuso entre
+  proyectos es opcional y su ausencia no bloquea un diseño.
+- **Con candidatos:** listarlos en `## Reuso › Entre proyectos` con grado **[H]** (es una pista con
+  ancla, no evidencia: este proceso no leyó ese repositorio ni puede hacerlo), y proponer al
+  architect UNA de tres salidas: **(a) copiar y adaptar**, citando el archivo del proyecto origen
+  que el architect abrirá; **(b) extraer a librería compartida**, que es un DESIGN aparte;
+  **(c) descartar**, con el motivo, para que nadie vuelva a buscar lo mismo.
+
+Nunca se lee el `.nexus/` del otro repositorio, ni se cita su BR como si fuera de este: un ID ajeno
+en el registry propio es contaminación cruzada, que es justo lo que §12 previene. Un candidato con
+`commits_adelante > 0` puede citar una línea que ya se movió; decirlo al proponerlo.
+
 ### P.4 — ¿Choca con algo? (contra el conjunto scoped, por ID real)
 
 Confrontar la función pedida contra el conjunto BR/AC/TC/INV del andamiaje:
@@ -221,6 +240,10 @@ generated_at: <timestamp>
 
 ## Reuso (P.3)
 <qué flow/módulo/patrón ya existe se reusa — flow-slug / BR-ID, con file:line de evidencia>
+
+### Entre proyectos (P.3b) — omitir la subsección si no corrió o no hubo candidatos
+<proyecto · id · path · commit indexado · commits adelante · salida propuesta (copiar y adaptar |
+ extraer a librería | descartar) + motivo. Todo [H]: pista del índice, sin verificar en su código>
 
 ## Arquitectura y ubicación (P.6)
 <patrón a seguir + dónde vive la función; pasos de implementación si aplica>
