@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""test_indice_consulta.py — pruebas de indice_consulta.py contra un indice de fixture.
+
+Incluye una FALSACION deliberada (T8): se rompe el fixture a proposito y se comprueba que el tool
+reporta el error en JSON en vez de reventar con un stack trace. Un check que nunca vio un rojo no
+prueba nada (leccion registrada en el framework: "0 FALLA no prueba nada sin fallo previo").
+
+USO
+  python nexus/tools/tests/test_indice_consulta.py
+"""
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.dirname(AQUI)
+TOOL = os.path.join(TOOLS, "indice_consulta.py")
+sys.path.insert(0, AQUI)
+sys.path.insert(0, TOOLS)
+import fixture_indice  # noqa: E402
+import indice_consulta  # noqa: E402
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raiz = tempfile.mkdtemp(prefix="nexus_indice_")
+        cls.ruta = fixture_indice.construir(cls.raiz)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.raiz, ignore_errors=True)
+
+    def correr(self, *args, raiz=None):
+        env = dict(os.environ, NEXUS_CLAUDE_DIR=raiz or self.raiz, PYTHONIOENCODING="utf-8")
+        p = subprocess.run([sys.executable, TOOL, *args], capture_output=True, text=True,
+                           encoding="utf-8", env=env)
+        try:
+            datos = json.loads(p.stdout)
+        except json.JSONDecodeError:
+            self.fail("la salida no es JSON valido.\nstdout: %s\nstderr: %s"
+                      % (p.stdout[:400], p.stderr[:400]))
+        return datos, p.returncode, p.stderr
+
+
+class TestConsultas(Base):
+    def test_T1_proyectos(self):
+        d, rc, _ = self.correr("--proyectos")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 2)
+        ids = sorted(p["project_id"] for p in d["proyectos"])
+        self.assertEqual(ids, ["almacen", "asistente"])
+        alm = next(p for p in d["proyectos"] if p["project_id"] == "almacen")
+        self.assertEqual(alm["perfiles"], ["python-fastapi", "sql"])
+        self.assertEqual(alm["commits_adelante"], 0)
+
+    def test_T2_buscar_cruza_proyectos(self):
+        """El caso que motiva CORE 12.5: la misma capacidad en dos proyectos distintos."""
+        d, rc, _ = self.correr("--buscar", "normaliza texto")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertGreaterEqual(len(d["proyectos"]), 2,
+                                "deberia encontrar la capacidad en 2 proyectos: %s" % d["resultados"])
+        self.assertIn("almacen", d["proyectos"])
+        self.assertIn("asistente", d["proyectos"])
+        for r in d["resultados"]:
+            self.assertIn("repo_hash_indexado", r, "cada resultado lleva su ancla")
+
+    def test_T3_excepto_excluye(self):
+        d, _, _ = self.correr("--buscar", "normaliza texto", "--excepto", "almacen")
+        self.assertTrue(d["ok"])
+        self.assertNotIn("almacen", d["proyectos"])
+        self.assertIn("asistente", d["proyectos"])
+
+    def test_T4_clase_filtra(self):
+        d, _, _ = self.correr("--buscar", "normaliza", "--clase", "regla")
+        self.assertTrue(d["ok"])
+        self.assertTrue(d["resultados"], "hay al menos una regla que menciona normalizar")
+        for r in d["resultados"]:
+            self.assertEqual(r["clase"], "regla")
+
+    def test_T5_tabla(self):
+        d, rc, _ = self.correr("--tabla", "almacen", "DATA:dwh.dim_anio_vehiculo")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["unidad"]["scd2"], 1)
+        self.assertEqual(len(d["escrita_por"]), 1)
+        self.assertEqual(len(d["flujos"]), 1)
+        self.assertEqual(len(d["reglas"]), 2)
+
+    def test_T6_vigencia(self):
+        d, _, _ = self.correr("--vigencia", "asistente")
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["proyecto"]["commits_adelante"], 11)
+        self.assertEqual(d["proyecto"]["unidades_en_duda"], 1)
+        self.assertFalse(d["proyecto"]["al_dia"])
+        self.assertEqual(len(d["drift_abierto"]), 1)
+
+    def test_T7_huecos(self):
+        d, _, _ = self.correr("--huecos", "almacen")
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["n"], 2)
+        self.assertEqual(d["huecos"][0]["tipo"], "familia_sin_perfil")  # ordenado por n desc
+
+    def test_T9_sin_indice(self):
+        vacio = tempfile.mkdtemp(prefix="nexus_vacio_")
+        try:
+            d, rc, err = self.correr("--proyectos", raiz=vacio)
+            self.assertFalse(d["ok"])
+            self.assertEqual(d["error"], "sin indice")
+            self.assertIn("camino", d, "un error sin salida deja a la persona sin que hacer")
+            self.assertEqual(rc, 2)
+            self.assertEqual(err.strip(), "", "no debe reventar con stack trace")
+        finally:
+            shutil.rmtree(vacio, ignore_errors=True)
+
+    def test_T10_normaliza(self):
+        self.assertEqual(indice_consulta.normaliza("fn_normaliza_texto"), "fn normaliza texto")
+        self.assertEqual(indice_consulta.normaliza("normalizarTexto"), "normalizar texto")
+        self.assertEqual(indice_consulta.normaliza("Auditoría"), "auditoria")
+        self.assertEqual(indice_consulta.normaliza(""), "")
+
+
+class TestFalsacion(Base):
+    """T8 — el fixture roto a proposito: sin esto, el verde de arriba no prueba nada."""
+
+    def test_T8_columna_faltante_se_reporta_no_revienta(self):
+        roto = tempfile.mkdtemp(prefix="nexus_roto_")
+        try:
+            fixture_indice.construir(roto)
+            ruta = os.path.join(roto, "nexus", ".indice", "indice.sqlite")
+            con = sqlite3.connect(ruta)
+            con.execute("ALTER TABLE proyectos DROP COLUMN identidad")
+            con.commit()
+            con.close()
+
+            d, rc, err = self.correr("--proyectos", raiz=roto)
+            self.assertFalse(d["ok"], "con una columna del contrato ausente NO puede decir ok")
+            self.assertEqual(d["error"], "consulta fallida")
+            self.assertIn("identidad", d["detalle"])
+            self.assertEqual(rc, 1)
+            self.assertEqual(err.strip(), "", "el fallo se reporta en JSON, no como stack trace")
+        finally:
+            shutil.rmtree(roto, ignore_errors=True)
+
+    def test_T8b_version_de_esquema_distinta(self):
+        viejo = tempfile.mkdtemp(prefix="nexus_viejo_")
+        try:
+            fixture_indice.construir(viejo)
+            ruta = os.path.join(viejo, "nexus", ".indice", "indice.sqlite")
+            con = sqlite3.connect(ruta)
+            con.execute("UPDATE meta SET valor = '99' WHERE clave = 'schema_version'")
+            con.commit()
+            con.close()
+
+            d, rc, _ = self.correr("--proyectos", raiz=viejo)
+            self.assertFalse(d["ok"])
+            self.assertEqual(d["error"], "version de esquema distinta")
+            self.assertEqual(rc, 2)
+        finally:
+            shutil.rmtree(viejo, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    unittest.main(verbosity=2)

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""indice_consulta.py — la única vía por la que una skill consulta el índice de máquina.
+
+POR QUE (2026-09-02): CORE §12 prohíbe que una skill lea el `.nexus/` de otro repo, y esa
+prohibición se mantiene. Pero sin ninguna vía, `nexus-design` no podía responder la pregunta
+que el architect hizo explícita: "¿algún proyecto ya tiene una función que se pueda reciclar?".
+CORE §12.5 sanciona el índice de máquina como esa vía, y este archivo la implementa. Concentrar
+aquí las consultas es lo que hace auditable el permiso: se ve en un solo lugar qué se puede
+preguntar y qué devuelve.
+
+QUE HACE
+  Cinco consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
+  (`nexus/indice.contract.md`). Salida JSON siempre, para que una skill la lea sin parsear prosa.
+
+QUE NO HACE (honestidad de garantía, CORE §2.6)
+  - NO escribe: abre la base en modo lectura. Si el índice no existe, lo dice y no lo crea;
+    construirlo es trabajo de NEXUS Desktop.
+  - NO verifica que el índice esté al día. Devuelve el ancla (`repo_hash_indexado`) y cuántos
+    commits va adelante el repositorio, y quien lee decide. Un resultado con
+    `commits_adelante > 0` puede citar una línea que ya se movió.
+  - NO es evidencia. Lo que devuelve es una PISTA: antes de reusar algo de otro proyecto hay que
+    abrirlo y verificarlo en su código (CORE §12.5). Este tool no puede hacer esa verificación
+    porque no lee repos ajenos, solo el derivado.
+  - NO lee `.nexus/` de ningún proyecto. Solo la base derivada.
+
+USO
+  python nexus/tools/indice_consulta.py --proyectos
+  python nexus/tools/indice_consulta.py --buscar "normaliza texto" [--clase regla] [--excepto dwh]
+  python nexus/tools/indice_consulta.py --tabla <project_id> <data_unit_id>
+  python nexus/tools/indice_consulta.py --vigencia <project_id>
+  python nexus/tools/indice_consulta.py --huecos <project_id>
+"""
+import argparse
+import json
+import os
+import sqlite3
+import sys
+import unicodedata
+
+SCHEMA_ESPERADO = 1
+RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
+CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
+
+
+def salida(obj, codigo=0):
+    print(json.dumps(obj, ensure_ascii=False, indent=2))
+    return codigo
+
+
+def normaliza(texto):
+    """Minusculas, sin acentos, y snake_case/camelCase partidos en palabras.
+
+    Es la misma normalizacion que el indexador aplica a `busqueda.texto` (contrato §3.5). Si las
+    dos divergen, la busqueda deja de encontrar lo que si esta indexado: por eso vive aca y en el
+    indexador de la app, y la fila B54 del manifiesto obliga a cambiarlas juntas.
+    """
+    t = unicodedata.normalize("NFKD", texto or "")
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    partido = []
+    for palabra in t.replace("_", " ").replace("-", " ").replace(".", " ").split():
+        actual = ""
+        for c in palabra:
+            if c.isupper() and actual and not actual[-1].isupper():
+                partido.append(actual)
+                actual = c
+            else:
+                actual += c
+        if actual:
+            partido.append(actual)
+    return " ".join(p.lower() for p in partido if p)
+
+
+def abrir():
+    """Devuelve (conexion, error). La conexion es de solo lectura por URI."""
+    if not os.path.isfile(INDICE):
+        return None, {"ok": False, "error": "sin indice",
+                      "detalle": "no existe %s" % INDICE, "camino": CAMINO}
+    try:
+        con = sqlite3.connect("file:%s?mode=ro" % INDICE.replace("?", "%3f"), uri=True)
+        con.row_factory = sqlite3.Row
+    except sqlite3.Error as e:
+        return None, {"ok": False, "error": "no se pudo abrir el indice",
+                      "detalle": str(e)[:200], "camino": CAMINO}
+    try:
+        fila = con.execute("SELECT valor FROM meta WHERE clave = 'schema_version'").fetchone()
+        version = int(fila["valor"]) if fila else 0
+    except sqlite3.Error as e:
+        con.close()
+        return None, {"ok": False, "error": "indice ilegible",
+                      "detalle": str(e)[:200], "camino": CAMINO}
+    if version != SCHEMA_ESPERADO:
+        con.close()
+        return None, {"ok": False, "error": "version de esquema distinta",
+                      "detalle": "el indice declara %s y este tool espera %s" % (version, SCHEMA_ESPERADO),
+                      "camino": "reindexar con la version actual de la app"}
+    return con, None
+
+
+def filas(con, sql, params=()):
+    try:
+        return [dict(r) for r in con.execute(sql, params).fetchall()], None
+    except sqlite3.Error as e:
+        return None, {"ok": False, "error": "consulta fallida", "detalle": str(e)[:200]}
+
+
+def cmd_proyectos(con, _a):
+    f, err = filas(con, """
+        SELECT project_id, nombre, rama, modo, repo_hash_indexado, commits_adelante,
+               indexado_en, etapa, etapas_total, porcentaje, perfiles, identidad, legible
+        FROM proyectos ORDER BY nombre""")
+    if err:
+        return err, 1
+    for p in f:
+        p["perfiles"] = json.loads(p["perfiles"]) if p.get("perfiles") else []
+    ilegibles = [p["project_id"] for p in f if not p.get("legible")]
+    return {"ok": True, "n": len(f), "ilegibles": ilegibles, "proyectos": f}, 0
+
+
+def cmd_buscar(con, a):
+    consulta = normaliza(a.buscar)
+    if not consulta:
+        return {"ok": False, "error": "consulta vacia"}, 1
+    # FTS5 con MATCH: cada palabra es un termino, citado para que un guion o dos puntos
+    # residuales no se lean como sintaxis del motor. Los terminos de 4+ letras llevan PREFIJO
+    # (`normaliza*`), y esa no es una comodidad: medido al escribir la prueba T2, la busqueda
+    # exacta encontraba `fn_normaliza_texto` en un proyecto y NO `normalizar_texto` en el otro,
+    # que es exactamente el caso que el reuso entre proyectos viene a resolver. Dos equipos
+    # rara vez eligen la misma forma verbal. Bajo 4 letras no se prefija: `de*` trae todo.
+    expr = " ".join(
+        '"%s"%s' % (p.replace('"', '""'), "*" if len(p) >= 4 else "")
+        for p in consulta.split())
+    sql = ["SELECT b.project_id, b.clase, b.id, b.path, b.texto,",
+           "       p.nombre AS proyecto, p.repo_hash_indexado, p.commits_adelante",
+           "FROM busqueda b LEFT JOIN proyectos p ON p.project_id = b.project_id",
+           "WHERE busqueda MATCH ?"]
+    params = [expr]
+    if a.clase:
+        sql.append("AND b.clase = ?")
+        params.append(a.clase)
+    if a.excepto:
+        sql.append("AND b.project_id != ?")
+        params.append(a.excepto)
+    sql.append("ORDER BY rank LIMIT ?")
+    params.append(a.limite)
+    f, err = filas(con, "\n".join(sql), tuple(params))
+    if err:
+        return err, 1
+    proyectos = sorted({r["project_id"] for r in f})
+    return {"ok": True, "consulta": a.buscar, "normalizada": consulta,
+            "n": len(f), "proyectos": proyectos, "resultados": f,
+            "aviso": "pistas con ancla, no evidencia: verificar en el codigo del proyecto "
+                     "origen antes de reusar (CORE 12.5)"}, 0
+
+
+def cmd_tabla(con, a):
+    pid, uid = a.tabla
+    f, err = filas(con, "SELECT * FROM datos WHERE project_id = ? AND data_unit_id = ?", (pid, uid))
+    if err:
+        return err, 1
+    if not f:
+        return {"ok": False, "error": "no esta en el indice",
+                "detalle": "%s no tiene la unidad %s" % (pid, uid)}, 1
+    unidad = f[0]
+    arriba, _ = filas(con, """SELECT origen, tipo, file, line, rule_id FROM aristas_datos
+                              WHERE project_id = ? AND destino = ? LIMIT 50""", (pid, uid))
+    abajo, _ = filas(con, """SELECT destino, tipo, file, line, rule_id FROM aristas_datos
+                             WHERE project_id = ? AND origen = ? LIMIT 50""", (pid, uid))
+    flujos, _ = filas(con, """SELECT slug, target_kind, flow_kind, scd, clave_natural, grano, n_reglas
+                              FROM flujos WHERE project_id = ? AND data_unit_ids LIKE ?""",
+                      (pid, "%" + uid + "%"))
+    reglas = []
+    if flujos:
+        marcas = ",".join("?" * len(flujos))
+        reglas, _ = filas(con, """SELECT regla_id, fuente, descripcion, confidence,
+                                         verification_status, file, line_start, line_end
+                                  FROM reglas WHERE project_id = ? AND flujo IN (%s)""" % marcas,
+                          tuple([pid] + [x["slug"] for x in flujos]))
+    return {"ok": True, "unidad": unidad, "escrita_por": arriba or [], "leida_por": abajo or [],
+            "flujos": flujos or [], "reglas": reglas or []}, 0
+
+
+def cmd_vigencia(con, a):
+    f, err = filas(con, """SELECT project_id, nombre, repo_hash_indexado, head_actual,
+                                  commits_adelante, indexado_en, legible
+                           FROM proyectos WHERE project_id = ?""", (a.vigencia,))
+    if err:
+        return err, 1
+    if not f:
+        return {"ok": False, "error": "proyecto no esta en el indice", "detalle": a.vigencia}, 1
+    p = f[0]
+    stale, _ = filas(con, """SELECT unit_id, path, kind FROM unidades
+                             WHERE project_id = ? AND stale = 1 LIMIT 200""", (a.vigencia,))
+    drift, _ = filas(con, """SELECT hallazgo_id, texto, file, line FROM hallazgos
+                             WHERE project_id = ? AND fuente = 'drift' AND estado != 'cerrado'""",
+                     (a.vigencia,))
+    p["unidades_en_duda"] = len(stale or [])
+    p["al_dia"] = (p.get("commits_adelante") or 0) == 0 and not stale
+    return {"ok": True, "proyecto": p, "en_duda": stale or [], "drift_abierto": drift or []}, 0
+
+
+def cmd_huecos(con, a):
+    f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
+                   (a.huecos,))
+    if err:
+        return err, 1
+    return {"ok": True, "proyecto": a.huecos, "n": len(f), "huecos": f}, 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="consulta de solo lectura del indice de maquina")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--proyectos", action="store_true", help="proyectos indexados y su vigencia")
+    g.add_argument("--buscar", metavar="TEXTO", help="busca en unidades, flujos, reglas y tablas")
+    g.add_argument("--tabla", nargs=2, metavar=("PROYECTO", "DATA_UNIT_ID"),
+                   help="una unidad de datos con sus aristas, flujos y reglas")
+    g.add_argument("--vigencia", metavar="PROYECTO", help="ancla, commits adelante y unidades en duda")
+    g.add_argument("--huecos", metavar="PROYECTO", help="lo que NEXUS declara que no sabe")
+    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato"], help="con --buscar")
+    ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
+    ap.add_argument("--limite", type=int, default=10, help="con --buscar (default 10)")
+    a = ap.parse_args(argv)
+
+    con, err = abrir()
+    if err:
+        return salida(err, 2)
+    try:
+        if a.proyectos:
+            res, codigo = cmd_proyectos(con, a)
+        elif a.buscar:
+            res, codigo = cmd_buscar(con, a)
+        elif a.tabla:
+            res, codigo = cmd_tabla(con, a)
+        elif a.vigencia:
+            res, codigo = cmd_vigencia(con, a)
+        else:
+            res, codigo = cmd_huecos(con, a)
+    finally:
+        con.close()
+    return salida(res, codigo)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main())
