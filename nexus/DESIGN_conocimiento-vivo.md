@@ -620,6 +620,12 @@ muestra duración y hallazgos.
 > **esquema v2** con la tabla `pasos` (la secuencia de cada camino), en las cuatro copias de B54.
 > Medido: solo 1 de 12 mapas de la máquina guarda `sequence[]`; los demás muestran por qué no hay
 > grafo y qué comando lo trae. D6 cambia: Cytoscape en vez de React Flow para esta vista.
+> **La arista que el mapa no traía:** en el índice las lecturas apuntaban a «externo» (quien lee es
+> un archivo) y tabla con tabla solo se unían por llaves. El indexador deriva ahora la arista `carga`
+> por archivo compartido (F escribe A y lee B, luego B alimenta a A), excluyendo los archivos que
+> escriben más de dos tablas, que son scripts de inicialización: sin ese filtro salían 4100 cargas
+> con `dim_catalogo_maestro` «cargando» a `dim_anio_vehiculo`; con él, 614, y `hec_emergencia` se
+> carga desde `dim_fecha`, `dim_prioridad` y `dim_subcentro`, que es el modelo real.
 > **Lo que NO está:** React Flow y ELK (3.1) no se instalaron; el linaje y las cadenas se dibujan
 > con CSS y el mapa muestra los caminos como filas con su conteo de pasos, porque el índice no
 > guarda la `sequence[]` de cada camino (exige `schema_version` 2 y una tabla `pasos`). D-P3 (a
