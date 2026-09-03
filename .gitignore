@@ -35,3 +35,6 @@ __pycache__/
 # locales y un cache integro por version. Es estado, no conocimiento: a otra maquina no le
 # sirve, y el cache duplica el repo entero en cada version.
 nexus/.installed/
+# indice de maquina: DERIVADO de los .nexus/ de esta maquina, lo escribe NEXUS Desktop.
+# Se regenera en segundos y menciona rutas locales: no viaja en el repo (indice.contract.md 1).
+nexus/.indice/

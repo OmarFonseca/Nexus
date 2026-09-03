@@ -87,3 +87,11 @@ filas:
   # tres copias de la misma verdad (extract P.5/2.5, entrypoint 2.2b, CORE 24.1) y ningun
   # check las cruza todavia; el banco del 2026-09-02 (dim_anio_vehiculo) fue una corrida, no un gate
   B53: {verifica: ninguno}
+  # cruza contrato + tool + fixture. Falsado el 2026-09-02 de dos formas (version desfasada y
+  # tabla renombrada): las dos salieron ROJO antes de confiar en su verde.
+  B54: {verifica: "nexus/tools/check_indice.py"}
+  # seis lugares de prosa que sostienen una distincion fina (derivado con ancla != repo ajeno);
+  # ningun check puede leer si la distincion se aflojo. Es juicio de quien revisa.
+  B55: {verifica: manual, motivo: "la excepcion vive en prosa; un check ve la mencion, no el sentido"}
+  B56: {verifica: ninguno}
+  B57: {verifica: ninguno}

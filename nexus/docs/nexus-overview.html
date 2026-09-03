@@ -1565,6 +1565,22 @@ dbt             additive   warehouse/dbt_project.yml        <i># aporta el linaj
   ahora se nombra en vez de terminar en "hoy no est&aacute;n en el registro". Naci&oacute; de la primera pregunta
   real de una compa&ntilde;era sobre su almac&eacute;n.</p>
 
+  <h4>&iquest;Otro proyecto ya lo tiene? <span class="chip">CORE 12.5</span></h4>
+  <p>Una regla del framework dice, desde siempre, que una skill jam&aacute;s lee el <code>.nexus/</code> de
+  otro repositorio: as&iacute; NEXUS aprende del sistema que tiene enfrente y no arrastra el de al lado. El
+  costo de esa regla es que nadie pod&iacute;a responder algo que el equipo s&iacute; necesita: <em>&iquest;alguno
+  de nuestros proyectos ya resolvi&oacute; esto?</em></p>
+  <p>Desde el 2 de septiembre hay una v&iacute;a, y la prohibici&oacute;n <strong>no cambi&oacute;</strong>. NEXUS
+  Desktop construye un <strong>&iacute;ndice de m&aacute;quina</strong>: una base derivada de los
+  <code>.nexus/</code> de los proyectos de tu computadora, de solo lectura, donde cada proyecto lleva el
+  commit contra el que se verific&oacute; y cu&aacute;ntos commits va adelante. <code>/nexus-design</code>
+  lo consulta antes de dise&ntilde;ar algo nuevo y te dice qui&eacute;n ya tiene algo parecido, con su archivo
+  y su l&iacute;nea.</p>
+  <p>Lo que devuelve es una <strong>pista con ancla, no evidencia</strong>: antes de reusar hay que abrir ese
+  proyecto y verificarlo en su c&oacute;digo. El &iacute;ndice no es la verdad, es una proyecci&oacute;n; la
+  verdad sigue en el <code>.nexus/</code> de cada repositorio, versionada en git. Si se borra, se
+  reconstruye en segundos y no se perdi&oacute; nada. Detalle: <code>indice.contract.md</code>.</p>
+
   <h4>Lo que se midi&oacute;, sobre tres almacenes reales</h4>
   <div class="ex">
     <div class="exlabel"><b>antes y despu&eacute;s</b><span>un almac&eacute;n de gobierno de 2.008 archivos, nunca visto</span></div>
