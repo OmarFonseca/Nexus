@@ -91,7 +91,9 @@ CREATE TABLE datos (
 
 CREATE TABLE aristas_datos (
   project_id TEXT, origen TEXT, destino TEXT, tipo TEXT, file TEXT, line INTEGER, rule_id TEXT
-);  -- tipo: writes | reads | fk | versioned_by
+);  -- tipo: writes | reads | fk | versioned_by | carga
+    -- `carga` es DERIVADA por el indexador (rule_id DERIVADA-ARCHIVO-COMPARTIDO): si el archivo F
+    -- escribe A y lee B, entonces B -> A. Es la arista que el mapa no trae y un almacen necesita.
 
 CREATE TABLE flujos (
   project_id TEXT, slug TEXT, target_kind TEXT, flow_kind TEXT, clasificacion TEXT,
