@@ -688,6 +688,29 @@ con los marcos del Figma (se anota qué difiere y por qué).
 > instalado contra la huella de su versión» y no «Verificar». `Boton` de `ui.tsx` no aceptaba
 > `title`; ahora sí.
 
+### Fase 3c · Bugs del proyecto y el grafo que destaca (repo: app) — CONSTRUIDA 2026-09-03
+
+> **Bugs.** El índice sube a **esquema v3** con la tabla `bugs`, leída de `docs/bugs/BUG-*.md`
+> de cada repositorio, que es donde `nexus-bugs` los versiona. La página del atlas muestra cada
+> defecto con su cadena de seis pasos como progreso, no como etiqueta: «diagnosticado» solo dice
+> algo si se ve que faltan tres pasos. Filtros por abiertos, críticos, cerrados y todos.
+> Medido en `asistente-voz`: 26 de 27 indexados, 19 cerrados, 1 abierto en el paso 3 de 6.
+> **Tres variaciones de tipo, otra vez:** `ref_fix` es lista o texto, `fix_sha` puede ser un
+> número (un sha que empieza con dígitos lo tipa YAML como entero) y las fechas vienen como
+> fecha, no como texto. El bug 27 no se indexa porque su YAML es realmente inválido (dos puntos
+> sin comillas en el título) y eso se reporta con archivo y línea, no se descarta en silencio.
+> **Grafo.** De la investigación (documentación de Cytoscape.js más dbt Explorer, DataHub y
+> Neo4j Bloom), aplicado por valor: pasar el puntero resalta el vecindario cerrado y atenúa el
+> resto; el clic fija el nodo y pinta en colores distintos de qué depende y qué depende de él,
+> que son dos preguntas diferentes; las etiquetas salen solo en los nodos de grado alto, en el
+> foco y al pasar, con fondo para contraste; y hay dos trazados, agrupado por fuerzas y en
+> cascada de izquierda a derecha, porque el mismo grafo cuenta dos historias. La rueda vuelve a
+> su sensibilidad natural: Cytoscape avisa en consola que un valor propio la vuelve rara.
+> **Skills.** Se quita el grupo «Retiradas»: el manifiesto las conserva por trazabilidad del
+> framework, pero quien abre la vista quiere saber qué puede pedir hoy.
+> **Aprendizaje de método:** `tsc --noEmit` pasó y `npm run build` falló, porque el build usa
+> `tsc -b` con otra configuración. La comprobación válida antes de empaquetar es `npm run build`.
+
 ### Fase 4 · Vigencia en vivo (repos: app y framework)
 
 **4.1 Observador** (`src-tauri/src/vigilia.rs`). `notify` sobre `<repo_root>/.nexus/` de cada proyecto

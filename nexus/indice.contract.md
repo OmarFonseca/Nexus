@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 2
+schema_version: 3
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 2)
+## 2. Esquema (versión 3)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -81,6 +81,13 @@ CREATE TABLE pasos (
 );  -- v2: la secuencia de cada camino, para dibujar el grafo de codigo (nodo = comando, handler,
     -- validador, resultado; arista = dos pasos consecutivos; dispatch dynamic = hipotesis)
 
+CREATE TABLE bugs (
+  project_id TEXT, bug_id TEXT, titulo TEXT, estado TEXT, severidad TEXT, origen TEXT,
+  componente TEXT, familia TEXT, ref_externa TEXT, ref_fix TEXT, fix_sha TEXT,
+  descubierto TEXT, actualizado TEXT, resumen TEXT, avance INTEGER
+);  -- v3: el registro de defectos de `nexus-bugs` (docs/bugs/BUG-*.md, versionado en el repo).
+    -- `avance` es la posicion en la cadena reportado(1) -> cerrado(6); 0 = descartado o diferido
+
 CREATE TABLE datos (
   project_id TEXT, data_unit_id TEXT, state_kind TEXT, esquema TEXT, nombre TEXT,
   scd2 INTEGER, confidence TEXT, dialectos TEXT,
@@ -117,7 +124,7 @@ CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT);
 -- tipo: unidades_sin_modelar | familia_sin_perfil | caminos_con_hipotesis | flujos_pendientes
 
 CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto, path);
--- clase: unidad | flujo | regla | dato
+-- clase: unidad | flujo | regla | dato | bug
 ```
 
 ### 2.1 De qué artefacto sale cada tabla
@@ -132,6 +139,7 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 | `flujos` | `flows.yaml#flows` (incluye `data_semantics` y `flow_target_kind`) |
 | `reglas` | `flows.yaml#business_logic` (fuente `flows`) y `registry/business_rules.yaml` (fuente `registry`) |
 | `hallazgos` | `audit.yaml`, `drift.yaml`, y los errores del propio indexador |
+| `bugs` | `docs/bugs/BUG-*.md` del repositorio (frontmatter + primera frase del cuerpo) |
 | `huecos` | derivado: `datos` sin modelar, `caminos` con hipótesis, familias sin perfil de `inventory.yaml`, flujos pendientes |
 | `busqueda` | una fila por unidad, flujo, regla y dato: `texto` = nombre más descripción, normalizado |
 
@@ -185,7 +193,8 @@ defecto a escala de equipo.
 ## 5. Versión del esquema
 
 `meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
-inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código). Si la app abre un índice cuya
+inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código) ·
+**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba). Si la app abre un índice cuya
 versión no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y
 reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.

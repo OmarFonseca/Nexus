@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 2
+SCHEMA = 3
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -44,6 +44,11 @@ CREATE TABLE caminos (
 CREATE TABLE pasos (
   project_id TEXT, path_id TEXT, orden INTEGER, node TEXT, kind TEXT, file TEXT, line INTEGER,
   dispatch TEXT, conditional INTEGER);
+CREATE TABLE bugs (
+  project_id TEXT, bug_id TEXT, titulo TEXT, estado TEXT, severidad TEXT, origen TEXT,
+  componente TEXT, familia TEXT, ref_externa TEXT, ref_fix TEXT, fix_sha TEXT,
+  descubierto TEXT, actualizado TEXT, resumen TEXT, avance INTEGER,
+  PRIMARY KEY (project_id, bug_id));
 CREATE TABLE datos (
   project_id TEXT, data_unit_id TEXT, state_kind TEXT, esquema TEXT, nombre TEXT,
   scd2 INTEGER, confidence TEXT, dialectos TEXT,
@@ -166,6 +171,9 @@ def construir(destino):
     con.executemany("INSERT INTO reglas VALUES (%s)" % ",".join("?" * 11), REGLAS)
     con.executemany("INSERT INTO hallazgos VALUES (%s)" % ",".join("?" * 8), HALLAZGOS)
     con.executemany("INSERT INTO huecos VALUES (?,?,?,?)", HUECOS)
+    con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA','La carga duplica filas',"
+                "'diagnosticado','alta','qa','sql/carga/dim_cliente.sql','carga-sin-clave',NULL,"
+                "'','','2026-09-01','2026-09-02','Con dos fuentes activas la carga inserta dos veces',3)")
     con.executemany("INSERT INTO corridas VALUES (%s)" % ",".join("?" * 13), CORRIDAS)
     con.execute("INSERT INTO comandos VALUES ('almacen','CMD:http:POST /etl/run','http_endpoint',"
                 "'api/app/api/routes.py',36,'critical')")

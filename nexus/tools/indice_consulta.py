@@ -38,7 +38,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 2
+SCHEMA_ESPERADO = 3
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
