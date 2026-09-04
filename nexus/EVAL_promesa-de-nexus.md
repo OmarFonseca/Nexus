@@ -581,3 +581,49 @@ Tres defectos que la falsación encontró en el propio verificador, y que valen 
 
 Los tres son la misma familia: **un check que busca texto suelto en prosa da verde sobre prosa
 que dice lo contrario.** Los siete gates del framework quedan en verde.
+
+---
+
+## 10. Fase B ejecutada: el trabajo acumulado, consultable (2026-09-04)
+
+### 10.1 Los bugs ya estaban indexados y eran invisibles a propósito
+
+Medido antes de tocar nada: la tabla `bugs` tenía 26 filas **y ya estaban en el buscador**
+(`busqueda` con `clase: bug`). El hueco era más chico y más tonto de lo que el diagnóstico
+suponía: `--clase` no admitía `bug` entre sus opciones, así que se podían encontrar por accidente
+al buscar texto suelto, pero no a propósito.
+
+Lo que sí faltaba era la vista que responde la pregunta del objetivo 3, y que un buscador de
+texto no puede dar: **`--bugs <proyecto> [--familia <texto>] [--abiertos]`**, que agrupa por
+`familia` de causa. Probado sobre `asistente-voz`: `--familia idioma` devuelve los dos defectos
+de la familia `pieza-en-idioma-del-backend-dentro-de-frase-del-turno`, los dos cerrados, **con
+su `fix_sha`**. Eso es "¿ya resolvimos algo parecido?" contestado con el commit que lo arregló.
+
+### 10.2 Las decisiones: esquema v4
+
+`_state.yaml#decisions` guardaba, en cada gate del pipeline, quién decidió, cuándo, de qué tipo y
+por qué. **Nunca se indexó.** Para saber por qué un mapa quedó con caminos en hipótesis había que
+abrir un YAML de miles de líneas.
+
+Construido: tabla `decisiones` en el indexador (Rust), `Estado.decisions` tolerante al tipo,
+escritura con entrada al buscador, y `--decisiones <proyecto>` en el consultor. Esquema **v4**
+sincronizado en las cuatro copias que la fila B54 obliga (contrato, `esquema.rs`,
+`indice_consulta.py`, `fixture_indice.py`), con `check_indice.py` verde después de haber estado
+rojo por el desfase, que es como se comprobó que el gate mira.
+
+Reindexados los 12 proyectos de la máquina: **154 decisiones** que ya existían y nadie leía.
+El almacén del equipo tiene 26.
+
+### 10.3 Verificación
+
+| Qué | Resultado |
+|---|---|
+| Pruebas del consultor | 13 → **21**, todas verdes |
+| Falsaciones nuevas, todas atrapadas | agrupar por id en vez de familia · `--abiertos` que no filtra · `--familia` que ignora su texto · decisiones en orden inverso · decisiones sin su detalle |
+| Banco del indexador (app) | I1 a I6 → **I1 a I7**, verde. I7 falsa los tipos: una decisión con la fecha sin comillas (que YAML tipa como `date`) y el detalle como mapa en vez de texto |
+| Gates del framework | los 7 en verde |
+
+Una falsación no se atrapó al primer intento y eso corrigió una prueba: `--familia` ignorando su
+argumento seguía en verde porque **los dos bugs del fixture son de la misma familia**, así que
+filtrar o no daba lo mismo. Un filtro solo se prueba con algo que tiene que quedar afuera; se
+agregó el caso de la familia inexistente.
