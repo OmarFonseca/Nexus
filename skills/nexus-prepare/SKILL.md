@@ -98,12 +98,20 @@ scope_limits:
 ## Modos
 
 ```
-¿existe <repo>/.nexus/ —
+¿existe <repo>/.nexus/_state.yaml —
   NO  → MODO CADENA   inventory — discover — map — extract — audit — registry
   SÍ  → SENTINEL detect_only:
           sin drift -> MODO READY    (comprehension check + reportar, fin — ver abajo)
           con drift -> MODO CICLO    (re-sync desde reconciliation)
 ```
+
+**El modo se decide por `_state.yaml`, no por la carpeta** (corregido el 2026-09-04). Los hooks
+del framework (`proyecto_gate`, `poe_close`, los `SessionStart`) escriben `invocations.log` y
+`_skills.json` dentro de `<repo>/.nexus/` **en cuanto se abre una sesión en el repo**, aunque
+NEXUS nunca haya corrido ahí. Con la regla vieja, un repo virgen ya tenía `.nexus/` antes de que
+PREPARE llegara, y el MODO CADENA quedaba inalcanzable en la práctica: medido sobre eShopOnWeb,
+la corrida se detuvo a pedir instrucciones por dos archivos de log. `_state.yaml` es el artefacto
+que de verdad significa "acá corrió el pipeline"; la carpeta no significa nada.
 
 ## Procedimiento
 
@@ -123,8 +131,9 @@ Renderizar inmediatamente:
 **P.1 — CORE check. P.2 — Git root.** **P.3 — Lock** (CORE §13): PREPARE adquiere el
 **pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
 
-**P.4 — Estado del `.nexus/`.** Ausente -> CADENA. Presente pre-v1 -> halt
-`pre_v1_nexus_dir`. Version MAJOR menor -> halt `migration_required`.
+**P.4 — Estado del `.nexus/`.** Sin `_state.yaml` -> CADENA (la carpeta puede existir con solo
+`invocations.log` y `_skills.json`: los escriben los hooks, no el pipeline). Presente pre-v1 ->
+halt `pre_v1_nexus_dir`. Version MAJOR menor -> halt `migration_required`.
 
 **P.4b — Artifact version check (MINOR migration).** Leer `_state.yaml#nexus_core_version`.
 Si difiere de la versión activa de CORE en MINOR solamente (mismo MAJOR): aviso no-bloqueante
