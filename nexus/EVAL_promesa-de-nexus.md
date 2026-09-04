@@ -671,3 +671,54 @@ El pipeline completo sobre un repo nuevo (eshop) **no se corrió todavía**. Sin
 - La fase D no tiene un `.nexus/` fresco sobre el cual medir cobertura.
 
 Es la única corrida cara antes de la fase H y es la que sigue.
+
+### 11.4 La corrida real: primera medición de lo que cuesta construir el conocimiento
+
+Pipeline completo sobre **eShopOnWeb**, repo que NEXUS nunca había visto, con Sonnet:
+
+| | |
+|---|---|
+| Duración | **23,8 minutos** |
+| Turnos / herramientas | 149 / 144 |
+| Tokens | **24,8 millones** |
+| Costo | **7,03 USD** |
+| Etapas | 5 de 6 (registry queda dormido, que es su default) |
+| Pausas que interrumpieron | **cero** |
+| Preguntas diferidas y rendidas al cierre | **7** |
+| Archivos del proyecto tocados | **0** (solo `.nexus/`, los dos ignore y el `CLAUDE.md`) |
+
+Reloj por etapa: inventario 60 s · identidad 422 s · mapa 761 s · flujos 1.181 s · auditoría
+1.306 s. **P5 queda medido**: construir el conocimiento de un repo de 459 archivos cuesta unos
+7 dólares y 24 minutos. Con eso ya se puede calcular en cuántas consultas se paga, que era la
+pregunta económica de fondo.
+
+Lo que produjo: 8 artefactos, 52 comandos HTTP con cobertura 100%, un flujo extraído con
+evidencia, 5 hallazgos sin ninguno bloqueante, y el `CLAUDE.md` **creado desde cero** con la
+Regla 0 y el `project_id` ya sustituido. Las dos correcciones de la fase A funcionaron en un
+repo real.
+
+El cuestionario de cierre salió como se diseñó: siete decisiones, cada una con lo que se tomó y
+**qué costaría cambiarla**. La más valiosa es la quinta, porque es una que antes no existía: con
+15 flujos candidatos, extrajo el más crítico y declaró los otros 14 como pendientes en vez de
+detenerse o de fingir que los hizo.
+
+### 11.5 Lo que costó llegar: cuatro corridas fallidas, tres defectos reales
+
+Antes de la que funcionó hubo cuatro intentos, 1,03 USD en total, y **tres encontraron defectos
+del framework, no del experimento**:
+
+1. **Permisos** (0,28 USD): el subproceso no podía leer `CORE.md` fuera de su carpeta y PREPARE
+   hacía halt en su primera línea. Del instrumento; se resolvió con `--add-dir`.
+2. **El modo CADENA era inalcanzable** (0,42 USD). PREPARE decidía el modo por la existencia de
+   `.nexus/`, pero **los hooks del framework escriben `invocations.log` y `_skills.json` en
+   cualquier repo apenas se abre una sesión**. Un repo virgen ya tenía `.nexus/` antes de que
+   PREPARE llegara, así que la cadena se detenía a pedir instrucciones por dos archivos de log.
+   Corregido: el modo lo decide `_state.yaml`, que es el artefacto que significa "acá corrió el
+   pipeline". La carpeta no significa nada.
+3. **La autorización de alcance** (0,33 USD): la cadena se detuvo a listar los archivos que iba a
+   tocar y esperar, como la regla del `CLAUDE.md` del architect obliga. Correcto. En la medición
+   se autoriza en el prompt, que es lo que una persona hace al responder que sí.
+4. Un literal roto en el propio medidor.
+
+El segundo es el que importa: **un pipeline que no puede entrar en su modo de arranque no sirve
+en ningún repo donde alguien haya abierto una sesión antes**, que son todos los repos reales.
