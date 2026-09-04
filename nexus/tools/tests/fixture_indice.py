@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 3
+SCHEMA = 4
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -67,6 +67,9 @@ CREATE TABLE reglas (
 CREATE TABLE hallazgos (
   project_id TEXT, fuente TEXT, hallazgo_id TEXT, severidad TEXT,
   texto TEXT, estado TEXT, file TEXT, line INTEGER);
+CREATE TABLE decisiones (
+  project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
+  PRIMARY KEY (project_id, decision_id));
 CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT);
 CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto, path);
 """
@@ -138,6 +141,13 @@ HUECOS = [
     ("almacen", "familia_sin_perfil", 2, "paquetes ssis y notebooks"),
 ]
 
+DECISIONES = [
+    ("almacen", "DEC-001", "2026-09-02T20:27:00Z", "nexus-inventory", "ignore_files",
+     "bloques NEXUS ya presentes en .gitignore y .dockerignore"),
+    ("almacen", "DEC-002", "2026-09-02T20:36:00Z", "architect", "map_review",
+     "se acepta el mapa con 2 caminos en hipotesis: la config vive en el orquestador"),
+]
+
 CORRIDAS = [
     (1, "almacen", "nexus-map", "Mapa", "done", "map-001", "2026-09-02T20:34:00Z",
      "2026-09-02T20:36:10Z", 130, "18 comandos, 57 caminos, 2 unidades de datos",
@@ -171,9 +181,15 @@ def construir(destino):
     con.executemany("INSERT INTO reglas VALUES (%s)" % ",".join("?" * 11), REGLAS)
     con.executemany("INSERT INTO hallazgos VALUES (%s)" % ",".join("?" * 8), HALLAZGOS)
     con.executemany("INSERT INTO huecos VALUES (?,?,?,?)", HUECOS)
+    con.executemany("INSERT INTO decisiones VALUES (?,?,?,?,?,?)", DECISIONES)
     con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA','La carga duplica filas',"
                 "'diagnosticado','alta','qa','sql/carga/dim_cliente.sql','carga-sin-clave',NULL,"
                 "'','','2026-09-01','2026-09-02','Con dos fuentes activas la carga inserta dos veces',3)")
+    # Segundo bug de la MISMA familia y ya cerrado: es el caso que `--bugs --familia` existe para
+    # resolver ("¿ya arreglamos algo parecido?"). Con uno solo, agrupar por familia no prueba nada.
+    con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA-PROVEEDOR','El proveedor entra dos veces',"
+                "'cerrado','media','soporte','sql/carga/dim_proveedor.sql','carga-sin-clave',NULL,"
+                "'','a1b2c3d','2026-08-10','2026-08-12','Misma causa: la carga no declara clave natural',6)")
     con.executemany("INSERT INTO corridas VALUES (%s)" % ",".join("?" * 13), CORRIDAS)
     con.execute("INSERT INTO comandos VALUES ('almacen','CMD:http:POST /etl/run','http_endpoint',"
                 "'api/app/api/routes.py',36,'critical')")
@@ -196,6 +212,12 @@ def construir(destino):
     for r in REGLAS:
         con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
                     (r[0], "regla", r[1], texto_busqueda(r[3]), r[8]))
+    for d in DECISIONES:
+        con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
+                    (d[0], "decision", d[1], texto_busqueda(d[4], d[5]), None))
+    for b in con.execute("SELECT project_id, bug_id, titulo, resumen, componente FROM bugs").fetchall():
+        con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
+                    (b[0], "bug", b[1], texto_busqueda(b[2], b[3]), b[4]))
     con.commit()
     con.close()
     return ruta

@@ -139,6 +139,73 @@ class TestConsultas(Base):
         self.assertEqual(d["n_impacta_a"], 0)
         self.assertIn("aviso", d)
 
+    def test_T12_bugs_agrupa_por_familia(self):
+        """El objetivo 3 del architect: '¿ya resolvimos algo parecido?' se responde por familia."""
+        d, rc, _ = self.correr("--bugs", "almacen")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 2)
+        self.assertIn("carga-sin-clave", d["familias"])
+        self.assertEqual(len(d["familias"]["carga-sin-clave"]), 2,
+                         "dos defectos distintos con la misma causa tienen que quedar juntos")
+
+    def test_T12b_familia_encuentra_el_ya_resuelto(self):
+        d, _, _ = self.correr("--bugs", "almacen", "--familia", "carga-sin")
+        self.assertEqual(d["n"], 2)
+        cerrado = [b for b in d["bugs"] if b["estado"] == "cerrado"]
+        self.assertEqual(len(cerrado), 1)
+        self.assertTrue(cerrado[0]["fix_sha"], "el ya resuelto trae su fix: es lo que se va a mirar")
+
+    def test_T12d_familia_que_no_existe_devuelve_cero(self):
+        """Sin este caso el filtro puede estar roto y no notarse.
+
+        Falsado el 2026-09-04: con `--familia` ignorando su argumento, T12b seguia en verde
+        porque los dos bugs del fixture son de la misma familia y el filtro devolvia lo mismo
+        que sin filtrar. Un filtro solo se prueba con algo que TIENE que quedar afuera.
+        """
+        d, rc, _ = self.correr("--bugs", "almacen", "--familia", "familia-inexistente-xyz")
+        self.assertTrue(d["ok"], "no encontrar nada no es un error")
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 0)
+        self.assertIn("aviso", d)
+
+    def test_T12c_abiertos_filtra(self):
+        d, _, _ = self.correr("--bugs", "almacen", "--abiertos")
+        self.assertEqual(d["n"], 1)
+        self.assertEqual(d["bugs"][0]["estado"], "diagnosticado")
+
+    def test_T13_clase_bug_en_buscar(self):
+        """Los bugs ya estaban indexados; --clase no los admitia (fase B, 2026-09-04)."""
+        d, _, _ = self.correr("--buscar", "duplica filas", "--clase", "bug")
+        self.assertTrue(d["ok"])
+        self.assertTrue(d["resultados"], "el bug del fixture tiene que aparecer")
+        for r in d["resultados"]:
+            self.assertEqual(r["clase"], "bug")
+
+    def test_T14_decisiones(self):
+        """Objetivo 3: 'decisiones con su porque'. Ya se escribian y no las leia nadie."""
+        d, rc, _ = self.correr("--decisiones", "almacen")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 2)
+        self.assertEqual(d["decisiones"][0]["decision_id"], "DEC-002", "la mas reciente primero")
+        self.assertTrue(d["decisiones"][0]["detalle"], "sin el detalle, la decision no explica nada")
+        self.assertEqual(d["decisiones"][0]["quien"], "architect")
+
+    def test_T14b_proyecto_sin_decisiones(self):
+        d, rc, _ = self.correr("--decisiones", "asistente")
+        self.assertTrue(d["ok"], "no haber decidido nada todavia no es un error")
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 0)
+        self.assertIn("aviso", d)
+
+    def test_T15_clase_decision_en_buscar(self):
+        d, _, _ = self.correr("--buscar", "caminos hipotesis", "--clase", "decision")
+        self.assertTrue(d["ok"])
+        self.assertTrue(d["resultados"], "la decision del mapa tiene que encontrarse por texto")
+        for r in d["resultados"]:
+            self.assertEqual(r["clase"], "decision")
+
     def test_T10_normaliza(self):
         self.assertEqual(indice_consulta.normaliza("fn_normaliza_texto"), "fn normaliza texto")
         self.assertEqual(indice_consulta.normaliza("normalizarTexto"), "normalizar texto")

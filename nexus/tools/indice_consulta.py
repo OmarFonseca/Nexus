@@ -10,7 +10,7 @@ aquí las consultas es lo que hace auditable el permiso: se ve en un solo lugar 
 preguntar y qué devuelve.
 
 QUE HACE
-  Seis consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
+  Ocho consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
   (`nexus/indice.contract.md`). Salida JSON siempre, para que una skill la lea sin parsear prosa.
 
 QUE NO HACE (honestidad de garantía, CORE §2.6)
@@ -31,6 +31,8 @@ USO
   python nexus/tools/indice_consulta.py --vigencia <project_id>
   python nexus/tools/indice_consulta.py --huecos <project_id>
   python nexus/tools/indice_consulta.py --impacto <project_id> <unit_id>
+  python nexus/tools/indice_consulta.py --bugs <project_id> [--familia <texto>] [--abiertos]
+  python nexus/tools/indice_consulta.py --decisiones <project_id>
 """
 import argparse
 import json
@@ -39,7 +41,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 3
+SCHEMA_ESPERADO = 4
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -231,6 +233,64 @@ def cmd_impacto(con, a):
     return res, 0
 
 
+def cmd_bugs(con, a):
+    """Lo que ya se resolvio, y sobre todo POR QUE FAMILIA de causa.
+
+    Responde la pregunta del objetivo 3 del architect: "¿ya resolvimos algo parecido?". La
+    respuesta util no es el titulo del bug sino su `familia`: dos defectos con sintomas
+    distintos y la misma familia comparten causa, y el segundo se arregla mirando como se
+    arreglo el primero. `--familia` agrupa; sin ella, lista con el avance de cada uno.
+
+    Los bugs ya estaban indexados y ya eran buscables por texto (`--buscar` los devuelve con
+    `clase: bug`). Lo que faltaba era la vista estructurada: por familia, por estado, con la
+    cadena de avance. Sin eso hay que abrir los `docs/bugs/*.md` uno por uno.
+    """
+    pid = a.bugs
+    where, params = ["project_id = ?"], [pid]
+    if a.familia:
+        where.append("LOWER(familia) LIKE ?")
+        params.append("%" + a.familia.lower() + "%")
+    if a.abiertos:
+        where.append("estado NOT IN ('cerrado', 'descartado')")
+    f, err = filas(con, """SELECT bug_id, titulo, estado, severidad, familia, componente,
+                                  origen, ref_externa, ref_fix, fix_sha, descubierto, actualizado,
+                                  resumen, avance
+                           FROM bugs WHERE %s ORDER BY actualizado DESC, bug_id
+                           LIMIT ?""" % " AND ".join(where), tuple(params + [a.limite]))
+    if err:
+        return err, 1
+    familias = {}
+    for b in f:
+        familias.setdefault(b.get("familia") or "(sin familia)", []).append(b["bug_id"])
+    res = {"ok": True, "proyecto": pid, "n": len(f),
+           "familias": {k: v for k, v in sorted(familias.items(), key=lambda x: -len(x[1]))},
+           "bugs": f}
+    if not f:
+        res["aviso"] = ("sin bugs registrados con ese filtro. `nexus-bugs` los escribe en "
+                        "`docs/bugs/` del repo; si el proyecto nunca lo corrio, no hay nada que "
+                        "acumular todavia")
+    return res, 0
+
+
+def cmd_decisiones(con, a):
+    """Que se decidio en este proyecto, cuando, quien y por que.
+
+    Objetivo 3 del architect: "decisiones con su porque". Ya se escribian en
+    `_state.yaml#decisions` en cada gate del pipeline, y no las leia nadie: para saber por que
+    un mapa quedo con caminos en hipotesis habia que abrir un YAML de miles de lineas.
+    """
+    f, err = filas(con, """SELECT decision_id, fecha, quien, tipo, detalle FROM decisiones
+                           WHERE project_id = ? ORDER BY fecha DESC, decision_id LIMIT ?""",
+                   (a.decisiones, a.limite))
+    if err:
+        return err, 1
+    res = {"ok": True, "proyecto": a.decisiones, "n": len(f), "decisiones": f}
+    if not f:
+        res["aviso"] = ("sin decisiones registradas: el pipeline no llego a ningun gate que las "
+                        "escriba, o el proyecto se indexo con un esquema anterior a v4")
+    return res, 0
+
+
 def cmd_huecos(con, a):
     f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
                    (a.huecos,))
@@ -250,9 +310,17 @@ def main(argv=None):
     g.add_argument("--huecos", metavar="PROYECTO", help="lo que NEXUS declara que no sabe")
     g.add_argument("--impacto", nargs=2, metavar=("PROYECTO", "UNIT_ID"),
                    help="si cambio esta unidad, que se rompe (aguas abajo) y de que depende (aguas arriba)")
-    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato"], help="con --buscar")
+    g.add_argument("--bugs", metavar="PROYECTO",
+                   help="lo ya resuelto, agrupado por familia de causa: ¿ya resolvimos algo parecido?")
+    g.add_argument("--decisiones", metavar="PROYECTO",
+                   help="que se decidio en cada gate, cuando, quien y por que")
+    # `bug` estaba indexado y era buscable, pero `--clase` no lo admitia: se podia encontrar por
+    # accidente y no a proposito (medido el 2026-09-04, fase B).
+    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision"], help="con --buscar")
     ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
-    ap.add_argument("--limite", type=int, default=10, help="con --buscar (default 10)")
+    ap.add_argument("--familia", metavar="TEXTO", help="con --bugs: filtra por familia de causa")
+    ap.add_argument("--abiertos", action="store_true", help="con --bugs: solo los que no cerraron")
+    ap.add_argument("--limite", type=int, default=10, help="con --buscar y --bugs (default 10)")
     a = ap.parse_args(argv)
 
     con, err = abrir()
@@ -269,6 +337,10 @@ def main(argv=None):
             res, codigo = cmd_vigencia(con, a)
         elif a.impacto:
             res, codigo = cmd_impacto(con, a)
+        elif a.bugs:
+            res, codigo = cmd_bugs(con, a)
+        elif a.decisiones:
+            res, codigo = cmd_decisiones(con, a)
         else:
             res, codigo = cmd_huecos(con, a)
     finally:
