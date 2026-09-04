@@ -103,6 +103,9 @@ scope_limits:
   ignore_file_writes: {permitted: true, constraints: [additive_only, nexus_managed_entries_only, reported]}  # nexus_managed = dirs generados por NEXUS + scratch workspace excluido del scan (solo_temporal)
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  file_unreadable: detencion      # cobertura parcial no es cobertura
+  exhaustiveness_below_threshold: detencion
 ```
 
 ## Procedimiento

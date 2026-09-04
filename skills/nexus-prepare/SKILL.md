@@ -39,6 +39,7 @@ inputs:
   activate_registry: {required: false, default: false}
   skip: {required: false}                       # M4 — skip permissions con justificación
   claude_md: {required: false, default: true}   # false — omitir sección NEXUS en CLAUDE.md
+  diferir_preguntas: {required: false, default: true}  # false — pausar en cada gate, como antes de 2026-09-04
 exit_gates:
   - mode_determined: true                       # CADENA | CICLO | READY
   - sequence_computed: true
@@ -179,6 +180,33 @@ Hallado   178 tablas (81 versionan historia) · 5 caminos con hipótesis · 2 fa
 Hecho     5 artefactos escritos en .nexus/ · 0 archivos del proyecto tocados
 ```
 
+**1.0e — El cuestionario de cierre (obligatorio si hubo preguntas diferidas).** Después de las
+dos cuentas y antes de la Tarjeta, TODAS las preguntas que la cadena contestó sola, juntas, para
+que el architect las revise de una vez en vez de una por una a mitad de camino:
+
+```
+Seguí adelante con estas 4 decisiones. Ninguna es definitiva; dime cuál quieres cambiar.
+
+1. Perfiles del stack        tomé: aceptar python-fastapi + sql
+   si elegís otra            cambia qué reglas se aplican: habría que re-correr desde el mapa
+2. Mapa operacional          tomé: aprobar (18 comandos, 57 caminos)
+   si elegís otra            se re-corre el mapa; lo extraído después queda en duda
+3. Tipo del flujo `carga-dim`  tomé: chassis (confianza INFERIDA)
+   si elegís otra            se re-extrae ese flujo; los otros 11 no se tocan
+4. Tipo del flujo `refresca-agr`  tomé: variation de `carga-dim`
+   si elegís otra            se re-extrae ese flujo
+
+Para cambiar una: `/nexus-prepare --revisar 3`. Para aceptarlas todas: no hagas nada.
+```
+
+Reglas de este bloque, que no son de estilo:
+- **Cada línea dice qué se tomó Y qué costaría cambiarla.** Sin el costo, el architect no puede
+  priorizar cuál mirar, y las revisa todas o ninguna.
+- **El costo se dice en etapas a rehacer, no en minutos.** Es lo que el architect decidió el
+  2026-09-04: NEXUS avisa qué hay que rehacer y espera; no re-corre por iniciativa propia.
+- Si no hubo preguntas diferidas, este bloque no se renderiza. Un cuestionario vacío enseña a
+  saltearlo.
+
 **1.0d — Actualizar el índice si la app está instalada.** Tras promover, si existe
 `~/.claude/nexus/.installed/manifest.json`, correr sin ventana
 `"<carpeta de NEXUS Desktop>/app.exe" --indexar <repo_root>` y decir `índice actualizado`. Si la
@@ -199,15 +227,34 @@ schema valida, `last_run_hash == HEAD`, exit_gates re-evaluables, cross-referenc
 válidas. **Ejecutar el `objective_check` de la skill (mecanismo 2).** Cualquier falla
 `critical` — skill marcada `done_corrupted` — halt `child_skill_done_corrupted`.
 
-**1.5 — Gates epistémicos:**
-- post-INVENTORY: `inventory_coverage == 1.0` o halt.
-- post-DISCOVER: **Profile Review Session** (pausa).
-- post-MAP: **gate NEXUS-INV-002** → `operational_skeleton_coverage >= 0.85` o halt
-  `operational_skeleton_below_threshold`. Luego **Map Review Session** (pausa).
+**1.5 — Gates epistémicos** (clase de cada uno en «Gates: preguntas que se difieren,
+detenciones que paran»):
+- post-INVENTORY: `inventory_coverage == 1.0` o halt (**detención**).
+- post-DISCOVER: **Profile Review Session** (**pregunta** → se difiere con su recomendado).
+- post-MAP: **gate NEXUS-INV-002** → `operational_skeleton_coverage >= 0.85`; por debajo, es
+  **pregunta** si la causa es dato fuera del repo, y **detención** si hay `pending_completion`
+  resoluble. Luego **Map Review Session** (**pregunta**).
 - durante EXTRACT (por flujo, priorizado por `criticality_ranking`): confirmación de
-  `flow_kind` (pausa).
-- post-AUDIT: si finding `blocker`/`critical` (pausa).
-- post-REGISTRY: **Registry Promotion Review** (pausa).
+  `flow_kind` (**pregunta**) y revisión del flujo (**pregunta**). Son las dos que más
+  interrumpen: se multiplican por cada flujo.
+- post-AUDIT: si finding `blocker`/`critical` (**detención**, ya al final de la cadena).
+- post-REGISTRY: **Registry Promotion Review** (**pregunta**).
+
+Cada pregunta diferida se escribe en `review_queue[]` con `diferido: true`, la opción tomada, y
+qué cambiaría si el architect elige otra. Cada detención para y avisa (1.7).
+
+**1.7 — Avisar cuando SÍ hay que parar.** Una detención (skill hija en halt, esqueleto con
+`pending_completion` resoluble, hallazgo blocker de AUDIT) termina la corrida, y no puede quedarse
+esperando en silencio a que alguien mire la pantalla: es lo que pasó la primera vez que una
+persona ajena corrió la cadena. Si la app está instalada
+(`~/.claude/nexus/.installed/manifest.json`), correr sin ventana:
+
+```
+"<carpeta de NEXUS Desktop>/app.exe" --avisar "<proyecto>: <qué pasó y qué se necesita>"
+```
+
+Si la app no está, decirlo en la terminal y seguir: el aviso es una comodidad, no un requisito, y
+su ausencia no cambia el resultado de la corrida.
 
 **1.6 — Promoción.** Tras aprobación del architect en una Review Session, PREPARE
 ejecuta la acción `promote` (CORE §7, §9): mueve `.nexus_preview/` — `.nexus/` atomic.
@@ -533,12 +580,39 @@ en BORRADOR. Lectura obligatoria de sesión: `PROYECTO.md` (P6) → OQs abiertas
 <!-- NEXUS:END id=claude-md-proyecto -->
 ```
 
-## Gates donde PREPARE SIEMPRE pausa
+## Gates: preguntas que se difieren, detenciones que paran
 
-Profile Review — Map Review — gate skeleton < 0.85 — confirmación flow_kind por flujo —
-per-flow Review — finding blocker/critical de AUDIT → Registry Promotion Review —
-cualquier `halt`/`done_corrupted` de skill hija — `pending_completion` crítico. En cada
-pausa: escribir `review_queue[]`, reportar, terminar. **NUNCA auto-aprueba.**
+Hasta el 2026-09-04 los ocho gates hacían lo mismo: escribir `review_queue[]`, reportar y
+terminar. **Y no son la misma cosa.** Medido: 2 pausas fijas más 2 por CADA flujo, y la primera
+persona ajena que corrió la cadena no estaba mirando la pantalla cuando le preguntaron. El
+resultado es peor que una molestia: un pipeline detenido nunca llega a extract ni a registry, y
+en el almacén del equipo eso son 168 unidades sin linaje, cero flujos y cero reglas
+(`EVAL_promesa-de-nexus.md` §7.6). **Las pausas no interrumpen el trabajo: lo dejan a medias.**
+
+| Gate | Clase | Qué hace ahora |
+|---|---|---|
+| Profile Review (DISCOVER 5.6) | **pregunta** | toma el `recomendado` de su propio contrato de pausa (CORE §22.5) y sigue |
+| Map Review (MAP 7.6) | **pregunta** | idem |
+| `flow_kind` por flujo (EXTRACT) | **pregunta** | toma el kind inferido con su confianza |
+| Revisión por flujo (EXTRACT) | **pregunta** | idem |
+| Registry Promotion (REGISTRY 9.6) | **pregunta** | idem; registry además está dormido por defecto |
+| Esqueleto < 0,85 (MAP 6.2) | **pregunta** si la causa es dato fuera del repo (`approve_partial_skeleton`, que ya es el recomendado); **detención** si hay `pending_completion` resoluble |
+| Hallazgo blocker/critical (AUDIT) | **detención**, y cae al final de la cadena: se rinde en el cuestionario sin costo |
+| `halt`/`done_corrupted` de skill hija (1.4) | **detención** | no hay recomendado posible: seguir es fabricar conocimiento falso |
+
+**Una pregunta diferida** se resuelve así: se toma la opción recomendada, se registra bajo el
+paso con `decidiste: (diferido) <opción>`, y la pregunta se encola en `review_queue[]` con el
+recomendado que se tomó y qué cambiaría otra respuesta. El pipeline **sigue**.
+
+**Una detención** para, como siempre, y además **avisa por la app** si está instalada
+(`app.exe --avisar "<texto>"`); si no lo está, lo dice en la terminal. Lo que no hace es esperar
+en silencio a que alguien mire.
+
+**Nada se auto-aprueba en silencio.** Diferir no es decidir: es posponer con constancia. Toda
+pregunta diferida aparece en el cuestionario de cierre (1.0e) y sigue siendo del architect.
+
+**`inputs.diferir_preguntas: false`** vuelve al comportamiento anterior, pausa por pausa, para
+quien prefiera acompañar la corrida.
 
 ## Lo que PREPARE NO hace
 

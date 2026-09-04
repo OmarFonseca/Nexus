@@ -122,6 +122,11 @@ scope_limits:
   no_topology_construction: true               # el grafo lo construye MAP
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  flow_kind_confirmation: pregunta   # por flujo — la que mas interrumpe: se multiplica por N
+  per_flow_review: pregunta          # por flujo
+  extraction_below_completeness_threshold: detencion
+  data_units_not_modeled: detencion  # sin unidades no hay nada que extraer del dato
 ```
 
 ## Procedimiento

@@ -113,6 +113,13 @@ scope_limits:
   max_call_depth: 8          # cap de seguridad anti-explosión (= map_config.static_analysis_depth); >cap → truncated_at_depth ruidoso, no silencioso
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  map_review: pregunta            # 7.6
+  operational_skeleton_below_threshold: pregunta_o_detencion  # 6.2 — pregunta si la causa es
+    # dato fuera del repo (`approve_partial_skeleton` ya es el recomendado); detencion si hay
+    # `pending_completion` resoluble, porque ahi el dato SI esta y seguir lo tira
+  command_enumeration_incomplete: detencion
+  call_graph_explosion: detencion
 ```
 
 ## Procedimiento

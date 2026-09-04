@@ -2058,6 +2058,29 @@ una firma a ciegas es peor que un default, porque además queda registrada como 
 **La regla no cede la decisión:** el architect sigue eligiendo, y puede ignorar la recomendación. Lo
 que cambia es que ahora elige informado.
 
+### 22.6 Preguntas que se difieren, detenciones que paran (2026-09-04)
+
+El contrato de §22.5 obliga a que toda pausa rinda su `recomendado`. Eso habilita algo que antes
+no se podía: **si la pausa ya sabe qué recomendar, no siempre hace falta esperar la respuesta.**
+Cada gate declara su clase en el `gate_class` de su skill:
+
+- **`pregunta`** — el pipeline puede seguir con la opción recomendada. Sigue, registra
+  `decidiste: (diferido) <opción>` bajo el paso, y encola en `review_queue[]` la pregunta con lo
+  que se tomó y qué cambiaría otra respuesta. Todas se rinden juntas en el cuestionario de cierre.
+- **`detencion`** — seguir fabrica conocimiento falso (una skill en halt, un dato que sí está en
+  el repo y falta resolver). Para, y **avisa** en vez de esperar en silencio.
+
+**Por qué es contrato y no comodidad.** Medido el 2026-09-04: 2 pausas fijas más 2 por cada
+flujo, y ningún proyecto real había llegado al final de la cadena. Un pipeline detenido no es un
+pipeline pausado: es conocimiento incompleto para siempre. En el almacén del equipo eso eran 168
+unidades sin linaje, cero flujos y cero reglas, y como el bloque de routing se escribía al
+final, ninguna sesión supo nunca que había algo que consultar (`EVAL_promesa-de-nexus.md` §7.6).
+
+**Diferir no es aprobar.** Ninguna decisión diferida se da por firmada: aparece en el
+cuestionario, dice qué costaría cambiarla, y sigue siendo del architect. Y cuando una respuesta
+invalida lo ya hecho, NEXUS dice qué etapas hay que rehacer **y espera** — no re-corre por
+iniciativa propia.
+
 ### 22.4 Garantía
 
 `nexus-health` valida que toda SKILL.md rinda la Tarjeta de Skill conforme a §22.1-22.2.

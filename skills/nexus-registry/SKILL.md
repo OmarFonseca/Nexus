@@ -126,6 +126,10 @@ scope_limits:
   no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  registry_promotion_review: pregunta   # 9.6 — ademas registry esta dormido por defecto
+  registry_dormant: detencion
+  shared_rule_conflict: detencion
 ```
 
 ## Procedimiento

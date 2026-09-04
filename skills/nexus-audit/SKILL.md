@@ -101,6 +101,9 @@ scope_limits:
   no_architect_verified_self_assignment: true  # CORE §4.2 — solo VALIDATE asigna via [v]
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  finding_blocker_critical: detencion   # cae al final de la cadena: se rinde sin costo
+  six_hats_protocol_violated: detencion
 ```
 
 ## Procedimiento

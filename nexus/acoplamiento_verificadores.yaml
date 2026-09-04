@@ -98,3 +98,6 @@ filas:
   # falsado 5 veces el 2026-09-04 (hook descriptivo, sin seccion Regla 0, CORE sin la fila,
   # la fila sin el tool, prepare volviendo a esperar READY): las 5 se atraparon.
   B58: {verifica: "nexus/tools/check_routing.py"}
+  # falsado 4 veces el 2026-09-04 (clase con typo, skill sin gate_class, prepare sin el
+  # cuestionario de cierre, CORE sin 22.6): las 4 se atraparon.
+  B59: {verifica: "nexus/tools/check_gates.py"}

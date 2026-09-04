@@ -89,6 +89,10 @@ scope_limits:
   no_operational_graph: true                   # eso es MAP
   deletion: propose_only
   git_actions: {commit: gated, push: forbidden}
+gate_class:
+  profile_review: pregunta        # 5.6 — su `recomendado` (CORE §22.5) es `approve`; PREPARE lo difiere
+  unsupported_stack: detencion    # sin stack resuelto no hay nada que modelar
+  multi_framework_conflict: detencion
 ```
 
 ## Procedimiento
