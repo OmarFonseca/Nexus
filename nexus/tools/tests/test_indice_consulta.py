@@ -121,6 +121,24 @@ class TestConsultas(Base):
         finally:
             shutil.rmtree(vacio, ignore_errors=True)
 
+    def test_T11_impacto(self):
+        d, rc, _ = self.correr("--impacto", "almacen", "DATA:dwh.dim_anio_vehiculo")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n_depende_de"], 1)
+        self.assertEqual(d["depende_de"][0]["id"], "DATA:stg.cat_vehiculo")
+        self.assertEqual(d["n_impacta_a"], 1)
+        self.assertEqual(d["impacta_a"][0]["id"], "DATA:dwh.hec_emergencia")
+        self.assertEqual(d["impacta_a"][0]["tipo"], "fk")
+
+    def test_T11b_impacto_sin_aristas(self):
+        d, rc, _ = self.correr("--impacto", "almacen", "DATA:no_existe")
+        self.assertTrue(d["ok"], "una unidad sin aristas no es un error, es un hueco declarado")
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n_depende_de"], 0)
+        self.assertEqual(d["n_impacta_a"], 0)
+        self.assertIn("aviso", d)
+
     def test_T10_normaliza(self):
         self.assertEqual(indice_consulta.normaliza("fn_normaliza_texto"), "fn normaliza texto")
         self.assertEqual(indice_consulta.normaliza("normalizarTexto"), "normalizar texto")

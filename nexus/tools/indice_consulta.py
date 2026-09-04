@@ -10,7 +10,7 @@ aquí las consultas es lo que hace auditable el permiso: se ve en un solo lugar 
 preguntar y qué devuelve.
 
 QUE HACE
-  Cinco consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
+  Seis consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
   (`nexus/indice.contract.md`). Salida JSON siempre, para que una skill la lea sin parsear prosa.
 
 QUE NO HACE (honestidad de garantía, CORE §2.6)
@@ -30,6 +30,7 @@ USO
   python nexus/tools/indice_consulta.py --tabla <project_id> <data_unit_id>
   python nexus/tools/indice_consulta.py --vigencia <project_id>
   python nexus/tools/indice_consulta.py --huecos <project_id>
+  python nexus/tools/indice_consulta.py --impacto <project_id> <unit_id>
 """
 import argparse
 import json
@@ -200,6 +201,36 @@ def cmd_vigencia(con, a):
     return {"ok": True, "proyecto": p, "en_duda": stale or [], "drift_abierto": drift or []}, 0
 
 
+def cmd_impacto(con, a):
+    """Si cambio esta unidad, ¿qué se rompe (aguas abajo) y de qué depende (aguas arriba)?
+
+    `aristas_datos.origen -> destino` es siempre "el efecto fluye de origen a destino", sin
+    importar si son tablas o handlers: una tabla que un handler lee (tipo `reads`, origen=tabla,
+    destino=handler) fluye hacia el handler igual que un handler que escribe una tabla (tipo
+    `writes`, origen=handler, destino=tabla) fluye hacia la tabla. Por eso una sola consulta sirve
+    para cualquier `unit_id`, y por eso NO se llama "escrita_por"/"leida_por" como en `--tabla`
+    (esos nombres solo son correctos para una unidad de datos; en un handler quedarían al revés).
+    """
+    pid, uid = a.impacto
+    depende_de, err = filas(con, """SELECT origen AS id, tipo, file, line, rule_id
+                                    FROM aristas_datos WHERE project_id = ? AND destino = ?""",
+                            (pid, uid))
+    if err:
+        return err, 1
+    impacta_a, err = filas(con, """SELECT destino AS id, tipo, file, line, rule_id
+                                   FROM aristas_datos WHERE project_id = ? AND origen = ?""",
+                           (pid, uid))
+    if err:
+        return err, 1
+    res = {"ok": True, "unidad": uid,
+           "depende_de": depende_de or [], "n_depende_de": len(depende_de or []),
+           "impacta_a": impacta_a or [], "n_impacta_a": len(impacta_a or [])}
+    if not depende_de and not impacta_a:
+        res["aviso"] = ("sin aristas registradas para esta unidad: puede no existir, o estar "
+                         "modelada sin lineage (perfil sin state_rules/lineage_rules)")
+    return res, 0
+
+
 def cmd_huecos(con, a):
     f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
                    (a.huecos,))
@@ -217,6 +248,8 @@ def main(argv=None):
                    help="una unidad de datos con sus aristas, flujos y reglas")
     g.add_argument("--vigencia", metavar="PROYECTO", help="ancla, commits adelante y unidades en duda")
     g.add_argument("--huecos", metavar="PROYECTO", help="lo que NEXUS declara que no sabe")
+    g.add_argument("--impacto", nargs=2, metavar=("PROYECTO", "UNIT_ID"),
+                   help="si cambio esta unidad, que se rompe (aguas abajo) y de que depende (aguas arriba)")
     ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato"], help="con --buscar")
     ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
     ap.add_argument("--limite", type=int, default=10, help="con --buscar (default 10)")
@@ -234,6 +267,8 @@ def main(argv=None):
             res, codigo = cmd_tabla(con, a)
         elif a.vigencia:
             res, codigo = cmd_vigencia(con, a)
+        elif a.impacto:
+            res, codigo = cmd_impacto(con, a)
         else:
             res, codigo = cmd_huecos(con, a)
     finally:
