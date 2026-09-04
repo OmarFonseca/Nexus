@@ -627,3 +627,47 @@ Una falsación no se atrapó al primer intento y eso corrigió una prueba: `--fa
 argumento seguía en verde porque **los dos bugs del fixture son de la misma familia**, así que
 filtrar o no daba lo mismo. Un filtro solo se prueba con algo que tiene que quedar afuera; se
 agregó el caso de la familia inexistente.
+
+---
+
+## 11. Fase C ejecutada: preguntas que se difieren, detenciones que paran (2026-09-04)
+
+### 11.1 La distinción, y por qué no era una mejora de comodidad
+
+Los ocho gates hacían lo mismo: escribir `review_queue[]`, reportar y terminar. La consecuencia
+medida no es que molesten: es que **un pipeline detenido nunca llega al final**, y su conocimiento
+queda incompleto para siempre. En el almacén del equipo, 168 unidades sin linaje, cero flujos,
+cero reglas. Y como el bloque de routing se escribía al terminar (§7.6), ninguna sesión supo
+nunca que había algo que consultar. Las pausas no interrumpían el trabajo: lo dejaban a medias.
+
+Lo que hizo posible diferir sin inventar nada: **cada pausa ya rinde su `recomendado`** por el
+contrato de CORE §22.5, medido y escrito el 2026-08-29. Diferir es tomar ese recomendado, dejar
+constancia, y seguir.
+
+### 11.2 Construido
+
+| Pieza | Dónde |
+|---|---|
+| La distinción canónica | **CORE §22.6**, nueva |
+| La clase de cada gate | `gate_class:` en el contrato de las 6 skills del pipeline: **18 gates clasificados** |
+| La tabla que las consume, y el paso 1.5 | `nexus-prepare` |
+| El cuestionario de cierre | `nexus-prepare` **1.0e**: todas las preguntas juntas, cada una con lo que se tomó **y qué costaría cambiarla**, en etapas a rehacer y no en minutos |
+| El aviso de las detenciones | `nexus-prepare` **1.7** más `app.exe --avisar "<texto>"` en la app: deja el aviso en `avisos.json`, no abre ventanas ni interrumpe |
+| La escotilla | `inputs.diferir_preguntas: false` vuelve al comportamiento anterior |
+| Fila **B59** + verificador | `nexus/tools/check_gates.py`, **falsado 4 veces**, las 4 atrapadas: clase con typo, skill sin `gate_class`, prepare sin cuestionario, CORE sin §22.6 |
+
+**Diferir no es aprobar.** Ninguna decisión diferida se da por firmada: aparece en el cuestionario,
+dice qué costaría cambiarla, y sigue siendo del architect. Cuando una respuesta invalida lo hecho,
+NEXUS dice qué rehacer **y espera**, que es lo que el architect decidió.
+
+Un detalle que el gate de léxico atrapó y vale nombrar: el ejemplo del cuestionario se escribió con
+dos formas voseantes. El check las encontró antes del commit. Es exactamente para lo que existe.
+
+### 11.3 Lo que falta de esta fase, declarado
+
+El pipeline completo sobre un repo nuevo (eshop) **no se corrió todavía**. Sin esa corrida:
+- **P5 sigue sin medir**: cuánto tarda y cuánto cuesta construir el conocimiento con el modelo.
+- Nadie ha visto el cuestionario de cierre con datos reales.
+- La fase D no tiene un `.nexus/` fresco sobre el cual medir cobertura.
+
+Es la única corrida cara antes de la fase H y es la que sigue.
