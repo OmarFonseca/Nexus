@@ -95,3 +95,6 @@ filas:
   B55: {verifica: manual, motivo: "la excepcion vive en prosa; un check ve la mencion, no el sentido"}
   B56: {verifica: ninguno}
   B57: {verifica: ninguno}
+  # falsado 5 veces el 2026-09-04 (hook descriptivo, sin seccion Regla 0, CORE sin la fila,
+  # la fila sin el tool, prepare volviendo a esperar READY): las 5 se atraparon.
+  B58: {verifica: "nexus/tools/check_routing.py"}

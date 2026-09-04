@@ -32,7 +32,7 @@ produces:
   - _state.yaml#halt_recovery_context[]
   - _state.yaml#decision_log_ref               # referencia a _decision_log.yaml
   - _decision_log.yaml                         # audit trail append-only — escritura exclusiva de PREPARE + Capa K
-  - CLAUDE.md#nexus_section (propose_confirm — solo al llegar a READY; inputs.claude_md != false)
+  - CLAUDE.md#nexus_section (propose_confirm — desde que INVENTORY promueve; se crea el archivo si no existe; inputs.claude_md != false)
 inputs:
   repo_path: {required: false, default: "git rev-parse --show-toplevel"}
   target_flows: {required: false}               # default: criticality_ranking del map
@@ -64,7 +64,7 @@ objective_check:
     check: "any gate bypass has corresponding decisions[] entry"
     severity_if_fail: critical
   - rule: claude_md_nexus_section_offered
-    check: "si pipeline llega a READY e inputs.claude_md != false — sección NEXUS propuesta (create) o actualizada (update) en CLAUDE.md del proyecto"
+    check: "si INVENTORY promovio e inputs.claude_md != false — sección NEXUS propuesta (create, incluso creando el archivo) o actualizada (update) en CLAUDE.md del proyecto. Antes esperaba a READY, y ningun proyecto real llegaba: la tabla de routing no existia y nadie consultaba el conocimiento (EVAL_promesa-de-nexus.md §7.6)"
     severity_if_fail: important
 failure_gates:
   - core_unreadable
@@ -378,8 +378,17 @@ reconciliations. Approval batching (M5): >=3 review_pending del mismo tipo — p
 en batch. Backup de `_state.yaml` antes de cada modificación. Log + engram. Liberar el
 pipeline lock.
 
-**4.1 — CLAUDE.md Knowledge-First gate** (solo si `inputs.claude_md != false` y pipeline
-llegó a READY).
+**4.1 — CLAUDE.md Knowledge-First gate** (si `inputs.claude_md != false`, **desde que INVENTORY
+promueve su artefacto** — ya no se espera a READY).
+
+**Por qué cambió (medido el 2026-09-04, `nexus/EVAL_promesa-de-nexus.md` §7.6):** en este bloque
+vive la tabla de routing, o sea la única instrucción que le dice a una sesión que consulte el
+conocimiento en vez de re-leer el repo. Escribirlo solo al llegar a READY lo volvía inalcanzable
+en la práctica: de los dos proyectos reales medidos, ninguno había llegado a READY (uno en
+`review_pending`, otro en `pending`), así que ninguno tenía el bloque, y en 24 corridas de banco
+la sesión consultó `.nexus/` **una sola vez**. Un pipeline que se detiene en una revisión dejaba
+al proyecto sin routing para siempre. Desde inventory ya hay algo que consultar, y los contadores
+se actualizan en las etapas siguientes, que es idempotente y ya estaba previsto.
 
 Verificar `<repo_root>/CLAUDE.md`:
 
@@ -398,13 +407,22 @@ migración al architect: es su archivo y cambió de forma.
   - `{N_BRS}` — conteo de entries en `registry/` (o `_state.yaml#knowledge_layer.registry.brs_total`)
   - `{N_FLOWS}` — conteo de entries en `flows.yaml`
   - `{PIPELINE_STATUS}` — resumen del pipeline (ej. "audit completo · operational map activo")
-  El template incluye: Regla 1 (NEXUS antes que el código), Regla de arranque (charter
-  primero para construcción nueva — CORE ciclo §6.1), Regla 2 (tabla de routing por
-  intención CORE §24.1), Regla 3 (anti-patrones prohibidos CORE §24.2), tabla de artefactos.
+  - `{PROJECT_ID}` — el id del proyecto en el índice de máquina: `sanitize(basename(repo_root))`,
+    el mismo que devuelve `indice_consulta.py --proyectos`. Va en la Regla 0 (los comandos de
+    consulta se entregan ya armados: un placeholder sin sustituir hace que la sesión no los use)
+  El template incluye: **Regla 0 (consultar el índice antes de barrer, CORE §24.1)**, Regla 1
+  (NEXUS antes que el código), Regla de arranque (charter primero para construcción nueva — CORE
+  ciclo §6.1), Regla 2 (tabla de routing por intención CORE §24.1), Regla 3 (anti-patrones
+  prohibidos CORE §24.2), tabla de artefactos.
 - **Bloque firmado presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
   / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
-- **CLAUDE.md no existe**: informar al architect; fuera de scope crear el archivo completo.
+- **CLAUDE.md no existe**: **crearlo** con el bloque firmado como único contenido, bajo el mismo
+  gate `[y]/[n]` de la inserción, y decirle al architect qué archivo se creó. Hasta el 2026-09-04
+  esto era "fuera de scope" y solo se informaba, lo que dejaba sin routing a todo repo que no
+  tuviera ya un `CLAUDE.md` propio: los dos proyectos del banco estaban en ese caso, y por eso
+  ninguna sesión supo nunca que había conocimiento para consultar. Un archivo de una sección con
+  la tabla de routing no invade nada; sin él la sesión siguiente vuelve a explorar a ciegas.
 
 **Template canónico** (único origen; CORE §24.3 es la referencia):
 
@@ -420,6 +438,23 @@ migración al architect: es su archivo y cambió de forma.
 **Estado**: ~{N_BRS} BRs congeladas · ~{N_FLOWS} flujos modelados · {PIPELINE_STATUS}
 
 ---
+
+### Regla 0 — Una pregunta sobre este repo se CONSULTA, no se barre
+
+Si la pregunta es *dónde está algo · de qué depende · quién lo usa · qué se rompe si lo cambio ·
+qué sabemos de esta tabla · qué NO sabemos todavía*, tu **primera acción** es consultar el
+conocimiento ya derivado, antes de Grep, Glob o Read:
+
+```
+python ~/.claude/nexus/tools/indice_consulta.py --impacto {PROJECT_ID} "DATA:esquema.tabla"
+python ~/.claude/nexus/tools/indice_consulta.py --tabla   {PROJECT_ID} "DATA:esquema.tabla"
+python ~/.claude/nexus/tools/indice_consulta.py --buscar  "terminos sueltos"
+python ~/.claude/nexus/tools/indice_consulta.py --huecos  {PROJECT_ID}
+```
+
+Devuelven JSON con `archivo:línea` en cientos de tokens, donde barrer el repo cuesta decenas de
+miles. Son **pistas con ancla, no evidencia**: verifícalas en el código antes de afirmar. Si el
+índice no responde lo que necesitas, ahí sí Grep, y no antes.
 
 ### Regla 1 — NEXUS antes que el código
 

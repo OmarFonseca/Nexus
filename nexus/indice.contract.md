@@ -209,6 +209,7 @@ contrato, la que espera `indice_consulta.py` y la del índice presente (si lo ha
 | `nexus-design` P.3b | `indice_consulta.py --buscar` | responder "¿otro proyecto ya lo tiene?" (CORE §12.5) |
 | `nexus-entrypoint` | `indice_consulta.py --proyectos` | una línea de estado en el tablero |
 | El architect | `indice_consulta.py` a mano | consultar sin abrir la app |
+| **Cualquier sesión de Claude** (2026-09-04) | `hooks/indice_sessionstart.py` inyecta la vía al arrancar; el bloque NEXUS del `CLAUDE.md` del proyecto (Regla 0) la repite | responder "dónde está / de qué depende / qué se rompe" consultando en vez de barrer. Es el consumidor que faltaba: medido, el conocimiento no se usaba (`EVAL_promesa-de-nexus.md` §7) |
 
 Ninguna skill abre el SQLite directamente: la única vía es `indice_consulta.py`. Es lo que hace
 auditable el permiso de CORE §12.5, porque concentra en un archivo qué se puede preguntar.
