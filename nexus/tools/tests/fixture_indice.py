@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 5
+SCHEMA = 6
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -71,6 +71,9 @@ CREATE TABLE simbolos (
   project_id TEXT, simbolo_id TEXT, kind TEXT, nombre TEXT, nombre_calificado TEXT,
   file TEXT, line_start INTEGER, line_end INTEGER, lenguaje TEXT,
   PRIMARY KEY (project_id, simbolo_id));
+CREATE TABLE llamadas (
+  project_id TEXT, origen TEXT, destino TEXT, tipo TEXT, file TEXT, line INTEGER,
+  confianza TEXT);
 CREATE TABLE decisiones (
   project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
   PRIMARY KEY (project_id, decision_id));
@@ -152,6 +155,13 @@ SIMBOLOS = [
      "EtlJobService::submit", "api/app/etl.py", 22, 38, "python"),
 ]
 
+LLAMADAS = [
+    ("almacen", "run_etl", "submit", "llama", "api/app/api/routes.py", 40, "INFERIDA"),
+    ("almacen", "api/app/api/routes.py", "app.application.etl_job_service", "importa",
+     "api/app/api/routes.py", 3, "EXPLICITA"),
+    ("almacen", "test_submit_ok", "submit", "prueba", "tests/test_etl.py", 12, "INFERIDA"),
+]
+
 DECISIONES = [
     ("almacen", "DEC-001", "2026-09-02T20:27:00Z", "nexus-inventory", "ignore_files",
      "bloques NEXUS ya presentes en .gitignore y .dockerignore"),
@@ -194,6 +204,7 @@ def construir(destino):
     con.executemany("INSERT INTO huecos VALUES (?,?,?,?)", HUECOS)
     con.executemany("INSERT INTO decisiones VALUES (?,?,?,?,?,?)", DECISIONES)
     con.executemany("INSERT INTO simbolos VALUES (?,?,?,?,?,?,?,?,?)", SIMBOLOS)
+    con.executemany("INSERT INTO llamadas VALUES (?,?,?,?,?,?,?)", LLAMADAS)
     con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA','La carga duplica filas',"
                 "'diagnosticado','alta','qa','sql/carga/dim_cliente.sql','carga-sin-clave',NULL,"
                 "'','','2026-09-01','2026-09-02','Con dos fuentes activas la carga inserta dos veces',3)")

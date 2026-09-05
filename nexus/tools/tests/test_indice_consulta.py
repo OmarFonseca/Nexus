@@ -223,6 +223,25 @@ class TestConsultas(Base):
         self.assertEqual(d["n"], 0)
         self.assertIn("aviso", d)
 
+    def test_T17_usos(self):
+        """Objetivo 2: 'tocar aqui, que se rompe alla. Que tests cubren esto.'"""
+        d, rc, _ = self.correr("--usos", "almacen", "submit")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n_lo_usan"], 1)
+        self.assertEqual(d["lo_usan"][0]["origen"], "run_etl")
+        self.assertEqual(d["lo_usan"][0]["confianza"], "INFERIDA",
+                         "una llamada resuelta por nombre no puede decir EXPLICITA")
+        self.assertEqual(d["n_tests"], 1, "el test que lo ejercita va aparte de los llamadores")
+        self.assertEqual(d["tests_que_lo_cubren"][0]["origen"], "test_submit_ok")
+
+    def test_T17b_sin_tests_lo_dice(self):
+        """Un simbolo sin cobertura tiene que decirlo, no callarlo."""
+        d, _, _ = self.correr("--usos", "almacen", "EtlJobService")
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["n_tests"], 0)
+        self.assertIn("aviso_tests", d)
+
     def test_T10_normaliza(self):
         self.assertEqual(indice_consulta.normaliza("fn_normaliza_texto"), "fn normaliza texto")
         self.assertEqual(indice_consulta.normaliza("normalizarTexto"), "normalizar texto")

@@ -10,7 +10,7 @@ aquí las consultas es lo que hace auditable el permiso: se ve en un solo lugar 
 preguntar y qué devuelve.
 
 QUE HACE
-  Nueve consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
+  Diez consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
   (`nexus/indice.contract.md`). Salida JSON siempre, para que una skill la lea sin parsear prosa.
 
 QUE NO HACE (honestidad de garantía, CORE §2.6)
@@ -34,6 +34,7 @@ USO
   python nexus/tools/indice_consulta.py --bugs <project_id> [--familia <texto>] [--abiertos]
   python nexus/tools/indice_consulta.py --decisiones <project_id>
   python nexus/tools/indice_consulta.py --simbolo <project_id> <nombre>
+  python nexus/tools/indice_consulta.py --usos <project_id> <nombre>
 """
 import argparse
 import json
@@ -42,7 +43,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 5
+SCHEMA_ESPERADO = 6
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -317,6 +318,47 @@ def cmd_simbolo(con, a):
     return res, 0
 
 
+def cmd_usos(con, a):
+    """Quien usa esto, que usa esto, y que tests lo cubren.
+
+    Objetivo 2 del architect: "tocar aqui, que se rompe alla. Que tests cubren esto."
+    `--impacto` responde lo mismo sobre los DATOS (tablas y su linaje); este responde sobre el
+    CODIGO. Son dos tablas distintas porque vienen de fuentes distintas: el linaje sale de los
+    artefactos del pipeline, las llamadas salen de parsear el codigo.
+
+    La confianza va en cada arista y no se promedia: un `importa` es EXPLICITA porque la
+    gramatica lo da sin ambiguedad; un `llama` es INFERIDA porque se resolvio por nombre y
+    tree-sitter no sabe a que implementacion apunta.
+    """
+    pid, nombre = a.usos
+    llamadores, err = filas(con, """SELECT origen, tipo, file, line, confianza FROM llamadas
+                                    WHERE project_id = ? AND destino = ? AND tipo != 'prueba'
+                                    LIMIT ?""", (pid, nombre, a.limite))
+    if err:
+        return err, 1
+    pruebas, _ = filas(con, """SELECT origen, file, line FROM llamadas
+                               WHERE project_id = ? AND destino = ? AND tipo = 'prueba'
+                               LIMIT ?""", (pid, nombre, a.limite))
+    llamados, _ = filas(con, """SELECT destino, tipo, file, line, confianza FROM llamadas
+                                WHERE project_id = ? AND origen = ? LIMIT ?""",
+                        (pid, nombre, a.limite))
+    definido, _ = filas(con, """SELECT kind, nombre_calificado, file, line_start FROM simbolos
+                                WHERE project_id = ? AND nombre = ? LIMIT 10""", (pid, nombre))
+    res = {"ok": True, "proyecto": pid, "simbolo": nombre,
+           "definido_en": definido or [],
+           "lo_usan": llamadores or [], "n_lo_usan": len(llamadores or []),
+           "tests_que_lo_cubren": pruebas or [], "n_tests": len(pruebas or []),
+           "usa_a": llamados or [], "n_usa_a": len(llamados or [])}
+    if not (llamadores or pruebas or llamados):
+        res["aviso"] = ("sin aristas para ese nombre: puede no existir, o su lenguaje no tener "
+                        "gramatica. Las llamadas se resuelven por NOMBRE: una llamada a traves "
+                        "de una interfaz apunta al metodo, no al implementador")
+    if not pruebas:
+        res["aviso_tests"] = ("ningun archivo de prueba lo menciona. Se detectan por convencion "
+                             "de ruta o de nombre, no ejecutando nada")
+    return res, 0
+
+
 def cmd_huecos(con, a):
     f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
                    (a.huecos,))
@@ -342,6 +384,8 @@ def main(argv=None):
                    help="que se decidio en cada gate, cuando, quien y por que")
     g.add_argument("--simbolo", nargs=2, metavar=("PROYECTO", "NOMBRE"),
                    help="donde esta definida una funcion, clase o metodo, con archivo:linea")
+    g.add_argument("--usos", nargs=2, metavar=("PROYECTO", "NOMBRE"),
+                   help="quien usa este simbolo, que usa el, y que tests lo cubren")
     # `bug` estaba indexado y era buscable, pero `--clase` no lo admitia: se podia encontrar por
     # accidente y no a proposito (medido el 2026-09-04, fase B).
     ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision", "simbolo"], help="con --buscar")
@@ -371,6 +415,8 @@ def main(argv=None):
             res, codigo = cmd_decisiones(con, a)
         elif a.simbolo:
             res, codigo = cmd_simbolo(con, a)
+        elif a.usos:
+            res, codigo = cmd_usos(con, a)
         else:
             res, codigo = cmd_huecos(con, a)
     finally:
