@@ -42,7 +42,7 @@ REGISTRY = os.path.join(RAIZ, "registry_of_projects.yaml")
 RESPALDO = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Temp", "claude_barrido")
 # Ã seguido de un byte de continuacion (Ã© Ã³ Ã± Ã¡...), o el prefijo â€ de comillas/guiones
 # tipograficos: son las huellas de UTF-8 decodificado como Latin-1 o cp1252.
-MOJIBAKE = re.compile("\u00c3[\u0080-\u00bf]|\u00e2\u20ac.|\u00c2[\u0080-\u00bf]")
+MOJIBAKE = re.compile("\u00c3[\u0080-\u00bf]|\u00e2(?:\u20ac|[\u0080-\u00bf]).|\u00c2[\u0080-\u00bf]")
 
 
 def reparar_texto(texto):
@@ -56,7 +56,7 @@ def reparar_texto(texto):
                 continue
         return tramo
     # Tramos: una racha de caracteres en el rango sospechoso mas la letra que les sigue.
-    return re.sub("(?:\u00c3[\u0080-\u00bf]|\u00e2\u20ac.|\u00c2[\u0080-\u00bf])+", arreglo, texto)
+    return re.sub("(?:\u00c3[\u0080-\u00bf]|\u00e2(?:\u20ac|[\u0080-\u00bf]).|\u00c2[\u0080-\u00bf])+", arreglo, texto)
 
 
 # Los artefactos que el indice LEE: a estos se les exige el encabezado (schema_version,
