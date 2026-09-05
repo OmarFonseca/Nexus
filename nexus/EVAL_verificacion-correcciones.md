@@ -26,7 +26,7 @@ sanidad_previa: "check_indice, check_lexico, check-consistency, check_gates, che
 | # | id | V1 | V2 | V3 | V4 | V5 | V6 | V7 | V8 | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | spring_rw | ok | ok | ok (fase Q sin rastro) | ok | ok | ok (3 defectos, ver abajo) | ok | ok | cerrado |
-| 2 | react_rw | ok | ok | ok (fase Q con rastro completo) | ok (J detectó y reportó, 1 defecto) | ok | ok (2 defectos, ver abajo) | ok (cubierto en spring_rw) | ok | cerrado |
+| 2 | react_rw | ok | ok | ok (fase Q con rastro completo) | ok (J detectó y reportó, 1 defecto) | ok | ok (2 defectos, ver abajo; +1 hallado en la revisión posterior) | ok (cubierto en spring_rw) | ok | cerrado |
 
 ## Defectos
 
@@ -247,6 +247,37 @@ justo en una pregunta de impacto (C6), la clase para la que el índice de símbo
 la pregunta de linaje sobre un archivo sin unidades de datos modeladas paga de más sin ganar.
 
 
+### VER-react_rw-003 (encontrado al revisar los resultados, despues del cierre)
+
+```yaml
+proyecto: react_rw
+capa: framework
+etapa: "nexus-prepare, plantilla del CLAUDE.md del repo (Regla 0); segunda mitad de la fase P"
+sintoma: "el CLAUDE.md que prepare escribio en react_rw ofrece `--impacto react_rw
+  DATA:esquema.tabla` y `--tabla react_rw DATA:esquema.tabla` para un repo con 0 unidades de
+  datos, y no ofrece `--usos` ni `--simbolo`, que es lo que ese repo si tiene (68 simbolos,
+  879 llamadas)"
+evidencia: |
+  `C:/Proyectos_MOFV/Nexus_bancos/react_rw/CLAUDE.md:20-23` (escrito por esta corrida) trae
+  los cuatro comandos de la plantilla `skills/nexus-prepare/SKILL.md:505-508` tal cual: dos
+  con `DATA:`, `--buscar` y `--huecos`. Ninguno con `--usos`.
+  La fase P.2 del DESIGN corrigio `hooks/indice_sessionstart.py` (que_tiene(): DATA solo si
+  hay datos, --usos si hay simbolos) y su falsacion decia "el hook sobre react_rw muestra
+  --usos y no DATA". El hook lo cumple. Pero la Regla 0 vive en DOS lugares -- el hook (lo que
+  la sesion ve al arrancar) y la plantilla de prepare (lo que queda escrito en el repo y viaja
+  con el) -- y solo se corrigio uno. Misma clase que B37 del manifiesto de acoplamiento:
+  copias de la misma verdad sin gate que las cruce. `check_routing.py:79-83` solo exige que la
+  plantilla tenga el encabezado y nombre `indice_consulta.py`; no mira que comandos ofrece.
+  Se me paso en V3 y V6: verifique el hook (fase P.2) y no el CLAUDE.md escrito.
+productor_vs_almacen: "n/a"
+severidad: media
+familia: copias_de_la_misma_verdad
+familia_conocida: "fase P.2 (hook, HECHA) -- misma regla, segunda copia sin corregir"
+regresion: no
+bloqueante: no
+corregido: no
+```
+
 ## Cierre del plan
 
 ### Control de cambio (antes -> despues, medido)
@@ -272,7 +303,7 @@ es varianza entre corridas, no regresion: los 37 de esta corrida son 37/37 corre
 | M | `--indexar <inexistente>` responde con mensaje, no cero mudo | confirmado: mensaje explícito con la causa y el comando de arreglo | **CUMPLE** |
 | N | spring_rw >= 500 aristas `llama`; `--usos` sobre un método real responde | 4.656 llamadas; `--usos` devolvió `definido_en` + 4 `lo_usan` reales | **CUMPLE** |
 | O | sin duplicados/huérfanos; hallazgo si el id del registry difiere de `_state.yaml` | 20/20 ids únicos en el registry, 0 duplicados; el detector de desfase existe (fase O) pero no se ejercitó con un mismatch real en estos 2 repos | **CUMPLE (sin ejercitar el caso negativo)** |
-| P | spring_rw >= 7 unidades de datos (hoy 0); Regla 0 de react_rw ofrece `--usos` | spring_rw sigue en 0 (VER-spring_rw-001: se editó el dato, no el algoritmo del contrato) | **NO CUMPLE** |
+| P | spring_rw >= 7 unidades de datos (hoy 0); Regla 0 de react_rw ofrece `--usos` | spring_rw sigue en 0 (VER-spring_rw-001: se editó el dato, no el algoritmo del contrato); la Regla 0 del CLAUDE.md de react_rw sigue con `DATA:` y sin `--usos` (VER-react_rw-003: se corrigió el hook, no la plantilla de prepare) | **NO CUMPLE, las dos mitades** |
 | Q | la salida del validador aparece en el `objective_check` de las 5 skills | spring_rw: 0/5 (VER-spring_rw-002); react_rw: 5/5 con `-> ok:true` explícito | **INCONSISTENTE** — la instrucción corre a veces y no queda registrada otras, sin patrón determinista identificado |
 | R | 0 desbordes en los dos repos | 0 desbordes, 0 errores de consola en ambos | **CUMPLE** |
 
