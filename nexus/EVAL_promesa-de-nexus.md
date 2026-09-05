@@ -778,7 +778,32 @@ separado y nadie los cruzó.** El gate `check_indice.py` compara contrato, tool 
 puede ver lo que el pipeline realmente escribe. Ese hueco sigue abierto y está declarado en el
 propio gate.
 
-### 12.4 Verificación
+### 12.4 Las rutas, y dos defectos que solo se vieron al contar dos veces
+
+El criterio de la fase D pedía las rutas HTTP y el parser daba cero: **no son definiciones, son
+llamadas y atributos**. En eShopOnWeb conviven las dos formas: 7 por llamada
+(`app.MapGet("api/catalog-items")`, estilo minimal API) y 31 por atributo (`[HttpGet]`,
+`[Route("api/[controller]")]`). El mismo mecanismo cubre Express (`app.get("/x")`), Java
+(`@GetMapping`) y Flask o FastAPI (`@app.get`), así que se resolvió una vez para todos.
+
+Detectarlas destapó dos defectos que **solo aparecieron al comparar el conteo del parser contra
+el de la base**, que a esa altura no coincidían:
+
+| | Parser | Base | Causa |
+|---|---|---|---|
+| Rutas | 69 | 38 | el nodo `attribute_list` que agrupa también contiene la cadena "attribute", así que cada ruta se emitía dos veces. Corregido a comparación exacta |
+| **Métodos** | 467 | **441** | el `simbolo_id` era `archivo:nombre_calificado`, sin la línea. **Dos sobrecargas del mismo método en el mismo archivo colisionaban en la clave primaria y la segunda pisaba a la primera.** Se perdían 26 métodos sin que nada avisara |
+
+El segundo es el que importa, y es de la familia que este trabajo viene persiguiendo: **una
+pérdida silenciosa**. La base guardaba menos de lo que el parser encontraba y nadie lo habría
+notado, porque los dos números nunca se ponían al lado. Corregido: la línea entra en el id, y dos
+sobrecargas son dos símbolos.
+
+Resultado final sobre eshop, **con el parser y la base coincidiendo exactamente**: 248 clases,
+467 métodos, 38 rutas, 16 interfaces, 13 funciones, en 270 ms. En los doce proyectos de la
+máquina: **26.879 símbolos, 534 de ellos rutas**.
+
+### 12.5 Verificación
 
 23 pruebas del consultor (dos nuevas para `--simbolo`, ambas falsadas: sin la coincidencia exacta
 primero y sin devolver el archivo). Siete del hook. Siete casos del banco del indexador. Los ocho
