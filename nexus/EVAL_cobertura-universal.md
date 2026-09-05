@@ -16,13 +16,58 @@ sanidad_previa: "check_indice, check_lexico, check-consistency, check_gates, che
                  test_indice_consulta, bench_indice — los seis en VERDE antes del primer proyecto"
 ```
 
+### Nota operativa (no es un defecto de NEXUS): limite de sesion de Claude Code
+
+Corrida 1 sobre react_rw se detuvo a los 18,8 min / 4,45 USD con "You've hit your session
+limit — resets 12am (America/Mexico_City)", en medio de nexus-extract (escribiendo
+flows.yaml). Es un limite de cuenta de Claude Code, no un fallo de NEXUS ni del pipeline.
+Se espero al reset (~00:01 hora local) y se relanzo con exito. Documentado aqui solo para
+que el costo total de react_rw se lea correctamente (dos corridas, como en microdemo).
+
+### COB-react_rw-001
+
+```yaml
+proyecto: react_rw
+capa: indice
+etapa: "app.exe --indexar (P4)"
+sintoma: "operational_map.yaml tiene 9 comandos; el indice solo guardo 1 (comandos=1, caminos=0)"
+evidencia: |
+  El unico comando que sobrevivio (`app_bootstrap`) es el UNICO de los 9 que NO tiene campo
+  `route`. Los otros 8 tienen:
+    route:
+      method: "Route exact"
+      path: "/"
+  es decir, un OBJETO ANIDADO {method, path}. La struct `Comando` en lectura.rs:174 declara
+  `pub route: Option<String>` -- espera un STRING plano, no un mapping. serde_yaml falla el
+  tipo para esos 8 elementos de la lista y los DESCARTA en silencio (no hay hallazgo de
+  `fuente: indexador` para esto, a diferencia de COB-microdemo-001/T-30, porque el detector
+  generico de EVAL S15 cuenta "coleccion con N entradas y 0 extraidas", y aqui 1/9 SI se
+  extrajo -- el detector no dispara con perdida PARCIAL, solo con perdida TOTAL).
+  Ademas el campo del identificador es `id` en este artefacto (no `command_id` como en otros
+  proyectos): otra variante de esquema mas para la misma familia.
+productor_vs_almacen: "comandos: 9 en el artefacto, 1 en la base (89% de perdida); caminos: 0
+  (dependen de comandos, tambien se pierden en cascada)"
+severidad: alta
+familia: perdida_muda
+familia_conocida: "T-30 (nadie cruza lo que el pipeline escribe contra lo que el indexador
+  lee); MISMA familia que COB-microdemo (command_id) pero un campo distinto (route anidado)"
+bloqueante: no
+corregido: no
+```
+
+**Consecuencia para el detector generico de EVAL S15**: el detector solo atrapa perdida TOTAL
+(coleccion con entradas, 0 extraidas). Esta es la primera vez que el plan mide una **perdida
+PARCIAL** (1 de 9 sobrevive) y confirma que el detector generico tiene un punto ciego real: no
+alcanza a ver que "extraidas > 0 pero << que las del artefacto" tambien es sospechoso. Vale la
+pena anotarlo para el DESIGN de correccion (S9 del plan).
+
 ## Estado de los proyectos
 
 | # | id | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | microdemo | ok | ok+resume | ok | ok (2 defectos) | ok (parcial) | ok (2 defectos) | pendiente | ok | **PARCIAL** |
 | 2 | agentes | ok | ok | ok (1 defecto) | ok (degradacion graciosa) | ok (2 defectos) | ok (1 defecto) | pendiente | ok | **PARCIAL** |
-| 3 | react_rw | pendiente | | | | | | | | |
+| 3 | react_rw | ok | ok (2 corridas, limite de sesion en medio) | ok | ok (1 defecto grave) | ok (1 defecto) | ok (NO) | pendiente | ok | **PARCIAL** |
 | 4 | spring_rw | pendiente | | | | | | | | |
 | 5 | jaffle | pendiente | | | | | | | | |
 
@@ -265,3 +310,82 @@ aqui es un bug de escritura). Costo: pipeline 7,19 USD + banco 1,47 USD = **8,66
 
 5 defectos (COB-agentes-001 a 003, mas 2 heredados por familia sin numero nuevo: el desborde
 de la app y el patron de invocacion de consulta).
+
+### COB-react_rw-002 (cierre del patron, ver COB-microdemo-005 y COB-agentes-003)
+
+```yaml
+proyecto: react_rw
+capa: consulta
+etapa: "brazo B, las 3 preguntas (P6)"
+sintoma: "brazo B no invoco el indice NI UNA VEZ (0/3), y aun asi costo entre 2 y 3 veces mas
+  que brazo A en las 3 preguntas"
+evidencia: "Q19: A 0.08 USD / B 0.27 USD. Q20: A 0.07 / B 0.16. Q21: A 0.08 / B 0.21. Tercera
+  medicion consecutiva del mismo patron, con una tendencia clara por tamano de repo: 364
+  archivos -> 2/3 invocaciones; 313 -> 1/3; 45 -> 0/3."
+productor_vs_almacen: "n/a"
+severidad: media   # sube de baja a media: aqui el costo extra SIN beneficio es medible y claro
+familia: consulta_no_invoca
+familia_conocida: "COB-microdemo-005, COB-agentes-003"
+bloqueante: no
+corregido: no
+```
+
+## Veredicto final . react_rw
+
+| Capa | Veredicto | Motivo |
+|---|---|---|
+| Inventario | CUMPLE | 45/45, sin residuo |
+| Identidad | CUMPLE | React+Redux+react-router identificados con evidencia, sin perfil de SPA |
+| Mapa | CUMPLE | 9/9 puntos de entrada, con un agrupamiento mas preciso que mi propia verdad de referencia |
+| Datos | CUMPLE | 0 es correcto: no hay persistencia real |
+| Flujos | CUMPLE | 10/10 flujos extraidos con 31 reglas -- el mejor resultado de flujos del plan |
+| Huecos | CUMPLE | sin carencias sin declarar |
+| Indice | **NO** | perdida del 89% de los comandos (COB-react_rw-001), el defecto mas grave medido hasta ahora en esta capa |
+| App | PARCIAL | mismo desborde sistemico; refresco a confirmar (P5 en curso al momento de este cierre parcial) |
+| Consulta | **NO** | brazo B no invoco el indice ninguna vez, y costo mas sin beneficio |
+
+**Global: PARCIAL** (ninguna capa domina al resto, pero 2 de 9 en NO -- el peor balance de los
+tres proyectos medidos). El pipeline en si (inventory/discover/map/extract/audit) funciono
+excelente en un repo chico; los defectos estan en la CAPA DE INDICE (esquema) y en el USO de
+la consulta (comportamiento del modelo), no en el conocimiento que NEXUS genero.
+
+### COB-react_rw-003 (baja confianza, no reproducido; segunda vez, ver COB-agentes-002)
+
+```yaml
+proyecto: react_rw
+capa: app
+etapa: "refresco automatico, primera corrida (P5)"
+sintoma: "el atlas no reflejo un cambio externo en 6,5 minutos; el reintento inmediato
+  (mismo guion, mismo proyecto) si funciono, en 261 s, igual que los otros 3 proyectos"
+evidencia: "se verifico por separado que el reindexado dirigido por CLI funciona bien
+  (app.exe --indexar <ruta> -> proyectos_indexados: 1). El fallo parece de timing/Selenium,
+  no del mecanismo de indexado. Segunda vez que se mide este tipo de fallo aislado no
+  reproducible (la primera fue COB-agentes-002, en la primera carga tras un reindexado grande)."
+productor_vs_almacen: "n/a"
+severidad: baja
+familia: app_vacia
+familia_conocida: "COB-agentes-002"
+bloqueante: no
+corregido: no
+```
+
+## Veredicto final . react_rw (cierre)
+
+| Capa | Veredicto |
+|---|---|
+| Inventario | CUMPLE |
+| Identidad | CUMPLE |
+| Mapa | CUMPLE |
+| Datos | CUMPLE |
+| Flujos | CUMPLE |
+| Huecos | CUMPLE |
+| Indice | **NO** (COB-react_rw-001) |
+| App | PARCIAL (desborde sistemico + COB-003 no reproducido) |
+| Consulta | **NO** (0/3, mas costoso sin beneficio) |
+
+**Global: PARCIAL, con 2 de 9 capas en NO** -- el peor balance de los tres proyectos medidos
+hasta ahora, pero por razones opuestas a lo esperado: el CONOCIMIENTO que NEXUS genero sobre
+este repo chico es excelente (6/9 capas CUMPLEN sin margen de duda); lo que falla es la
+CAPA DE INDICE (bug de esquema real) y el COMPORTAMIENTO DE CONSULTA del modelo (no usa la
+herramienta que tiene disponible cuando el repo es chico). Costo total: pipeline 8,94 USD +
+banco 0,87 USD = **9,81 USD**.

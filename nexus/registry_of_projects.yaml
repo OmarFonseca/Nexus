@@ -261,6 +261,23 @@ projects:
     - python-airflow
     mode: profile
     note: 'run3, corrida de confirmacion (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos, 52 modelos SCD2 (eran 149), 13 fuentes externas + 205 ubicaciones de almacenamiento (eran 33 mezcladas); run1 y run2 conservadas en .nexus_run1/ y .nexus_run2/'
+  - project_id: react_rw
+    repo_root: "C:/Proyectos_MOFV/Nexus_bancos/react_rw"
+    registered_at: "2026-09-05"
+    last_inventory_hash: ee72eba4056392c95a27bc48d385d3f54ba38a18
+    last_seen: "2026-09-05"
+    last_nexus_action: audit
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+    stack_profiles_applied: []
+    mode: cognitive_degradation   # sin perfil de SPA/front; identifico React+Redux por cognicion
+    note: "alta manual para PLAN_cobertura-universal.md (mismo rodeo de COB-microdemo-001)"
   - project_id: agentes
     repo_root: "C:/Proyectos_MOFV/Nexus_bancos/agentes"
     registered_at: "2026-09-05"
