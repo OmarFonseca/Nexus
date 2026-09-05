@@ -51,7 +51,8 @@ filas:
   B17: {verifica: ninguno}
   B35: {verifica: ninguno}
   B36: {verifica: ninguno}
-  B37: {verifica: ninguno}
+  # falsado el 2026-09-05: con `path_signals` sin declarar en el contrato dio ROJO.
+  B37: {verifica: "nexus/tools/check_perfiles.py"}
   B38: {verifica: ninguno}
   B39: {verifica: ninguno}
   B40: {verifica: ninguno}
@@ -104,3 +105,5 @@ filas:
   # falsado el 2026-09-05 (se le quito la llamada a nexus-map): lo atrapo.
   B60: {verifica: "nexus/tools/check_validacion.py"}
   B61: {verifica: "nexus/tools/check_validacion.py"}
+  # falsado el 2026-09-05: check_routing ROJO con la plantilla vieja (comandos a mano).
+  B62: {verifica: "nexus/tools/tests/test_regla_cero.py + nexus/tools/check_routing.py"}

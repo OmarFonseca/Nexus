@@ -7,6 +7,8 @@ QUE COMPRUEBA
     1. `hooks/indice_sessionstart.py`  — el arranque de cualquier sesion
     2. `skills/nexus-prepare/SKILL.md` — la Regla 0 del template de CLAUDE.md, que viaja con el repo
     3. `nexus/CORE.md` §24.1           — la fila canonica de la tabla de routing
+  Y que el TEXTO de la regla (1 y 2) salga de una sola funcion, `nexus/tools/regla_cero.py`
+  (B62, 2026-09-05): el hook y la plantilla la llaman, ninguno la escribe por su cuenta.
 
 POR QUE ESTE CHECK Y NO OTRO (medido el 2026-09-04, EVAL_promesa-de-nexus.md §9.2):
   una version del hook que solo DESCRIBIA la via ("consultalo antes de barrer con grep") disparo
@@ -38,6 +40,7 @@ HOOK = os.path.join(RAIZ, "hooks", "indice_sessionstart.py")
 PREPARE = os.path.join(RAIZ, "skills", "nexus-prepare", "SKILL.md")
 CORE = os.path.join(RAIZ, "nexus", "CORE.md")
 CONTRATO = os.path.join(RAIZ, "nexus", "indice.contract.md")
+REGLA_CERO = os.path.join(RAIZ, "nexus", "tools", "regla_cero.py")
 
 # Marcas de que el texto es una REGLA y no una descripcion.
 IMPERATIVO = re.compile(r"PRIMERA\s+acci[oó]n", re.IGNORECASE)
@@ -55,17 +58,26 @@ def main():
     fallos, avisos = [], []
 
     hook = leer(HOOK)
+    regla = leer(REGLA_CERO)
+    if regla is None:
+        fallos.append("falta %s: la Regla 0 tiene UNA fuente desde el 2026-09-05 y es esta "
+                      "(VER-react_rw-003: con dos copias se corrigio una y la otra siguio mal)" % REGLA_CERO)
     if hook is None:
         fallos.append("falta %s: sin el, ninguna sesion se entera del indice al arrancar" % HOOK)
     else:
-        if "indice_consulta.py" not in hook:
-            fallos.append("el hook no nombra indice_consulta.py")
-        if not IMPERATIVO.search(hook):
-            fallos.append("el hook describe la via en vez de mandarla: falta 'tu PRIMERA accion'. "
+        if "regla_cero" not in hook:
+            fallos.append("el hook no llama a regla_cero.py: arma la Regla 0 por su cuenta y vuelven "
+                          "a existir dos copias")
+        # El texto vive en regla_cero.py; lo que se exige del texto se exige alli.
+        fuente = regla or ""
+        if "indice_consulta.py" not in fuente:
+            fallos.append("regla_cero.py no nombra indice_consulta.py")
+        if not IMPERATIVO.search(fuente):
+            fallos.append("la Regla 0 describe la via en vez de mandarla: falta 'tu PRIMERA accion'. "
                           "Una version descriptiva se midio el 2026-09-04 y la sesion la ignoro")
         # El comando tiene que salir con el project_id puesto, no con un hueco.
-        if "%s" not in hook and "{pid}" not in hook and ".format(" not in hook:
-            fallos.append("el hook no sustituye el project_id en los comandos: un placeholder "
+        if "%s" not in fuente and "{pid}" not in fuente and ".format(" not in fuente:
+            fallos.append("regla_cero.py no sustituye el project_id en los comandos: un placeholder "
                           "sin sustituir hace la instruccion no ejecutable")
 
     prep = leer(PREPARE)
@@ -81,6 +93,12 @@ def main():
                           "'### Regla 0': el routing no viajaria con el repo")
         elif "indice_consulta.py" not in prep:
             fallos.append("la Regla 0 no nombra indice_consulta.py")
+        if "{REGLA_0_COMANDOS}" not in prep:
+            fallos.append("la plantilla de CLAUDE.md de prepare no usa {REGLA_0_COMANDOS}: escribe los "
+                          "comandos a mano y es una segunda copia de la Regla 0 (VER-react_rw-003)")
+        elif re.search(r"^python ~/.claude/nexus/tools/indice_consulta.py --(impacto|tabla|usos)", prep, re.M):
+            fallos.append("la plantilla de prepare trae comandos de consulta escritos a mano ademas de "
+                          "{REGLA_0_COMANDOS}: dos fuentes")
         if "{PROJECT_ID}" in prep and "`{PROJECT_ID}`" not in prep:
             avisos.append("{PROJECT_ID} aparece sin declararse en la lista de sustituciones")
         # Comprobacion POSITIVA a proposito. La primera version buscaba la AUSENCIA de la frase

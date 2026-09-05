@@ -219,7 +219,10 @@ Reglas de este bloque, que no son de estilo:
 **1.0d — Actualizar el índice si la app está instalada.** Tras promover, si existe
 `~/.claude/nexus/.installed/manifest.json`, correr sin ventana
 `"<carpeta de NEXUS Desktop>/app.exe" --indexar <repo_root>` y decir `índice actualizado`. Si la
-app no está instalada, no se dice nada: no es una carencia del proyecto.
+app no está instalada, no se dice nada: no es una carencia del proyecto. **Tras indexar, volver a
+correr `regla_cero.py {PROJECT_ID} --formato comandos` y actualizar el fence de la Regla 0 en el
+`CLAUDE.md`** (4.1, caso «bloque firmado presente»): el bloque se escribió cuando INVENTORY
+promovió, antes de que el índice supiera qué tiene el proyecto.
 
 Secuencia rígida no negociable: `inventory — discover — map — extract — audit —
 [registry si --activate]`. Por cada skill:
@@ -464,14 +467,22 @@ migración al architect: es su archivo y cambió de forma.
   - `{N_FLOWS}` — conteo de entries en `flows.yaml`
   - `{PIPELINE_STATUS}` — resumen del pipeline (ej. "audit completo · operational map activo")
   - `{PROJECT_ID}` — el id del proyecto en el índice de máquina: `sanitize(basename(repo_root))`,
-    el mismo que devuelve `indice_consulta.py --proyectos`. Va en la Regla 0 (los comandos de
-    consulta se entregan ya armados: un placeholder sin sustituir hace que la sesión no los use)
+    el mismo que devuelve `indice_consulta.py --proyectos`.
+  - `{REGLA_0_COMANDOS}` — la salida, tal cual, de
+    `python ~/.claude/nexus/tools/regla_cero.py {PROJECT_ID} --formato comandos`: los comandos
+    que el índice puede responder para ESTE proyecto (tablas solo si tiene unidades de datos,
+    `--usos`/`--simbolo` solo si tiene símbolos; si aún no está indexado, la lista genérica con
+    la nota de cómo indexar). Es la **misma función** que usa el hook de arranque: la Regla 0
+    tiene una sola fuente desde el 2026-09-05, porque con dos copias se corrigió una y la otra
+    siguió ofreciendo tablas a un frontend sin tablas (EVAL_verificacion-correcciones.md
+    VER-react_rw-003). Nunca escribir los comandos a mano.
   El template incluye: **Regla 0 (consultar el índice antes de barrer, CORE §24.1)**, Regla 1
   (NEXUS antes que el código), Regla de arranque (charter primero para construcción nueva — CORE
   ciclo §6.1), Regla 2 (tabla de routing por intención CORE §24.1), Regla 3 (anti-patrones
   prohibidos CORE §24.2), tabla de artefactos.
 - **Bloque firmado presente**: actualizar solo los contadores `{N_BRS}` / `{N_FLOWS}`
-  / `{PIPELINE_STATUS}` si cambiaron. Idempotente — no toca otras secciones ni la tabla de
+  / `{PIPELINE_STATUS}` y el fence de comandos de la Regla 0 (`{REGLA_0_COMANDOS}`, volviendo a
+  correr `regla_cero.py`) si cambiaron. Idempotente — no toca otras secciones ni la tabla de
   routing. Sin gate adicional para updates.
 - **CLAUDE.md no existe**: **crearlo** con el bloque firmado como único contenido, bajo el mismo
   gate `[y]/[n]` de la inserción, y decirle al architect qué archivo se creó. Hasta el 2026-09-04
@@ -502,10 +513,7 @@ qué sabemos de esta tabla · qué NO sabemos todavía*, tu **primera acción** 
 conocimiento ya derivado, antes de Grep, Glob o Read:
 
 ```
-python ~/.claude/nexus/tools/indice_consulta.py --impacto {PROJECT_ID} "DATA:esquema.tabla"
-python ~/.claude/nexus/tools/indice_consulta.py --tabla   {PROJECT_ID} "DATA:esquema.tabla"
-python ~/.claude/nexus/tools/indice_consulta.py --buscar  "terminos sueltos"
-python ~/.claude/nexus/tools/indice_consulta.py --huecos  {PROJECT_ID}
+{REGLA_0_COMANDOS}
 ```
 
 Devuelven JSON con `archivo:línea` en cientos de tokens, donde barrer el repo cuesta decenas de

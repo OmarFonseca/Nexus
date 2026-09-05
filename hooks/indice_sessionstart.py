@@ -95,74 +95,23 @@ def indexado(tool, pid):
     return True, (d.get("proyecto") or {}).get("commits_adelante")
 
 
-def que_tiene(pid):
-    """(n_datos, n_simbolos) del proyecto, leidos directo del indice.
+def regla_cero():
+    """La UNICA fuente de la Regla 0: `nexus/tools/regla_cero.py`. El hook no arma el texto —
+    hasta el 2026-09-05 lo armaba, y la plantilla de prepare tenia su propia copia; se corrigio
+    una y la otra siguio ofreciendo tablas a un frontend sin tablas (VER-react_rw-003)."""
+    sys.path.insert(0, os.path.join(raiz_framework(), "nexus", "tools"))
+    import regla_cero as rc
+    return rc
 
-    Deciden que comandos ofrece la regla. Medido el 2026-09-05: ofrecer ejemplos de
-    `DATA:esquema.tabla` a un proyecto con cero unidades de datos, y no ofrecer `--usos` a uno
-    lleno de codigo, es lo que dejo las 15 preguntas del banco en Grep (EVAL C2). Si el indice
-    no se puede leer, se devuelven ceros y la regla queda con lo generico: nunca se inventa.
-    """
-    ruta = os.path.join(raiz_framework(), "nexus", ".indice", "indice.sqlite")
-    if not os.path.isfile(ruta):
-        return 0, 0
-    try:
-        import sqlite3
-        con = sqlite3.connect("file:%s?mode=ro" % ruta.replace("?", "%3f"), uri=True)
-        try:
-            n_d = con.execute("SELECT COUNT(*) FROM datos WHERE project_id = ?", (pid,)).fetchone()[0]
-            n_s = con.execute("SELECT COUNT(*) FROM simbolos WHERE project_id = ?", (pid,)).fetchone()[0]
-            return n_d, n_s
-        finally:
-            con.close()
-    except Exception:
-        return 0, 0
+
+def que_tiene(pid):
+    """(n_datos, n_simbolos) del proyecto, via regla_cero.que_tiene."""
+    _, n_d, n_s = regla_cero().que_tiene(pid, raiz_framework())
+    return n_d, n_s
 
 
 def texto(pid, adelante, n_datos=0, n_simbolos=0):
-    """El texto es imperativo y con ejemplo a proposito.
-
-    Medido el 2026-09-04 (fase A): con una version que solo DESCRIBIA la via ("consultalo antes
-    de barrer con grep"), el hook disparo —654 caracteres inyectados, confirmado en
-    `invocations.log`— y la sesion la ignoro: 24 llamadas, todas Grep/Read/Glob, cero consultas.
-    Una via disponible no cambia por si sola que herramienta elige el modelo; hace falta una
-    REGLA con su disparador ("si la pregunta es de este tipo") y el comando ya armado, no un
-    placeholder que haya que completar.
-    """
-    lineas = [
-        "[NEXUS] Este repo tiene su conocimiento INDEXADO y consultable. REGLA para esta sesion:",
-        "",
-        "Si la pregunta es de alguno de estos tipos, tu PRIMERA accion es consultar el indice,",
-        "antes de Grep/Glob/Read:",
-        "  - que se rompe si cambio X / quien usa X / de que depende X",
-        "  - donde esta X / en que archivo se define o se carga X",
-        ] + (["  - que sabemos de la tabla X / que reglas tiene"] if n_datos else []) + [
-        "  - que NO sabemos todavia de este proyecto",
-        "",
-        "Comandos (copialos tal cual, ya llevan el proyecto):",
-        # Los comandos se eligen por lo que el proyecto TIENE. Medido el 2026-09-05
-        # (EVAL_cobertura-universal.md C2): la regla ofrecia solo comandos de tablas, y las
-        # 15 preguntas del banco eran de codigo -- ninguna tenia aca el comando que la
-        # responde, asi que las 15 terminaron en Grep. Una regla que recomienda la
-        # herramienta equivocada no se obedece: se ignora.
-        ] + ([
-            "  python ~/.claude/nexus/tools/indice_consulta.py --impacto %s \"DATA:esquema.tabla\"" % pid,
-            "  python ~/.claude/nexus/tools/indice_consulta.py --tabla %s \"DATA:esquema.tabla\"" % pid,
-        ] if n_datos else []) + ([
-            "  python ~/.claude/nexus/tools/indice_consulta.py --usos %s NombreDeLaFuncion" % pid,
-            "  python ~/.claude/nexus/tools/indice_consulta.py --simbolo %s NombreDeLaClase" % pid,
-        ] if n_simbolos else []) + [
-        "  python ~/.claude/nexus/tools/indice_consulta.py --buscar \"terminos sueltos\"",
-        "  python ~/.claude/nexus/tools/indice_consulta.py --huecos %s" % pid,
-        "",
-        "Devuelven JSON con archivo:linea en cientos de tokens, donde barrer el repo cuesta",
-        "decenas de miles. Son PISTAS con ancla, no evidencia: verificalas en el codigo antes de",
-        "afirmar. Si el indice no responde lo que necesitas, ahi si usa Grep, y no antes.",
-    ]
-    if adelante:
-        lineas.append("AVISO: el indice va %s commits atras del repo; lo que cite puede haberse movido."
-                      % adelante)
-    return "\n".join(lineas)
+    return regla_cero().texto_hook(pid, adelante, n_datos, n_simbolos)
 
 
 def main():
@@ -179,6 +128,9 @@ def main():
         tool = os.path.join(raiz_framework(), "nexus", "tools", "indice_consulta.py")
         if not os.path.isfile(tool):
             _ev(repo, "routing_indice", "precondition_absent", motivo="sin indice_consulta.py")
+            sys.exit(0)
+        if not os.path.isfile(os.path.join(raiz_framework(), "nexus", "tools", "regla_cero.py")):
+            _ev(repo, "routing_indice", "precondition_absent", motivo="sin regla_cero.py")
             sys.exit(0)
         pid = project_id(repo)
         hay, adelante = indexado(tool, pid)

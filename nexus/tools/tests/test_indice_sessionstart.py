@@ -40,6 +40,8 @@ class Base(unittest.TestCase):
         os.makedirs(os.path.join(cls.raiz, "nexus", "tools"), exist_ok=True)
         shutil.copy2(os.path.join(TOOLS, "indice_consulta.py"),
                      os.path.join(cls.raiz, "nexus", "tools", "indice_consulta.py"))
+        shutil.copy2(os.path.join(TOOLS, "regla_cero.py"),
+                     os.path.join(cls.raiz, "nexus", "tools", "regla_cero.py"))
         # Dos repos: uno indexado (se llama como el project_id del fixture) y uno que no.
         cls.repo_ok = os.path.join(cls.raiz, "repos", "almacen")
         cls.repo_desconocido = os.path.join(cls.raiz, "repos", "otro_cualquiera")
