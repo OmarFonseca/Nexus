@@ -101,3 +101,6 @@ filas:
   # falsado 4 veces el 2026-09-04 (clase con typo, skill sin gate_class, prepare sin el
   # cuestionario de cierre, CORE sin 22.6): las 4 se atraparon.
   B59: {verifica: "nexus/tools/check_gates.py"}
+  # falsado el 2026-09-05 (se le quito la llamada a nexus-map): lo atrapo.
+  B60: {verifica: "nexus/tools/check_validacion.py"}
+  B61: {verifica: "nexus/tools/check_validacion.py"}
