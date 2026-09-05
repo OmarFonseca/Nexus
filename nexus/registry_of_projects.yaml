@@ -261,3 +261,25 @@ projects:
     - python-airflow
     mode: profile
     note: 'run3, corrida de confirmacion (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos, 52 modelos SCD2 (eran 149), 13 fuentes externas + 205 ubicaciones de almacenamiento (eran 33 mezcladas); run1 y run2 conservadas en .nexus_run1/ y .nexus_run2/'
+  - project_id: eshop
+    repo_root: "C:/Proyectos_MOFV/Nexus_bancos/eshop"
+    registered_at: "2026-09-04"
+    last_inventory_hash: 4da8212117e87d808d4bbc7da6286fd2147ce606
+    last_seen: "2026-09-04"
+    last_nexus_action: audit
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: done          # accepted_partial: 1 de 15 flujos (checkout, el mas critico)
+      audit: done            # scope limitado a lo reunido; 5 hallazgos, 0 blocker
+      registry: dormant
+      sentinel: not_started
+    stack_profiles_applied: []
+    mode: unknown_stack
+    # Banco de la fase C (DESIGN_conocimiento-consultable): repo AJENO, clon publico de
+    # dotnet-architecture/eShopOnWeb. Prohibido push, sin commits. Primera corrida completa del
+    # pipeline medida de punta a punta: 23,8 min, 7,03 USD, 0 pausas, 7 preguntas diferidas.
+    # Ningun perfil de stack cubre C#: lo que lo hace visible son los simbolos (fase D).
+    note: 'eShopOnWeb (.NET 8 / ASP.NET Core). 459 archivos, 52 comandos HTTP, 727 simbolos'
