@@ -46,6 +46,9 @@ exit_gates:
   - scope_exclusions_proposed: true                # CORE §10.8 — vacío es válido (todo en scope)
   - atomic_write_succeeded: true
 objective_check:
+  - rule: artifact_validates_mechanically
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo project_profile` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    severity_if_fail: critical
   - rule: scope_exclusions_anchored
     check: "every scope_exclusion tiene path_patterns o modules no vacíos + reason válida (§21.2)"
     severity_if_fail: important
@@ -297,8 +300,9 @@ visible para el architect en la Profile Review Session.
 
 **5.2 — Atomic write** a `.nexus_preview/{project,architecture,project_profile}.yaml`.
 
-**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
-arriba **se ejecuta**, no se lee:
+**Validación mecánica del artefacto (obligatoria, antes del `rename`; es la regla
+`artifact_validates_mechanically` del `objective_check`, con su fila en la Tarjeta).**
+El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
 python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo project_profile
@@ -384,6 +388,7 @@ Al terminar — en cualquier outcome — DISCOVER rinde:
 ¦    OK dependency_graph_in_inventory  nodes -> inventory          ¦
 ¦    OK entrypoints_traceable          N/N en inventory           ¦
 ¦    OK pattern_verification           M/M entrypoints, 0 mismatch¦
+¦    OK artifact_validates_mech  validar_artefacto.py -> 0       ¦
 ¦ 3. ¿QUÉ NO SÉ?   claims HIPOTESIS · dynamic_dispatch_suspicion ¦
 ¦ 4. EVIDENCIA   project/architecture/project_profile.yaml       ¦
 ¦ 5. ¿QUÉ SIGUE?   Profile Review Session -> nexus-map            ¦

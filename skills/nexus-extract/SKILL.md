@@ -62,6 +62,9 @@ exit_gates:
   - data_semantics_declared: true              # solo flow_target_kind: data_unit — grano, clave, scd, dedup, fuentes (2.5)
   - atomic_write_succeeded: true
 objective_check:
+  - rule: artifact_validates_mechanically
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo flows` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    severity_if_fail: critical
   - rule: flows_yaml_parses_clean
     check: "flows.yaml carga con un loader YAML estándar (yaml.safe_load) sin error — excerpts/notes con código deben ir como block-scalar `|` (§7.3b). Si no parsea, la extracción NO está done"
     severity_if_fail: critical
@@ -358,8 +361,9 @@ DEBE parsear con un loader YAML estándar — si no parsea, la extracción no es
 **7.4 — Atomic write** `.nexus_preview/flows.yaml` (UPDATE si el flow ya existía; Flow
 Revision System — no sobrescribe, marca `_superseded_by`).
 
-**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
-arriba **se ejecuta**, no se lee:
+**Validación mecánica del artefacto (obligatoria, antes del `rename`; es la regla
+`artifact_validates_mechanically` del `objective_check`, con su fila en la Tarjeta).**
+El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
 python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo flows
@@ -478,6 +482,7 @@ Al terminar — en cualquier outcome — EXTRACT rinde:
 ¦    OK extraction_classification        complete|partial|incompl.¦
 ¦    OK map_linkage_valid                path_ids en el map       ¦
 ¦    OK rule_origin_not_unrelated        sin reglas unrelated     ¦
+¦    OK artifact_validates_mech  validar_artefacto.py -> 0       ¦
 ¦ 3. ¿QUÉ NO SÉ?   reglas HIPOTESIS · _pending_verification      ¦
 ¦ 4. EVIDENCIA   flows.yaml#<slug>                               ¦
 ¦ 5. ¿QUÉ SIGUE?   confirmación flow_kind -> audit (Reviewer)     ¦

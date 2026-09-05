@@ -49,6 +49,9 @@ exit_gates:
   - summary_generated: true
   - atomic_write_succeeded: true
 objective_check:
+  - rule: artifact_validates_mechanically
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo operational_map` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    severity_if_fail: critical
   - rule: skeleton_coverage_reproducible
     check: "recompute operational_skeleton_coverage with formula == stored"
     severity_if_fail: critical
@@ -365,8 +368,9 @@ crear units `command`/`command_path`; subir units estructurales tocadas a
 `_state.yaml` -> `pipeline.map.status = review_pending`; backup antes. **7.5** Log +
 engram. Liberar lock.
 
-**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
-arriba **se ejecuta**, no se lee:
+**Validación mecánica del artefacto (obligatoria, antes del `rename`; es la regla
+`artifact_validates_mechanically` del `objective_check`, con su fila en la Tarjeta).**
+El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
 python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo operational_map
@@ -405,6 +409,7 @@ Al terminar — en cualquier outcome — MAP rinde:
 ¦    OK handler_reachability_consistent  refs válidas             ¦
 ¦    OK loops_have_classification        base_case/risk c/u       ¦
 ¦    OK criticality_ranking_complete                              ¦
+¦    OK artifact_validates_mech  validar_artefacto.py -> 0       ¦
 ¦ 3. ¿QUÉ NO SÉ?   dispatch dinámico HIPOTESIS · pending_compl.  ¦
 ¦ 4. EVIDENCIA   operational_map.yaml + summary.md               ¦
 ¦ 5. ¿QUÉ SIGUE?   gate NEXUS-INV-002 -> Map Review -> extract     ¦

@@ -48,6 +48,9 @@ exit_gates:
   - audit_last_run_recorded: true              # G5 — pipeline.audit.last_run escrito en _state.yaml (S-05)
   - atomic_write_succeeded: true
 objective_check:
+  - rule: artifact_validates_mechanically
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo audit` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    severity_if_fail: critical
   - rule: finding_evidence_resolvable
     check: "every finding.evidence file:line resolvable"
     severity_if_fail: critical
@@ -286,8 +289,9 @@ antes del atomic write — AUDIT cita fragmentos de código, aplica el scrubbing
 — gate S-05 de freshness para ENTRYPOINT (CORE §6.4). Backup antes de escribir. Log +
 engram. Liberar lock.
 
-**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
-arriba **se ejecuta**, no se lee:
+**Validación mecánica del artefacto (obligatoria, antes del `rename`; es la regla
+`artifact_validates_mechanically` del `objective_check`, con su fila en la Tarjeta).**
+El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
 python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo audit
@@ -347,6 +351,7 @@ Al terminar — en cualquier outcome — AUDIT rinde:
 ¦    OK affected_units_exist                                      ¦
 ¦    OK convention_compliance_checked                             ¦
 ¦    OK modeled_units_fully_audited       <N>/<N> modeladas       ¦
+¦    OK artifact_validates_mech  validar_artefacto.py -> 0      ¦
 ¦ 3. ¿QUÉ NO SÉ?   units unknown (gap) · <N>% coverage ·        ¦
 ¦    supresiones con >5 runs (stale) · dispatch HIPOTESIS cascade¦
 ¦ 4. EVIDENCIA   audit.yaml                                      ¦

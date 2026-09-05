@@ -2,7 +2,8 @@
 """B60 y B61 del manifiesto de acoplamiento.
 
 B60: las 5 skills que escriben un artefacto de `.nexus/` invocan `validar_artefacto.py` antes
-     del `rename`, cada una con su `--tipo`.
+     del `rename`, cada una con su `--tipo`, Y lo declaran como regla `artifact_validates_mechanically`
+     del `objective_check` con su fila en la Tarjeta (una instruccion en prosa se cumple a veces).
 B61: cada forma que `indice.contract.md` §2.2 declara aceptada tiene su campo en las structs
      de `lectura.rs`. Al reves no: el codigo puede aceptar mas de lo que la tabla dice y eso ES
      el defecto que B61 persigue, asi que tambien se avisa.
@@ -37,6 +38,7 @@ FORMAS = {
     "data_units[].written_by": ("written_by", "UnidadDato"),
     "read_by": ("read_by", "UnidadDato"),
     "commands[].command_id": ("command_id", "Comando"),
+    "paths[].sequence[].step": ("step", "Paso"),
 }
 
 
@@ -53,6 +55,13 @@ def main():
             problemas.append("%s no invoca validar_artefacto.py antes del rename (B60)" % skill)
         elif "--tipo %s" % tipo not in texto:
             problemas.append("%s invoca el validador sin `--tipo %s` (B60)" % (skill, tipo))
+        # La llamada como PROSA no alcanza: medido el 2026-09-05, con el mismo texto spring_rw
+        # la omitio 5/5 y react_rw la reporto 5/5. Lo que la skill ejecuta y transcribe siempre
+        # es la lista `objective_check` y su fila en la Tarjeta; ahi tiene que estar.
+        if not re.search(r"^  - rule: artifact_validates_mechanically\s*$", texto, re.M):
+            problemas.append("%s no declara `artifact_validates_mechanically` en su objective_check (B60)" % skill)
+        if "artifact_validates_mech" not in texto.split("¿CÓMO SÉ QUE ESTÁ BIEN?")[-1][:1200]:
+            problemas.append("%s no tiene la fila del validador en la Tarjeta (B60)" % skill)
 
     if not os.path.isfile(os.path.join(RAIZ, "tools", "validar_artefacto.py")):
         problemas.append("falta nexus/tools/validar_artefacto.py, que las 5 skills invocan (B60)")

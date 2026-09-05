@@ -52,6 +52,9 @@ exit_gates:
   - ledger_initialized: true
   - atomic_write_succeeded: true
 objective_check:
+  - rule: artifact_validates_mechanically
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    severity_if_fail: critical
   - rule: file_count_consistency
     check: "count(tree_post_exclusions) == count(inventory.yaml#files)"
     severity_if_fail: critical
@@ -295,7 +298,11 @@ saltando las exclusiones de 1.1 y 1.1b (las mismas del barrido; también para to
 firmas). Cuentan las secciones de dependencias de runtime, dev y opcionales (no
 `build-system`); el nombre se compara exacto. Luego, por `composition` (contrato §4 paso 2):
 - `base`/`primary`: confirma con `manifest_dependency_names` y/o `signature_patterns`
-  acotado al sub-root del manifest; ambas listas vacías confirman por presencia.
+  acotado al sub-root del manifest; ambas listas vacías confirman **por presencia** (al menos
+  `min_files` archivos de sus `language_extensions`) **o por señal de ruta** (al menos
+  `path_signals_min_files` de esos archivos bajo alguna ruta de `detection.path_signals`;
+  `matched_in` = el directorio de la señal). Contrato §4 regla 3. Un solo
+  `db/migration/V1__create_tables.sql` confirma `sql`: es una base de datos entera.
 - `additive`: confirma por dependencia en cualquier manifest enumerado **o** por
   `signature_patterns` sobre todos los archivos de sus `language_extensions` en todo el
   repo (un aditivo es un uso dentro del código, no un sub-proyecto).
@@ -412,8 +419,9 @@ canónico para el coverage_view (CORE §15, G1). Validar contra schema.
 **4.5 — _state.yaml** — `pipeline.inventory.status = done`, `last_run_hash`,
 `decisions[]` append. Backup de `_state.yaml` antes de modificar (CORE §17).
 
-**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
-arriba **se ejecuta**, no se lee:
+**Validación mecánica del artefacto (obligatoria, antes del `rename`; es la regla
+`artifact_validates_mechanically` del `objective_check`, con su fila en la Tarjeta).**
+El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
 python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory
@@ -449,6 +457,7 @@ Diferencia → 0 → halt `inventory_partial` con lista de faltantes. NO termina
 ¦    ✓ detection_rule_refs      <K> reglas: perfil + genéricas    ¦
 ¦    ✓ stack_profile_resolved   <profiles> · o modo unknown       ¦
 ¦    ✓ artifact_core_version    <v> == SKILL.md · schema vigente  ¦
+¦    ✓ artifact_validates_mech  validar_artefacto.py -> 0         ¦
 ¦ 3. ¿QUÉ NO SÉ / QUÉ ES HIPÓTESIS?                               ¦
 ¦    <U> unclassified · <S> archivos con secrets (redactados)     ¦
 ¦    clasificaciones medium/low: <M> — DISCOVER las re-valida     ¦
