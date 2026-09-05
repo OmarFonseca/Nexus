@@ -206,6 +206,23 @@ class TestConsultas(Base):
         for r in d["resultados"]:
             self.assertEqual(r["clase"], "decision")
 
+    def test_T16_simbolo(self):
+        """Objetivo 1: 'que funciones y clases contiene', para cualquier lenguaje."""
+        d, rc, _ = self.correr("--simbolo", "almacen", "EtlJobService")
+        self.assertTrue(d["ok"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 2, "la clase y su metodo")
+        self.assertEqual(d["simbolos"][0]["nombre"], "EtlJobService",
+                         "la coincidencia exacta va primero")
+        self.assertTrue(d["simbolos"][0]["file"], "sin archivo:linea no sirve como pista")
+
+    def test_T16b_simbolo_que_no_existe(self):
+        d, rc, _ = self.correr("--simbolo", "almacen", "no_existe_este_simbolo")
+        self.assertTrue(d["ok"], "no encontrarlo no es un error")
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 0)
+        self.assertIn("aviso", d)
+
     def test_T10_normaliza(self):
         self.assertEqual(indice_consulta.normaliza("fn_normaliza_texto"), "fn normaliza texto")
         self.assertEqual(indice_consulta.normaliza("normalizarTexto"), "normalizar texto")

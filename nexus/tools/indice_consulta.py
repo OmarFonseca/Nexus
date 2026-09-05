@@ -10,7 +10,7 @@ aquí las consultas es lo que hace auditable el permiso: se ve en un solo lugar 
 preguntar y qué devuelve.
 
 QUE HACE
-  Ocho consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
+  Nueve consultas de SOLO LECTURA sobre `~/.claude/nexus/.indice/indice.sqlite`
   (`nexus/indice.contract.md`). Salida JSON siempre, para que una skill la lea sin parsear prosa.
 
 QUE NO HACE (honestidad de garantía, CORE §2.6)
@@ -33,6 +33,7 @@ USO
   python nexus/tools/indice_consulta.py --impacto <project_id> <unit_id>
   python nexus/tools/indice_consulta.py --bugs <project_id> [--familia <texto>] [--abiertos]
   python nexus/tools/indice_consulta.py --decisiones <project_id>
+  python nexus/tools/indice_consulta.py --simbolo <project_id> <nombre>
 """
 import argparse
 import json
@@ -41,7 +42,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 4
+SCHEMA_ESPERADO = 5
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -291,6 +292,31 @@ def cmd_decisiones(con, a):
     return res, 0
 
 
+def cmd_simbolo(con, a):
+    """Donde esta definido algo, con archivo y linea.
+
+    Es la respuesta al objetivo 1 del architect ("que funciones y clases contiene") para
+    CUALQUIER lenguaje: los simbolos los parsea el indexador con tree-sitter, no un perfil de
+    stack escrito a mano. Medido sobre eShopOnWeb: 727 simbolos donde el escaneo determinista
+    veia 0, en 270 ms y sin un token.
+    """
+    pid, nombre = a.simbolo
+    f, err = filas(con, """SELECT simbolo_id, kind, nombre, nombre_calificado, file,
+                                  line_start, line_end, lenguaje
+                           FROM simbolos
+                           WHERE project_id = ? AND (nombre = ? OR nombre LIKE ?
+                                                     OR nombre_calificado LIKE ?)
+                           ORDER BY (nombre = ?) DESC, file LIMIT ?""",
+                   (pid, nombre, "%" + nombre + "%", "%" + nombre + "%", nombre, a.limite))
+    if err:
+        return err, 1
+    res = {"ok": True, "proyecto": pid, "consulta": nombre, "n": len(f), "simbolos": f}
+    if not f:
+        res["aviso"] = ("sin simbolos con ese nombre: puede no existir, o su lenguaje no tener "
+                        "gramatica todavia (el indice declara el residuo por extension)")
+    return res, 0
+
+
 def cmd_huecos(con, a):
     f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
                    (a.huecos,))
@@ -314,9 +340,11 @@ def main(argv=None):
                    help="lo ya resuelto, agrupado por familia de causa: ¿ya resolvimos algo parecido?")
     g.add_argument("--decisiones", metavar="PROYECTO",
                    help="que se decidio en cada gate, cuando, quien y por que")
+    g.add_argument("--simbolo", nargs=2, metavar=("PROYECTO", "NOMBRE"),
+                   help="donde esta definida una funcion, clase o metodo, con archivo:linea")
     # `bug` estaba indexado y era buscable, pero `--clase` no lo admitia: se podia encontrar por
     # accidente y no a proposito (medido el 2026-09-04, fase B).
-    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision"], help="con --buscar")
+    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision", "simbolo"], help="con --buscar")
     ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
     ap.add_argument("--familia", metavar="TEXTO", help="con --bugs: filtra por familia de causa")
     ap.add_argument("--abiertos", action="store_true", help="con --bugs: solo los que no cerraron")
@@ -341,6 +369,8 @@ def main(argv=None):
             res, codigo = cmd_bugs(con, a)
         elif a.decisiones:
             res, codigo = cmd_decisiones(con, a)
+        elif a.simbolo:
+            res, codigo = cmd_simbolo(con, a)
         else:
             res, codigo = cmd_huecos(con, a)
     finally:

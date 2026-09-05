@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 4
+schema_version: 5
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 4)
+## 2. Esquema (versión 5)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -87,6 +87,11 @@ CREATE TABLE bugs (
   descubierto TEXT, actualizado TEXT, resumen TEXT, avance INTEGER
 );  -- v3: el registro de defectos de `nexus-bugs` (docs/bugs/BUG-*.md, versionado en el repo).
     -- `avance` es la posicion en la cadena reportado(1) -> cerrado(6); 0 = descartado o diferido
+
+CREATE TABLE simbolos (
+  project_id TEXT, simbolo_id TEXT, kind TEXT, nombre TEXT, nombre_calificado TEXT,
+  file TEXT, line_start INTEGER, line_end INTEGER, lenguaje TEXT,
+  PRIMARY KEY (project_id, simbolo_id));
 
 CREATE TABLE decisiones (
   project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
@@ -144,6 +149,7 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 | `reglas` | `flows.yaml#business_logic` (fuente `flows`) y `registry/business_rules.yaml` (fuente `registry`) |
 | `hallazgos` | `audit.yaml`, `drift.yaml`, y los errores del propio indexador |
 | `bugs` | `docs/bugs/BUG-*.md` del repositorio (frontmatter + primera frase del cuerpo) |
+| `simbolos` | **el codigo del repo**, parseado con tree-sitter por el indexador. Es la unica tabla que NO sale de `.nexus/`, y por eso ve lo que ningun perfil de stack cubre |
 | `decisiones` | `_state.yaml#decisions` (el porqué de cada gate: quién, cuándo, qué se eligió) |
 | `huecos` | derivado: `datos` sin modelar, `caminos` con hipótesis, familias sin perfil de `inventory.yaml`, flujos pendientes |
 | `busqueda` | una fila por unidad, flujo, regla y dato: `texto` = nombre más descripción, normalizado |
@@ -199,9 +205,7 @@ defecto a escala de equipo.
 
 `meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
 inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código) ·
-**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas). Si la app abre un índice cuya
-versión no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y
-reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
+**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS). Si la app abre un indice cuya version no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.
 
 ---

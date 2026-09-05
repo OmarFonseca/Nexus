@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 4
+SCHEMA = 5
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -67,6 +67,10 @@ CREATE TABLE reglas (
 CREATE TABLE hallazgos (
   project_id TEXT, fuente TEXT, hallazgo_id TEXT, severidad TEXT,
   texto TEXT, estado TEXT, file TEXT, line INTEGER);
+CREATE TABLE simbolos (
+  project_id TEXT, simbolo_id TEXT, kind TEXT, nombre TEXT, nombre_calificado TEXT,
+  file TEXT, line_start INTEGER, line_end INTEGER, lenguaje TEXT,
+  PRIMARY KEY (project_id, simbolo_id));
 CREATE TABLE decisiones (
   project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
   PRIMARY KEY (project_id, decision_id));
@@ -141,6 +145,13 @@ HUECOS = [
     ("almacen", "familia_sin_perfil", 2, "paquetes ssis y notebooks"),
 ]
 
+SIMBOLOS = [
+    ("almacen", "SYM:api/app/etl.py:EtlJobService", "clase", "EtlJobService", "EtlJobService",
+     "api/app/etl.py", 10, 60, "python"),
+    ("almacen", "SYM:api/app/etl.py:EtlJobService::submit", "metodo", "submit",
+     "EtlJobService::submit", "api/app/etl.py", 22, 38, "python"),
+]
+
 DECISIONES = [
     ("almacen", "DEC-001", "2026-09-02T20:27:00Z", "nexus-inventory", "ignore_files",
      "bloques NEXUS ya presentes en .gitignore y .dockerignore"),
@@ -182,6 +193,7 @@ def construir(destino):
     con.executemany("INSERT INTO hallazgos VALUES (%s)" % ",".join("?" * 8), HALLAZGOS)
     con.executemany("INSERT INTO huecos VALUES (?,?,?,?)", HUECOS)
     con.executemany("INSERT INTO decisiones VALUES (?,?,?,?,?,?)", DECISIONES)
+    con.executemany("INSERT INTO simbolos VALUES (?,?,?,?,?,?,?,?,?)", SIMBOLOS)
     con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA','La carga duplica filas',"
                 "'diagnosticado','alta','qa','sql/carga/dim_cliente.sql','carga-sin-clave',NULL,"
                 "'','','2026-09-01','2026-09-02','Con dos fuentes activas la carga inserta dos veces',3)")
@@ -215,6 +227,9 @@ def construir(destino):
     for d in DECISIONES:
         con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
                     (d[0], "decision", d[1], texto_busqueda(d[4], d[5]), None))
+    for x in SIMBOLOS:
+        con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
+                    (x[0], "simbolo", x[1], texto_busqueda(x[3], x[2]), x[5]))
     for b in con.execute("SELECT project_id, bug_id, titulo, resumen, componente FROM bugs").fetchall():
         con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
                     (b[0], "bug", b[1], texto_busqueda(b[2], b[3]), b[4]))
