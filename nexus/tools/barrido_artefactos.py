@@ -42,7 +42,12 @@ REGISTRY = os.path.join(RAIZ, "registry_of_projects.yaml")
 RESPALDO = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Temp", "claude_barrido")
 # Ã seguido de un byte de continuacion (Ã© Ã³ Ã± Ã¡...), o el prefijo â€ de comillas/guiones
 # tipograficos: son las huellas de UTF-8 decodificado como Latin-1 o cp1252.
-MOJIBAKE = re.compile("\u00c3[\u0080-\u00bf]|\u00e2(?:\u20ac|[\u0080-\u00bf]).|\u00c2[\u0080-\u00bf]")
+SEG = ("[\u0080-\u00bf\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152"
+       "\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]")
+# El segundo y tercer byte de una secuencia UTF-8, vistos como cp1252: los U+0080-U+00BF y los
+# 27 signos que cp1252 pone en 0x80-0x9F (dagger, permil, comillas, guiones, S/Z con caron...).
+# Sin estos ultimos, una flecha (E2 86 92 -> "a-circunflejo dagger comilla") no se reconocia.
+MOJIBAKE = re.compile("\u00c3" + SEG + "|\u00e2" + SEG + SEG + "|\u00c2" + SEG)
 
 
 def reparar_texto(texto):
@@ -56,7 +61,7 @@ def reparar_texto(texto):
                 continue
         return tramo
     # Tramos: una racha de caracteres en el rango sospechoso mas la letra que les sigue.
-    return re.sub("(?:\u00c3[\u0080-\u00bf]|\u00e2(?:\u20ac|[\u0080-\u00bf]).|\u00c2[\u0080-\u00bf])+", arreglo, texto)
+    return re.sub("(?:\u00c3" + SEG + "|\u00e2" + SEG + SEG + "|\u00c2" + SEG + ")+", arreglo, texto)
 
 
 # Los artefactos que el indice LEE: a estos se les exige el encabezado (schema_version,

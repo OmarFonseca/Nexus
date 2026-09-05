@@ -41,6 +41,13 @@ class TestMojibake(unittest.TestCase):
             self.assertNotEqual(roto_latin1(sano), sano)
             self.assertEqual(b.reparar_texto(roto_latin1(sano)), sano)
 
+    def test_B2b_flechas_y_signos_matematicos(self):
+        """E2 86 92 (flecha), E2 89 A5 (mayor o igual), C3 9A (U mayuscula acentuada): el segundo
+        byte cae en los signos que cp1252 pone en 0x80-0x9F, no en U+0080-U+00BF."""
+        for sano in ("A → B", "x ≥ 3", "Último", "≈ igual"):
+            self.assertNotEqual(roto_cp1252(sano), sano)
+            self.assertEqual(b.reparar_texto(roto_cp1252(sano)), sano)
+
     def test_B3_no_toca_lo_sano(self):
         sano = "exfiltración, año, “hola” — sin cambios; Ámbito con Á inicial"
         self.assertEqual(b.reparar_texto(sano), sano)
