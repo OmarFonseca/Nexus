@@ -360,3 +360,82 @@ apalancamiento sobre CUALQUIER medición futura:
 
 Recién con esos dos resueltos, G y H medirían la promesa real de NEXUS y no el ruido de un
 instrumento que se deja engañar o una fase que nunca se completó.
+
+## Tras S–X (DESIGN_correcciones-pendientes.md, ejecutado el 2026-09-05)
+
+Cada fase se falsó en frío (ROJO antes del cambio, VERDE después) y las que tocan al modelo se
+midieron con corridas reales. Commits: framework `a90d3ec` (W+X), `2a60f31` (V), `530810e` (T),
+`8eda1cf` (U), `eca710b` (DESIGN); app `4d3def5` (W). `banco_promesa.py` vive fuera de git.
+
+| Fase | Falsación en frío | Con el modelo / en la máquina | Veredicto |
+|---|---|---|---|
+| S instrumento | `git status` limpio durante la ventana; restaura idéntico. El auditor marca las corridas viejas contaminadas (Q28_A leyó 2, Q29_C leyó 3) y limpias las de control | 10 corridas A/C nuevas (Q28/29/30 spring_rw, Q31/32 react_rw): **leyó conocimiento 0/10**. Intentos: sí (el modelo busca `.nexus`, lo encuentra vacío o con `_skills.json` que los hooks de brazo C recrean) | **CUMPLE** |
+| W app | I11 ROJO con el binario viejo → VERDE. Desvío: la reconstrucción por versión hacía `DELETE`, no `DROP`: una columna nueva nunca llegaba y la máquina quedó en `meta=7` con `pasos` de v6 (I6c, I6d ROJO→VERDE) | máquina reindexada a v7: react_rw **11 caminos** (antes 0), 40 pasos con etiqueta, 0 `LECTURA-VACIA`; la app dice «11 caminos» | **CUMPLE** |
+| V regla | `check_validacion` ROJO sin la regla en map → VERDE | no exercida en vivo en esta ronda (T3 corrió discover+map: la bitácora no se creó porque prepare no corrió); queda para la próxima corrida completa | **CUMPLE en frío**, pendiente en vivo |
+| T perfil sql | `check_perfiles` ROJO (2 claves sin declarar) → VERDE | T1 no re-escaneó (al día); T2 desde cero: `stack_profiles_applied: [sql]`, `match_basis: path_signal (db/migration/, 1 archivo)`; T3 discover+map: **7 unidades de datos**; `--indexar` → datos 7; `--tabla spring_rw DATA:articles` responde | **CUMPLE** |
+| U Regla 0 | `check_routing` ROJO con comandos a mano → VERDE; `test_regla_cero` 6/6; hook 7/7 | `regla_cero react_rw` → `--usos`, sin `DATA:`; `regla_cero spring_rw` (tras T) → `--impacto/--tabla` + `--usos`. No se vio escrita por prepare (no corrió) | **CUMPLE**, pendiente en vivo desde prepare |
+| X --buscar | 26/26 tests (tras mover el bloque antes del `ORDER BY`, que rompió 6) | `--buscar articles` → `clases: {simbolo: 28, unidad: 26}`, `sin_datos_modelados: [react_rw, spring_rw]` (antes de T) | **CUMPLE**, pero ver abajo: la hipótesis de X era la equivocada |
+
+### Lo que S.3 (guardar la salida de las herramientas) permitió ver
+
+**Segundo defecto del instrumento, tan grave como el primero.** En Q30 brazo B (índice v7, 7
+datos), las 3 llamadas a `indice_consulta.py` volvieron con `This command requires approval`:
+el banco corría `claude -p` sin `--permission-mode` ni allowlist, y en ese modo toda llamada de
+Bash pide aprobación que nadie da. **Brazo B nunca pudo usar su única ventaja** — cayó a Grep
+como A y C — en esta ronda y, con toda probabilidad, en todas las anteriores (el «B invocó
+índice: no» que se repite en `EVAL_cobertura-universal.md` y los «4 reintentos» de Q30 tienen
+esta causa, no la falta de datos). La hipótesis de la fase X (la respuesta no decía que no había
+datos) era falsa: la respuesta no llegaba. X queda como mejora legítima de `--buscar`, no como
+la corrección del síntoma.
+
+Corrección S.4: el banco pasa `--permission-mode bypassPermissions` a los tres brazos por igual
+(las herramientas de escritura siguen prohibidas y el prompt sigue diciendo que no se modifique
+nada). Q30 y Q33 brazo B se repiten como `rep 2` con esa configuración — es la primera vez que
+B compite con el índice disponible de verdad.
+
+### Hallazgo nuevo, no corregido: el linaje por ORM
+
+Las 7 tablas de spring_rw existen en el mapa con `declared_in`, pero `written_by`/`read_by`
+están vacíos (`with_lineage: 0`, `aristas_datos: 0`). Las escrituras viven en mappers MyBatis
+(`src/main/resources/mapper/ArticleMapper.xml`), fuera de las `data_rules` del perfil `sql`, que
+miran archivos `.sql`. Un `--impacto spring_rw DATA:articles` responde «sin aristas» aunque el
+código escribe la tabla en tres sitios. Es el siguiente hueco de la familia P: un perfil o una
+`data_rule` para mappers XML/ORM. Se registra, no se ataca en esta ronda.
+
+### Observaciones menores registradas
+
+- El modelo pidió `DATA:public.articles` (esquema inventado) porque la Regla 0 muestra
+  `DATA:esquema.tabla`. `--tabla` debería sugerir la unidad más cercana en vez de responder
+  «no existe». Mejora barata para `indice_consulta.py`.
+- En Q33 B (rep 2) el modelo pidió `--usos react_rw agent.js` y el índice respondió `lo_usan: []`:
+  `--usos` busca símbolos, y `agent.js` es un archivo. Los importadores existen en `llamadas`
+  (tipo `importa`), pero ninguna consulta los expone por ruta. Mejora barata: que `--usos` acepte
+  un archivo y devuelva quién lo importa.
+- INVENTORY intentó escribir en `registry_of_projects.yaml` (global) y un guard lo bloqueó; la
+  entrada de spring_rw quedó con el estado de la alta manual. Revisar quién debe escribir ahí.
+- Fase I (spring_rw ≥ 40 comandos) no se persiguió: 37/37 consistentes, tres corridas seguidas.
+
+### Q30/Q33 brazo B con el índice disponible (rep 2)
+
+Con `bypassPermissions` (S.4), índice v7 y las 7 tablas de spring_rw modeladas:
+
+| Q | brazo | rep 1 (índice bloqueado) | rep 2 (índice disponible) | A | C |
+|---|---|---|---|---|---|
+| Q30 linaje `articles` | B | 26 turnos / 0.50 USD, 3 llamadas bloqueadas | **25 / 0.28**, 1 llamada respondida | 16 / 0.15 | 23 / 0.33 |
+| Q33 linaje `agent.js` | B | 11 / 0.30, 3 llamadas bloqueadas | **5 / 0.20**, 1 llamada respondida | 6 / 0.07 | 4 / 0.17 |
+
+Es la primera medición donde B compite de verdad. Lo que dice: **B ya no paga de más por el
+índice** — en Q30 quedó por debajo de C y a 0.13 USD de A; en Q33 bajó a 5 turnos, los mismos
+que A. Lo que todavía no dice: que B *gane* — en Q30 el índice respondió `sin aristas` para
+`DATA:articles` (el hueco de linaje por MyBatis registrado arriba) y el modelo tuvo que ir al
+código igual; el día que las aristas existan, esa pregunta es una llamada. La diferencia B−A que
+queda (0.13 USD, ~9 turnos) es en buena parte el impuesto de la instalación (C−A), no el costo
+del conocimiento.
+
+**Veredicto de la ronda S–X:** 6 de 6 fases cumplen su falsación; dos defectos del instrumento
+corregidos (ocultamiento y permisos), y por primera vez el brazo B mide algo real. Las fases G y
+H de `DESIGN_conocimiento-consultable.md` pueden proceder **con dos condiciones**: correr el
+banco con el auditor de contaminación siempre encendido, y atacar antes el linaje por ORM
+(mappers MyBatis/JPA) si se quiere que la clase C10 muestre el valor del índice — sin eso G/H
+volverán a medir un índice que sabe que la tabla existe pero no quién la toca.
+

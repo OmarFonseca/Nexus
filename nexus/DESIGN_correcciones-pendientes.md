@@ -60,6 +60,11 @@ que la cruce, no dos copias sincronizadas a mano.
    los descarta. Se guarda un resumen (primeros 300 caracteres) por llamada. Sin esto la
    pregunta «¿por qué B reintentó 4 veces?» no tiene respuesta, y la fase X queda en hipótesis.
 
+4. **S.4, hallado al ejecutar S.3:** el banco corría `claude -p` sin `--permission-mode`, y toda
+   llamada de Bash a `indice_consulta.py` en brazo B volvía con «requires approval» (3/3 en Q30).
+   B nunca pudo usar el índice. Los tres brazos pasan a `bypassPermissions`; escritura sigue
+   prohibida por `--disallowedTools` y por el prompt.
+
 **Falsación:** repetir Q28/Q29 (spring_rw) y Q31/Q32 (react_rw) en brazos A y C — las 8
 corridas que hoy están contaminadas — y que `contaminacion.toco_oculto` sea `false` en las 8.
 Además, un `claude -p "git status"` en brazo A durante la ventana no debe listar nada de NEXUS
