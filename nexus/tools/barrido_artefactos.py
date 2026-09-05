@@ -108,8 +108,9 @@ def main():
             if n:
                 mojibake.append({"archivo": nombre, "tramos": n})
                 if a.reparar_mojibake:
-                    os.makedirs(os.path.join(RESPALDO, pid), exist_ok=True)
-                    shutil.copy2(ruta, os.path.join(RESPALDO, pid, nombre))
+                    destino = os.path.join(RESPALDO, pid, nombre)
+                    os.makedirs(os.path.dirname(destino), exist_ok=True)   # `registry/x.yaml` trae subdirectorio
+                    shutil.copy2(ruta, destino)
                     nuevo = reparar_texto(texto)
                     io.open(ruta, "w", encoding="utf-8", newline="\n").write(nuevo)
                     reparados.append({"archivo": nombre, "quedan": len(MOJIBAKE.findall(nuevo))})
