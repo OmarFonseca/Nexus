@@ -939,3 +939,76 @@ visible; descartar callado es el defecto.
 Banco del indexador: I1 actualizado (el hueco nuevo es correcto y su falsación lo comprueba), y
 **I6b nuevo**: un índice de versión superior queda intacto, que es la guarda de T-31 con su
 propia prueba. Ocho casos, todos verdes.
+
+---
+
+## 16. Revisión completa: cada apartado de eshop, y las fases A a G contra su criterio (2026-09-04)
+
+> "revisa todo lo que se hizo, y que en nexus-desktop se reflejen los datos correctos en cada
+> apartado... incluyendo los nodos, también revisa que lo que se ha hecho desde A a G esté correcto"
+
+### 16.1 Apartado por apartado, con la consulta exacta que hace el atlas
+
+| Apartado | Mostraba | Debe mostrar | Veredicto |
+|---|---|---|---|
+| Empieza aquí | vacío | los comandos críticos y los huecos | corregido en §15 (los 52 comandos) |
+| **Grafo** | "Nada que dibujar todavía" | los 783 símbolos y 3.831 llamadas de la fase E | **DEFECTO**: el grafo solo conocía dos fuentes (unidades de datos y pasos de caminos) y eshop no tiene ninguna. La fase E construyó el grafo de llamadas y nadie lo dibujaba. **Corregido**: tercera fuente, resuelta por nombre como guarda el índice; 75 nodos y 84 aristas en eshop |
+| Mapa | 0 comandos, 0 caminos | 52 comandos; caminos: el mapa no los produjo | comandos corregidos en §15; **caminos 0 es verdad y ahora se declara** como hueco `comandos_sin_camino: 52` |
+| Datos | no modelados | eshop no tiene SQL ni perfil C# | correcto; el hallazgo "sin perfil de stack para C#" lo explica |
+| Flujos | 1 | 1 de 15: extract se quedó sin presupuesto de sesión | correcto; el hueco `flujos_sin_extraer: 51` lo declara |
+| Reglas | 0 | registry dormido por defecto (decisión del architect en la fase C) | correcto; la página lo dice |
+| Bugs | 0 | eshop no tiene `docs/bugs/` | correcto |
+| **Corridas** | 6, extract `incomplete`; resumen = la línea del marco; "cómo sabe" = el rótulo "1. QUE HICE?" | 6 y `incomplete` son verdad (1/15 flujos). El resumen debe ser lo que la Tarjeta dice | outcome correcto. **DEFECTO** en el parser: tomaba "las dos primeras líneas con contenido", y en la Tarjeta real esas son el marco y el rótulo (la fila B57 lo advertía). **Corregido**: lectura por secciones numeradas, con o sin `?`, contenido en la misma línea o en las siguientes; caso I8 del banco falsado contra el binario viejo |
+| Lo que falta | 0 | 51 flujos, 52 comandos sin camino, 2 pendientes, 3 preguntas | corregido en §15 y ampliado: **4 huecos** |
+
+Un dato que la app mostraba bien y parecía mal: `nexus-extract: incompleto`. Es lo que pasó (1 de
+15 flujos, presupuesto de sesión M6), y `_state.yaml` lo tiene como `done` con
+`pending_completion` declarado. La app le cree a la Tarjeta, que es más honesta que el estado.
+
+### 16.2 Las fases A a G contra el criterio escrito en el DESIGN
+
+| Fase | Criterio | Medido hoy | Veredicto |
+|---|---|---|---|
+| A | una sesión `claude -p` invoca `indice_consulta.py`; contexto inicial crece < 300 tokens | hook cableado en `settings.json`; Regla 0 en CORE (2 menciones) y prepare (5); 261 tokens; §9 | cumple |
+| B | `--buscar "carga duplica"` encuentra el bug; `--decisiones calitp` = 4; `check_indice` verde en v4 tras rojo | los tres, hoy | cumple |
+| C | pipeline completo sobre eshop sin pausa evitable, cuestionario al final, reloj por etapa | 23,8 min, 0 pausas, 7 preguntas diferidas, 7,03 USD (§11) | cumple |
+| D | símbolos ≥ 33 rutas / 239 clases / 467 métodos; **0 archivos con `visto_por: residuo`**; datahub < 5 min | 38 / 248 / 467 ✓; datahub ✓. **`visto_por` no existe en ningún archivo de eshop**: el criterio dio verde por vacío | **D.2 pendiente** (T-33): la parte de framework nunca se construyó |
+| E | `--impacto` en eshop devuelve handler, llamados y test; DWH reduce las puntas `externo` | `--usos HandleAsync` con archivo:línea ✓; puntas `externo` ahora dicen su archivo (§13) | cumple, con T-32 anotado (`importa` guarda la línea cruda) |
+| F | refresco en < 5 min sin tocar nada; botón en las 9 páginas; **el atlas consulta símbolos**; medido con Selenium | refresco y botón construidos en §14, **pero sin Selenium y sin el punto 2**: el grafo no dibujaba símbolos | **estaba incompleta**. Se cierra abajo, medida |
+| G | `--proyectos` con 0 ilegibles | 3 ilegibles hoy | pendiente, como estaba declarado |
+
+Lo que esta revisión encontró que las fases habían dado por bueno: **F se declaró cerrada sin la
+medición que su propio criterio pedía, y sin su punto 2**. El architect lo vio en la primera
+pantalla. Un criterio escrito que no se corre es una promesa, no una medición.
+
+### 16.3 Lo que sigue dando 0 y por qué está bien
+
+Datos, Reglas y Bugs quedan en cero para eshop, verificado contra el artefacto, no contra la
+app: no hay SQL que modelar, el registro está dormido a propósito, y el repo no trae bugs
+documentados. La diferencia con los ceros de §15 es que **estos tienen su explicación en pantalla**
+(hallazgo, texto de vacío, hueco), y aquellos eran pérdidas mudas.
+
+### 16.4 La fase F medida como su criterio pedía: Chrome real contra el índice real
+
+Guion `.nexus/_parte-probar-atlas-eshop.py`, con el puente de solo lectura del servidor de
+desarrollo (`/__indice`), que consulta la misma base que la app instalada.
+
+| Qué pide el criterio | Medido |
+|---|---|
+| El botón Reindexar en las 9 páginas del atlas | presente en las 9 |
+| Ninguna página vacía para un proyecto con el pipeline corrido | 9 de 9 con contenido; Grafo con 60 nodos visibles y 69 aristas de 409 |
+| Errores de consola | 0 |
+| Desbordes en tres anchos (960, 1120, 1600) | 1 en la primera corrida: una etiqueta de Flujos con texto largo se salía 91 px a 960. Corregida (el texto largo pasa a una nota que envuelve). Segunda corrida: 0 |
+| **Refresco sin tocar la ventana en menos de 5 minutos** | se agregó un bug a eshop y se reindexó desde afuera; la barra pasó de `Bugs: 0` a `Bugs: 0 sin cerrar` **a los 260 segundos**, con la marca "al día" avanzando de 08:21 a 08:26 |
+
+Dos cosas que solo la pantalla mostró, y que ninguna consulta SQL habría visto: la columna
+"Qué encontró" de Corridas se aplastaba letra por letra ahora que el resumen es real (antes era
+la línea del marco, corta, y disimulaba el defecto), y los cuatro huecos nuevos sugerían
+`/nexus-extract --next` cuando lo que cierra los caminos es `/nexus-map` y lo que rinde las
+preguntas y los pendientes es `/nexus-prepare`. Las dos corregidas y vueltas a medir.
+
+**Veredicto de la revisión**: los defectos que el architect vio eran reales y había más detrás.
+Las fases A, B, C y E cumplen su criterio hoy. F cumple después de esta sección. D tiene su
+punto 2 sin construir (T-33) y G sigue pendiente. La lección que queda escrita: **un criterio que
+dice "medido con Selenium" y se cierra sin correr Selenium no está cerrado**, y la pantalla
+encuentra lo que la consulta no ve.
