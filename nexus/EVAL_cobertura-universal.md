@@ -130,6 +130,48 @@ bloqueante: no
 corregido: no
 ```
 
+### COB-jaffle-001 (el hallazgo mas claro del plan: EL CONTROL tambien falla)
+
+```yaml
+proyecto: jaffle
+capa: indice
+etapa: "app.exe --indexar, data_units (P4)"
+sintoma: "datos=0 en el indice pese a que operational_map.yaml modelo las 5 unidades de datos
+  con linaje PERFECTO (staging->marts via ref(), verificado contra 01_verdad.md sin diferencias)"
+evidencia: |
+  Causa exacta encontrada: el artefacto escribe `written_by`/`read_by` como LISTAS DE STRINGS
+  PLANOS:
+    written_by: ["models/staging/stg_customers.sql"]
+    read_by: ["DATA:customers"]
+  pero la struct Rust `UnidadDato` (lectura.rs:247-248) declara:
+    pub written_by: Vec<Arista>,
+    pub read_by: Vec<Arista>,
+  donde `Arista` es un STRUCT (`{file, line, rule_id, source_unit, handler_id}`), no un string.
+  serde_yaml no puede deserializar un string plano como struct: el TIPO no matchea, y
+  `flexible::lista()` filtra el elemento entero con `.ok()` -- las 5 unidades se pierden
+  COMPLETAS, en silencio, sin que el detector generico de EVAL S15 lo note (esa deteccion mira
+  si la coleccion tiene 0 items tras aplanar, pero aca `data_units` es un dict {units, edges,
+  unresolved_references} que SI aplana a 5 items -- el fallo ocurre un paso despues, en el
+  deserialize de CADA item a UnidadDato, que el detector generico no instrumenta).
+  Es la MISMA familia que command_id/route en microdemo/react_rw, pero en la coleccion de
+  DATOS, y en el proyecto CONTROL (el unico con perfil `dbt` instalado): confirma que ni
+  siquiera el mejor caso posible (perfil instalado + modelado perfecto por MAP) sobrevive si
+  el esquema de esa corrida especifica no coincide con lo que el indexador espera.
+productor_vs_almacen: "datos: 5 en el artefacto (linaje verificado correcto a mano), 0 en la base"
+severidad: critica
+familia: perdida_muda
+familia_conocida: "T-30, misma raiz que COB-microdemo-001/COB-react_rw-001, tercera variante
+  de campo distinta (aqui: tipo struct vs string en written_by/read_by)"
+bloqueante: no
+corregido: no
+```
+
+**Por que esto es lo mas importante que el plan encontro**: microdemo y spring_rw fallaron en
+Datos por FALTA DE PERFIL (MAP nunca intento modelar la BD). Aqui SI hay perfil, MAP SI modelo
+todo perfecto, y el conocimiento se pierde de todos modos en la capa siguiente. El problema no
+es (solo) "faltan perfiles" -- es que el INDEXADOR es demasiado estricto para la variedad real
+de formas que MAP produce, incluso en su mejor dia.
+
 ## Estado de los proyectos
 
 | # | id | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Veredicto |
@@ -138,7 +180,7 @@ corregido: no
 | 2 | agentes | ok | ok | ok (1 defecto) | ok (degradacion graciosa) | ok (2 defectos) | ok (1 defecto) | pendiente | ok | **PARCIAL** |
 | 3 | react_rw | ok | ok (2 corridas, limite de sesion en medio) | ok | ok (1 defecto grave) | ok (1 defecto) | ok (NO) | pendiente | ok | **PARCIAL** |
 | 4 | spring_rw | ok | ok | ok (Mapa: doble API CUMPLE; Datos: NO grave) | ok (comandos 48/48 ok, caminos 0 explicado) | ok | ok (NO) | pendiente | ok | **PARCIAL** |
-| 5 | jaffle | pendiente | | | | | | | | |
+| 5 | jaffle | ok | ok | ok (Datos EXCELENTE por cognicion, linaje perfecto) | ok (COB-jaffle-001 CRITICO: 5 datos perdidos por tipo) | ok | ok (NO) | ok | ok | **PARCIAL** |
 
 ## Defectos
 
@@ -505,3 +547,23 @@ veredicto: "la promesa de reuso NO se demuestra en esta primera medicion: --busc
   el concepto en la base, pero no lo MUESTRA a quien pregunta, por un limite/ranking que
   favorece coincidencias densas de un solo proyecto sobre relevancia distribuida entre varios."
 ```
+
+## Veredicto final . jaffle (EL CONTROL)
+
+| Capa | Veredicto | Motivo |
+|---|---|---|
+| Inventario | CUMPLE | 36/36, sin residuo |
+| Identidad | CUMPLE | dbt/DuckDB correctamente identificado, con perfil |
+| Mapa | CUMPLE | 0 comandos es correcto (dbt no tiene codigo ejecutable tradicional) |
+| Datos | CUMPLE (en el artefacto) / **NO (en el indice)** | ver COB-jaffle-001: la mejor modelacion del plan, perdida completa despues |
+| Flujos | CUMPLE | 5/5 flujos, 10 reglas |
+| Huecos | CUMPLE | declarados |
+| Indice | **NO** | COB-jaffle-001, critico: 5 de 5 datos perdidos por tipo (Vec<Arista> vs strings) |
+| App | PARCIAL | mismo desborde sistemico; refresco OK (sexta vez) |
+| Consulta | **NO** | brazo B 0/3, quinta vez consecutiva; igual acerto por Grep directo |
+
+**Global: PARCIAL, con 2 de 9 capas en NO** (Indice, Consulta) -- pero con el matiz mas
+importante del plan: la capa de Datos CUMPLE en el artefacto y falla SOLO en el indice. Este
+es el proyecto que prueba que el problema de fondo no es "faltan perfiles" sino que el
+INDEXADOR es fragil ante la variedad real de formas que MAP produce, incluso en su mejor
+resultado. Costo: pipeline 4,16 USD + banco 1,32 USD = **5,48 USD** (el mas barato del plan).
