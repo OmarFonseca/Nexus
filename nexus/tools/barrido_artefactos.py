@@ -70,8 +70,11 @@ def artefactos(repo):
     carpeta = os.path.join(repo, ".nexus")
     if not os.path.isdir(carpeta):
         return []
-    return sorted(r for r in glob.glob(os.path.join(carpeta, "*.yaml"))
+    # Recursivo: `registry/*.yaml` y otros subdirectorios tambien son artefactos que el indice lee.
+    return sorted(r for r in glob.glob(os.path.join(carpeta, "**", "*.yaml"), recursive=True)
                   if not re.search(r"\.(pre_?\w*|bak|orig|premojibake|prepromo)$", r)
+                  and not re.search(r"(premojibake|_pre_|\.bak)", os.path.basename(r))
+                  and not re.search(r"backup|respaldo", os.path.relpath(r, carpeta), re.I)
                   and not os.path.basename(r).startswith(("_parte-", "_plan-", "_handoff")))
 
 
@@ -95,7 +98,7 @@ def main():
             print("  %-20s sin .nexus/ (%s)" % (pid, repo)); continue
         ilegibles, mojibake, reparados = [], [], []
         for ruta in artefactos(repo):
-            nombre = os.path.basename(ruta)
+            nombre = os.path.relpath(ruta, os.path.join(repo, ".nexus")).replace("\\", "/")
             r = validar_artefacto.validar(ruta)
             if not r.get("ok") and (nombre in NUCLEO or "claves obligatorias" not in (r.get("error") or "")):
                 ilegibles.append({"archivo": nombre, "linea": r.get("linea"),
