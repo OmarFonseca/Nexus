@@ -775,3 +775,96 @@ Con texto largo y un contenedor de 960 px la etiqueta no puede partirse y se sal
 
 `banco_promesa.py:88`: `if isfile(CREDENCIALES) and not isfile(destino): copy2(...)`. Sin
 comparar `expiresAt`. Recurrio tres veces en la sesion, siempre tras horas de uso.
+
+---
+
+# Revisión antes de corregir (2026-09-05): ¿esto corrige NEXUS, y por qué Claude solo lo hizo bien?
+
+Pregunta del architect: «revisa antes si en verdad esto va a corregir nexus y por qué claude
+code sin nexus podría hacerlo bien, no podemos perder algo que posiblemente no estamos viendo».
+Tres verificaciones nuevas, y una conclusión que reordena lo que conviene hacer.
+
+## R1. El brazo «sin NEXUS» no era limpio en 4 de los 5 proyectos
+
+`banco_promesa.py#esconder_nexus` renombra `.nexus/` y `.nexus_preview/`, **y nada más**. El
+`CLAUDE.md` que `nexus-prepare` deja en la raíz del repo (con el bloque NEXUS y la Regla 0, 15
+menciones a NEXUS o al índice) quedó visible para el brazo A en microdemo, agentes, spring_rw
+y jaffle. Eso explica la «fuga de comportamiento» que registré tres veces: el brazo A no
+adivinó que existía un índice, **lo leyó en el CLAUDE.md del repo**, lo buscó, no lo encontró
+(estaba escondido) y siguió con Grep. Consecuencias:
+
+- El brazo A fue «Claude con la Regla 0 pero sin el índice», no «Claude solo». Sus turnos
+  incluyen los intentos fallidos de invocar el índice; su costo está **sobreestimado**.
+- El único proyecto con brazo A limpio es react_rw (prepare no le dejó `CLAUDE.md`, a revisar
+  aparte). Ahí A costó 0,08 / 0,07 / 0,08 USD contra 0,27 / 0,16 / 0,21 de B: **de 2 a 3
+  veces menos**, con la misma exactitud.
+- La dirección de la conclusión se sostiene y se refuerza: en repos chicos, para preguntas de
+  localización, Claude solo es igual de exacto y más barato. Pero la magnitud medida en los
+  otros cuatro proyectos no es confiable y el banco necesita un tercer brazo explícito
+  («Regla 0 sin índice») o esconder también el `CLAUDE.md`.
+
+## R2. Lo que sí es confiable: el costo agregado y de dónde sale
+
+Quince preguntas, brazos que respondieron: A 2,36 USD, 4,6 M tokens, 191 turnos; B 3,93 USD,
+6,1 M tokens, 156 turnos. **B hizo menos turnos y gastó 1,66 veces más.** El sobrecosto de B
+no es trabajo: es contexto por turno (hook de sesión, `CLAUDE.md` global, catálogo de skills:
+las ~94.500 tokens de instrucciones por corrida ya medidas en el EVAL anterior). NEXUS instalado
+hace más cara cada sesión aunque el índice no se use. Este número es el que hay que amortizar.
+
+## R3. Por qué Claude solo lo hizo bien, dicho sin rodeos
+
+Las quince preguntas eran de **localización y conteo** (dónde está X, cuántos puntos de entrada,
+quién llama a Y) sobre repos de 36 a 364 archivos. Grep las contesta en 3 a 20 llamadas. El
+índice fue diseñado para lo que grep no hace: un DWH de 1,17 M tokens, un linaje de datos que
+cruza 800 unidades, el impacto de una tabla en 88 vistas. **El banco midió el índice en el
+régimen donde menos importa.** No es que NEXUS no sirva: es que no se le preguntó lo que sabe.
+
+## R4. Lo que las pruebas produjeron y una sesión suelta no produce (esto es lo que no hay que perder)
+
+| Proyecto | Hallazgos de auditoría | críticos + importantes | Reglas | Decisiones |
+|---|---|---|---|---|
+| microdemo | 4 | 3 | 7 | 0 |
+| agentes | 4 | 2 | 4 | 7 |
+| react_rw | 9 | 4 | 31 | 0 |
+| spring_rw | 6 | 5 | 11 | 6 |
+| jaffle | 3 | 2 | 10 | 3 |
+
+Tres críticos reales que nadie preguntó y que una sesión de «¿dónde está X?» jamás habría
+dicho: el pago que se cobra sin compensación si el envío falla (microdemo), el `jwt.secret`
+hardcodeado y versionado (spring_rw), y una columna documentada que el modelo no produce
+(jaffle). Más 63 reglas de negocio con archivo:línea, 16 decisiones registradas, y la
+identidad de cinco arquitecturas sin perfil (DGS, crewAI, doble API) correcta. **Esa es la
+diferencia entre NEXUS y Claude solo, y el banco no la midió**: midió recuperación, y el
+diferencial está en producción y acumulación.
+
+## R5. Entonces, ¿las correcciones corrigen NEXUS?
+
+Separadas por lo que arreglan:
+
+- **I, N, J, O, M, K, R corrigen la verdad del almacén**, no la utilidad: hoy el índice
+  pierde 878 unidades de datos (61 del plan + 817 de calitp) y todo el grafo de llamadas de
+  Java. Sin esas correcciones, cualquier medición de valor está midiendo un índice roto. Son
+  necesarias, no suficientes, y no cambian que en un repo chico grep gane.
+- **P y L tocan el consumo** (qué comandos ofrece la Regla 0, cómo se muestra el reuso). Son
+  las únicas que podrían mover el número de R2, y **pueden empeorarlo**: si la Regla 0 empuja
+  al modelo a invocar el índice donde grep alcanza, el 1,66x sube. No se aplican sin medir.
+- **Q corrige la fábrica** (artefactos que no parsean). Es la única que protege el valor de R4.
+- **Ninguna corrige el hueco más grande del pipeline**: extract dejó 1 de 29 y 1 de 23 flujos
+  por presupuesto de sesión (M6). La app lo declara honesto («51 comandos sin flujo»), pero el
+  conocimiento de comportamiento no existe para 9 de cada 10 comandos. No está en el DESIGN
+  porque no es un defecto: es una decisión de presupuesto, y hay que tomarla a propósito.
+
+## R6. Lo que recomiendo hacer, en este orden
+
+1. **Arreglar el instrumento antes que el sistema**: `esconder_nexus` esconde también
+   `CLAUDE.md`, y el banco gana un brazo C («Regla 0 sin índice»). Costo: 0 en modelo.
+2. **I y N de inmediato**: recuperan 878 unidades y el grafo de Java; se falsan contra
+   artefactos en disco; no tocan el comportamiento del modelo. Son verdad, no política.
+3. **Antes de P y L, un banco con las preguntas correctas** (~3 USD): clases nuevas
+   C7 «riesgos» (¿qué críticos tiene este flujo?), C8 «decisiones» (¿qué decidimos sobre X y
+   por qué?), C9 «acumulación» (registrar un bug, preguntar en una sesión nueva), C10 «linaje
+   grande» (impacto de una tabla en calitp con sus 817 unidades ya visibles). Con brazo A
+   limpio. Si ahí B no gana, la Regla 0 se acota a repos grandes y preguntas de impacto, y el
+   valor de NEXUS se declara donde está: producción y app, no recuperación.
+4. **Decidir el presupuesto de extract** a propósito: hoy el 90 % del comportamiento no se
+   modela, y ninguna corrección lo cambia.
