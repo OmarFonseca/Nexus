@@ -118,8 +118,18 @@ la sesión nueva no las encuentra.
 | `Nexus_bancos/_nexus_run_scripts/banco_promesa.py` | queda donde está; se le agregan las preguntas de §4 P6 por proyecto | consulta con dos brazos y juez a ciegas |
 
 Después de promover:
-1. Instalar el `.msi` vigente del escritorio (`NEXUS-Desktop-0.1.0.msi`, sha256 que empieza en
-   `04086AE0`). Una app instalada vieja degrada el índice (T-31): esto no es opcional.
+1. **Blocante real, resuelto 2026-09-04 noche**: reinstalar el `.msi` exige elevación interactiva
+   (UAC) que este entorno automatizado no tiene; Windows Installer rechaza el `REINSTALL` de un
+   paquete per-machine sin admin (`1625`, log: "Recache/Reinstall... will require elevation
+   approval"). Verificado con bytes crudos del binario: la app de `Program Files` sigue sin la
+   corrección de hoy (`comandos_sin_camino` ausente), el binario local sí la tiene. **Decisión**:
+   todos los comandos de este plan (`--indexar`, `--simbolos`, `--avisar`) usan
+   `C:/Proyectos_MOFV/nexus-desktop/src-tauri/target/release/app.exe` — el binario que el propio
+   ejecutor compila con `cargo build --release`, sin instalador de por medio. Es la misma versión
+   con la que la app de escritorio ya fue probada hoy (EVAL §14-16). El chequeo de P5 que abre
+   la "app instalada de verdad" queda como verificación **informativa**: si el architect no
+   actualiza `Program Files` a mano, ese chequeo mostrará una versión vieja por esta causa
+   conocida, no por un defecto nuevo — anotarlo así en el registro, no como hallazgo.
 2. Sanidad: `check_indice.py`, `check_lexico.py`, `check-consistency.py`, `check_gates.py`,
    `check_routing.py` en verde; `bench_indice.py` de la app en verde; `indice_consulta.py
    --proyectos` responde. Anotar en el registro la versión de CORE, el commit del framework y el
@@ -171,11 +181,13 @@ los produce guardado en `<id>/03_artefactos.md`:
 
 **P4 · El índice: productor contra almacén.**
 ```
-"C:/Program Files/NEXUS Desktop/app.exe" --indexar C:/Proyectos_MOFV/Nexus_bancos/<id>
+BIN="C:/Proyectos_MOFV/nexus-desktop/src-tauri/target/release/app.exe"
+"$BIN" --indexar C:/Proyectos_MOFV/Nexus_bancos/<id>
 python ~/.claude/nexus/tools/indice_consulta.py --proyectos
 python ~/.claude/nexus/tools/indice_consulta.py --huecos <id>
-"…/app.exe" --simbolos C:/Proyectos_MOFV/Nexus_bancos/<id> | tail -3
+"$BIN" --simbolos C:/Proyectos_MOFV/Nexus_bancos/<id> | tail -3
 ```
+(el binario local, no el de `Program Files`: ver el bloqueo de elevación en §3)
 La tabla que más defectos ha encontrado en este proyecto (§15 del EVAL): **una fila por
 colección, conteo en el artefacto y conteo en la base**. Comandos, caminos, pasos, unidades de
 datos, flujos, reglas, hallazgos, huecos, corridas, símbolos (el CLI contra la tabla), llamadas.
@@ -191,8 +203,9 @@ Registrar por página: líneas de contenido, botón Reindexar presente, texto es
 desbordes en 960/1120/1600, errores de consola; el grafo: qué modos ofrece (datos, código,
 símbolos) y cuántos nodos dibuja; Corridas: que el resumen sea texto de la Tarjeta y no el marco;
 Lo que falta: cada hueco con su comando de cierre. Capturas a `<id>/05_capturas/`. Después,
-**abrir la app instalada de verdad** (no solo Chrome) y confirmar con dos capturas que muestra lo
-mismo: el puente de desarrollo y el IPC de Tauri son dos caminos distintos y ya divergieron una vez.
+**abrir la app instalada de verdad** (no solo Chrome) y comprobar si muestra lo mismo: el puente
+de desarrollo y el IPC de Tauri son dos caminos distintos y ya divergieron una vez. Si difiere y
+la causa es la app vieja de `Program Files` (§3), anotarlo como conocido, no como hallazgo nuevo.
 No edites archivos de `src/` mientras el guion corre: el servidor recarga en caliente y reinicia
 el temporizador del refresco.
 
