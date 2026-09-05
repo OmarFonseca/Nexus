@@ -59,7 +59,7 @@ Cada fase nombra el archivo y la línea que se toca, el cambio, y la falsación 
 Ninguna fase corre el modelo (salvo la falsación de P, ~2 USD): todas se verifican contra
 artefactos que ya existen en disco.
 
-### Fase I · Pérdida muda por esquema (repo: app) · costo en modelo: 0
+### Fase I · Pérdida muda por esquema (repo: app) · costo en modelo: 0 · **HECHA 2026-09-05** (`6be67ec`; react_rw 9, jaffle 5, calitp 817)
 
 **Causa comprobada (C1):** `lectura.rs:174` `Comando.route: Option<String>` rechaza el objeto
 `{method, path}`; `lectura.rs:247-248` `UnidadDato.written_by/read_by: Vec<Arista>` rechazan el
@@ -91,7 +91,7 @@ con el binario actual, verde con el corregido.
 **Falsación:** fixture con 5 comandos, 2 con `route` de tipo inválido a propósito, produce el
 hallazgo «5 en el artefacto, 3 extraídos».
 
-### Fase K · El banco no se rompe por una credencial vieja (repo: banco) · costo: 0
+### Fase K · El banco no se rompe por una credencial vieja (repo: banco) · costo: 0 · **HECHA 2026-09-05** (dentro del paso 1, con brazo C y CLAUDE.md oculto)
 
 **Causa comprobada (C10):** `banco_promesa.py:88` copia una sola vez, sin mirar `expiresAt`.
 
@@ -120,7 +120,7 @@ global, sin agrupar por proyecto.
 
 **Falsación:** un filtro inexistente devuelve el mensaje; `bench_indice.py` gana un caso.
 
-### Fase N · El grafo de llamadas de Java (repo: app) · costo: 0 · NUEVA
+### Fase N · El grafo de llamadas de Java (repo: app) · costo: 0 · **HECHA 2026-09-05** (`59a47dd`; 1.170 llamadas Java en spring_rw, `--usos` 4)
 
 **Causa comprobada (C4):** `simbolos/mod.rs:168-173` `nombre_llamado()` solo lee los campos
 `function` y `callee`; tree-sitter-java expone `name`. Medido: **0 aristas `llama` en todos

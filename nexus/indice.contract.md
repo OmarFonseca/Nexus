@@ -161,6 +161,30 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 
 ---
 
+### 2.2 Formas aceptadas por campo
+
+MAP y AUDIT escriben el mismo campo en más de una forma según el perfil y el proyecto. El
+índice acepta **todas las medidas en repos reales**, y esta tabla es la lista cerrada: un campo
+que aparezca en una forma nueva se agrega aquí antes que en el código, y el detector de
+pérdida (EVAL_cobertura-universal.md, fase J) avisa cuando una colección trae entradas que no
+llegan a la base.
+
+| Artefacto · campo | Formas aceptadas | Medido en |
+|---|---|---|
+| `commands[].command_id` / `id` | cualquiera de los dos; sin ambos, se deriva de `method`+`route`, `action` o `entry_point.file` | eshop, react_rw |
+| `commands[].kind` / `command_kind` | cualquiera de los dos | eshop, microdemo |
+| `commands[].route` | texto `"/x"` · objeto `{method, path}` | react_rw |
+| `commands[].entry_point.line` / `line_start` | cualquiera de los dos | varios |
+| `data_units` | lista · dict `{units: [...], edges, unresolved_references}` | jaffle, calitp |
+| `data_units[].written_by` / `read_by` | objeto `{file, line, rule_id, source_unit, handler_id}` · texto: ruta → `file`, prefijo `DATA:`/`HND:`/`CMD:`/`EP:` → `source_unit` | dwh (objeto), jaffle y calitp (texto) |
+| `findings[].finding_id` / `id` | cualquiera de los dos | eshop |
+| `findings[].title` / `summary` / `description` | el primero presente, en ese orden | eshop |
+| `coverage_ledger.units` | lista · map por id | eshop |
+| `findings[].evidence` | lista · objeto · texto | eshop |
+
+Lo que NO se acepta a propósito: un elemento cuyo `data_unit_id`/`command_id` no se puede ni
+derivar. Se descarta **contando**, y el conteo es un hallazgo de `fuente: indexador`.
+
 ## 3. Reglas de derivación
 
 1. **Derivación total por proyecto.** Reindexar borra todas las filas de ese `project_id` y las

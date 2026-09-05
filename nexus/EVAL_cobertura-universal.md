@@ -868,3 +868,70 @@ Separadas por lo que arreglan:
    valor de NEXUS se declara donde está: producción y app, no recuperación.
 4. **Decidir el presupuesto de extract** a propósito: hoy el 90 % del comportamiento no se
    modela, y ninguna corrección lo cambia.
+
+---
+
+# Pasos 1 y 2 aplicados (2026-09-05): el instrumento, y las fases I y N
+
+## Paso 1 · El instrumento (banco_promesa.py)
+
+1. `esconder_nexus` esconde también `CLAUDE.md` y `CLAUDE.local.md` del repo (R1).
+2. Brazo **C**: configuración normal de NEXUS, sin `.nexus/` ni `CLAUDE.md` del repo. Aísla el
+   costo de la instalación del valor del conocimiento: **B − C es el conocimiento, C − A es el
+   impuesto**.
+3. La credencial del brazo A se revalida en cada corrida (`expiresAt` vencido, `0`, o distinto
+   de la viva: se recopia). Cierra la fase K del DESIGN.
+4. `restaurar` tolera que un hook vuelva a crear `.nexus/` durante la corrida (medido: el
+   `verificador_sessionstart.py` escribió `.nexus/_skills.json` en jaffle durante el brazo A y el
+   rename de vuelta fallaba dejando el repo a medias).
+
+**Tres comprobaciones sobre el aislamiento del brazo A**, hechas con sesiones mínimas:
+
+| Prueba | Resultado |
+|---|---|
+| cwd dentro del home del usuario, config aislada | el modelo SÍ ve el `CLAUDE.md` global (lo carga como memoria de carpeta ancestro) |
+| cwd fuera del home (`C:/Proyectos_MOFV/...`, donde viven los repos del banco), config aislada | **NO** lo ve; `cache_creation` 9.475 tokens contra 35.613 con la config normal |
+| misma pregunta, config normal | SÍ lo ve |
+
+Conclusión: los repos del banco están fuera del home, así que **el brazo A de todas las
+mediciones estuvo limpio del `CLAUDE.md` global**; su única contaminación fue el `CLAUDE.md`
+del repo (R1), ya corregida. Y queda medido el **impuesto de la instalación de NEXUS: unos
+26.000 tokens de contexto por sesión** (35.613 − 9.475), que se cobran aunque no se consulte nada.
+
+**Verificación final del instrumento** (jaffle, Q25, brazos A y C, mismo modelo, 3 turnos cada uno):
+
+| Brazo | Tokens | USD | Intentos de tocar el índice | Repo restaurado |
+|---|---|---|---|---|
+| A (limpio) | 98.955 | 0,027 | 0 | sí |
+| C (instalación sin conocimiento) | 167.352 | 0,039 | 0 | sí |
+
+C/A = 1,69 en tokens con exactamente el mismo trabajo: es el impuesto, medido en una pregunta real.
+
+## Paso 2 · Fases I y N (app, commits `6be67ec` y `59a47dd`)
+
+Falsación primero: los casos nuevos del banco de la app (I9 formas alternas, I10 llamada Java)
+en **rojo** con el binario anterior; después de las correcciones, **verde**, con los ocho casos
+previos intactos.
+
+| Medición en repos reales | Antes | Después |
+|---|---|---|
+| react_rw comandos | 1 | **9** |
+| jaffle datos | 0 | **5** |
+| calitp datos | 0 | **817** (1.916 aristas, todas con archivo y regla) |
+| nexus_dwh datos (no debía cambiar) | 2.068 | 2.068 |
+| eshop comandos (no debía cambiar) | 52 | 52 |
+| datos en toda la máquina | 2.068 | **2.890** |
+| aristas `llama` en `.java`, spring_rw | 0 | **1.170** |
+| aristas `llama` en `.java`, microdemo | 0 | **118** |
+| `--usos spring_rw findUserFeedWithCursor` | 0 llamadores | **4** |
+
+Una tercera forma apareció al medir calitp (`declared_in` y aristas como texto compuesto
+`ruta:línea [REGLA] DATA:unidad`) y se cubrió en la misma fase, parseando ruta, línea, regla y
+unidad del texto en vez de perderlos. Las formas aceptadas quedan listadas en
+`indice.contract.md` §2.2. Gates, pruebas y banco: todo en verde.
+
+## Lo que sigue (paso 3, pendiente de tu aprobación)
+
+El banco con las preguntas que grep no contesta y los tres brazos: riesgos (C7), decisiones (C8),
+acumulación entre sesiones (C9) y linaje grande en calitp con sus 817 unidades ahora visibles
+(C10). Costo estimado: 3 a 4 USD. Es la medición que responde la pregunta de fondo.
