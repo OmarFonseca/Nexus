@@ -884,3 +884,58 @@ Esa es su limitación honesta y por eso el instalador es parte del cierre. Nuevo
 con todo lo de hoy (7,4 MB, sha256 `527250701220FE74`), en el escritorio. Mientras la instalada
 siga siendo v3, cada vez que corra volverá a bajar el índice: **instalarlo es lo que cierra
 T-31.**
+
+---
+
+## 15. El architect miró la app y no le creyó al número (2026-09-04)
+
+> "me llama la atención los parámetros que se muestran dentro del proyecto eshop... Mapa: 0
+> comandos... si eso que se muestra es real, algo está mal."
+
+Tenía razón, y de la peor manera: **el pipeline reportó 52 comandos, el índice guardó 0, y el
+proyecto se declaró `legible: 1`.** Pérdida silenciosa con luz verde.
+
+### 15.1 Los cuatro defectos, todos de la misma familia
+
+| Qué mostraba | Qué había | Causa |
+|---|---|---|
+| Mapa: **0 comandos** | 52 en el artefacto | `let Some(id) = c.command_id.clone() else { continue };` — el mapa escribe `command_kind`, `method` y `route`, **y no escribe `command_id`**. Cincuenta y dos `continue` mudos |
+| Hallazgos: **0** | 5 en `audit.yaml` | mismo patrón: AUDIT escribe `id` y `summary`, la struct exigía `finding_id` y `title` |
+| **Lo que falta: 0** | 51 flujos sin extraer, 2 pendientes, 3 preguntas esperando | la vista de huecos solo miraba datos y perfiles. Era ciega a lo que más falta |
+| `metodo` 467 vs 441 (§12.4) | — | la clave primaria sin la línea |
+
+Los ceros que **sí** eran correctos, verificados uno por uno contra el artefacto: caminos (el mapa
+no produjo `paths`), datos (eshop no tiene SQL), flujos 1 (extract aceptó 1 de 15), reglas 0
+(registry dormido), bugs 0.
+
+### 15.2 Lo que de verdad cierra la familia
+
+Van **cinco apariciones** del mismo defecto y ninguna se detectó sola: hubo que mirar la pantalla
+y desconfiar del número. Arreglar nombres de campo uno por uno no cierra nada, porque el sexto
+caso ya está escrito en algún artefacto que todavía no indexamos.
+
+Construido el **detector genérico**: si el indexador lee una colección con N entradas y extrae 0,
+eso es un hallazgo, sin importar la causa.
+
+```
+`operational_map.commands` tiene 52 entradas en el artefacto y el indexador extrajo 0:
+los nombres de campo no coinciden con lo que espera. El dato existe y no se está viendo.
+```
+
+Y todo descarte pasa a contarse: los `continue` mudos ahora suman y declaran un hallazgo. **Un
+lector que no entiende lo que lee tiene que decirlo.** Descartar contando es una decisión
+visible; descartar callado es el defecto.
+
+### 15.3 Después de la corrección
+
+| | Antes | Ahora |
+|---|---|---|
+| Comandos de eshop | 0 | **52**, con su ruta y su archivo |
+| Hallazgos de eshop | 0 | **5**, con severidad y texto |
+| Lo que falta | 0 | **3 huecos**: 51 flujos sin extraer, 2 pendientes, 3 preguntas sin responder |
+| Comandos en la máquina | 253 | **305** |
+| Hallazgos en la máquina | 130 | **135** |
+
+Banco del indexador: I1 actualizado (el hueco nuevo es correcto y su falsación lo comprueba), y
+**I6b nuevo**: un índice de versión superior queda intacto, que es la guarda de T-31 con su
+propia prueba. Ocho casos, todos verdes.
