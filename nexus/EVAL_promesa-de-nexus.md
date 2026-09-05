@@ -722,3 +722,64 @@ del framework, no del experimento**:
 
 El segundo es el que importa: **un pipeline que no puede entrar en su modo de arranque no sirve
 en ningún repo donde alguien haya abierto una sesión antes**, que son todos los repos reales.
+
+---
+
+## 12. Fase D ejecutada: los símbolos (2026-09-04)
+
+### 12.1 El número que la justifica, medido antes de cablear nada
+
+Módulo `src-tauri/src/simbolos/` con **diez gramáticas tree-sitter compiladas dentro del binario**
+que ya distribuimos: C#, Java, TypeScript, TSX, JavaScript, Python, Go, Rust, Ruby y PHP. Sin
+Node, sin instalación aparte, sin dependencia en runtime. Es la decisión del architect del
+2026-09-04: "no usemos herramientas externas, hay que traer eso a NEXUS".
+
+Sobre eShopOnWeb, el repo donde el escaneo determinista veía **cero**:
+
+| | Objetivo (lo que un parser externo midió) | NEXUS propio |
+|---|---|---|
+| Clases | 239 | **240** |
+| Métodos | 467 | **467** |
+| Interfaces | — | 16 |
+| Total de símbolos | — | **727** |
+| Tiempo | 3,4 s | **0,27 s** |
+| Tokens | 0 | **0** |
+
+El residuo queda declarado por extensión (48 `.cshtml`, 25 hojas de estilo, 25 `.json`, 20
+imágenes): un archivo sin dueño se cuenta, nunca se esconde.
+
+### 12.2 Cableado y medido en los doce proyectos
+
+Esquema **v5** con la tabla `simbolos`, sincronizado en las cuatro copias de B54. Es la **única
+tabla del índice que no sale de `.nexus/`**: la deriva el indexador del código, y por eso ve lo
+que ningún perfil de stack cubre.
+
+Reindexado completo: **25.902 símbolos** en 17,7 segundos (asistente-voz 13.757, wwi 3.374,
+calitp 1.806, el almacén del equipo 720). El buscador pasa a tener 26.646 entradas de esa clase.
+Consulta nueva: `--simbolo <proyecto> <nombre>`, con la coincidencia exacta primero. Probada
+sobre eshop con `CheckoutModel`: seis símbolos con archivo y línea en **573 tokens**.
+
+### 12.3 Un defecto que la corrida destapó, y que no era del parser
+
+Al indexar eshop por primera vez, el proyecto salió **ilegible**: dos artefactos que el pipeline
+había escrito ese mismo día no parseaban.
+
+- `coverage_ledger.yaml` escribió `units` como **mapa**; el indexador esperaba lista.
+- `audit.yaml` escribió `evidence` como **texto plano**; el indexador esperaba lista de objetos.
+
+Es la tercera aparición de la misma familia (§10.3, y las 8 de 12 del 2026-09-02): **los
+artefactos varían en el TIPO de sus campos, y deserializar estricto tira el proyecto entero por
+un solo campo.** Corregido con el patrón que ya existía: `units` se lee como valor crudo y se
+aplana, y `evidence` gana `primera_evidencia()`, que acepta lista, objeto suelto o texto y
+conserva la cita aunque no traiga líneas. Tras el arreglo, eshop es legible y consultable.
+
+Lo que esto dice del proceso: **el productor y el lector del mismo esquema se escribieron por
+separado y nadie los cruzó.** El gate `check_indice.py` compara contrato, tool y fixture, pero no
+puede ver lo que el pipeline realmente escribe. Ese hueco sigue abierto y está declarado en el
+propio gate.
+
+### 12.4 Verificación
+
+23 pruebas del consultor (dos nuevas para `--simbolo`, ambas falsadas: sin la coincidencia exacta
+primero y sin devolver el archivo). Siete del hook. Siete casos del banco del indexador. Los ocho
+gates del framework en verde.
