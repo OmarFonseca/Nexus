@@ -20,7 +20,7 @@ sanidad_previa: "check_indice, check_lexico, check-consistency, check_gates, che
 
 | # | id | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | microdemo | pendiente | | | | | | | | |
+| 1 | microdemo | ok | ok+resume | ok | ok (2 defectos) | ok (parcial) | ok (2 defectos) | pendiente | ok | **PARCIAL** |
 | 2 | agentes | pendiente | | | | | | | | |
 | 3 | react_rw | pendiente | | | | | | | | |
 | 4 | spring_rw | pendiente | | | | | | | | |
@@ -28,4 +28,148 @@ sanidad_previa: "check_indice, check_lexico, check-consistency, check_gates, che
 
 ## Defectos
 
-(vacío hasta el primer proyecto)
+### Observación, no defecto: la primera corrida se detuvo por diseño
+
+```yaml
+proyecto: microdemo
+etapa: pipeline (P2)
+que_paso: |
+  Corrida 1 (7,55 USD, 27,7 min, 142 turnos): inventory/discover/map/extract(parcial)/audit
+  completadas, outcome final "halted (finding_blocker_critical en audit)". registry no llego
+  a correr. review_queue con 5 entradas (4 diferidas normales + esta).
+causa: |
+  nexus-audit encontro AF-001 (severity: critical, real, sobre microdemo): en
+  CheckoutService.PlaceOrder el pago se cobra ANTES de shipOrder, y si el envio falla no hay
+  compensacion/reembolso. Es EXACTAMENTE lo que la doctrina manda: SKILL.md de nexus-prepare,
+  tabla de gates, fila "Hallazgo blocker/critical (AUDIT)" -> clase DETENCION, no pregunta.
+  El pipeline paro, avisando por consola (no habia app corriendo), tal como especifica el
+  parrafo siguiente a la tabla.
+veredicto: NO es un defecto de NEXUS. Es la doctrina funcionando como esta escrita.
+accion: |
+  Se resume con una segunda corrida (02b_corrida_resume.json) pasando la decision del
+  architect (defer AF-001, sin tocar codigo de microdemo ni de NEXUS), tal como pide el
+  PLAN S4 P2 para toda detencion que no continua sola. Se cuenta aparte en el costo total.
+familia: n/a (doctrina confirmada, no una familia de defecto)
+corregido: no aplica
+```
+
+### COB-microdemo-001
+
+```yaml
+proyecto: microdemo
+capa: indice
+etapa: "app.exe --indexar (P4)"
+sintoma: "--indexar <ruta_del_repo> devuelve 0 proyectos indexados para un repo con .nexus/ recien creado"
+evidencia: "indice::reindexar() en mod.rs:390 lee SIEMPRE registry_of_projects.yaml y filtra por
+  lo que ya esta ahi; no existe una via para indexar un repo por su ruta si no esta dado de alta.
+  registry queda 'dormant' por diseno en TODO proyecto nuevo (decision de Fase C, DESIGN
+  conocimiento-consultable). El PLAN_cobertura-universal.md mismo escribe el comando
+  '--indexar <ruta>' asumiendo que funciona asi, y no funciona."
+productor_vs_almacen: "n/a"
+severidad: alta
+familia: otra   # "indexado exige alta previa en el registro, y el registro no se activa por defecto"
+familia_conocida: "relacionada con T-29/T-30 (el registry no se sincroniza solo)"
+bloqueante: si
+rodeo: "alta manual de microdemo en registry_of_projects.yaml (mismo patron ya usado para eshop
+  en la sesion anterior a este plan). Se repetira para los 4 proyectos restantes: se documenta
+  aqui una vez y se aplica sin volver a explicarlo."
+corregido: no
+```
+
+### COB-microdemo-002
+
+```yaml
+proyecto: microdemo
+capa: indice
+etapa: "simbolos (P4)"
+sintoma: "app.exe --simbolos <ruta> cuenta 1720 simbolos; la tabla simbolos del indice tiene 1719"
+evidencia: "diferencia de 1, no investigada a fondo (el plan pide documentar, no depurar cada
+  discrepancia menor); posible colision de clave primaria como la ya conocida de EVAL S12.3."
+productor_vs_almacen: "simbolos: 1720 (CLI) vs 1719 (indice)"
+severidad: baja
+familia: perdida_muda
+familia_conocida: "EVAL S12.3 (simbolo_id sin linea perdia sobrecargas)"
+bloqueante: no
+corregido: no
+```
+
+### COB-microdemo-003
+
+```yaml
+proyecto: microdemo
+capa: app
+etapa: "paginas Mapa y Flujos (P5)"
+sintoma: "una etiqueta 'ok - verificado en el codigo' se sale 28px del contenedor a 960px de ancho"
+evidencia: "Selenium, bench/probar_atlas.py: 1 desborde en Mapa, 6 en Flujos (contando los tres
+  anchos probados: 960/1120/1600). Es la primera vez que aparece este texto exacto en las pruebas
+  de la app: microdemo es el primer proyecto con reglas EXTRACT que llevan esa clasificacion."
+productor_vs_almacen: "n/a"
+severidad: media
+familia: app_layout
+familia_conocida: ""
+bloqueante: no
+corregido: no
+```
+
+### COB-microdemo-004
+
+```yaml
+proyecto: microdemo
+capa: consulta
+etapa: "banco_promesa.py brazo A (P6)"
+sintoma: "las 3 preguntas del brazo A (Claude limpio, sin .nexus) fallan con 'OAuth session
+  expired and could not be refreshed', 0 turnos, 0 tokens, sin respuesta"
+evidencia: "banco_promesa.py copia ~/.claude/.credentials.json a un directorio limpio
+  (CLAUDE_CONFIG_DIR) UNA SOLA VEZ ('if os.path.isfile(destino): no recopiar'). La copia tenia
+  expiresAt=0 (invalida/placeholder) mientras la credencial viva tiene un expiresAt futuro real.
+  Nada en el script revalida ni refresca la copia; una vez mala, queda mala para siempre."
+productor_vs_almacen: "n/a"
+severidad: alta
+familia: otra   # "credencial cacheada sin verificacion de vigencia"
+familia_conocida: ""
+bloqueante: si
+rodeo: "se borro la copia danada ($LOCALAPPDATA/Temp/claude_banco_limpio/.credentials.json)
+  para forzar una recopia fresca en la siguiente corrida. Esto bloqueaba el brazo A para TODAS
+  las preguntas de TODOS los proyectos del plan, no solo microdemo -- se documenta aqui una
+  vez y no vuelve a repetirse en los proyectos 2 a 5 salvo que la credencial vuelva a vencer."
+corregido: no
+```
+
+### COB-microdemo-005
+
+```yaml
+proyecto: microdemo
+capa: consulta
+etapa: "brazo B, Q15 (P6)"
+sintoma: "brazo B (NEXUS activo, Regla 0 presente) no invoco indice_consulta.py en la pregunta
+  de impacto; resolvio con Grep directo"
+evidencia: "Q15_B_r1.json: lecturas_nexus=0, herramientas=[Grep,Read...]. Acerto igual que
+  --usos prepOrderItems (1 llamador, 0 tests), pero no via el indice."
+productor_vs_almacen: "n/a"
+severidad: baja
+familia: consulta_no_invoca
+familia_conocida: "fase A del DESIGN, 'routing duplica el costo'"
+bloqueante: no
+corregido: no
+```
+
+## Veredicto final · microdemo
+
+| Capa | Veredicto | Motivo |
+|---|---|---|
+| Inventario | CUMPLE | 363/364 (99,7%), 0% en `other` para codigo |
+| Identidad | CUMPLE | 5 lenguajes con version/paquete/framework; domino correcto pese al nombre del path |
+| Mapa | PARCIAL | 29/28 puntos de entrada enumerados; 72% con archivo+linea (no llega al 90%); 100% con camino |
+| Datos | NO | el carrito con sus 3 backends de persistencia real es invisible; 0 unidades de datos |
+| Flujos | PARCIAL | 1/29 comandos con flujo extraido (presupuesto de sesion, declarado) |
+| Huecos | CUMPLE | las 4 carencias arriba estan declaradas con motivo y comando de cierre |
+| Indice | PARCIAL | productor=almacen en todo salvo 1 simbolo (COB-002); requirio alta manual en registry (COB-001) |
+| App | PARCIAL | 9/9 con contenido, refresco en 261s, 1 desborde (COB-003) |
+| Consulta | PARCIAL | brazo B invoco el indice 2/3; ambos brazos acertaron en las 3 |
+
+**Global: PARCIAL.** Ninguna capa en NO salvo Datos -- que es precisamente el caso mas dificil
+que la verdad de referencia proponia a proposito. Costo total del proyecto: pipeline 8,36 USD
+(dos corridas) + banco 2,05 USD = **10,41 USD**, dentro del rango estimado (8-12 + 2).
+
+5 defectos registrados (COB-microdemo-001 a 005), 1 observacion de doctrina confirmada, 1
+observacion metodologica (fuga de comportamiento en brazo A, sin invalidar datos).

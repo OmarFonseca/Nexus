@@ -261,6 +261,26 @@ projects:
     - python-airflow
     mode: profile
     note: 'run3, corrida de confirmacion (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos, 52 modelos SCD2 (eran 149), 13 fuentes externas + 205 ubicaciones de almacenamiento (eran 33 mezcladas); run1 y run2 conservadas en .nexus_run1/ y .nexus_run2/'
+  - project_id: microdemo
+    repo_root: "C:/Proyectos_MOFV/Nexus_bancos/microdemo"
+    registered_at: "2026-09-05"
+    last_inventory_hash: b9a978db9e01f4ad3dca9494a22cb9edc17548fe
+    last_seen: "2026-09-05"
+    last_nexus_action: audit
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done
+      discover: done
+      map: done
+      extract: partial          # 1/29 flujos (checkout, el mas critico)
+      audit: done                # AF-001 critical, decidido defer por el architect
+      registry: dormant
+    stack_profiles_applied:
+      - python-flask
+      - python
+    mode: cognitive_degradation  # Go/Java/CSharp/JS-grpc sin perfil, mapeados por cognicion HVP
+    note: "alta manual para PLAN_cobertura-universal.md: --indexar exige registry_of_projects.yaml
+      y registry queda dormant por diseno (bloqueante documentado en EVAL_cobertura-universal.md)"
   - project_id: eshop
     repo_root: "C:/Proyectos_MOFV/Nexus_bancos/eshop"
     registered_at: "2026-09-04"
