@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 6
+schema_version: 7
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -77,7 +77,8 @@ CREATE TABLE caminos (
 
 CREATE TABLE pasos (
   project_id TEXT, path_id TEXT, orden INTEGER, node TEXT, kind TEXT, file TEXT, line INTEGER,
-  dispatch TEXT, conditional INTEGER
+  dispatch TEXT, conditional INTEGER,
+  etiqueta TEXT   -- v7: el nombre del paso cuando `step` viene como texto (flujos de UI)
 );  -- v2: la secuencia de cada camino, para dibujar el grafo de codigo (nodo = comando, handler,
     -- validador, resultado; arista = dos pasos consecutivos; dispatch dynamic = hipotesis)
 
@@ -174,6 +175,7 @@ llegan a la base.
 | `commands[].command_id` / `id` | cualquiera de los dos; sin ambos, se deriva de `method`+`route`, `action` o `entry_point.file` | eshop, react_rw |
 | `commands[].kind` / `command_kind` | cualquiera de los dos | eshop, microdemo |
 | `commands[].route` | texto `"/x"` · objeto `{method, path}` | react_rw |
+| `paths[].sequence[].step` | entero (el orden en el camino) · texto (el nombre del paso en un flujo de UI: va a `pasos.etiqueta` y el orden es la posición) | react_rw |
 | `commands[].entry_point.line` / `line_start` | cualquiera de los dos | varios |
 | `data_units` | lista · dict `{units: [...], edges, unresolved_references}` | jaffle, calitp |
 | `data_units[].written_by` / `read_by` | objeto `{file, line, rule_id, source_unit, handler_id}` · texto: ruta → `file`, prefijo `DATA:`/`HND:`/`CMD:`/`EP:` → `source_unit` | dwh (objeto), jaffle y calitp (texto) |
@@ -234,7 +236,7 @@ defecto a escala de equipo.
 
 `meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
 inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código) ·
-**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2). Si la app abre un indice cuya version no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
+**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2) · **7** (2026-09-05, columna `pasos.etiqueta`: un flujo de UI nombra sus pasos en vez de numerarlos; con `step` tipado como entero, un solo paso textual tumbaba el camino entero, 11 -> 0 en react_rw). Si la app abre un indice cuya version no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.
 
 ---

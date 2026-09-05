@@ -73,6 +73,23 @@ class TestConsultas(Base):
         for r in d["resultados"]:
             self.assertIn("repo_hash_indexado", r, "cada resultado lleva su ancla")
 
+    def test_T2c_buscar_dice_clases_y_quien_no_tiene_datos(self):
+        """Q30 (2026-09-05): 54 coincidencias, ninguna `dato`, y la sesion reintento 4 veces.
+        La salida tiene que decir que clases hay por proyecto y que proyecto no tiene datos."""
+        d, rc, _ = self.correr("--buscar", "normaliza texto")
+        self.assertEqual(rc, 0)
+        self.assertIn("clases", d)
+        for pid in d["proyectos"]:
+            self.assertIn(pid, d["clases"])
+            self.assertEqual(sum(d["clases"][pid].values()), d["proyectos"][pid])
+        con = sqlite3.connect(self.ruta)
+        con_datos = {r[0] for r in con.execute("SELECT DISTINCT project_id FROM datos")}
+        con.close()
+        esperado = sorted(p for p in d["proyectos"] if p not in con_datos)
+        self.assertEqual(d.get("sin_datos_modelados", []), esperado)
+        if esperado:
+            self.assertIn("ir al codigo", d["aviso_datos"])
+
     def test_T3_excepto_excluye(self):
         d, _, _ = self.correr("--buscar", "normaliza texto", "--excepto", "almacen")
         self.assertTrue(d["ok"])

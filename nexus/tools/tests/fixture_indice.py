@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 6
+SCHEMA = 7
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -43,7 +43,7 @@ CREATE TABLE caminos (
   PRIMARY KEY (project_id, path_id));
 CREATE TABLE pasos (
   project_id TEXT, path_id TEXT, orden INTEGER, node TEXT, kind TEXT, file TEXT, line INTEGER,
-  dispatch TEXT, conditional INTEGER);
+  dispatch TEXT, conditional INTEGER, etiqueta TEXT);
 CREATE TABLE bugs (
   project_id TEXT, bug_id TEXT, titulo TEXT, estado TEXT, severidad TEXT, origen TEXT,
   componente TEXT, familia TEXT, ref_externa TEXT, ref_fix TEXT, fix_sha TEXT,
@@ -220,7 +220,7 @@ def construir(destino):
                 "'CMD:http:POST /etl/run','EXPLICITA',9,0)")
     for i, (n, k) in enumerate([("CMD:http:POST /etl/run", "command"), ("VAL:RunEtlRequest", "validator"),
                                 ("HND:EtlJobService.submit", "handler")], 1):
-        con.execute("INSERT INTO pasos VALUES ('almacen','PATH:http:POST /etl/run:submit',?,?,?,NULL,NULL,'static',0)", (i, n, k))
+        con.execute("INSERT INTO pasos VALUES ('almacen','PATH:http:POST /etl/run:submit',?,?,?,NULL,NULL,'static',0,NULL)", (i, n, k))
 
     # busqueda: el indexador normaliza (contrato 3.5). Aca se replica a mano para el fixture.
     for u in UNIDADES:

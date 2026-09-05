@@ -43,7 +43,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 6
+SCHEMA_ESPERADO = 7
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -157,6 +157,24 @@ def cmd_buscar(con, a):
             "       p.nombre AS proyecto, p.repo_hash_indexado, p.commits_adelante",
             "SELECT b.project_id, COUNT(*)") + " GROUP BY b.project_id",
         tuple(params)).fetchall())
+    # Que CLASES coinciden por proyecto, y si el proyecto tiene datos modelados o no. Medido el
+    # 2026-09-05 (EVAL_verificacion-correcciones.md, Q30): una sesion pregunto por la tabla
+    # `articles`, --buscar devolvio 54 coincidencias (todas simbolos y caminos, ninguna `dato`
+    # porque el proyecto no tenia unidades de datos), y la sesion repitio la misma consulta
+    # cuatro veces antes de rendirse. La respuesta era correcta e inutil: no decia que lo que
+    # buscaba no existia en el indice. Ahora lo dice.
+    clases = {}
+    for pid, clase, n in con.execute(
+            "\n".join(sql).replace(
+                "SELECT b.project_id, b.clase, b.id, b.path, b.texto,\n"
+                "       p.nombre AS proyecto, p.repo_hash_indexado, p.commits_adelante",
+                "SELECT b.project_id, b.clase, COUNT(*)") + " GROUP BY b.project_id, b.clase",
+            tuple(params)).fetchall():
+        clases.setdefault(pid, {})[clase] = n
+    con_datos = {r[0] for r in con.execute(
+        "SELECT DISTINCT project_id FROM datos WHERE project_id IN (%s)"
+        % ",".join("?" * len(conteo)), tuple(conteo)).fetchall()} if conteo else set()
+    sin_datos = sorted(p for p in conteo if p not in con_datos)
 
     if a.por_proyecto:
         sql.append("ORDER BY b.project_id, rank")
@@ -181,9 +199,15 @@ def cmd_buscar(con, a):
     salida = {"ok": True, "consulta": a.buscar, "normalizada": consulta,
               "n": len(f), "n_total": sum(conteo.values()),
               "proyectos": dict(sorted(conteo.items(), key=lambda kv: -kv[1])),
+              "clases": clases,
               "resultados": f,
               "aviso": "pistas con ancla, no evidencia: verificar en el codigo del proyecto "
                        "origen antes de reusar (CORE 12.5)"}
+    if sin_datos:
+        salida["sin_datos_modelados"] = sin_datos
+        salida["aviso_datos"] = ("estos proyectos no tienen unidades de datos en el indice: para "
+                                 "linaje de una tabla (quien la escribe, quien la lee) el indice no "
+                                 "tiene la respuesta; ir al codigo, no repetir la busqueda")
     if ocultos:
         salida["proyectos_sin_mostrar"] = ocultos
         salida["como_verlos"] = "--por-proyecto 3"
