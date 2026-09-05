@@ -176,6 +176,7 @@ llegan a la base.
 | `commands[].kind` / `command_kind` | cualquiera de los dos | eshop, microdemo |
 | `commands[].route` | texto `"/x"` · objeto `{method, path}` | react_rw |
 | `paths` | lista · mapa nombre → camino (`paths: {pipeline_principal: {...}}`; sin `path_id`, el id es `PATH:<nombre>`) | asistente-voz |
+| `drift_events[].file_drift.changed` | lista de archivos · entero (conteo, cuando el sentinel resume un lote grande) | asistente-voz |
 | `paths[].sequence[].step` | entero (el orden en el camino) · texto (el nombre del paso en un flujo de UI: va a `pasos.etiqueta` y el orden es la posición) | react_rw |
 | `commands[].entry_point.line` / `line_start` | cualquiera de los dos | varios |
 | `data_units` | lista · dict `{units: [...], edges, unresolved_references}` | jaffle, calitp |
