@@ -808,3 +808,45 @@ máquina: **26.879 símbolos, 534 de ellos rutas**.
 23 pruebas del consultor (dos nuevas para `--simbolo`, ambas falsadas: sin la coincidencia exacta
 primero y sin devolver el archivo). Siete del hook. Siete casos del banco del indexador. Los ocho
 gates del framework en verde.
+
+---
+
+## 13. Fase E ejecutada: quién usa qué, y qué tests lo cubren (2026-09-04)
+
+Con solo los símbolos, el índice decía **dónde** está algo. La mitad del objetivo 2 del architect
+es la otra: *"tocar aquí, ¿qué se rompe allá? ¿Qué tests cubren esto?"*.
+
+Tabla `llamadas` (esquema **v6**) con tres tipos, y la confianza en cada arista, sin promediar:
+
+| Tipo | Qué es | Confianza | Por qué |
+|---|---|---|---|
+| `importa` | un `using` o un `import` | **EXPLICITA** | la gramática lo da sin ambigüedad |
+| `llama` | una invocación resuelta por nombre | **INFERIDA** | tree-sitter no sabe a qué implementación apunta; decir lo contrario sería mentir |
+| `prueba` | un archivo de test que menciona un símbolo | **INFERIDA** | se detecta por convención de ruta o de nombre, sin ejecutar nada |
+
+Indexadas en los doce proyectos: **179.749 aristas** (108.499 llamadas, 37.597 de prueba, 33.653
+imports), en 27 segundos.
+
+### 13.1 El criterio, verificado sobre el repo nuevo
+
+`--usos eshop GetOrCreateBasketForUser`, en **512 tokens**:
+
+- **definido en** dos lugares, y los dos importan: la implementación
+  (`BasketViewModelService.cs:28`) y la interfaz (`IBasketViewModelService.cs:8`)
+- **lo usan** 4 sitios con su línea (`Checkout.cshtml.cs:75` y `:80`, `Index.cshtml.cs:30` y `:62`)
+- **usa a** 3 símbolos
+- **tests que lo cubren: 0**
+
+Ese cero se verificó antes de darlo por bueno: ningún archivo bajo `tests/` menciona ese método.
+Es verdad, no un falso negativo. Contrastado con uno que sí tiene cobertura,
+`--usos eshop TransferBasketAsync` devuelve **4 tests con el nombre del caso y su línea**
+(`TransferBasket.cs:46`, `:65`, `:85`, `:101`).
+
+Un símbolo sin cobertura **lo dice** en vez de callarlo, que es lo que separa un hueco declarado
+de uno silencioso.
+
+### 13.2 Verificación
+
+25 pruebas del consultor (dos nuevas para `--usos`, falsadas: mezclar los tests con los
+llamadores, y perder el aviso de "sin cobertura"). Siete del hook. Siete casos del banco del
+indexador. Los ocho gates en verde.
