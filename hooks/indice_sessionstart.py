@@ -95,7 +95,31 @@ def indexado(tool, pid):
     return True, (d.get("proyecto") or {}).get("commits_adelante")
 
 
-def texto(pid, adelante):
+def que_tiene(pid):
+    """(n_datos, n_simbolos) del proyecto, leidos directo del indice.
+
+    Deciden que comandos ofrece la regla. Medido el 2026-09-05: ofrecer ejemplos de
+    `DATA:esquema.tabla` a un proyecto con cero unidades de datos, y no ofrecer `--usos` a uno
+    lleno de codigo, es lo que dejo las 15 preguntas del banco en Grep (EVAL C2). Si el indice
+    no se puede leer, se devuelven ceros y la regla queda con lo generico: nunca se inventa.
+    """
+    ruta = os.path.join(raiz_framework(), "nexus", ".indice", "indice.sqlite")
+    if not os.path.isfile(ruta):
+        return 0, 0
+    try:
+        import sqlite3
+        con = sqlite3.connect("file:%s?mode=ro" % ruta.replace("?", "%3f"), uri=True)
+        try:
+            n_d = con.execute("SELECT COUNT(*) FROM datos WHERE project_id = ?", (pid,)).fetchone()[0]
+            n_s = con.execute("SELECT COUNT(*) FROM simbolos WHERE project_id = ?", (pid,)).fetchone()[0]
+            return n_d, n_s
+        finally:
+            con.close()
+    except Exception:
+        return 0, 0
+
+
+def texto(pid, adelante, n_datos=0, n_simbolos=0):
     """El texto es imperativo y con ejemplo a proposito.
 
     Medido el 2026-09-04 (fase A): con una version que solo DESCRIBIA la via ("consultalo antes
@@ -112,12 +136,22 @@ def texto(pid, adelante):
         "antes de Grep/Glob/Read:",
         "  - que se rompe si cambio X / quien usa X / de que depende X",
         "  - donde esta X / en que archivo se define o se carga X",
-        "  - que sabemos de la tabla X / que reglas tiene",
+        ] + (["  - que sabemos de la tabla X / que reglas tiene"] if n_datos else []) + [
         "  - que NO sabemos todavia de este proyecto",
         "",
         "Comandos (copialos tal cual, ya llevan el proyecto):",
-        "  python ~/.claude/nexus/tools/indice_consulta.py --impacto %s \"DATA:esquema.tabla\"" % pid,
-        "  python ~/.claude/nexus/tools/indice_consulta.py --tabla %s \"DATA:esquema.tabla\"" % pid,
+        # Los comandos se eligen por lo que el proyecto TIENE. Medido el 2026-09-05
+        # (EVAL_cobertura-universal.md C2): la regla ofrecia solo comandos de tablas, y las
+        # 15 preguntas del banco eran de codigo -- ninguna tenia aca el comando que la
+        # responde, asi que las 15 terminaron en Grep. Una regla que recomienda la
+        # herramienta equivocada no se obedece: se ignora.
+        ] + ([
+            "  python ~/.claude/nexus/tools/indice_consulta.py --impacto %s \"DATA:esquema.tabla\"" % pid,
+            "  python ~/.claude/nexus/tools/indice_consulta.py --tabla %s \"DATA:esquema.tabla\"" % pid,
+        ] if n_datos else []) + ([
+            "  python ~/.claude/nexus/tools/indice_consulta.py --usos %s NombreDeLaFuncion" % pid,
+            "  python ~/.claude/nexus/tools/indice_consulta.py --simbolo %s NombreDeLaClase" % pid,
+        ] if n_simbolos else []) + [
         "  python ~/.claude/nexus/tools/indice_consulta.py --buscar \"terminos sueltos\"",
         "  python ~/.claude/nexus/tools/indice_consulta.py --huecos %s" % pid,
         "",
@@ -154,7 +188,8 @@ def main():
             _ev(repo, "routing_indice", "precondition_absent",
                 motivo="proyecto no esta en el indice", project_id=pid)
             sys.exit(0)
-        ctx = texto(pid, adelante)
+        n_datos, n_simbolos = que_tiene(pid)
+        ctx = texto(pid, adelante, n_datos, n_simbolos)
         if len(ctx) > PRESUPUESTO_CHARS:
             ctx = ctx[:PRESUPUESTO_CHARS]
         _ev(repo, "routing_indice", "fired", project_id=pid, chars=len(ctx),

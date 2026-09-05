@@ -297,6 +297,19 @@ visible para el architect en la Profile Review Session.
 
 **5.2 — Atomic write** a `.nexus_preview/{project,architecture,project_profile}.yaml`.
 
+**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
+arriba **se ejecuta**, no se lee:
+
+```
+python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo project_profile
+```
+
+Código distinto de 0 → **halt**, con la línea del error en la Tarjeta. El comando y su salida
+van en el `objective_check`. Nació el 2026-09-05: el `inventory.yaml` de crewAI-examples salió
+con una lista separada de su clave, YAML inválido, y dejó el proyecto entero ilegible para el
+índice sin que ninguna verificación declarada lo notara (EVAL_cobertura-universal.md C6).
+
+
 **5.3 — UPDATE del ledger.** Unclassified resueltos -> kind. Módulos con estructura
 clara -> `understanding: modeled_partial`.
 

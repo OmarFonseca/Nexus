@@ -365,6 +365,19 @@ crear units `command`/`command_path`; subir units estructurales tocadas a
 `_state.yaml` -> `pipeline.map.status = review_pending`; backup antes. **7.5** Log +
 engram. Liberar lock.
 
+**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
+arriba **se ejecuta**, no se lee:
+
+```
+python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo operational_map
+```
+
+Código distinto de 0 → **halt**, con la línea del error en la Tarjeta. El comando y su salida
+van en el `objective_check`. Nació el 2026-09-05: el `inventory.yaml` de crewAI-examples salió
+con una lista separada de su clave, YAML inválido, y dejó el proyecto entero ilegible para el
+índice sin que ninguna verificación declarada lo notara (EVAL_cobertura-universal.md C6).
+
+
 **7.6 — STOP — Map Review Session.** Reportar el map + summary.md. Architect valida
 criticality ranking, decide sobre orphans, aprueba `pending_completion`, y responde
 `approve | reject_with_feedback | request_changes`.

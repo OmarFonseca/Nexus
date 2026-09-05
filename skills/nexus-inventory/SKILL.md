@@ -412,6 +412,19 @@ canónico para el coverage_view (CORE §15, G1). Validar contra schema.
 **4.5 — _state.yaml** — `pipeline.inventory.status = done`, `last_run_hash`,
 `decisions[]` append. Backup de `_state.yaml` antes de modificar (CORE §17).
 
+**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
+arriba **se ejecuta**, no se lee:
+
+```
+python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory
+```
+
+Código distinto de 0 → **halt**, con la línea del error en la Tarjeta. El comando y su salida
+van en el `objective_check`. Nació el 2026-09-05: el `inventory.yaml` de crewAI-examples salió
+con una lista separada de su clave, YAML inválido, y dejó el proyecto entero ilegible para el
+índice sin que ninguna verificación declarada lo notara (EVAL_cobertura-universal.md C6).
+
+
 ### Fase 5 — Validación de exhaustividad + Report
 
 **5.1 — Gate duro.** `count(árbol post-exclusiones) == count(inventory.yaml#files)`.

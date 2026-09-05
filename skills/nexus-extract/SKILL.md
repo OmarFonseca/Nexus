@@ -358,6 +358,19 @@ DEBE parsear con un loader YAML estándar — si no parsea, la extracción no es
 **7.4 — Atomic write** `.nexus_preview/flows.yaml` (UPDATE si el flow ya existía; Flow
 Revision System — no sobrescribe, marca `_superseded_by`).
 
+**Validación mecánica del artefacto (obligatoria, antes del `rename`).** El paso «validar» de
+arriba **se ejecuta**, no se lee:
+
+```
+python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo flows
+```
+
+Código distinto de 0 → **halt**, con la línea del error en la Tarjeta. El comando y su salida
+van en el `objective_check`. Nació el 2026-09-05: el `inventory.yaml` de crewAI-examples salió
+con una lista separada de su clave, YAML inválido, y dejó el proyecto entero ilegible para el
+índice sin que ninguna verificación declarada lo notara (EVAL_cobertura-universal.md C6).
+
+
 **7.4b — Intent flows del seed (eje B — CORE §10.9).** Si el `flows.yaml` existente trae flujos en
 **forma lista** con `origin: bootstrap_intent` (seed greenfield promovido) — schema incompatible con el
 mapping keyed-by-slug de EXTRACT — **NO sobrescribir ni descartar** (Regla 7): moverlos verbatim a la

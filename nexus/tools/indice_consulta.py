@@ -147,16 +147,47 @@ def cmd_buscar(con, a):
     if a.excepto:
         sql.append("AND b.project_id != ?")
         params.append(a.excepto)
-    sql.append("ORDER BY rank LIMIT ?")
-    params.append(a.limite)
-    f, err = filas(con, "\n".join(sql), tuple(params))
-    if err:
-        return err, 1
-    proyectos = sorted({r["project_id"] for r in f})
-    return {"ok": True, "consulta": a.buscar, "normalizada": consulta,
-            "n": len(f), "proyectos": proyectos, "resultados": f,
-            "aviso": "pistas con ancla, no evidencia: verificar en el codigo del proyecto "
-                     "origen antes de reusar (CORE 12.5)"}, 0
+    # El recuento por proyecto sale de TODAS las coincidencias, no de la pagina que se
+    # devuelve. Medido el 2026-09-05 (EVAL_cobertura-universal.md C3): "JWT" tenia 32 hits en
+    # tres proyectos y los 10 primeros eran todos de uno solo; los otros dos quedaban
+    # invisibles, que es justo lo contrario de la promesa de reuso entre proyectos.
+    conteo = dict(con.execute(
+        "\n".join(sql).replace(
+            "SELECT b.project_id, b.clase, b.id, b.path, b.texto,\n"
+            "       p.nombre AS proyecto, p.repo_hash_indexado, p.commits_adelante",
+            "SELECT b.project_id, COUNT(*)") + " GROUP BY b.project_id",
+        tuple(params)).fetchall())
+
+    if a.por_proyecto:
+        sql.append("ORDER BY b.project_id, rank")
+        f, err = filas(con, "\n".join(sql), tuple(params))
+        if err:
+            return err, 1
+        recortado, vistos = [], {}
+        for r in f:
+            pid = r["project_id"]
+            if vistos.get(pid, 0) < a.por_proyecto:
+                vistos[pid] = vistos.get(pid, 0) + 1
+                recortado.append(r)
+        f = recortado
+    else:
+        sql.append("ORDER BY rank LIMIT ?")
+        params.append(a.limite)
+        f, err = filas(con, "\n".join(sql), tuple(params))
+        if err:
+            return err, 1
+
+    ocultos = sorted(p for p in conteo if p not in {r["project_id"] for r in f})
+    salida = {"ok": True, "consulta": a.buscar, "normalizada": consulta,
+              "n": len(f), "n_total": sum(conteo.values()),
+              "proyectos": dict(sorted(conteo.items(), key=lambda kv: -kv[1])),
+              "resultados": f,
+              "aviso": "pistas con ancla, no evidencia: verificar en el codigo del proyecto "
+                       "origen antes de reusar (CORE 12.5)"}
+    if ocultos:
+        salida["proyectos_sin_mostrar"] = ocultos
+        salida["como_verlos"] = "--por-proyecto 3"
+    return salida, 0
 
 
 def cmd_tabla(con, a):
@@ -422,6 +453,8 @@ def main(argv=None):
     ap.add_argument("--familia", metavar="TEXTO", help="con --bugs: filtra por familia de causa")
     ap.add_argument("--abiertos", action="store_true", help="con --bugs: solo los que no cerraron")
     ap.add_argument("--limite", type=int, default=10, help="con --buscar y --bugs (default 10)")
+    ap.add_argument("--por-proyecto", type=int, default=0,
+                   help="los N mejores de CADA proyecto, en vez de los N mejores globales")
     a = ap.parse_args(argv)
 
     con, err = abrir()
