@@ -850,3 +850,37 @@ de uno silencioso.
 25 pruebas del consultor (dos nuevas para `--usos`, falsadas: mezclar los tests con los
 llamadores, y perder el aviso de "sin cobertura"). Siete del hook. Siete casos del banco del
 indexador. Los ocho gates en verde.
+
+---
+
+## 14. Fase F ejecutada: la app al día (2026-09-04)
+
+### 14.1 Lo que el architect pidió desde el principio
+
+| Pedido | Construido |
+|---|---|
+| "que se actualice automáticamente cada 5 min" | el atlas relee el índice cada 5 minutos con la ventana abierta, y muestra la hora del último refresco |
+| "que el botón de reindexar esté siempre presente" | está en la barra del atlas, en las nueve páginas. Reindexa **solo ese proyecto**: desde el atlas es lo que se está mirando, y reindexar los doce cuesta veinte veces más para responder lo mismo |
+| Los avisos del pipeline (fase C) | banda arriba de todo, solo si hay avisos sin leer. "Entendido" los marca sin borrarlos: por qué se detuvo el pipeline es justo lo que uno vuelve a mirar |
+
+Cinco minutos tiene una razón medida: una corrida del pipeline tarda del orden de veinte minutos
+(23,8 sobre eShopOnWeb), así que cinco alcanza para ver avanzar el conocimiento sin releer una
+base de decenas de miles de filas todo el tiempo.
+
+### 14.2 Un riesgo que la sesión destapó, y por qué la fase F lo cierra
+
+A mitad de la fase E el índice apareció de golpe en **v3** y las consultas empezaron a fallar. La
+causa, verificada: **la app instalada en `Program Files` era v3, corrió, encontró un índice v6 y
+lo trató como "versión distinta"**, bajando la versión. Las 26.879 filas de símbolos seguían ahí,
+pero una versión vieja no conoce las tablas nuevas: ni las borra ni las declara, y el consultor
+se niega a leer un esquema que no reconoce.
+
+Construida la guarda: **el indexador no toca un índice cuya versión sea mayor que la suya** y lo
+dice con el camino a seguir. Reconstruir hacia adelante es correcto y barato; hacia atrás es
+destruir lo que otra versión ya derivó.
+
+Falsada contra la app instalada real: **la guarda no la frena**, porque vive en el binario nuevo.
+Esa es su limitación honesta y por eso el instalador es parte del cierre. Nuevo `.msi` construido
+con todo lo de hoy (7,4 MB, sha256 `527250701220FE74`), en el escritorio. Mientras la instalada
+siga siendo v3, cada vez que corra volverá a bajar el índice: **instalarlo es lo que cierra
+T-31.**
