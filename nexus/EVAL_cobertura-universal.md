@@ -673,3 +673,105 @@ proyectos") -- amerita una segunda medicion con mas conceptos antes de la fase H
    en silencio con "0 proyectos indexados".
 5. Familia 4 (desborde) -- cosmetico, bajo costo de arreglo, bajo impacto.
 6. Familia 7 -- arreglar solo si el banco se vuelve a usar como herramienta de medicion.
+
+---
+
+# Comprobacion de causas (2026-09-05, tras cerrar los 5 proyectos)
+
+El plan documento sintomas. Esta seccion COMPRUEBA cada causa contra codigo y artefactos, con
+un experimento que la confirme o la refute. Donde mi registro anterior estaba equivocado, se
+corrige aqui y no se borra.
+
+## C1. Perdida muda por esquema (familia 2) -- CONFIRMADA por falsacion, con una correccion
+
+**Experimento**: copiar los `.nexus/` reales de react_rw y jaffle a repos temporales, reescribir
+el campo sospechoso en la forma que la struct espera, indexar, comparar.
+
+| Copia | Cambio | Antes | Despues |
+|---|---|---|---|
+| react_rw | `route: {method, path}` -> `route: "METHOD PATH"` (string) | comandos 1 | **comandos 9** |
+| jaffle | `written_by: ["archivo"]` -> `written_by: [{file: "archivo"}]` (objeto) | datos 0 | **datos 5** |
+
+Ambas hipotesis quedan confirmadas: `Comando.route: Option<String>` (lectura.rs:174) y
+`UnidadDato.written_by/read_by: Vec<Arista>` (lectura.rs:247-248) rechazan la forma que MAP
+escribe en esos proyectos, y `flexible::lista` descarta el elemento entero en silencio.
+
+**Correccion a mi propio registro**: durante el experimento vi "jaffle datos=5" con el artefacto
+ORIGINAL y crei refutada la causa. Era un artefacto del experimento: la copia temporal conservaba
+`_state.yaml#project_id: jaffle`, y el indexador toma el id de ahi (`mod.rs:47`, `estado.project_id
+.or_else(reg.project_id)`), asi que la copia se escribio ENCIMA del original. Reindexando el
+original solo, vuelve a 0. La causa de COB-jaffle-001 se sostiene. El desvio dejo dos hallazgos
+nuevos (C7, C8).
+
+**Alcance mayor del que se creia**: `calitp` (perfil dbt, medido desde la fase A del DESIGN
+anterior) tiene **817 unidades de datos en el artefacto y 0 en el indice**, con la misma forma
+de string. El perfil `dbt` escribe aristas como strings; el perfil `sql` (DWH) las escribe como
+objetos `{file, line, ...}`; una sola struct no acepta las dos. Es decir: el unico proyecto de
+la maquina con datos en el indice (nexus_dwh, 2068) lo es porque su perfil coincide por
+casualidad con la struct.
+
+## C2. La consulta no invoca el indice (familia 3) -- causa parcial encontrada en la Regla 0
+
+Salida real del hook `indice_sessionstart.py` para react_rw (lo que recibe el brazo B):
+los cuatro comandos que ofrece son `--impacto <p> "DATA:esquema.tabla"`, `--tabla`, `--buscar` y
+`--huecos`. **No menciona `--usos` ni `--simbolo`**, que son exactamente los que responden
+"quien llama a X" para una funcion, y los ejemplos son de TABLAS en un proyecto que tiene 0
+unidades de datos. La regla le dice al modelo que consulte primero, pero le da las herramientas
+equivocadas para las preguntas de codigo: es razonable que las 15 preguntas del plan (todas
+sobre codigo, no sobre tablas) terminaran en Grep. No explica el 100% (spring_rw tampoco invoco
+con `--buscar` disponible), pero es la parte corregible.
+
+## C3. Reuso cross-proyecto (COB-reuso-001) -- causa encontrada en el ranking
+
+`indice_consulta.py:150`: `ORDER BY rank LIMIT ?` -- un unico limite global sobre el rank bm25
+de FTS5. Un proyecto con coincidencias densas (agents_template, con "jwt" en nombres de archivo,
+clases y reglas) ocupa los 10 lugares. Verificado: 32 hits totales, spring_rw entre ellos (788
+filas propias en `busqueda`), ninguno visible. No hay agrupacion por proyecto ni resumen de
+"en cuantos proyectos aparece".
+
+## C4. Llamadas Java en cero (COB-spring_rw-003) -- causa raiz exacta, alcance total
+
+`simbolos/mod.rs:168-173`, `nombre_llamado()`: lee `child_by_field_name("function")` o
+`("callee")`. En tree-sitter-java, `method_invocation` tiene los campos `object`, `name`,
+`arguments` -- **no `function`**. Devuelve `None` para TODA invocacion Java. Verificado en la
+base: aristas `llama` en archivos `.java` = **0 en spring_rw, 0 en microdemo (adservice), 0 en
+toda la maquina**, con 113 archivos Java indexados en spring_rw. El grafo de llamadas de Java
+nunca existio; el de C#, Python, Go, JS y Rust si (esas gramaticas usan `function`). Ruby usa
+`method` y probablemente esta igual de vacio (no medido: no hay Ruby en los 5 proyectos).
+
+## C5. Datos invisibles en spring_rw (COB-spring_rw-001) -- causa: umbral del perfil sql
+
+`stack_profiles/sql.yaml:29`: `detection.min_files: 3`. spring_rw tiene UN archivo `.sql`
+(`V1__create_tables.sql`). Por debajo del umbral, el perfil no se aplica
+(`stack_profiles_applied: []`), y MAP solo modela unidades de datos con un perfil de datos
+aplicado (el propio texto de vacio de la app lo dice: "Solo aparecen con un perfil de stack de
+datos, como `sql`"). No es cognicion que fallo: es una regla determinista que excluye a
+cualquier proyecto con pocas migraciones, que es la mayoria de los backends con ORM.
+
+## C6. inventory.yaml malformado en agentes (COB-agentes-001) -- la validacion es doctrina, no mecanica
+
+`skills/nexus-inventory/SKILL.md:408`: "**4.2 Atomic write** `.tmp` -> validar -> rename.
+Falla -> halt." La validacion esta prescrita pero no hay una herramienta que la ejecute: el
+modelo "valida" leyendo, y un bloque `totals:` intercalado entre una clave y su lista pasa a la
+vista. Es la misma leccion de `validar-html-en-navegador-real`: lo que no se ejecuta no se
+verifico.
+
+## C7. NUEVO -- dos repos con el mismo `_state.yaml#project_id` se pisan en el indice
+
+`mod.rs:47`: el `project_id` que manda es el de `_state.yaml`, y el del registry es respaldo.
+Un clon, una copia de banco, o dos checkouts del mismo repo escriben sobre las mismas filas y
+el ultimo gana, sin aviso. Reproducido en el experimento de C1.
+
+## C8. NUEVO -- el indexador no purga proyectos que salen del registry
+
+Al quitar las entradas temporales del registry, sus filas siguieron en `proyectos` y en las
+tablas hijas hasta borrarlas a mano. Un proyecto dado de baja sigue apareciendo en la app.
+
+## C9. Desborde (familia 4) -- causa: `.pill { white-space: nowrap }` (app.css:76)
+
+Con texto largo y un contenedor de 960 px la etiqueta no puede partirse y se sale. Cosmetico.
+
+## C10. Credencial del banco (familia 7) -- causa ya leida: copia unica sin revalidar
+
+`banco_promesa.py:88`: `if isfile(CREDENCIALES) and not isfile(destino): copy2(...)`. Sin
+comparar `expiresAt`. Recurrio tres veces en la sesion, siempre tras horas de uso.

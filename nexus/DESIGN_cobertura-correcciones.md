@@ -53,69 +53,134 @@ solo conocimiento que faltaba modelar.
   sola búsqueda no alcanza para diagnosticar si el problema es el ranking de FTS5, el límite de
   resultados, o ambos.
 
-## 3. Fases
+## 3. Fases (revisadas el 2026-09-05 con las causas COMPROBADAS: EVAL, «Comprobación de causas»)
 
-### Fase I · La pérdida muda por esquema (repo: app) · costo en modelo: 0
+Cada fase nombra el archivo y la línea que se toca, el cambio, y la falsación que lo prueba.
+Ninguna fase corre el modelo (salvo la falsación de P, ~2 USD): todas se verifican contra
+artefactos que ya existen en disco.
 
-1. Auditar los tres puntos ya conocidos (`Comando.route`, `UnidadDato.written_by/read_by`,
-   y cualquier otro campo marcado `Vec<Arista>`/`Option<String>` en `lectura.rs`) y decidir,
-   campo por campo, si acepta también la forma alternativa observada (string plano) sin perder
-   la forma estructurada cuando SÍ viene completa.
-2. Extender `flexible::lista` (o el tipo del campo) para que un elemento de tipo incorrecto
-   **se cuente**, no solo se descarte: el mismo patrón que ya existe para el detector de
-   colecciones vacías, aplicado a nivel de elemento individual.
-3. Falsar cada corrección releyendo los tres artefactos reales que ya están en
-   `Nexus_bancos/{react_rw,jaffle,eshop}/.nexus/` (no hace falta re-correr el pipeline: el
-   artefacto que causó la pérdida ya existe en disco).
+### Fase I · Pérdida muda por esquema (repo: app) · costo en modelo: 0
 
-**Criterio:** `--indexar` sobre `Nexus_bancos/react_rw` da `comandos: 9` (no 1); sobre
-`Nexus_bancos/jaffle` da `datos: 5` (no 0). Cero regresiones en los proyectos que ya
-funcionaban (`bench_indice.py` completo en verde).
+**Causa comprobada (C1):** `lectura.rs:174` `Comando.route: Option<String>` rechaza el objeto
+`{method, path}`; `lectura.rs:247-248` `UnidadDato.written_by/read_by: Vec<Arista>` rechazan el
+string plano que escribe el perfil `dbt`. `flexible::lista` tira el elemento entero.
 
-### Fase J · El detector de pérdida ve lo parcial, no solo lo total (repo: app) · costo: 0
+1. `Comando.route` pasa a un tipo tolerante: string **o** `{method, path}` (enum `untagged` en
+   `flexible.rs`, con accesor `ruta_texto()` que devuelve `"METHOD PATH"` en ambos casos).
+   `Comando::id()` deriva de ese accesor.
+2. `Arista` acepta string **o** objeto (enum `untagged` `AristaOTexto`): el string se interpreta
+   como `file` si parece ruta, como `source_unit` si empieza por `DATA:`.
+3. Todo campo que ya apareció en dos formas en artefactos reales (`command_id`/`id`,
+   `kind`/`command_kind`, `finding_id`/`id`, `title`/`summary`, `route`, `written_by`/`read_by`,
+   `data_units` lista/dict) queda listado en `indice.contract.md` como «formas aceptadas».
 
-1. En el punto donde hoy se compara `aplanar(v).len() > 0 && extraidas == 0`, agregar una
-   segunda condición: `extraidas > 0 && extraidas < aplanar(v).len()` también genera un
-   hallazgo de `fuente: indexador`, con el conteo de ambos lados.
-2. Caso de banco nuevo que **falsa** el detector: un fixture con 5 elementos donde 2 tienen un
-   tipo incorrecto a propósito, y el indexador debe declarar "5 en el artefacto, 3 extraídos".
+**Falsación:** `--indexar react_rw` da comandos 9 (hoy 1); `--indexar jaffle` da datos 5 (hoy
+0); `--indexar calitp` da datos 817 (hoy 0). `bench_indice.py` gana un fixture por forma: rojo
+con el binario actual, verde con el corregido.
 
-**Criterio:** el caso de falsación pasa de rojo (antes de la corrección) a verde (después);
-`bench_indice.py` completo sigue en verde.
+### Fase J · El detector de pérdida ve lo parcial (repo: app) · costo: 0
 
-### Fase K · El banco de medición no se rompe por una credencial vieja (repo: banco) · costo: 0
+**Causa comprobada:** el detector de EVAL §15 compara `extraidas == 0`; en react_rw sobrevivió
+1 de 9 y no disparó.
 
-1. `banco_promesa.py`: antes de cada corrida del brazo A, comparar el `expiresAt` de la copia
-   contra el de la credencial viva; si la copia está vencida o el campo es `0`, recopiar.
-2. No es una fase de NEXUS: es la herramienta de medición. Se hace porque el plan mismo la va
-   a seguir usando en la fase H.
+1. En `mod.rs`, junto a `en_artefacto > 0 && extraidas == 0`, la condición
+   `extraidas < en_artefacto` también genera hallazgo `fuente: indexador` («N en el artefacto,
+   M extraídos»; `high` si M = 0, `medium` si 0 < M < N).
+2. Colecciones vigiladas: además de `commands`/`paths`/`data_units`, `findings` y `flows`.
 
-**Criterio:** correr el banco dos veces seguidas con más de la ventana de expiración de por
-medio no debe volver a fallar con "OAuth session expired".
+**Falsación:** fixture con 5 comandos, 2 con `route` de tipo inválido a propósito, produce el
+hallazgo «5 en el artefacto, 3 extraídos».
 
-### Fase L · Por qué el reuso no se demostró (repo: framework) · costo en modelo: 0 (solo lectura)
+### Fase K · El banco no se rompe por una credencial vieja (repo: banco) · costo: 0
 
-1. Repetir la medición de COB-reuso-001 con 3 a 5 conceptos más, elegidos de proyectos que sí
-   comparten dominio real (no solo la palabra JWT), y registrar cuántos de esos conceptos
-   sufren el mismo bloqueo por ranking.
-2. Si se confirma en la mayoría: el DESIGN de esa corrección específica (ajustar el ranking de
-   `busqueda`, o exponer un modo "un resultado por proyecto" en `--buscar`) se escribe **después**
-   de esta medición, no antes — no se toca el ranking a ciegas con una sola muestra.
+**Causa comprobada (C10):** `banco_promesa.py:88` copia una sola vez, sin mirar `expiresAt`.
 
-**Criterio:** un documento de 1 a 2 páginas con la medición ampliada y, si corresponde, un
-nuevo DESIGN acotado a esa corrección.
+1. Antes de cada corrida del brazo A: si la copia está vencida, es `0`, o difiere de la viva,
+   recopiar.
 
-### Fase M · `--indexar` no falla en silencio sobre un proyecto sin alta (repo: app) · costo: 0
+**Falsación:** con `expiresAt: 0` puesto a mano en la copia, una pregunta del brazo A responde
+en vez de fallar con el error de sesión expirada.
 
-1. Cuando `reindexar(Some(filtro))` no encuentra ningún proyecto que matchee el filtro, hoy
-   devuelve `proyectos_indexados: 0` sin explicación. Agregar un mensaje explícito:
-   "`<filtro>` no está en el registry; usa nexus-registry o agrégalo a mano" en el campo `error`
-   o en `hallazgos`.
-2. No se automatiza el alta (eso exige decidir qué campos rellenar sin que el architect lo vea)
-   — se declara al arquitecto, no se adivina.
+### Fase L · Reuso cross-proyecto (repo: framework) · costo: 0
 
-**Criterio:** `app.exe --indexar <ruta-no-registrada>` devuelve un mensaje legible en vez de un
-`0` silencioso; `bench_indice.py` gana un caso que lo falsa.
+**Causa comprobada (C3):** `indice_consulta.py:150` ordena por `rank` con un solo límite
+global, sin agrupar por proyecto.
+
+1. `--buscar` devuelve siempre un resumen `proyectos: {id: n_hits}` con todos los proyectos que
+   tuvieron coincidencias, aunque la lista esté recortada (un `GROUP BY project_id` aparte).
+2. Opción `--por-proyecto N`: los N mejores de cada proyecto. El default no cambia; el resumen
+   de 1 es la medición que D6 pedía antes de tocar el ranking.
+
+**Falsación:** `--buscar JWT` muestra en `proyectos` a agents_template, spring_rw y react_rw.
+
+### Fase M · `--indexar` no falla en silencio (repo: app) · costo: 0
+
+1. `reindexar(Some(filtro))` sin coincidencias devuelve `error` con el filtro y la instrucción
+   de darlo de alta, en vez de `proyectos_indexados: 0` mudo.
+
+**Falsación:** un filtro inexistente devuelve el mensaje; `bench_indice.py` gana un caso.
+
+### Fase N · El grafo de llamadas de Java (repo: app) · costo: 0 · NUEVA
+
+**Causa comprobada (C4):** `simbolos/mod.rs:168-173` `nombre_llamado()` solo lee los campos
+`function` y `callee`; tree-sitter-java expone `name`. Medido: **0 aristas `llama` en todos
+los archivos `.java` de la máquina** (113 archivos Java indexados solo en spring_rw).
+
+1. `nombre_llamado()` prueba en orden `function`, `callee`, `name`, `method` (Ruby). El destino
+   sigue siendo el último segmento; el receptor (`object`) se guarda en un campo opcional
+   `receptor` de `Llamada` para que `--usos` pueda desambiguar después.
+
+**Falsación:** `--usos spring_rw findUserFeedWithCursor` da 4 llamadores en
+`ArticleDatafetcher.java` (hoy 0); `llama` en `.java` > 0 en spring_rw y microdemo.
+`bench_indice.py` gana un fixture Java de tres líneas.
+
+### Fase O · Identidad y ciclo de vida del proyecto en el índice (repo: app) · costo: 0 · NUEVA
+
+**Causas comprobadas (C7, C8):** `mod.rs:47` prefiere `_state.yaml#project_id` sobre el
+registry, y nada borra las filas de un proyecto que salió del registry.
+
+1. Manda el id del registry; si difiere del de `_state.yaml`, hallazgo «id del registry
+   distinto del de _state.yaml», sin pisar filas.
+2. Al final de un reindex completo se borran las filas de todo `project_id` ausente del
+   registry, con el conteo en `hallazgos`.
+
+**Falsación:** dos copias del mismo `.nexus/` bajo ids distintos dan dos filas; quitar una del
+registry y reindexar la hace desaparecer.
+
+### Fase P · Datos sin perfil, y la Regla 0 con las herramientas correctas (repo: framework) · costo: ~2 USD · NUEVA
+
+**Causas comprobadas (C5, C2):** `stack_profiles/sql.yaml:29` `min_files: 3` excluye a todo
+backend con una sola migración; la Regla 0 del hook solo ofrece comandos de tablas.
+
+1. `sql.yaml`: además de `min_files`, la señal de ruta (`db/migration/`, `migrations/`,
+   `flyway`, `liquibase`, `alembic`) basta con un solo archivo.
+2. `hooks/indice_sessionstart.py`: la Regla 0 lista `--usos` y `--simbolo` para preguntas de
+   código, y muestra los ejemplos `DATA:` solo si el proyecto tiene unidades de datos en el
+   índice (un `count(*)` más al mismo SQLite).
+
+**Falsación:** `/nexus-inventory` + `/nexus-map` sobre spring_rw dan 7 o más unidades de datos
+(única corrida de modelo del DESIGN); el hook sobre react_rw muestra `--usos` y no `DATA:`.
+
+### Fase Q · La validación de artefactos se ejecuta, no se lee (repo: framework) · costo: 0 · NUEVA
+
+**Causa comprobada (C6):** `nexus-inventory` 4.2 prescribe «validar» sin herramienta.
+
+1. `nexus/tools/validar_artefacto.py <ruta>`: parsea el YAML, verifica `schema_version` y
+   `artifact_type`, sale con código distinto de 0 si falla. Las cinco skills del pipeline lo
+   invocan como paso mecánico del `objective_check` antes del `rename`, y comando y salida
+   quedan en la Tarjeta.
+
+**Falsación:** el `inventory.yaml` de agentes tal como quedó da código distinto de 0 con la
+línea del error.
+
+### Fase R · Cosmético: la etiqueta que se sale (repo: app) · costo: 0 · NUEVA
+
+**Causa comprobada (C9):** `app.css:76` `.pill { white-space: nowrap }`.
+
+1. En Mapa y Flujos la etiqueta larga usa texto corto («verificado») con `title` completo, o
+   admite `white-space: normal` dentro de esas dos listas.
+
+**Falsación:** `bench/probar_atlas.py` en los 5 proyectos da 0 desbordes.
 
 ## 4. Lo que este DESIGN NO hace
 
@@ -130,8 +195,9 @@ nuevo DESIGN acotado a esa corrección.
 
 ## 5. Orden de ejecución y relación con las fases G/H pendientes
 
-Fases I, J, K, M primero (todas costo 0 en modelo, solo trabajo de app/framework). Fase L
-después (mide, no corrige). Con eso cerrado: retomar **fase G** (sanear los 3 artefactos no
+Orden por conocimiento recuperado: **I** (61 unidades del plan más 817 de calitp), **N** (todo
+el grafo de llamadas de Java), **J, O, M** en la app; **P, Q, L, K** en framework y banco;
+**R** al final. Todas costo 0 en modelo salvo la falsación de P (~2 USD). Con eso cerrado: retomar **fase G** (sanear los 3 artefactos no
 parseables y 6 con codificación rota, ya conocidos antes de este plan) y **fase H** (medir con
 Sonnet/Opus/Haiku), esta vez sobre una versión de NEXUS donde las familias 1 y 2 ya no
 contaminan la medición.
