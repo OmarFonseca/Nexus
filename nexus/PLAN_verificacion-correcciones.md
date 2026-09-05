@@ -70,8 +70,11 @@ ahora sí modela las 7 tablas.
    `test_indice_consulta.py`, `test_indice_sessionstart.py`, y `bench/bench_indice.py` de la app.
 3. **El binario que se usa es el local**: `C:/Proyectos_MOFV/nexus-desktop/src-tauri/target/release/app.exe`.
    Reinstalar el `.msi` exige elevación que este entorno no tiene (motivo en
-   `PLAN_cobertura-universal.md` §3). Verificar que trae las correcciones:
-   el binario debe contener la cadena `LECTURA-PARCIAL`.
+   `PLAN_cobertura-universal.md` §3). Para confirmar que el binario trae las correcciones, la
+   cadena `LECTURA-PARCIAL` **no sirve**: se arma en tiempo de ejecución y no existe literal
+   en el ejecutable. Usar en su lugar un mensaje que sí está completo en el binario:
+   `no esta en registry_of_projects.yaml` (fase M) y `purgado:` (fase O). Comprobado el
+   2026-09-05: buscar la cadena compuesta daba un falso negativo.
 4. Crear `nexus/EVAL_verificacion-correcciones.md` y
    `Nexus_bancos/_nexus_run_scripts/verificacion/`.
 
