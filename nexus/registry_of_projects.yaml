@@ -261,6 +261,24 @@ projects:
     - python-airflow
     mode: profile
     note: 'run3, corrida de confirmacion (cal-itp/data-infra, clon ajeno, push deshabilitado); 2008 archivos, 817 unidades de datos, 52 modelos SCD2 (eran 149), 13 fuentes externas + 205 ubicaciones de almacenamiento (eran 33 mezcladas); run1 y run2 conservadas en .nexus_run1/ y .nexus_run2/'
+  - project_id: agentes
+    repo_root: "C:/Proyectos_MOFV/Nexus_bancos/agentes"
+    registered_at: "2026-09-05"
+    last_inventory_hash: da94a91e691e1cf5b3151416bb15b5b62729bea8
+    last_seen: "2026-09-05"
+    last_nexus_action: audit
+    project_mode: maintenance
+    pipeline_status:
+      inventory: done          # inventory.yaml NO PARSEA (COB-agentes-001), pipeline igual continuo
+      discover: done
+      map: done
+      extract: done
+      audit: done
+      registry: dormant
+    stack_profiles_applied: []
+    mode: cognitive_degradation   # sin perfil crewai; identifico el framework por cognicion HVP
+    note: "alta manual para PLAN_cobertura-universal.md (mismo rodeo de COB-microdemo-001,
+      indexar exige registry_of_projects.yaml y registry queda dormant por diseno)"
   - project_id: microdemo
     repo_root: "C:/Proyectos_MOFV/Nexus_bancos/microdemo"
     registered_at: "2026-09-05"

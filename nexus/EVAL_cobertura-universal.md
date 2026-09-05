@@ -21,7 +21,7 @@ sanidad_previa: "check_indice, check_lexico, check-consistency, check_gates, che
 | # | id | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | microdemo | ok | ok+resume | ok | ok (2 defectos) | ok (parcial) | ok (2 defectos) | pendiente | ok | **PARCIAL** |
-| 2 | agentes | pendiente | | | | | | | | |
+| 2 | agentes | ok | ok | ok (1 defecto) | ok (degradacion graciosa) | ok (2 defectos) | ok (1 defecto) | pendiente | ok | **PARCIAL** |
 | 3 | react_rw | pendiente | | | | | | | | |
 | 4 | spring_rw | pendiente | | | | | | | | |
 | 5 | jaffle | pendiente | | | | | | | | |
@@ -173,3 +173,95 @@ que la verdad de referencia proponia a proposito. Costo total del proyecto: pipe
 
 5 defectos registrados (COB-microdemo-001 a 005), 1 observacion de doctrina confirmada, 1
 observacion metodologica (fuga de comportamiento en brazo A, sin invalidar datos).
+
+### COB-agentes-001
+
+```yaml
+proyecto: agentes
+capa: artefacto
+etapa: "nexus-inventory (P3)"
+sintoma: "inventory.yaml no parsea: 'while parsing a block mapping... expected <block end>,
+  but found -' en la linea 19"
+evidencia: |
+  El productor escribio la clave `exclusions_applied:` (linea 6) SIN su valor inmediato despues.
+  En su lugar, todo el bloque `totals:` (lineas 7-18) quedo insertado ENTRE la clave y su lista,
+  y la lista de exclusiones aparece recien en la linea 19, a la misma indentacion que `totals:`
+  pero sin clave propia -- el parser YAML la lee como continuacion del mapping de `totals` y
+  falla porque una lista sin clave no es valida ahi. Texto exacto:
+    exclusions_applied:
+    totals:
+      files: 296
+      ...
+      structural_units: 0
+    - "node_modules"
+    - ".git"
+    ...
+  Deberia haber sido: `exclusions_applied:` seguido DIRECTO de su lista, y `totals:` despues.
+productor_vs_almacen: "n/a (bloquea el parseo antes de llegar al indice)"
+severidad: alta
+familia: no_parsea
+familia_conocida: "T-28 (3 artefactos no parseables + 6 con codificacion rota, ya conocido antes de este plan)"
+bloqueante: no   # no impide continuar leyendo el resto a mano ni indexar (se observa como maneja el indexador)
+corregido: no
+```
+
+### COB-agentes-002 (baja confianza, no reproducido en el reintento)
+
+```yaml
+proyecto: agentes
+capa: app
+etapa: "primera carga del atlas tras un reindexado grande (P5)"
+sintoma: "la PRIMERA vez que se abrio el atlas de agentes (justo despues de reindexar 14
+  proyectos), las 9 paginas mostraron 0 en todo (Mapa: 0 comandos, Flujos: 0, Corridas: 0,
+  Lo que falta: 0) pese a que la consulta SQL directa devuelve los numeros correctos (40, 1,
+  4, 5, 3). El guion incluso fallo despues al no encontrar .atlas-refrescado (layout distinto
+  del esperado, consistente con un estado de carga que nunca completo)."
+evidencia: "el reintento INMEDIATO con el mismo guion, mismo proyecto, misma sesion de Chrome
+  nueva, mostro los numeros correctos a la primera. No se pudo reproducir una segunda vez."
+productor_vs_almacen: "n/a (dato correcto en la base, ausente en la UI solo la primera vez)"
+severidad: baja
+familia: app_vacia
+familia_conocida: ""
+bloqueante: no
+corregido: no
+```
+
+### COB-agentes-003 (patron que se repite, ver COB-microdemo-005)
+
+```yaml
+proyecto: agentes
+capa: consulta
+etapa: "brazo B, Q16 y Q18 (P6)"
+sintoma: "brazo B invoco el indice solo en 1/3 preguntas (peor que microdemo, que fue 2/3);
+  brazo A (config limpia) igual intento tocar .nexus/el indice en 2/3, repitiendo la fuga de
+  comportamiento ya vista en microdemo"
+evidencia: "Q16_B, Q18_B: lecturas_nexus=0; Q16_A, Q18_A: lecturas_nexus=1. Segunda vez
+  consecutiva que se mide este patron, en un proyecto mas chico (313 vs 364 archivos)."
+productor_vs_almacen: "n/a"
+severidad: baja
+familia: consulta_no_invoca
+familia_conocida: "COB-microdemo-005, fase A del DESIGN"
+bloqueante: no
+corregido: no
+```
+
+## Veredicto final . agentes
+
+| Capa | Veredicto | Motivo |
+|---|---|---|
+| Inventario | PARCIAL | 296/313 archivos enumerados en un artefacto que NO PARSEA (COB-001); el numero mismo no se puede confirmar por YAML valido |
+| Identidad | CUMPLE | reconocio crewAI, @agent/@task/@crew, y la relacion codigo-config, sin perfil instalado |
+| Mapa | CUMPLE | 40/40 comandos EXPLICITA, 100% resueltos de forma estatica -- la mejor senal del plan hasta ahora |
+| Datos | CUMPLE | 0 es correcto: no hay base de datos real en este repo |
+| Flujos | PARCIAL | 1 flujo extraido, presupuesto de sesion (igual que microdemo) |
+| Huecos | CUMPLE | declarados con comando de cierre |
+| Indice | PARCIAL | alta manual requerida (COB-001 del plan); degradacion graciosa confirmada (positivo) pese al artefacto roto |
+| App | PARCIAL | mismo desborde sistemico (COB-microdemo-003) + ceros transitorios no reproducidos (COB-002) |
+| Consulta | PARCIAL | brazo B invoco 1/3, empeorando respecto a microdemo |
+
+**Global: PARCIAL.** Ninguna capa en NO. El defecto mas serio es COB-agentes-001 (artefacto
+raiz que no parsea) -- distinto en naturaleza a los de microdemo (ahi eran huecos de cobertura,
+aqui es un bug de escritura). Costo: pipeline 7,19 USD + banco 1,47 USD = **8,66 USD**.
+
+5 defectos (COB-agentes-001 a 003, mas 2 heredados por familia sin numero nuevo: el desborde
+de la app y el patron de invocacion de consulta).
