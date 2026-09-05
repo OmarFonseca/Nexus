@@ -28,7 +28,8 @@ detection:
   priority: 0
   min_files: 3
   # Una carpeta de migraciones basta, aunque traiga un solo archivo. Medido el 2026-09-05
-  # (EVAL_cobertura-universal.md C5): spring_rw declara sus 7 tablas en UN
+  # (EVAL_cobertura-universal.md C5; algoritmo: contrato §4 regla 3, «señal de ruta»):
+  # spring_rw declara sus 7 tablas en UN
   # `db/migration/V1__create_tables.sql`, quedaba bajo el min_files y el proyecto entero se
   # indexo sin una sola unidad de datos. Un backend con ORM tiene una migracion inicial y
   # una base de datos igual de real que un almacen con 300 scripts.

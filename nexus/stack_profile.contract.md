@@ -56,7 +56,11 @@ detection:
   signature_patterns: [<regex>…]        # imports/strings que confirman el framework
   priority: <int>                       # desempate si varios perfiles del mismo lenguaje matchean
   min_files: <int>                      # v3, solo base sin manifest_files: nº mínimo de archivos
-                                        # de sus language_extensions para confirmar (§4 paso 2)
+                                        # de sus language_extensions para confirmar (§4 regla 3)
+  path_signals: [<fragmento de ruta>…]  # v3, solo base sin manifest_files: rutas relativas que por
+                                        # sí solas confirman el stack (`db/migration/`); §4 regla 3
+  path_signals_min_files: <int>         # v3: nº mínimo de archivos de language_extensions bajo una
+                                        # señal de ruta para confirmar (default 1)
 
 # — INVENTORY_RULES: reglas mecánicas de la Capa 1 para este stack —
 inventory_rules:
@@ -282,13 +286,20 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
      confirmados, gana el `detection.priority` más alto.
    - `composition: base`: primario de respaldo. Se aplica solo si ningún `primary` del
      mismo lenguaje confirmó. Trae extensiones, `module_markers` y hints genéricos; no
-     trae `endpoint_rules`. Un base con `manifest_files: []` confirma **por presencia de
-     archivos** de sus `language_extensions`, al menos `detection.min_files` (default 1):
-     es la única vía para lenguajes sin manifiesto, como SQL, donde un data warehouse entero
-     puede no declarar ninguna dependencia (medido en WideWorldImporters, 2026-08-29). Su
-     `matched_in` son los directorios de profundidad <= 2 que contienen esos archivos, mismo
-     criterio que un aditivo por firma: no el ancestro común, que para 419 archivos sería un solo
-     directorio sin información.
+     trae `endpoint_rules`. Un base con `manifest_files: []` confirma de dos maneras, y basta
+     una: **por presencia de archivos** de sus `language_extensions`, al menos
+     `detection.min_files` (default 1); **o por señal de ruta**, al menos
+     `detection.path_signals_min_files` (default 1) de esos archivos cuya ruta relativa contiene
+     alguno de `detection.path_signals`. La primera es la única vía para lenguajes sin
+     manifiesto, como SQL, donde un data warehouse entero puede no declarar ninguna dependencia
+     (medido en WideWorldImporters, 2026-08-29). La segunda existe porque un backend con ORM
+     declara su base entera en UNA migración (`db/migration/V1__create_tables.sql`: 7 tablas,
+     spring_rw, 2026-09-05) y con `min_files: 3` quedaba sin perfil y sin una sola unidad de
+     datos; bajar `min_files` a 1 habría hecho perfil a cualquier repo con un `.sql` suelto.
+     `matched_in`: por presencia, los directorios de profundidad <= 2 que contienen esos
+     archivos, mismo criterio que un aditivo por firma (no el ancestro común, que para 419
+     archivos sería un solo directorio sin información); por señal de ruta, el directorio que
+     contiene la señal.
    - `composition: additive`: nunca compite por primario. Agrega **todas** sus reglas a las del
      primario: `endpoint_rules`, `generated_patterns`, `discover_hints`, `map_hints` y, si las
      declara, `state_rules`, `data_rules` y `dialect_detection`. En conflicto de
@@ -341,7 +352,7 @@ universal — ambos son de primera clase.
 | `python-flask` | python | flask | primary | `requirements.txt` / `pyproject.toml` / `Pipfile` |
 | `python-airflow` | python | airflow | additive | `requirements.txt` / `pyproject.toml` con `apache-airflow` (2026-08-28) |
 | `node-express` | javascript | express | primary | `package.json` |
-| `sql` | sql | null | base | ninguno: confirma por presencia de archivos (`min_files`, 2026-08-29) |
+| `sql` | sql | null | base | ninguno: confirma por presencia de archivos (`min_files`, 2026-08-29) o por señal de ruta (`path_signals`, 2026-09-05) |
 | `dbt` | sql | dbt | additive | `dbt_project.yml` o dependencia `dbt-*` (2026-08-29) |
 
 Los perfiles `sql` y `dbt` son los primeros `profile_schema_version: 3`: declaran `state_rules` y
