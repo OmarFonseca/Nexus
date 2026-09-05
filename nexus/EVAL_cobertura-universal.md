@@ -61,6 +61,75 @@ PARCIAL** (1 de 9 sobrevive) y confirma que el detector generico tiene un punto 
 alcanza a ver que "extraidas > 0 pero << que las del artefacto" tambien es sospechoso. Vale la
 pena anotarlo para el DESIGN de correccion (S9 del plan).
 
+### COB-spring_rw-001
+
+```yaml
+proyecto: spring_rw
+capa: artefacto
+etapa: "nexus-map (P3)"
+sintoma: "0 unidades de datos para un repo con 7 tablas SQL reales, explicitas, en un unico
+  archivo de migracion trivial de leer"
+evidencia: |
+  `src/main/resources/db/migration/V1__create_tables.sql` tiene 7 `create table` sin
+  ambiguedad (users, articles, article_favorites, follows, tags, article_tags, comments).
+  `operational_map.yaml` NI SIQUIERA TIENE la clave `data_units` (no es una lista vacia, la
+  clave esta ausente del esquema completo). `project.yaml` (capa de identidad) SI reconoce que
+  hay una base de datos ("manifest + .../V1__create_tables.sql presente", confidence INFERIDA,
+  evidence con archivo:linea) -- el reconocimiento paso por DISCOVER pero nunca llego a MAP.
+  A diferencia de microdemo (3 backends intercambiables, un caso genuinamente dificil), aqui
+  el esquema es un solo archivo SQL de 50 lineas sin ninguna ambiguedad: es el caso MAS FACIL
+  de "documentar todo" en materia de datos que el plan ha medido, y es el que peor salio.
+productor_vs_almacen: "n/a (el artefacto nunca produjo la coleccion)"
+severidad: alta
+familia: sin_perfil
+familia_conocida: "microdemo Datos=NO, mismo sintoma con causa mas grave (aqui no habia
+  ambiguedad que justifique el 0)"
+bloqueante: no
+corregido: no
+```
+
+### COB-spring_rw-002 (inconsistencia de esquema, no perdida de datos)
+
+```yaml
+proyecto: spring_rw
+capa: artefacto
+etapa: "nexus-map, representacion de caminos (P4)"
+sintoma: "el indice muestra caminos=0 para un mapa que declara paths_total: 100"
+evidencia: "el propio artefacto lo explica: `paths_note: 'MAP documenta paths a nivel de
+  outcome (breadth-first, shallow) dentro de cada comando (arriba, outcomes[]); el trazado
+  profundo por branch queda para EXTRACT'`. No hay una lista `paths: [...]` con objetos
+  (path_id/command_id/sequence) como en otros proyectos -- solo un conteo `paths_total: 100`
+  sin datos estructurados detras. El indexador refleja correctamente que no hay NADA que
+  extraer (no es una perdida: no hay objetos que perder)."
+productor_vs_almacen: "caminos: artefacto declara un TOTAL (100) sin lista de objetos; indice 0"
+severidad: baja
+familia: otra   # inconsistencia de representacion entre corridas de la misma skill, no un bug de lectura
+familia_conocida: "misma raiz que T-30: el esquema de MAP no es estable entre corridas"
+bloqueante: no
+corregido: no
+```
+
+### COB-spring_rw-003
+
+```yaml
+proyecto: spring_rw
+capa: indice
+etapa: "extraccion de llamadas Java, tree-sitter (P4/P6)"
+sintoma: "--usos findUserFeedWithCursor devuelve 0 llamadores, pese a que el metodo se invoca
+  4 veces en ArticleDatafetcher.java (articleQueryService.findUserFeedWithCursor(...))"
+evidencia: "el simbolo SI esta definido en el indice (linea 80, ArticleQueryService.java). La
+  tabla llamadas tiene 62 aristas con origen=ArticleDatafetcher.java, TODAS tipo `importa`,
+  CERO tipo `llama`. El propio mapa cognitivo (operational_map.yaml#commands[].calls) SI
+  capturo la relacion ('ArticleQueryService.findUserFeedWithCursor') -- el gap es especifico
+  del extractor de simbolos/llamadas (tree-sitter para Java), no del razonamiento de MAP."
+productor_vs_almacen: "n/a (el extractor nunca genero la arista, no es una perdida de lectura)"
+severidad: alta
+familia: otra   # gramatica de llamadas Java no captura invocaciones via campo/variable (obj.metodo())
+familia_conocida: ""
+bloqueante: no
+corregido: no
+```
+
 ## Estado de los proyectos
 
 | # | id | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Veredicto |
@@ -68,7 +137,7 @@ pena anotarlo para el DESIGN de correccion (S9 del plan).
 | 1 | microdemo | ok | ok+resume | ok | ok (2 defectos) | ok (parcial) | ok (2 defectos) | pendiente | ok | **PARCIAL** |
 | 2 | agentes | ok | ok | ok (1 defecto) | ok (degradacion graciosa) | ok (2 defectos) | ok (1 defecto) | pendiente | ok | **PARCIAL** |
 | 3 | react_rw | ok | ok (2 corridas, limite de sesion en medio) | ok | ok (1 defecto grave) | ok (1 defecto) | ok (NO) | pendiente | ok | **PARCIAL** |
-| 4 | spring_rw | pendiente | | | | | | | | |
+| 4 | spring_rw | ok | ok | ok (Mapa: doble API CUMPLE; Datos: NO grave) | ok (comandos 48/48 ok, caminos 0 explicado) | ok | ok (NO) | pendiente | ok | **PARCIAL** |
 | 5 | jaffle | pendiente | | | | | | | | |
 
 ## Defectos
@@ -389,3 +458,50 @@ este repo chico es excelente (6/9 capas CUMPLEN sin margen de duda); lo que fall
 CAPA DE INDICE (bug de esquema real) y el COMPORTAMIENTO DE CONSULTA del modelo (no usa la
 herramienta que tiene disponible cuando el repo es chico). Costo total: pipeline 8,94 USD +
 banco 0,87 USD = **9,81 USD**.
+
+## Veredicto final . spring_rw
+
+| Capa | Veredicto | Motivo |
+|---|---|---|
+| Inventario | CUMPLE | 142/142, sin residuo relevante |
+| Identidad | CUMPLE | doble API + framework DGS especifico, sin perfil instalado -- el mejor del plan |
+| Mapa | CUMPLE | 48/48 comandos (19 http + 29 graphql), mejor cobertura del plan |
+| Datos | **NO** | 7 tablas SQL triviales, invisibles (COB-spring_rw-001), el caso mas facil y el peor resultado |
+| Flujos | PARCIAL | 1 flujo extraido, presupuesto de sesion |
+| Huecos | CUMPLE | declarados con comando de cierre |
+| Indice | PARCIAL | comandos 48/48 perfecto; caminos explicado (COB-002); llamadas Java con gap real (COB-spring_rw-003, grave) |
+| App | PARCIAL | mismo desborde sistemico; refresco OK (261s, quinta vez) |
+| Consulta | **NO** | brazo B 0/3, aunque verifico bien sin el indice (Q24) |
+
+**Global: PARCIAL, con 2 de 9 capas en NO** (Datos, Consulta) -- mismo patron que react_rw: el
+CONOCIMIENTO que genera el pipeline es excelente (identidad y mapa, los mejores del plan), y lo
+que falla son capas especificas y corregibles (el modelado de datos SQL, y un gap puntual en
+el extractor de llamadas Java). Costo: pipeline 8,11 USD + banco 1,17 USD = **9,28 USD**.
+
+---
+
+## P7 (S4): la promesa de reuso entre proyectos, primera medicion (tras el proyecto 4)
+
+Concepto compartido elegido: **JWT**, presente en `react_rw` (persistencia del token en
+localStorage) y `spring_rw` (`JwtTokenFilter`, `JwtService`, `DefaultJwtService`, con simbolos
+YA indexados: verificado con SQL directo, 788 filas en `busqueda` para spring_rw).
+
+```yaml
+id: COB-reuso-001
+capa: consulta
+etapa: "indice_consulta.py --buscar (P7)"
+sintoma: "--buscar 'JWT' devuelve 10 resultados, TODOS de un unico proyecto preexistente en
+  la maquina (agents_template); ni react_rw ni spring_rw aparecen, pese a tener simbolos JWT
+  realmente indexados. --buscar 'JWT' --clase simbolo tampoco los muestra."
+evidencia: "select count(*) from busqueda where busqueda match 'JWT' sin limite = 32 filas
+  totales; spring_rw SI esta entre ellas (verificado por SQL directo), pero la ranking/limite
+  por defecto del CLI las deja fuera de los primeros 10."
+severidad: media
+familia: otra   # el ranking de FTS + limite por defecto oculta el reuso cross-proyecto que
+                # es precisamente la promesa que este punto del plan queria medir
+bloqueante: no
+corregido: no
+veredicto: "la promesa de reuso NO se demuestra en esta primera medicion: --buscar encuentra
+  el concepto en la base, pero no lo MUESTRA a quien pregunta, por un limite/ranking que
+  favorece coincidencias densas de un solo proyecto sobre relevancia distribuida entre varios."
+```
