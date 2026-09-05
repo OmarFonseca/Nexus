@@ -92,8 +92,9 @@ la ignora porque sigue el contrato.
    junto a los demás checks, y `framework_coupling.md` B37 gana la columna «check mecánico».
    `acoplamiento_verificadores.yaml`: `B37: {verifica: check_perfiles.py}`.
 
-**Falsación con modelo (la única corrida cara del DESIGN):** `/nexus-inventory` + `/nexus-map`
-sobre spring_rw → `stack_profiles_applied: [sql]` y ≥ 7 unidades de datos en
+**Falsación con modelo (la única corrida cara del DESIGN):** `/nexus-inventory` + `/nexus-discover` +
+`/nexus-map` (MAP exige el handoff de DISCOVER: `failure_gate discover_not_done`; sin discover se
+detiene, medido el 2026-09-05 en la primera corrida de esta falsación) sobre spring_rw → `stack_profiles_applied: [sql]` y ≥ 7 unidades de datos en
 `operational_map.yaml`; `--indexar spring_rw` → `datos ≥ 7`; `--tabla spring_rw DATA:articles`
 responde con `written_by`/`read_by`. Y la prueba de valor que hoy falla: repetir Q30 con los
 3 brazos — B debe usar `--tabla`/`--impacto` en ≤ 2 llamadas y costar menos que A (hoy 2,5×).
