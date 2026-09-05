@@ -297,8 +297,10 @@ Paso 3 — Confirmar match. Enumerar los `detection.manifest_files` en `repo_roo
 saltando las exclusiones de 1.1 y 1.1b (las mismas del barrido; también para todo grep de
 firmas). Cuentan las secciones de dependencias de runtime, dev y opcionales (no
 `build-system`); el nombre se compara exacto. Luego, por `composition` (contrato §4 paso 2):
-- `base`/`primary`: confirma con `manifest_dependency_names` y/o `signature_patterns`
-  acotado al sub-root del manifest; ambas listas vacías confirman **por presencia** (al menos
+- `base`/`primary`: confirma con `manifest_dependency_names` **y**, si el perfil declara
+  `signature_patterns`, con al menos una firma en el sub-root del manifest (la dependencia
+  instalada no basta: `python-fastapi` se aplicó por error a un repo que no lo importaba, fase
+  G); ambas listas vacías confirman **por presencia** (al menos
   `min_files` archivos de sus `language_extensions`) **o por señal de ruta** (al menos
   `path_signals_min_files` de esos archivos bajo alguna ruta de `detection.path_signals`;
   `matched_in` = el directorio de la señal). Contrato §4 regla 3. Un solo

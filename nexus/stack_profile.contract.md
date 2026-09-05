@@ -268,9 +268,14 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
    compara exacto, sin prefijos. Todo grep de firmas respeta las mismas exclusiones que el
    barrido del árbol (INVENTORY 1.1 y 1.1b).
    - `composition: base` o `primary`: confirma por manifest. Un perfil cuyo manifest
-     matchea confirma con `manifest_dependency_names` y/o `signature_patterns` acotado al
-     sub-root de ese manifest. Ambas listas vacías (caso del base): la presencia del
-     manifest basta.
+     matchea confirma con `manifest_dependency_names` **y**, si el perfil también declara
+     `signature_patterns`, con al menos una firma en el código acotado al sub-root de ese
+     manifest: la dependencia dice que el paquete está instalado, la firma dice que se usa.
+     Con una sola de las dos listas declarada, esa basta. Ambas vacías (caso del base): la
+     presencia del manifest basta. Motivo (fase G, 2026-09-05): `python-fastapi` se aplicó a
+     un repo que traía `fastapi` en `requirements.txt` y no lo importaba en ningún archivo —
+     un perfil aplicado por error trae `endpoint_rules` que no encuentran nada y deja al
+     inventario creyendo que ya clasificó.
    - `composition: additive`: describe un USO dentro del código del lenguaje, no un
      sub-proyecto desplegable, así que confirma por `manifest_dependency_names` en
      cualquier manifest enumerado **o** por `signature_patterns` sobre todos los archivos
