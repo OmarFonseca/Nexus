@@ -205,6 +205,33 @@ def cmd_vigencia(con, a):
     return {"ok": True, "proyecto": p, "en_duda": stale or [], "drift_abierto": drift or []}, 0
 
 
+def _utiles(aristas):
+    """`externo` repetido no es informacion; el archivo que lo declara si.
+
+    El mapa marca `externo` la punta que no supo resolver. Medido el 2026-09-04: 4.841 de 8.827
+    aristas del almacen del equipo (54,8%), TODAS con su `file` conocido. Devolver trece filas
+    que dicen "externo" gasta tokens y no dice nada; devolver el archivo deja a quien pregunta
+    exactamente donde mirar.
+
+    LO QUE NO HACE: no resuelve cual es la unidad del otro lado. Eso exige parsear el SQL de
+    origen, que es trabajo del perfil de stack (`sql`, `dbt`) y ya corrio sin lograrlo. Duplicar
+    esa logica aca seria tener dos verdades del mismo linaje. Queda declarado en MEJORAS.
+    """
+    vistas, out = set(), []
+    for r in aristas or []:
+        if r.get("id") == "externo":
+            r = dict(r)
+            r["id"] = "FILE:" + (r.get("file") or "?")
+            r["sin_resolver"] = ("el mapa no supo que unidad hay del otro lado; el archivo si se "
+                                 "conoce")
+        clave = (r["id"], r.get("tipo"), r.get("file"), r.get("line"))
+        if clave in vistas:
+            continue
+        vistas.add(clave)
+        out.append(r)
+    return out
+
+
 def cmd_impacto(con, a):
     """Si cambio esta unidad, ¿qué se rompe (aguas abajo) y de qué depende (aguas arriba)?
 
@@ -226,6 +253,8 @@ def cmd_impacto(con, a):
                            (pid, uid))
     if err:
         return err, 1
+    depende_de = _utiles(depende_de)
+    impacta_a = _utiles(impacta_a)
     res = {"ok": True, "unidad": uid,
            "depende_de": depende_de or [], "n_depende_de": len(depende_de or []),
            "impacta_a": impacta_a or [], "n_impacta_a": len(impacta_a or [])}
