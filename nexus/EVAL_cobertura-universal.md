@@ -567,3 +567,109 @@ importante del plan: la capa de Datos CUMPLE en el artefacto y falla SOLO en el 
 es el proyecto que prueba que el problema de fondo no es "faltan perfiles" sino que el
 INDEXADOR es fragil ante la variedad real de formas que MAP produce, incluso en su mejor
 resultado. Costo: pipeline 4,16 USD + banco 1,32 USD = **5,48 USD** (el mas barato del plan).
+
+---
+
+# Consolidacion por familia (PLAN S9), tras los 5 proyectos obligatorios
+
+Total: 16 entradas registradas (COB-001 a COB-017 contando reuso), mas la observacion de
+doctrina de microdemo (AF-001, que no cuenta como defecto). Se agrupan por familia; una familia
+con >=3 apariciones en >=2 proyectos se trata como SISTEMICA (se corrige en la causa).
+
+## Familia 1 -- SISTEMICA: `registry_of_projects.yaml` requerido para indexar (5/5 proyectos)
+
+Cada uno de los 5 proyectos necesito alta manual porque `indice::reindexar()` siempre filtra
+contra el registry, y `registry` queda `dormant` por diseno en TODO proyecto nuevo (decision
+de la Fase C). **Se disparo en el 100% de las corridas del plan.** Es el hallazgo mas
+consistente de los cinco, aunque de bajo impacto individual porque el rodeo es simple y
+conocido. Causa raiz: el "reindexar" de la app y el "registrar" de NEXUS son dos conceptos que
+deberian ser independientes y no lo son.
+
+## Familia 2 -- SISTEMICA, LA MAS GRAVE: perdida muda por esquema (T-30), 3 variantes en el plan
+
+| Proyecto | Coleccion | Campo que no coincidio | Perdida |
+|---|---|---|---|
+| react_rw | comandos | `route` como objeto anidado vs `Option<String>` | 9 -> 1 (89%) |
+| jaffle | datos | `written_by`/`read_by` como strings vs `Vec<Arista>` | 5 -> 0 (100%) |
+| (sesion previa) eshop | comandos | `command_id` ausente | 52 -> 0 (ya corregido) |
+
+Tres proyectos, tres campos distintos, un mismo patron: **la struct Rust asume una unica forma
+para un campo que MAP produce en varias formas legitimas segun el contexto** (a veces un
+string, a veces un objeto; a veces una lista, a veces un dict con la lista adentro). El
+`#[serde(default)]` protege contra CAMPOS AUSENTES, no contra TIPOS DISTINTOS -- ahi es donde
+se pierde todo el elemento en silencio. Es la familia que mas conocimiento real hizo
+desaparecer del plan (61 unidades perdidas entre los dos casos nuevos).
+
+**Consecuencia para el detector generico (EVAL S15)**: el detector solo atrapa perdida TOTAL
+(N entradas, 0 extraidas). react_rw fue perdida PARCIAL (1/9 sobrevivio) y el detector no lo
+vio. Necesita una segunda senal: comparar el conteo aplanado (`aplanar(v).len()`) contra el
+conteo tras deserializar (`lista::<T>(v).len()`) y declarar hallazgo si difieren, no solo si el
+segundo es cero.
+
+## Familia 3 -- SISTEMICA: la consulta no usa el indice (5/5 proyectos, sin excepcion)
+
+| Proyecto | Archivos | Brazo B invoco el indice |
+|---|---|---|
+| microdemo | 364 | 2/3 |
+| agentes | 313 | 1/3 |
+| react_rw | 45 | 0/3 |
+| spring_rw | 142 | 0/3 |
+| jaffle | 36 | 0/3 |
+
+**En NINGUN proyecto del plan el brazo B llego a 3/3.** No correlaciona limpio con tamano
+(spring_rw tiene 142 archivos y aun asi 0/3). En los 5 casos donde SI se verifico la respuesta
+a mano, brazo B acerto igual usando Grep/Read directo -- la ausencia del indice no genero
+respuestas peores, pero si mas caras en al menos un caso medido (react_rw, brazo B costo 2-3x
+brazo A sin usar la herramienta). El patron dice que la Regla 0 (fase A del DESIGN anterior)
+no esta logrando que el modelo prefiera el indice sobre el grep cuando el repo es abarcable.
+
+## Familia 4 -- app_layout: el mismo desborde en 5/5 proyectos de este plan
+
+Una etiqueta "verificado en el codigo" se sale 28px del contenedor a 960px de ancho, en Mapa
+y/o Flujos, identica en microdemo/agentes/react_rw/spring_rw/jaffle. Reproducible al 100%,
+bajo impacto (visual, no pierde datos).
+
+## Familia 5 -- app_vacia: fallos transitorios no reproducibles (2 ocurrencias, BAJA prioridad)
+
+agentes (primera carga tras reindexado grande) y react_rw (primera corrida del refresco): en
+ambos casos el reintento inmediato funciono. No hay evidencia suficiente para tratarlo como
+sistemico -- se recomienda instrumentar (log de timing) si vuelve a aparecer, no corregir a
+ciegas.
+
+## Familia 6 -- sin_perfil: Datos falla sin perfil instalado, PERO tambien falla CON perfil
+
+microdemo (sin perfil, 3 backends validos) y spring_rw (sin perfil, SQL trivial) dieron Datos
+NO. jaffle (CON perfil dbt) dio Datos CUMPLE en el artefacto pero NO en el indice (familia 2).
+**Conclusion combinada de las familias 2 y 6**: instalar mas perfiles ayudaria a los casos SIN
+perfil, pero no alcanza -- el indexador necesita tolerar la variedad de formas incluso cuando
+el modelado rio arriba es perfecto.
+
+## Familia 7 -- credencial cacheada sin revalidar (herramienta de medicion, no NEXUS)
+
+`banco_promesa.py` broke tres veces en la sesion (microdemo, y de nuevo en spring_rw) por el
+mismo motivo: la copia de `.credentials.json` del brazo "limpio" no se revisa de nuevo tras la
+primera copia. Bug del INSTRUMENTO DE MEDICION, no de NEXUS -- pero bloqueo la mitad del plan
+dos veces y merece su propio arreglo si el banco se vuelve a usar.
+
+## Hallazgo transversal -- COB-reuso-001: la promesa central no se demostro
+
+`--buscar "JWT"` no mostro ni react_rw ni spring_rw (que SI tienen el simbolo indexado) porque
+un tercer proyecto preexistente domino el ranking de los primeros 10 resultados. Una sola
+medicion, pero ataca directamente la promesa de NEXUS ("el concentrado de todos los
+proyectos") -- amerita una segunda medicion con mas conceptos antes de la fase H.
+
+## Resumen de prioridad para el DESIGN de correccion
+
+1. **Familia 2 (perdida muda por esquema)** -- la mas grave, la que mas conocimiento real
+   destruyo. Corregir con una via generica (validar contra JSON Schema o tipos mas laxos en
+   los campos historicamente inestables: comandos.route, datos.written_by/read_by) en vez de
+   parchear campo por campo cada vez que aparece una variante nueva.
+2. **Familia 3 (consulta no invoca)** -- revisar si la Regla 0 necesita ser mas directiva, o si
+   el criterio deberia ser "invocar cuando el repo supera N archivos" en vez de siempre.
+3. **COB-reuso-001** -- revisar el ranking/limite de `--buscar` para que no oculte proyectos
+   relevantes detras de uno con coincidencias densas.
+4. Familia 1 (alta manual) -- de menor urgencia (rodeo simple), pero vale la pena que
+   `--indexar <ruta>` de un proyecto NUEVO ofrezca dar de alta automaticamente en vez de fallar
+   en silencio con "0 proyectos indexados".
+5. Familia 4 (desborde) -- cosmetico, bajo costo de arreglo, bajo impacto.
+6. Familia 7 -- arreglar solo si el banco se vuelve a usar como herramienta de medicion.
