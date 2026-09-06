@@ -45,6 +45,13 @@ class Base(unittest.TestCase):
                      json.dumps(["tsql"]), 1, 1, 1, 0, 1))
         con.execute("INSERT INTO simbolos VALUES (?,?,?,?,?,?,?,?,?)",
                     ("codigo", "SYM:src/a.js:limit", "funcion", "limit", "limit", "src/a.js", 1, 3, "javascript"))
+        # Un proyecto que ya paso por AUDIT y por los gates: hallazgos y decisiones indexados.
+        con.execute("INSERT INTO proyectos (project_id, nombre, repo_root) VALUES (?,?,?)",
+                    ("auditado", "auditado", "C:/repos/auditado"))
+        con.execute("INSERT INTO hallazgos VALUES (?,?,?,?,?,?,?,?)",
+                    ("auditado", "audit", "AF-001", "important", "validador incompleto", "abierto", "src/v.py", 51))
+        con.execute("INSERT INTO decisiones VALUES (?,?,?,?,?,?)",
+                    ("auditado", "DEC-001", "2026-09-06T00:00:00Z", "nexus-prepare", "profile_review", "aprobado"))
         con.commit()
         con.close()
 
@@ -94,6 +101,25 @@ class TestQueOfrece(Base):
         self.assertIn("PRIMERA accion", out)
         self.assertIn("que sabemos de la tabla X", out)
         self.assertIn("--tabla   tablas", out)
+
+
+class TestHallazgosYDecisiones(Base):
+    """VER-spring_petclinic-004: el indice tenia 3 hallazgos y 14 decisiones y la regla no ofrecia
+    ningun comando para llegar a ellos; brazo B abrio audit.yaml y _decision_log.yaml a mano."""
+
+    def test_R7_con_audit_ofrece_hallazgos_y_decisiones(self):
+        out = self.correr("auditado", "--formato", "comandos")
+        self.assertIn("--hallazgos auditado", out)
+        self.assertIn("--decisiones auditado", out)
+        hook = self.correr("auditado")
+        self.assertIn("que riesgos o hallazgos tiene", hook)
+        self.assertIn("que decidio NEXUS solo", hook)
+
+    def test_R8_sin_audit_no_los_ofrece(self):
+        for pid in ("tablas", "codigo", "fantasma"):
+            out = self.correr(pid, "--formato", "comandos")
+            self.assertNotIn("--hallazgos", out, pid)
+            self.assertNotIn("--decisiones", out, pid)
 
 
 class TestUnaSolaFuente(Base):

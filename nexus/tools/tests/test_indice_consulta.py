@@ -306,6 +306,25 @@ class TestFalsacion(Base):
             shutil.rmtree(viejo, ignore_errors=True)
 
 
+class TestHallazgos(Base):
+    def test_T27_hallazgos_ordenados_por_gravedad(self):
+        """VER-spring_petclinic-004: la tabla estaba indexada y nadie podia preguntarle."""
+        d, rc, _ = self.correr("--hallazgos", "almacen")
+        self.assertTrue(d["ok"]); self.assertEqual(rc, 0)
+        self.assertEqual([h["hallazgo_id"] for h in d["hallazgos"]], ["AF-001", "AF-002"],
+                         "el fixture los inserta al reves: la salida ordena por severidad")
+        self.assertEqual(d["hallazgos"][0]["file"], "src/api/validar.py")
+        self.assertEqual(d["hallazgos"][0]["line"], 51)
+        self.assertEqual(d["por_severidad"], {"important": 1, "informational": 1})
+
+    def test_T28_hallazgos_filtra_por_severidad_y_fuente(self):
+        d, _, _ = self.correr("--hallazgos", "almacen", "--severidad", "important")
+        self.assertEqual(d["n"], 1)
+        d, _, _ = self.correr("--hallazgos", "asistente", "--fuente", "audit")
+        self.assertEqual(d["n"], 0)
+        self.assertIn("aviso", d, "cero resultados se explica, no se devuelve vacio y ya")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     unittest.main(verbosity=2)

@@ -33,6 +33,7 @@ USO
   python nexus/tools/indice_consulta.py --impacto <project_id> <unit_id>
   python nexus/tools/indice_consulta.py --bugs <project_id> [--familia <texto>] [--abiertos]
   python nexus/tools/indice_consulta.py --decisiones <project_id>
+  python nexus/tools/indice_consulta.py --hallazgos <project_id> [--severidad critical,important] [--fuente audit]
   python nexus/tools/indice_consulta.py --simbolo <project_id> <nombre>
   python nexus/tools/indice_consulta.py --usos <project_id> <nombre>
 """
@@ -377,6 +378,44 @@ def cmd_decisiones(con, a):
     return res, 0
 
 
+ORDEN_SEVERIDAD = {"blocker": 0, "critical": 1, "critica": 1, "high": 2, "alta": 2, "important": 2,
+                   "medium": 3, "media": 3, "low": 4, "baja": 4, "informational": 5, "info": 5}
+
+
+def cmd_hallazgos(con, a):
+    """Los hallazgos de auditoria (y de drift) de un proyecto, del mas grave al menos, con archivo:linea.
+
+    Medido el 2026-09-06 (EVAL_pipeline-repo-nuevo.md VER-spring_petclinic-004): la tabla
+    `hallazgos` estaba indexada desde la fase B y solo la leia `--vigencia` para el drift. Nadie
+    podia preguntar "que riesgos tiene este sistema" al indice, asi que la Regla 0 tampoco lo
+    ofrecia y el modelo abria `audit.yaml` a mano. Es la misma clase que los bugs en la fase B:
+    indexado y buscable por accidente, no a proposito.
+    """
+    pid = a.hallazgos
+    where, params = ["project_id = ?"], [pid]
+    if a.fuente:
+        where.append("fuente = ?")
+        params.append(a.fuente)
+    if a.severidad:
+        sev = [s.strip().lower() for s in a.severidad.split(",") if s.strip()]
+        where.append("LOWER(severidad) IN (%s)" % ",".join("?" * len(sev)))
+        params += sev
+    f, err = filas(con, """SELECT fuente, hallazgo_id, severidad, estado, texto, file, line
+                           FROM hallazgos WHERE %s""" % " AND ".join(where), tuple(params))
+    if err:
+        return err, 1
+    f.sort(key=lambda h: (ORDEN_SEVERIDAD.get((h.get("severidad") or "").lower(), 9), h.get("hallazgo_id") or ""))
+    f = f[:a.limite]
+    por_sev = {}
+    for h in f:
+        por_sev[h.get("severidad") or "(sin severidad)"] = por_sev.get(h.get("severidad") or "(sin severidad)", 0) + 1
+    res = {"ok": True, "proyecto": pid, "n": len(f), "por_severidad": por_sev, "hallazgos": f}
+    if not f:
+        res["aviso"] = ("sin hallazgos con ese filtro. `nexus-audit` los escribe en `audit.yaml`; si el "
+                        "pipeline no llego a AUDIT, no hay nada indexado todavia")
+    return res, 0
+
+
 def cmd_simbolo(con, a):
     """Donde esta definido algo, con archivo y linea.
 
@@ -466,6 +505,8 @@ def main(argv=None):
                    help="lo ya resuelto, agrupado por familia de causa: ¿ya resolvimos algo parecido?")
     g.add_argument("--decisiones", metavar="PROYECTO",
                    help="que se decidio en cada gate, cuando, quien y por que")
+    g.add_argument("--hallazgos", metavar="PROYECTO",
+                   help="los hallazgos de auditoria del mas grave al menos, con archivo:linea")
     g.add_argument("--simbolo", nargs=2, metavar=("PROYECTO", "NOMBRE"),
                    help="donde esta definida una funcion, clase o metodo, con archivo:linea")
     g.add_argument("--usos", nargs=2, metavar=("PROYECTO", "NOMBRE"),
@@ -476,6 +517,8 @@ def main(argv=None):
     ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
     ap.add_argument("--familia", metavar="TEXTO", help="con --bugs: filtra por familia de causa")
     ap.add_argument("--abiertos", action="store_true", help="con --bugs: solo los que no cerraron")
+    ap.add_argument("--severidad", metavar="LISTA", help="con --hallazgos: solo estas severidades, separadas por coma")
+    ap.add_argument("--fuente", metavar="FUENTE", help="con --hallazgos: audit | drift (default: todas)")
     ap.add_argument("--limite", type=int, default=10, help="con --buscar y --bugs (default 10)")
     ap.add_argument("--por-proyecto", type=int, default=0,
                    help="los N mejores de CADA proyecto, en vez de los N mejores globales")
@@ -499,6 +542,8 @@ def main(argv=None):
             res, codigo = cmd_bugs(con, a)
         elif a.decisiones:
             res, codigo = cmd_decisiones(con, a)
+        elif a.hallazgos:
+            res, codigo = cmd_hallazgos(con, a)
         elif a.simbolo:
             res, codigo = cmd_simbolo(con, a)
         elif a.usos:

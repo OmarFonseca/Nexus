@@ -53,15 +53,45 @@ def que_tiene(pid, raiz=None):
         return False, 0, 0
 
 
-def disparadores(n_datos):
+def que_mas_tiene(pid, raiz=None):
+    """(n_hallazgos de audit, n_decisiones). Funcion aparte y no una cuarta y quinta posicion en
+    `que_tiene`: el hook de arranque desempaqueta tres valores y esta fuera del alcance de tocarlo;
+    las funciones de abajo lo consultan solas cuando no se les pasa (VER-spring_petclinic-004)."""
+    ruta = os.path.join(raiz or raiz_framework(), "nexus", ".indice", "indice.sqlite")
+    if not os.path.isfile(ruta):
+        return 0, 0
+    try:
+        con = sqlite3.connect("file:%s?mode=ro" % ruta.replace("?", "%3f").replace("\\", "/"), uri=True)
+        try:
+            n_h = con.execute("SELECT COUNT(*) FROM hallazgos WHERE project_id = ? AND fuente = 'audit'",
+                              (pid,)).fetchone()[0]
+            n_dec = con.execute("SELECT COUNT(*) FROM decisiones WHERE project_id = ?", (pid,)).fetchone()[0]
+            return n_h, n_dec
+        finally:
+            con.close()
+    except Exception:
+        return 0, 0
+
+
+def _extras(pid, n_hallazgos, n_decisiones, raiz=None):
+    if n_hallazgos is None or n_decisiones is None:
+        h, d = que_mas_tiene(pid, raiz)
+        n_hallazgos = h if n_hallazgos is None else n_hallazgos
+        n_decisiones = d if n_decisiones is None else n_decisiones
+    return n_hallazgos, n_decisiones
+
+
+def disparadores(n_datos, n_hallazgos=0, n_decisiones=0):
     """Los tipos de pregunta que activan la regla."""
     return (["que se rompe si cambio X / quien usa X / de que depende X",
              "donde esta X / en que archivo se define o se carga X"]
             + (["que sabemos de la tabla X / que reglas tiene"] if n_datos else [])
+            + (["que riesgos o hallazgos tiene este sistema, con archivo y linea"] if n_hallazgos else [])
+            + (["que decidio NEXUS solo al analizarlo y que quedo pendiente de mi"] if n_decisiones else [])
             + ["que NO sabemos todavia de este proyecto"])
 
 
-def comandos(pid, n_datos, n_simbolos):
+def comandos(pid, n_datos, n_simbolos, n_hallazgos=0, n_decisiones=0):
     """Los comandos, ya armados con el proyecto, en el orden en que conviene probarlos."""
     out = []
     if n_datos:
@@ -70,22 +100,29 @@ def comandos(pid, n_datos, n_simbolos):
     if n_simbolos:
         out += ["%s --usos    %s NombreDeLaFuncion" % (TOOL, pid),
                 "%s --simbolo %s NombreDeLaClase" % (TOOL, pid)]
+    # Medido el 2026-09-06: con hallazgos y decisiones indexados y sin estos dos comandos en la
+    # regla, brazo B fue a audit.yaml y _decision_log.yaml a mano en 2 de 2 preguntas.
+    if n_hallazgos:
+        out += ["%s --hallazgos %s" % (TOOL, pid)]
+    if n_decisiones:
+        out += ["%s --decisiones %s" % (TOOL, pid)]
     out += ['%s --buscar  "terminos sueltos"' % TOOL,
             "%s --huecos  %s" % (TOOL, pid)]
     return out
 
 
-def texto_hook(pid, adelante=None, n_datos=0, n_simbolos=0):
+def texto_hook(pid, adelante=None, n_datos=0, n_simbolos=0, n_hallazgos=None, n_decisiones=None, raiz=None):
     """El texto que el hook inyecta al arrancar. Imperativo y con el comando armado a proposito:
     una version que solo DESCRIBIA la via se midio el 2026-09-04 y la sesion la ignoro (24
     llamadas, cero consultas)."""
+    n_hallazgos, n_decisiones = _extras(pid, n_hallazgos, n_decisiones, raiz)
     lineas = ["[NEXUS] Este repo tiene su conocimiento INDEXADO y consultable. REGLA para esta sesion:",
               "",
               "Si la pregunta es de alguno de estos tipos, tu PRIMERA accion es consultar el indice,",
               "antes de Grep/Glob/Read:"]
-    lineas += ["  - " + d for d in disparadores(n_datos)]
+    lineas += ["  - " + d for d in disparadores(n_datos, n_hallazgos, n_decisiones)]
     lineas += ["", "Comandos (copialos tal cual, ya llevan el proyecto):"]
-    lineas += ["  " + c for c in comandos(pid, n_datos, n_simbolos)]
+    lineas += ["  " + c for c in comandos(pid, n_datos, n_simbolos, n_hallazgos, n_decisiones)]
     lineas += ["",
                "Devuelven JSON con archivo:linea en cientos de tokens, donde barrer el repo cuesta",
                "decenas de miles. Son PISTAS con ancla, no evidencia: verificalas en el codigo antes de",
@@ -95,16 +132,18 @@ def texto_hook(pid, adelante=None, n_datos=0, n_simbolos=0):
     return "\n".join(lineas)
 
 
-def bloque_comandos(pid, indexado, n_datos, n_simbolos):
+def bloque_comandos(pid, indexado, n_datos, n_simbolos, n_hallazgos=None, n_decisiones=None, raiz=None):
     """Lo que va dentro del fence de la seccion Regla 0 del CLAUDE.md."""
-    cmds = comandos(pid, n_datos, n_simbolos)
+    n_hallazgos, n_decisiones = _extras(pid, n_hallazgos, n_decisiones, raiz)
+    cmds = comandos(pid, n_datos, n_simbolos, n_hallazgos, n_decisiones)
     if not indexado:
         cmds.insert(0, "# el proyecto aun no esta indexado: `app.exe --indexar <repo_root>` habilita el resto")
     return "\n".join(cmds)
 
 
-def seccion_claude_md(pid, indexado, n_datos, n_simbolos):
-    tipos = " · ".join(disparadores(n_datos))
+def seccion_claude_md(pid, indexado, n_datos, n_simbolos, n_hallazgos=None, n_decisiones=None, raiz=None):
+    n_hallazgos, n_decisiones = _extras(pid, n_hallazgos, n_decisiones, raiz)
+    tipos = " · ".join(disparadores(n_datos, n_hallazgos, n_decisiones))
     return "\n".join([
         "### Regla 0 — Una pregunta sobre este repo se CONSULTA, no se barre",
         "",
@@ -112,7 +151,7 @@ def seccion_claude_md(pid, indexado, n_datos, n_simbolos):
         "conocimiento ya derivado, antes de Grep, Glob o Read:",
         "",
         "```",
-        bloque_comandos(pid, indexado, n_datos, n_simbolos),
+        bloque_comandos(pid, indexado, n_datos, n_simbolos, n_hallazgos, n_decisiones, raiz),
         "```",
         "",
         "Devuelven JSON con `archivo:línea` en cientos de tokens, donde barrer el repo cuesta decenas de",

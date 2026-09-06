@@ -141,6 +141,11 @@ REGLAS = [
 HALLAZGOS = [
     ("asistente", "drift", "DRIFT-2026-08-30-001", "medium",
      "src/utils/texto.py cambio despues del commit verificado", "abierto", "src/utils/texto.py", 12),
+    # Dos de audit en el almacen, en orden inverso de gravedad a proposito: --hallazgos debe ordenar.
+    ("almacen", "audit", "AF-002", "informational",
+     "sin capa de servicio: los controllers llaman al repositorio directo", "abierto", "src/api/rutas.py", 40),
+    ("almacen", "audit", "AF-001", "important",
+     "el validador no exige tipo al editar: 500 sin mensaje", "abierto", "src/api/validar.py", 51),
 ]
 
 HUECOS = [
