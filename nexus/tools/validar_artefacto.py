@@ -61,7 +61,21 @@ CargadorEstricto.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapa_sin_duplicados)
 
 
-def validar(ruta, tipo=None):
+def perfiles_sin_traza(datos):
+    """Los perfiles de `stack_profiles_applied` que no traen `matched_in` (contrato §4 paso 4).
+    Medido el 2026-09-06 (VER-spring_petclinic-003): la skill escribio `- sql` a secas porque la
+    forma prescrita era una lista de nombres y el campo no tenia donde caer."""
+    perfiles = datos.get("stack_profiles_applied") or []
+    malos = []
+    for p in perfiles:
+        if not isinstance(p, dict):
+            malos.append(str(p))
+        elif not p.get("profile_id") or not p.get("matched_in"):
+            malos.append(str(p.get("profile_id") or p))
+    return malos
+
+
+def validar(ruta, tipo=None, exigir_perfiles=False):
     try:
         texto = io.open(ruta, encoding="utf-8").read()
     except OSError as e:
@@ -89,6 +103,15 @@ def validar(ruta, tipo=None):
         return {"ok": False, "ruta": ruta, "error": "artifact_type inesperado",
                 "esperado": tipo, "encontrado": datos.get("artifact_type")}
 
+    # Solo bajo el flag: los inventarios anteriores a esta regla son listas de nombres y siguen
+    # siendo legibles; el barrido no debe volverlos rojos, la skill al escribir uno nuevo si.
+    if exigir_perfiles:
+        malos = perfiles_sin_traza(datos)
+        if malos:
+            return {"ok": False, "ruta": ruta, "error": "perfil aplicado sin matched_in",
+                    "perfiles": malos,
+                    "detalle": "stack_profile.contract.md §4 paso 4: cada perfil es {profile_id, matched_in, basis}"}
+
     return {"ok": True, "ruta": ruta, "artifact_type": datos.get("artifact_type"),
             "schema_version": datos.get("schema_version"),
             "claves_raiz": len(datos),
@@ -99,8 +122,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ruta")
     ap.add_argument("--tipo", default=None, help="artifact_type esperado (inventory, flows, ...)")
+    ap.add_argument("--exigir-perfiles", action="store_true",
+                    help="inventory: cada perfil aplicado trae profile_id y matched_in (contrato §4 paso 4)")
     a = ap.parse_args()
-    r = validar(a.ruta, a.tipo)
+    r = validar(a.ruta, a.tipo, a.exigir_perfiles)
     print(json.dumps(r, ensure_ascii=False, indent=1))
     return 0 if r.get("ok") else 1
 

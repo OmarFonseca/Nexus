@@ -53,7 +53,7 @@ exit_gates:
   - atomic_write_succeeded: true
 objective_check:
   - rule: artifact_validates_mechanically
-    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory` devuelve 0 antes del rename; el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
+    check: "`python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory --exigir-perfiles` devuelve 0 antes del rename (el flag exige `matched_in` por perfil aplicado, contrato §4 paso 4); el comando y su primera linea de salida se transcriben en la Tarjeta. Es una regla y no prosa porque, como prosa, spring_rw la omitio 5/5 y react_rw la cumplio 5/5 en la misma version (EVAL_verificacion-correcciones.md VER-spring_rw-002)"
     severity_if_fail: critical
   - rule: file_count_consistency
     check: "count(tree_post_exclusions) == count(inventory.yaml#files)"
@@ -320,7 +320,10 @@ Paso 3b (composición por lenguaje, contrato §4 regla 3): por cada lenguaje, UN
 primary confirmó) más TODOS los aditivos confirmados (`composition: additive`). El
 resultado se ordena primario primero.
 
-Resultado: lista `stack_profiles_applied[]`, escrita a `inventory.yaml` y `_state.yaml`.
+Resultado: `stack_profiles_applied[]` con la forma que fija el contrato §4 paso 4 —en
+`inventory.yaml` un objeto por perfil (`profile_id`, `matched_in`, `basis`), en `_state.yaml` solo
+los `profile_id`—. La forma no se repite acá a propósito: dos copias es como se perdió
+`matched_in` la primera vez (VER-spring_petclinic-003).
 **Ningún perfil matchea → modo `unknown_stack`** (`stack_profiles_applied: []`):
 INVENTORY continúa a nivel `file`/`module` genérico; la comprensión la asume DISCOVER
 por degradación cognitiva (CORE §20.5). La selección es matching mecánico — no viola
@@ -426,7 +429,7 @@ canónico para el coverage_view (CORE §15, G1). Validar contra schema.
 El paso «validar» de arriba **se ejecuta**, no se lee:
 
 ```
-python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory
+python ~/.claude/nexus/tools/validar_artefacto.py <ruta>.tmp --tipo inventory --exigir-perfiles
 ```
 
 Código distinto de 0 → **halt**, con la línea del error en la Tarjeta. El comando y su salida

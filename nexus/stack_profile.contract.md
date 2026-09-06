@@ -313,8 +313,20 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
      quien hace explícito el linaje (si esta lista omitiera v3, ese perfil no aportaría nada).
    Sin esta regla, framework + orquestador + worker del mismo lenguaje no podían coexistir
    (un solo perfil por lenguaje) y "cobertura del espacio" era imposible por composición.
-4. El/los perfil(es) seleccionado(s) se registran en `project.yaml#stack_profiles[]`,
-   primario primero y aditivos después, cada uno con su `matched_in`.
+4. El/los perfil(es) seleccionado(s) se registran, primario primero y aditivos después, con
+   **esta forma y no otra** en `inventory.yaml#stack_profiles_applied[]`:
+   ```yaml
+   stack_profiles_applied:
+     - profile_id: sql
+       matched_in: [src/main/resources/db]
+       basis: path_signal          # dependency | signature | presence | path_signal | override
+   ```
+   `_state.yaml#stack_profiles_applied[]` y `registry_of_projects.yaml` llevan **solo la lista de
+   `profile_id`** (strings): el lector del índice los espera así (`lectura.rs#ProyectoRegistrado`).
+   Si DISCOVER los copia a `project.yaml#stack_profiles[]`, usa la forma de objetos. Medido el
+   2026-09-06 (VER-spring_petclinic-003): con la forma escrita como «lista» la skill escribió
+   `- sql` y `matched_in`, que este contrato manda cuatro veces, no tuvo dónde caer. El lector del
+   índice acepta ambas formas (`PerfilFlexible`), así que un inventario anterior sigue legible.
 
 DISCOVER, después, **refina**: confirma el framework exacto, detecta dispatch dinámico,
 y puede escalar si la evidencia contradice la selección mecánica de INVENTORY.
