@@ -105,9 +105,30 @@ def rel_of(path, root):
         r = path
     return r.replace("\\", "/")
 
-def matches(rel, globs):
+def abs_of(path, root):
+    """El absoluto normalizado con `/`. Un archivo FUERA del repo queda `../../x` en relativo y
+    ningun glob absoluto del contrato (`C:/Proyectos/.../**`) lo alcanza: medido el 2026-09-06,
+    dos Write a rutas listadas en scope_in fueron negados y la sesion rodeo por Bash, que es
+    justo lo que el guard no acota (DESIGN_correcciones-pipeline-nuevo.md fase AC)."""
+    if not os.path.isabs(path):
+        path = os.path.join(root, path)
+    return os.path.normpath(os.path.abspath(path)).replace("\\", "/")
+
+def _glob_abs(g):
+    return os.path.isabs(g) or re.match(r"^[A-Za-z]:/", g) is not None
+
+def matches(rel, globs, absoluto=None):
+    """Los globs relativos se prueban contra el relativo; los absolutos, contra el absoluto.
+    Sin distinguir mayusculas en la letra de unidad ni en la ruta: Windows no las distingue."""
     for g in globs:
         g = g.replace("\\", "/")
+        if _glob_abs(g):
+            if absoluto is None:
+                continue
+            a, gg = absoluto.lower(), g.lower()
+            if fnmatch.fnmatchcase(a, gg) or fnmatch.fnmatchcase(a, gg.rstrip("/") + "/*"):
+                return True
+            continue
         if fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(rel, g.rstrip("/") + "/*"):
             return True
     return False
@@ -182,11 +203,12 @@ def main():
         if not fp:
             out_allow(root)
         rel = rel_of(fp, root)
-        if scope_out and matches(rel, scope_out):
+        absoluto = abs_of(fp, root)
+        if scope_out and matches(rel, scope_out, absoluto):
             out_deny(f"scope-guard: '{rel}' está en scope_out del contrato. "
                      f"Tarea: {task}. Pedí expansión de scope (con confirmación) o usá otro archivo.",
                      root)
-        if scope_in and not matches(rel, scope_in):
+        if scope_in and not matches(rel, scope_in, absoluto):
             out_deny(f"scope-guard: '{rel}' fuera de scope_in {scope_in}. "
                      f"Tarea: {task}. Si de verdad hace falta, expandí scope con confirmación del architect.",
                      root)
