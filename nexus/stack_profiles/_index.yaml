@@ -77,6 +77,13 @@ profiles:
     framework: prisma
     composition: additive
     status: active
+  # 2026-09-06 — Ola 1 de DESIGN_entrega-equipo.md: el nucleo de los seis roles del equipo.
+  - profile_id: python-crewai
+    file: python-crewai.yaml
+    language: python
+    framework: crewai
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)

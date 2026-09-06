@@ -1,0 +1,125 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + CrewAI (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Nace de DESIGN_entrega-equipo.md §1.1
+# (Ola 1, 2026-09-06): el banco crewAI-examples salio PARCIAL sin perfil porque los
+# agentes, las tareas y las crews son la unidad de trabajo del rol Agent Engineer y
+# NEXUS solo veia funciones. Cada patron esta medido sobre ese banco (124 .py):
+# 44 @agent, 53 @task, 21 @crew, 5 flows, 35 kickoff, 32 herramientas web.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-crewai
+language: python
+framework: crewai
+status: active
+composition: additive
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+  manifest_dependency_names:
+    - crewai
+    - crewai-tools
+  # `crewai[tools]` en pyproject se declara como `crewai` con extras; la firma confirma igual.
+  signature_patterns:
+    - '^\s*from crewai(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*import crewai\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # Un agente y una tarea son handlers: cada metodo decorado es una unidad con nombre propio
+  # (el del metodo) y su config vive en agents.yaml/tasks.yaml bajo esa misma clave.
+  # @start/@listen/@router son los pasos de un Flow. Las formas sin decorador (`= Agent(`)
+  # tambien cuentan: en el banco 30 archivos las usan y 19 usan @CrewBase.
+  handler_hint_patterns:
+    - '^\s*@agent\b'
+    - '^\s*@task\b'
+    - '^\s*@start\('
+    - '^\s*@listen\('
+    - '^\s*@router\('
+    - '^\s*(?:@tool\(|class\s+\w+\s*\(\s*BaseTool\s*\))'
+    - '(?:=|return)\s*Agent\('
+    - '(?:=|return)\s*Task\('
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+  # La config YAML decide que hace cada agente (role, goal, tools) y no esta en el .py:
+  # DISCOVER la abre para no dejar los handlers como cascarones. `kickoff(inputs=` es la
+  # entrada del sistema; `Process.hierarchical` delega en un manager que el repo no nombra.
+  dynamic_dispatch_signals:
+    - 'agents_config\['
+    - 'tasks_config\['
+    - '\.kickoff(?:_async|_for_each)?\(\s*inputs\s*='
+    - 'Process\.hierarchical'
+    - 'allow_delegation\s*=\s*True'
+
+# Lo que una crew LEE lo abren sus herramientas. Las de archivo traen la ruta en el
+# constructor; las de web son fuentes externas sin ruta (el nombre de la herramienta es la
+# fuente). `open(` con literal cubre los scripts que leen un .txt o .csv a mano (5 en el banco).
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-CREWAI-READS-FILE-TOOL
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: '(?:FileReadTool|(?:CSV|PDF|TXT|JSON|MDX|DOCX|XML)SearchTool|Directory(?:Read|Search)Tool)\(\s*(?:file_path|csv|pdf|txt|json|mdx|docx|xml|directory)?\s*=?\s*[''"](?P<source>[^''"]+)'
+      classification_confidence: high
+    - rule_id: RULE-LIN-CREWAI-READS-OPEN
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: '\bopen\(\s*[''"](?P<source>[^''"]+\.(?:txt|csv|json|md|yaml|yml|pdf))[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-CREWAI-READS-WEB-TOOL
+      edge_kind: reads
+      target_section: external_sources
+      pattern: '\b(?P<source>SerperDevTool|ScrapeWebsiteTool|WebsiteSearchTool|SeleniumScrapingTool|EXASearchTool|YoutubeVideoSearchTool|YoutubeChannelSearchTool|GithubSearchTool|BrowserbaseLoadTool|FirecrawlScrapeWebsiteTool|FirecrawlSearchTool|TavilySearchTool|CodeDocsSearchTool)\('
+      classification_confidence: medium
+
+# Una crew o un flow es el comando: se dispara con kickoff() desde main.py (`crewai run`
+# llama a `run()`), por lo que main.py es el punto de entrada y la clase su definicion.
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-CREWAI-CREW
+      pattern: '^\s*@crew\b|(?:=|return)\s*Crew\('
+      confidence: high
+      notes: >-
+        La crew es un comando cli: la ejecuta `crewai run` (que llama a `run()` de main.py)
+        o un script con `kickoff(`. El nombre es la clase @CrewBase o la variable asignada.
+    - rule_id: MAP-CLI-CREWAI-FLOW
+      pattern: '^\s*class\s+\w+\s*\(\s*Flow\b'
+      confidence: high
+      notes: >-
+        Un Flow orquesta crews por eventos: @start abre, @listen encadena, @router bifurca.
+        Sus pasos son handlers (handler_hint_patterns); el flow entero es el comando.
+    - rule_id: MAP-CLI-CREWAI-ENTRYPOINT
+      pattern: '^def\s+(?:run|kickoff|train|replay|test|plot)\s*\('
+      confidence: medium
+      notes: >-
+        Los scripts de `[project.scripts]` en pyproject (`run`, `train`, `replay`, `test`)
+        viven en main.py. Cuando la crew ya se enumero por MAP-CLI-CREWAI-CREW, esta funcion
+        es su entrada, no un segundo comando: MAP los une por el kickoff( que contiene.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para proyectos con CrewAI. Agentes, tareas y pasos de flow son handlers con el
+  nombre del metodo; su comportamiento real (role, goal, backstory, tools) esta en
+  config/agents.yaml y config/tasks.yaml, que DISCOVER abre por dynamic_dispatch_signals.
+  Lo que leen sale de las herramientas: ruta literal = storage_location, herramienta web =
+  external_source; una herramienta construida con una variable no resuelve y queda
+  HIPOTESIS. No modela el manager de Process.hierarchical (lo crea el framework en runtime)
+  ni las llamadas al modelo de lenguaje (perfil python-llm-clients, Ola 2). LangGraph,
+  AutoGen y MCP tienen perfil propio.
