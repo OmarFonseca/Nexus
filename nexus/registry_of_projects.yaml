@@ -372,3 +372,13 @@ projects:
     # pipeline medida de punta a punta: 23,8 min, 7,03 USD, 0 pausas, 7 preguntas diferidas.
     # Ningun perfil de stack cubre C#: lo que lo hace visible son los simbolos (fase D).
     note: 'eShopOnWeb (.NET 8 / ASP.NET Core). 459 archivos, 52 comandos HTTP, 727 simbolos'
+  - project_id: spring_petclinic
+    repo_root: "C:/Proyectos_MOFV/Nexus_bancos/spring_petclinic"
+    registered_at: "2026-09-05"
+    last_seen: "2026-09-05"
+    last_nexus_action: none
+    project_mode: bootstrap
+    # Alta manual (rodeo autorizado, PLAN_pipeline-repo-nuevo.md §0.2): banco de pruebas AJENO,
+    # clon publico de spring-projects/spring-petclinic. Prohibido push, sin commits en el clon.
+    # Java 17 + Spring Boot + JPA, sin perfil instalado; 7 .sql, 17 endpoints, 21 tests.
+    note: 'spring-petclinic (Java/Spring Boot/JPA). 132 archivos versionados, sin perfil de stack.'
