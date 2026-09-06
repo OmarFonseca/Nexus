@@ -123,7 +123,7 @@ class TestPerfilNotebooks(unittest.TestCase):
         self.assertEqual(n(pys["RULE-LIN-PYSPARK-READS-PATH"], d), 96)
         self.assertEqual(n(pys["RULE-LIN-PYSPARK-WRITES-PATH"], d), 102)
         sql = {r["rule_id"]: r["pattern"] for r in _cargar("sql.yaml")["data_rules"]["lineage_rules"]}
-        self.assertEqual(n(sql["RULE-LIN-SQL-MERGE"], d, re.M | re.I), 2)
+        self.assertEqual(n(sql["RULE-LIN-SQL-MERGE"], d), 2, "tal cual, sin IGNORECASE (3 con el)")
 
 
 if __name__ == "__main__":
