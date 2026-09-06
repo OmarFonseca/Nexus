@@ -343,6 +343,11 @@ el mandato determinista de la Capa 1.
 
 **2.2 — Aplicar las `inventory_rules` del/los perfil(es).** Por cada perfil seleccionado:
 
+> **Con qué se aplican.** `python ~/.claude/nexus/tools/reglas.py <profile_id> <repo_root> --json`
+> devuelve cada acierto de cada regla con `archivo:línea` (celda en notebooks), con `re` sobre el
+> archivo entero. No usar `grep` para reglas de perfil: un patrón que cruza renglón (`Task(` con el
+> kwarg en la línea siguiente) no existe para grep, y eso produjo un halt real (2026-09-06).
+
 - `module_markers` — un directorio es `module` si matchea un marker (`marker_kind: file`
   por nombre de archivo; `marker_kind: declaration` por patrón dentro de los archivos
   del directorio — ej. Go, `^package\s+\w+`).

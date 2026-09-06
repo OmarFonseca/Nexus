@@ -208,6 +208,16 @@ map_hints:
 notes: <texto libre — alcance y limitaciones conocidas del perfil>
 ```
 
+**Semántica de todo `pattern` (2026-09-06).** Expresión regular de Python (`re`), aplicada con
+`re.M` sobre el **texto entero del archivo** (o de las celdas de un `.ipynb`, ver `celdas.py`):
+`\s*` cruza renglón, y las reglas que lo usan a propósito —`Task(\s*description=`, la cadena
+`spark.read…load`, un `MERGE` de varias líneas— **no existen para un `grep` línea por línea**.
+El ejecutor no elige el motor: `python ~/.claude/nexus/tools/reglas.py <profile_id> <repo>
+[--seccion …] [--json]` aplica cada regla del perfil y devuelve `archivo:línea`
+(`archivo:celda N:línea` en notebooks), respetando `applies_to`, `scan_extensions` y las
+exclusiones de INVENTORY. Medido: EXTRACT hizo halt en crewAI-examples porque el ejecutor aplicó
+`Task\(\s*description=` con grep y no vio el kwarg en la línea siguiente.
+
 ### 2.1 v3: por qué existe y qué garantiza
 
 **Compatibilidad.** `state_rules`, `data_rules` y `dialect_detection` son OPCIONALES: un perfil v2 sin

@@ -174,7 +174,7 @@ unidades excluidas se registran en `operational_map.yaml#scope_excluded[]` como
 
 **1.2 — CLI.** Leer `map_hints.cli_patterns` del/los perfil(es) activo(s)
 (`project.yaml#stack_profiles[]` -> `~/.claude/nexus/stack_profiles/<id>.yaml`).
-Por cada patrón: grep acotado en el repo; hits con `confidence: high` -> comando CLI
+Por cada patrón: `reglas.py <profile_id> <repo_root> --seccion map --json` (o grep solo si el patrón es de una línea); hits con `confidence: high` -> comando CLI
 confirmado; `medium` -> candidato (DISCOVER confirma); `low` -> HIPOTESIS bajo HVP.
 Perfil sin `map_hints.cli_patterns` o `unknown_stack` -> cognición bajo HVP: identificar
 puntos de entrada CLI por evidencia estructural (imports de librerías CLI, parsing de
@@ -288,7 +288,10 @@ la calificación por base de datos** (contrato §5b.1 regla 1): si existen `base
 `esquema.objeto`, son el mismo objeto físico: una sola unidad, el nombre corto como canónico y el
 largo en `aliases[]`. Toda arista que apunte a cualquiera de los dos va a la unidad fusionada.
 
-**4b.2 — Aristas.** Aplicar `data_rules.lineage_rules` del perfil sobre los archivos en scope,
+**4b.2 — Aristas.** Aplicar `data_rules.lineage_rules` del perfil sobre los archivos en scope
+(`python ~/.claude/nexus/tools/reglas.py <profile_id> <repo_root> --seccion lineage --json`, y
+`--seccion orm` para 4b.2b: `re` sobre el archivo entero, nunca `grep` por línea — una cadena
+`spark.read…load` de cuatro renglones no existe para grep),
 **ignorando el texto comentado** (`--`, `/* */`). Antes de atribuir, resolver DOS scopes distintos, que
 no son el mismo (defecto D2, 2026-08-29):
 - **scope de handler** (quién ejecuta la sentencia): el último `CREATE PROCEDURE|FUNCTION` anterior al

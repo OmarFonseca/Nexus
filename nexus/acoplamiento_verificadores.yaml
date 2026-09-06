@@ -113,3 +113,4 @@ filas:
   B66: {verifica: "nexus/tools/tests/test_vigencia.py + bench_indice.py I4/I14 (app)"}
   B67: {verifica: "nexus/tools/tests/test_consulta_gate.py"}
   B68: {verifica: "nexus/tools/tests/test_celdas.py + test_perfil_notebooks.py"}
+  B69: {verifica: "nexus/tools/tests/test_reglas.py"}
