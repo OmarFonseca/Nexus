@@ -347,6 +347,13 @@ el mandato determinista de la Capa 1.
   por nombre de archivo; `marker_kind: declaration` por patrón dentro de los archivos
   del directorio — ej. Go, `^package\s+\w+`).
 - `endpoint_rules` — patrones → `kind: endpoint` con su `classification_confidence`.
+- `handler_hint_patterns` — un archivo que matchea cualquiera → `kind: handler`,
+  `classification_confidence: medium`, `detection_rule: <profile_id>:handler_hint_patterns`. Es
+  heurística, y por eso queda flagged para DISCOVER, pero **se aplica siempre**: hasta el
+  2026-09-06 este paso no la nombraba y cada ejecutor decidía solo — petclinic salió con 6
+  handlers y crewAI-examples con 0 teniendo 44 `@agent` y 53 `@task` (medido en la falsación
+  de python-crewai). Cada match con grupo `(?P<name>)` o seguido de `def <nombre>` en las 3
+  líneas siguientes es además una sub-unit `HND:<nombre>` (2.5).
 - `generated_patterns` — globs → `generated: true`.
 - `language_extensions` — extensión → `language`.
 - `state_rules` (v3, opcional) — unidades de estado. **Antes de aplicarlas, descartar el texto
