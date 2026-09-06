@@ -143,9 +143,14 @@ Guardar `repo: {vcs: git | ninguno, decidido: <fecha>}` en `_state.yaml` y `vcs`
 `.gitignore`, el ancla es `ancla_tipo: arbol`, y sentinel clasifica a nivel archivo. Nunca se
 fuerza a configurar git (decisión del architect, 2026-09-06).
 
-**P.1 — CORE check. P.2 — Ancla** (`python ~/.claude/nexus/tools/ancla.py <repo_root> --json`:
-commit con git, hash del árbol sin git). **P.3 — Lock** (CORE §13): PREPARE adquiere el
-**pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
+**P.1 — CORE check. P.1b — App instalada >= mínima:** `python ~/.claude/nexus/tools/app_instalada.py
+--exigir` (lee `nexus/requisitos.yaml#app_min`). Si falla → halt `app_desactualizada` con el
+mensaje tal cual (versión instalada, mínima, y que la app se actualiza desde su banda de
+Actualizaciones o con el MSI del feed). Medido el 2026-09-05: una 0.1.0 se negaba en silencio a
+tocar el índice y 1.0d escribía la Regla 0 genérica sin decir por qué (T-31). **P.2 — Ancla**
+(`python ~/.claude/nexus/tools/ancla.py <repo_root> --json`: commit con git, hash del árbol sin
+git). **P.3 — Lock** (CORE §13): PREPARE adquiere el **pipeline lock**; pasa su `run_id` como
+`parent_run_id` a las skills hijas.
 
 **P.4 — Estado del `.nexus/`.** Sin `_state.yaml` -> CADENA (la carpeta puede existir con solo
 `invocations.log` y `_skills.json`: los escriben los hooks, no el pipeline). Presente pre-v1 ->

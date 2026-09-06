@@ -1,0 +1,10 @@
+# Lo que este framework exige de la maquina donde corre. Lo lee `nexus/tools/app_instalada.py`
+# (y con el, `nexus-prepare` P.1b antes de correr). Sube `app_min` cuando el framework dependa de
+# algo que solo trae una app nueva: el esquema del indice (v8, vigencia), la guarda T-31, etc.
+# Medido el 2026-09-05: una app 0.1.0 instalada se negaba en silencio a tocar un indice v7 y
+# `prepare` escribia la Regla 0 generica sin decir por que (DESIGN_entrega-equipo.md §4).
+schema_version: 1
+artifact_type: requisitos
+nexus_core_version: 1.29.0
+app_min: 0.2.0            # NEXUS Desktop: la que indexa el esquema 8 y lee _decision_log.yaml
+indice_schema: 8          # el que escribe esa app; check_indice.py lo cruza con el contrato
