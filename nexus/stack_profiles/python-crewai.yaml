@@ -31,6 +31,7 @@ detection:
   signature_patterns:
     - '^\s*from crewai(\.[A-Za-z0-9_.]+)? import'
     - '^\s*import crewai\b'
+    - '^\s*from crewai_tools(\.[A-Za-z0-9_.]+)? import'
   priority: 5
 
 inventory_rules:
@@ -42,7 +43,9 @@ inventory_rules:
   # Un agente y una tarea son handlers: cada metodo decorado es una unidad con nombre propio
   # (el del metodo) y su config vive en agents.yaml/tasks.yaml bajo esa misma clave.
   # @start/@listen/@router son los pasos de un Flow. Las formas sin decorador (`= Agent(`)
-  # tambien cuentan: en el banco 30 archivos las usan y 19 usan @CrewBase.
+  # tambien cuentan: en el banco 30 archivos las usan y 19 usan @CrewBase. Se exige la
+  # palabra clave del constructor (config=, role=) para no confundir una clase Agent propia:
+  # medido, no pierde ninguna de las 71 del banco.
   handler_hint_patterns:
     - '^\s*@agent\b'
     - '^\s*@task\b'
@@ -50,8 +53,8 @@ inventory_rules:
     - '^\s*@listen\('
     - '^\s*@router\('
     - '^\s*(?:@tool\(|class\s+\w+\s*\(\s*BaseTool\s*\))'
-    - '(?:=|return)\s*Agent\('
-    - '(?:=|return)\s*Task\('
+    - '(?:=|return)\s*Agent\(\s*(?:config|role|name|llm)\s*='
+    - '(?:=|return)\s*Task\(\s*(?:config|description|name|agent)\s*='
 
 discover_hints:
   dependency_manifests:
@@ -93,7 +96,7 @@ data_rules:
 map_hints:
   cli_patterns:
     - rule_id: MAP-CLI-CREWAI-CREW
-      pattern: '^\s*@crew\b|(?:=|return)\s*Crew\('
+      pattern: '^\s*@crew\b|(?:=|return)\s*Crew\(\s*(?:agents|tasks|name)\s*='
       confidence: high
       notes: >-
         La crew es un comando cli: la ejecuta `crewai run` (que llama a `run()` de main.py)
