@@ -394,6 +394,21 @@ archivo, rutas, contenido) en el árbol ya enumerado. Lo que aparezca se registr
 **se reporta en la parte 3 de la Tarjeta** ("¿qué no sé?"), con la consecuencia en las palabras del
 catálogo. No cambia ningún `kind` ni bloquea nada: esos archivos siguen inventariados como `file`.
 
+**2.3c — La solicitud al framework, sola.** Si el resultado es `unknown_stack`
+(`stack_profiles_applied: []`) o `unprofiled_families_found` no está vacío, anexar la solicitud
+de perfil — una por repo y stack, la herramienta no repite:
+
+```
+python ~/.claude/nexus/tools/solicitud.py perfil-faltante --project-id <id> --repo <repo_root> \
+    --stack "<lenguaje/framework dominante, ej. java-spring o pyspark>" \
+    [--familia <family> ...] --n-archivos <archivos de ese stack> [--ejemplo <ruta> ...]
+```
+
+Queda en `~/.claude/nexus/solicitudes/perfiles.yaml`, viaja en el reporte del motor
+(`engine.py report`) al canal del equipo, y el arranque de sesión en el framework la lista. Sin
+esto, que a un compañero le faltara un perfil solo se sabía si él lo contaba
+(DESIGN_entrega-equipo.md §1.2, 2026-09-06). Se declara en la Tarjeta: «solicitud SOL-… anexada».
+
 Su razón de ser: sin este paso, un repo con paquetes SSIS o notebooks se inventaría completo, el
 gate da 1.00 y el usuario cree que NEXUS los miró. Un hueco declarado deja decidir; uno silencioso
 hace creer. Es la misma disciplina que el framework ya exige a sus detectores: *todo detector

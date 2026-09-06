@@ -90,6 +90,18 @@ def main():
         repo = find_nexus(cwd)
         if not repo:
             sys.exit(0)
+        # En el clon del framework no hay vigencia que medir: lo que importa al architect son las
+        # solicitudes de perfil que los repos de esta maquina dejaron (DESIGN_entrega-equipo.md §1.2).
+        if os.path.isfile(os.path.join(repo, "nexus", "CORE.md")):
+            try:
+                sys.path.insert(0, os.path.join(repo, "nexus", "tools"))
+                import solicitud as so
+                linea = so.resumen()
+            except Exception:
+                linea = None
+            if linea:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": linea}}))
+            sys.exit(0)
         marcador = os.path.join(repo, ".nexus", MARCADOR)
         v = medir(repo)
         if not v or not v.get("ok"):

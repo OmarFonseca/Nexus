@@ -1,5 +1,8 @@
 /*
 !nexus/
+# solicitudes de perfil de ESTA maquina (nexus/tools/solicitud.py): estado, no conocimiento;
+# viajan al equipo por el reporte del motor, no por este repo.
+nexus/solicitudes/
 !skills/
 !install.sh
 !install.ps1
