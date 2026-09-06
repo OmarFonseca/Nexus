@@ -109,3 +109,4 @@ filas:
   B62: {verifica: "nexus/tools/tests/test_regla_cero.py + nexus/tools/check_routing.py"}
   B63: {verifica: "nexus/tools/check_ledger.py + nexus/tools/tests/test_ledger.py"}
   B64: {verifica: "nexus/tools/tests/test_orm_rules.py + nexus/tools/check_perfiles.py"}
+  B65: {verifica: "nexus/tools/tests/test_ancla.py"}

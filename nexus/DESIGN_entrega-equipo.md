@@ -182,6 +182,50 @@ lo que falta es que alguien lo dispare y que la app sepa que ella misma está vi
 banda; con `CORE.md` remoto en 1.30.0 y local 1.29.0, la banda del framework y la línea del
 SessionStart aparecen; `prepare` con `app_min` mayor que la instalada se detiene diciendo cuál.
 
+## 3b. Repos sin git: se pregunta una vez, y nada se fuerza
+
+**Decisión del architect (2026-09-06):** varios compañeros tienen repos de investigación que no
+van a subir a git. NEXUS **pregunta** si el repo va a vivir en git y **no obliga** a configurarlo.
+
+Medido antes de diseñar: 23 de 33 skills mencionan git, pero lo *necesitan* tres: INVENTORY (el
+ancla `repo_hash_at_update` es el commit), los handoffs de DISCOVER/MAP/EXTRACT (verifican esa
+ancla) y SENTINEL (usa `git diff` para rangos de línea y `git log` para el historial). Sentinel ya
+compara por `content_hash` de **todos** los archivos (umbral 1.00): detectar qué cambió no depende
+de git. Hoy, sin git, el header dice `[no-git-repo]` y el ancla queda `pending`: el conocimiento se
+escribe sin poder saber después si sigue vigente.
+
+**Mecanismo:**
+1. **Una pregunta, una vez.** En `nexus-prepare` P.0 (o en INVENTORY si se invoca sola), cuando
+   `git rev-parse` falla: «Este repo no está en git. ¿Va a estarlo? — **sí** (inicialízalo tú, o
+   dime y lo hago con `git init`) / **no, es de investigación**». La respuesta se guarda en
+   `_state.yaml#repo.vcs: git | ninguno` y en el registry, y no se vuelve a preguntar. NEXUS nunca
+   corre `git init` por su cuenta.
+2. **Una sola fuente del ancla: `nexus/tools/ancla.py`.** Devuelve `{tipo: git, hash: <sha>}` o
+   `{tipo: arbol, hash: sha256 de (ruta, content_hash) de todos los archivos en scope}` — los
+   mismos `content_hash` que INVENTORY ya calcula, con las mismas exclusiones. Las skills que hoy
+   hacen `git rev-parse HEAD` para el ancla llaman a la herramienta; el campo sigue llamándose
+   `repo_hash_at_update` (ningún lector cambia) y gana `ancla_tipo`. El índice y la app lo tratan
+   igual: un hash es un hash.
+3. **Vigencia sin git.** El hook de §3 y el refresco de la app recalculan el hash del árbol
+   (`mtime`+tamaño primero; hash completo solo si algo cambió) y dicen «**N archivos cambiados
+   sin analizar**» en vez de «N commits», con el mismo cruce contra el ledger. Sin git no hay
+   «de otros»: se dice «sin autor (repo sin git)».
+4. **Sentinel sin git.** El camino por `content_hash` es el principal y no cambia; los rangos de
+   línea (`git diff`) y el historial (`git log`) pasan a **opcionales**: sin git, el cambio se
+   clasifica a nivel archivo y se invalidan las units cuyos `source_files` cambiaron (que es la
+   regla INVALIDATE del ledger). Se declara en la Tarjeta: «sin git: cambios a nivel archivo».
+5. **Ignore.** El bloque de `.gitignore` solo se escribe con `vcs: git`; `.dockerignore` sigue
+   si hay `Dockerfile`; `solo_temporal/` y `.nexus_preview/` siguen excluidos del escaneo por
+   INVENTORY, con o sin git.
+6. **Lo que se pierde sin git, dicho:** no hay "quién cambió qué" ni historial para `--vigencia`;
+   la Regla 0 lo advierte con «repo sin git: la vigencia es por contenido».
+
+**Falsación:** copiar `spring_petclinic` sin `.git` → `prepare` pregunta, se responde «no»,
+corre entero, `repo_hash_at_update` trae un hash de árbol con `ancla_tipo: arbol`, el índice lo
+indexa y la app lo muestra «al día»; tocar un archivo → el hook y la app dicen «1 archivo cambiado
+sin analizar → FLOW:x, DATA:y»; `/nexus-sentinel` invalida esas units. Test de `ancla.py`: mismo
+árbol → mismo hash; un byte distinto → otro hash; con `.git` → el sha del commit.
+
 ## 5. La prueba de entrega (una sola vez, después de las olas 1 y de §2–§4)
 
 En la máquina de **un compañero**: instalar el MSI → `/nexus-prepare` sobre **su** repo (con

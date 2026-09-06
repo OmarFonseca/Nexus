@@ -104,7 +104,7 @@ gate_class:
 
 **P.0 — Header de ejecucion (CORE §13-HE). Primera instruccion — antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
-`[no-git-repo]`). Renderizar inmediatamente:
+`[sin git]`). Renderizar inmediatamente:
 
 ```
 ====================================================
@@ -116,7 +116,7 @@ tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
 **P.1 — CORE check. P.2 — Lock (CORE §13).**
 
 **P.3 — Handoff de INVENTORY.** `pipeline.inventory.status == done`. Si no -> halt
-`inventory_missing`. `inventory.yaml#repo_hash_at_update == git HEAD`. Mismatch -> halt
+`inventory_missing`. `inventory.yaml#repo_hash_at_update == ancla actual` (`python ~/.claude/nexus/tools/ancla.py <repo_root>`: commit con git, hash del árbol sin git). Mismatch -> halt
 `prerequisites_stale`.
 
 **P.4 — State-aware.** Si `pipeline.discover.status == done` y `last_run_hash == git

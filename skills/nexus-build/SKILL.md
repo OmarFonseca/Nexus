@@ -64,7 +64,7 @@ scope_limits:
 ## P.0 — Header de ejecución (CORE §13-HE)
 
 **Primera instrucción, antes de cualquier tool call.** Obtener `repo_root` con
-`git rev-parse --show-toplevel` (si falla: `[no-git-repo]`). Renderizar inmediatamente:
+`git rev-parse --show-toplevel` (si falla: `[sin git]`). Renderizar inmediatamente:
 
 ```
 ====================================================

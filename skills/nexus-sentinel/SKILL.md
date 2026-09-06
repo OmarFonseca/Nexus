@@ -89,7 +89,7 @@ scope_limits:
 ### Pre-fase — Sanity + Lock + Mode + Handoff
 
 **P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
-call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]`).
 Renderizar inmediatamente:
 
 ```
@@ -127,7 +127,12 @@ Construir `excluded_set` de módulos y globs. Los archivos que pertenezcan a est
 se detectan normalmente en el diff, pero en Fase 2 se clasifican como `out_of_scope`.
 
 **1.1** — Re-enumerar árbol (mismas exclusiones). **1.2** — Re-computar content_hashes.
-**1.3** — Diff vs baseline: `changed` / `added` / `removed`. **1.3a — Hunks (C1, CORE §10.1):**
+**1.3** — Diff vs baseline: `changed` / `added` / `removed`. El baseline es el ancla del
+inventario (`repo_hash_at_update` + `ancla_tipo`); `nexus/tools/ancla.py <repo> --cambios` da la
+lista por `content_hash` con o sin git. **Sin git (`_state.yaml#repo.vcs: ninguno`):** 1.3a y 1.3b
+no aplican — no hay hunks ni commit log: el cambio se clasifica a nivel archivo (overlap vacuamente
+verdadero → `directly_impacted`, fail-safe), `raw_commit_log: []`, y la Tarjeta lo declara: «sin
+git: cambios a nivel archivo». **1.3a — Hunks (C1, CORE §10.1), solo con git:**
 por cada `changed` file, extraer del `git diff` los rangos de línea del lado VIEJO de cada hunk
 (`@@ -a,b +c,d @@` → líneas `[a, a+b-1]`) → `changed_lines[file]`. Archivos `added`/`removed`/
 binarios: sin hunks (el overlap será vacuamente verdadero → caen a `directly_impacted`, fail-safe).

@@ -110,7 +110,7 @@ finding:
 ### Pre-fase — Contexto + Scope
 
 **P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool
-call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]`).
 Renderizar inmediatamente:
 
 ```

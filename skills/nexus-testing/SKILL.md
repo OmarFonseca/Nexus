@@ -96,7 +96,7 @@ runtime, arquitectónica) son red de seguridad reactiva, no reclamo de exclusivi
 ### Pre-fase — Sanity + Carga de contexto
 
 **P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool
-call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]`).
 Renderizar inmediatamente:
 
 ```

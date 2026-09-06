@@ -45,7 +45,7 @@ auto-enforced + verificación del architect en vivo + Tarjeta §22.
 
 ### P.0 — Header de ejecución (CORE §13-HE). Primera instrucción, antes de cualquier tool call.
 
-Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]` — bootstrap puede
+Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]` — bootstrap puede
 correr en un repo recién iniciado), luego renderizar:
 
 ```

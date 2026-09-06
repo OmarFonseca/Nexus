@@ -139,7 +139,7 @@ gate_class:
 
 **P.0 — Header de ejecucion (CORE §13-HE). Primera instruccion — antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
-`[no-git-repo]`). Renderizar inmediatamente:
+`[sin git]`). Renderizar inmediatamente:
 
 ```
 ====================================================

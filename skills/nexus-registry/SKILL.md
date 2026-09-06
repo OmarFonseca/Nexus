@@ -137,7 +137,7 @@ gate_class:
 ### Pre-fase — Sanity + Lock + Dormancy + Readiness + Handoff
 
 **P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
-call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]`).
 Renderizar inmediatamente:
 
 ```

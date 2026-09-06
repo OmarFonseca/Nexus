@@ -70,7 +70,7 @@ materializados — `code_review_reports/`, `_state.yaml#reconciliation`,
 ### Pre-fase — Sanity + Gates de valor
 
 **P.0 — Header de ejecución (CORE §13-HE) + CORE check.** Obtener `repo_root` con
-`git rev-parse --show-toplevel` (si falla: `[no-git-repo]`) y renderizar inmediatamente:
+`git rev-parse --show-toplevel` (si falla: `[sin git]`) y renderizar inmediatamente:
 
 ```
 ====================================================

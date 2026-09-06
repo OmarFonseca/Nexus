@@ -117,7 +117,9 @@ gate_class:
 
 **P.0 — Header de ejecucion (CORE §13-HE). Primera instruccion — antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
-`[no-git-repo]`). Renderizar inmediatamente:
+`[sin git]`; si `_state.yaml#repo.vcs` no existe, preguntar una vez si el repo va a estar en
+git —CORE §13-HE, la única pregunta que no se difiere— y guardar `repo.vcs`). El ancla de todo lo
+que se escribe sale de `nexus/tools/ancla.py`, no de `git rev-parse HEAD`. Renderizar inmediatamente:
 
 ```
 ====================================================
@@ -170,7 +172,9 @@ está en la lista, se versiona. v1.27.0 excepcionaba también `*.bak*`/`*.pre_*`
 `.nexus_preview/` no-greenfield por "ruido vs. señal"; el architect decidió que esa
 distinción no la hace una skill.
 
-- `.gitignore`: leer/crear. Escribir **un solo bloque firmado** (B42), aditivo. La firma es
+- `.gitignore`: **solo si `_state.yaml#repo.vcs == git`** (o el repo tiene `.git`); con
+  `vcs: ninguno` no se crea ni se toca — un repo de investigación sin git no tiene qué ignorar
+  (CORE §13-HE, 2026-09-06). Con git: leer/crear. Escribir **un solo bloque firmado** (B42), aditivo. La firma es
   ASCII a propósito: un `.gitignore` ajeno puede estar en cualquier encoding y el em-dash
   vuelve frágil la detección.
 
@@ -240,7 +244,8 @@ proyectos distintos pueden pisarse (G1.3). Write seguro:
    nuevas, 380 borradas y 11 comentarios → 0 para dar de alta UN proyecto):
    ```
    python ~/.claude/nexus/tools/registry.py alta --project-id <id> --repo-root <repo_root> \
-       --campo last_inventory_hash=<sha> --campo last_nexus_action=inventory --campo project_mode=<modo>
+       --campo last_inventory_hash=<ancla> --campo ancla_tipo=<git|arbol> --campo vcs=<git|ninguno> \
+       --campo last_nexus_action=inventory --campo project_mode=<modo>
    ```
    Edita solo el bloque de este proyecto (o lo anexa al final), conserva cada comentario del
    archivo, valida antes de reemplazar y se niega si los comentarios cambiarían. **Nunca**
@@ -488,7 +493,8 @@ schema_version: 1
 artifact_type: inventory
 nexus_core_version: 1.29.0
 last_updated: <ISO-8601>
-repo_hash_at_update: <git HEAD>
+repo_hash_at_update: <ancla: `nexus/tools/ancla.py <repo_root>` — commit con git, hash del árbol sin git>
+ancla_tipo: git | arbol
 totals:
   files: N
   by_kind: {file: N, module: N, endpoint: N, handler: N, validator: N, plugin: N, feature_flag: N, unclassified: N}

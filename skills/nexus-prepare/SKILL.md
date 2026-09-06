@@ -118,7 +118,7 @@ que de verdad significa "acá corrió el pipeline"; la carpeta no significa nada
 ### Pre-fase — Sanity + Lock + Mode
 
 **P.0 - Header de ejecucion (CORE 13-HE). Primera instruccion, antes de cualquier tool
-call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[no-git-repo]`).
+call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla: `[sin git]`).
 Renderizar inmediatamente:
 
 ```
@@ -128,7 +128,23 @@ Renderizar inmediatamente:
 ====================================================
 ```
 
-**P.1 — CORE check. P.2 — Git root.** **P.3 — Lock** (CORE §13): PREPARE adquiere el
+**P.0b — Repo sin git: una pregunta, una vez (CORE §13-HE).** Si `git rev-parse` falló y
+`_state.yaml#repo.vcs` no existe, preguntar antes de cualquier trabajo — es la única pregunta que
+no se difiere, porque decide cómo se ancla todo lo que sigue:
+
+```
+Este repo no está en git. ¿Va a estarlo?
+  sí      : inicialízalo tú (o dime «hazlo» y corro `git init`, sin commits) y seguimos con git
+  no      : es de investigación; NEXUS ancla por contenido (hash del árbol) y no vuelve a preguntar
+```
+
+Guardar `repo: {vcs: git | ninguno, decidido: <fecha>}` en `_state.yaml` y `vcs` en el registry
+(`registry.py alta --campo vcs=...`). Con `ninguno`: INVENTORY no escribe el bloque de
+`.gitignore`, el ancla es `ancla_tipo: arbol`, y sentinel clasifica a nivel archivo. Nunca se
+fuerza a configurar git (decisión del architect, 2026-09-06).
+
+**P.1 — CORE check. P.2 — Ancla** (`python ~/.claude/nexus/tools/ancla.py <repo_root> --json`:
+commit con git, hash del árbol sin git). **P.3 — Lock** (CORE §13): PREPARE adquiere el
 **pipeline lock**; pasa su `run_id` como `parent_run_id` a las skills hijas.
 
 **P.4 — Estado del `.nexus/`.** Sin `_state.yaml` -> CADENA (la carpeta puede existir con solo

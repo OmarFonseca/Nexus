@@ -162,7 +162,7 @@ verdict_notes:
 
 **P.0 — Header de ejecución (CORE §13-HE). Primera instrucción — antes de cualquier
 tool call.** Obtener `repo_root` con `git rev-parse --show-toplevel` (si falla:
-`[no-git-repo]`). HEALTH es meta (opera sobre el framework), pero §13-HE no admite
+`[sin git]`). HEALTH es meta (opera sobre el framework), pero §13-HE no admite
 excepción — renderizar inmediatamente:
 
 ```

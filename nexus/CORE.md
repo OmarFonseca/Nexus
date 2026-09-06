@@ -1350,7 +1350,15 @@ Formato obligatorio:
 Reglas:
 - Renderizar como texto plano ANTES de `P.1 CORE check` (la única instrucción anterior
   es obtener `repo_root` vía `git rev-parse` para mostrar el nombre del proyecto).
-- Si `git rev-parse` falla (no es un repo git), mostrar `proyecto: [no-git-repo]`.
+- Si `git rev-parse` falla (no es un repo git), el `repo_root` es la carpeta que contiene `.nexus/`
+  o, si no existe, el cwd; el header muestra `proyecto: <basename> [sin git]`. **Git es opcional**
+  (decisión del architect, 2026-09-06: repos de investigación que no se suben): la primera skill que
+  arranque sin git **pregunta una sola vez** «¿este repo va a estar en git?» y guarda la respuesta en
+  `_state.yaml#repo.vcs: git | ninguno` (y en el registry); nunca corre `git init` por su cuenta ni
+  vuelve a preguntar. El **ancla** de todo artefacto (`repo_hash_at_update`) sale de
+  `nexus/tools/ancla.py`: el commit con git, el hash del árbol de `content_hash` sin git, con
+  `ancla_tipo: git | arbol` al lado. Sin git no hay historial ni autoría: la vigencia es por contenido
+  y se dice.
 - El `run_id` puede ser provisional en este momento; se confirma tras adquirir el lock.
 - El header es idéntico en outcome `done`, `halted`, `review_pending` o cualquier otro.
 - Skills que se llaman desde otra skill (sub-invocación) igualmente rendirán su header.
