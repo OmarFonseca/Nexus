@@ -644,13 +644,22 @@ quien prefiera acompañar la corrida.
 
 ## Bitácora y avance (CORE §22.2 regla 5)
 
-Después de cada Tarjeta —la de cada skill orquestada y la propia al cerrar— PREPARE la anexa
-al proyecto y muestra el avance:
+**Inmediatamente después de la Tarjeta de cada skill orquestada, y antes de invocar la
+siguiente** —no al cerrar la cadena—, PREPARE la anexa al proyecto con su texto completo (las
+secciones 1 y 2 como mínimo) y muestra el avance:
 
 ```
 python nexus/tools/bitacora.py append --skill <skill> --outcome <outcome> --run-id <run_id> --archivo -
 python nexus/tools/bitacora.py avance
 ```
+
+Medido el 2026-09-06 (VER-spring_petclinic-002): una corrida anexó las 7 entradas en lote, dos
+minutos después de REGISTRY, cada una reducida a una línea porque las Tarjetas ya no estaban a
+mano. Por eso `append` ya no depende de lo que se le pase: **calcula la fila del validador**
+(`artifact_validates_mech`) corriendo `validar_artefacto.py` sobre los artefactos de esa skill y
+la agrega al final del cuerpo, y **estampa `anexada_tarde`** cuando el pipeline ya va más de una
+etapa adelante de la skill que se anexa. Si la instrucción de arriba se cumple tarde, la bitácora
+lo dice en vez de parecer cumplimiento.
 
 La línea de avance (`pipeline: etapa N de 6 · nn% · [x]inventory [x]discover [ ]map …`) se
 rinde junto a cada línea de handoff (§22.3). Sale de `_state.yaml`, no de un porcentaje

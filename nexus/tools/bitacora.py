@@ -33,7 +33,22 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import validar_artefacto  # noqa: E402
+
 ETAPAS = ["inventory", "discover", "map", "extract", "audit", "registry"]
+# Lo que cada skill del pipeline escribe en .nexus/. `append` corre el validador sobre esto y
+# agrega la fila `artifact_validates_mech` el mismo: medido el 2026-09-06 (VER-spring_petclinic-002),
+# 0 de 5 Tarjetas persistidas la traian aunque el validador habia corrido 10 veces en la corrida.
+# La fila que se le pide recordar al modelo se cumple a veces; la que calcula la herramienta, siempre.
+ARTEFACTOS_POR_SKILL = {
+    "nexus-inventory": ["inventory.yaml", "coverage_ledger.yaml"],
+    "nexus-discover": ["project.yaml", "architecture.yaml", "project_profile.yaml"],
+    "nexus-map": ["operational_map.yaml"],
+    "nexus-extract": ["flows.yaml"],
+    "nexus-audit": ["audit.yaml"],
+}
+ETAPA_DE_SKILL = {"nexus-" + e: i + 1 for i, e in enumerate(ETAPAS)}
 # El nombre que ve una persona. Los nombres de skill NO cambian: esto es la capa de lectura,
 # y la usan el parte de la corrida, el atlas y NEXUS Desktop. Fijados por el architect el
 # 2026-09-02 (D10) tras la primera prueba con alguien del equipo, que no podia decir en que
@@ -107,24 +122,64 @@ def append(repo, skill, outcome, run_id, texto):
     nuevo = not os.path.isfile(ruta)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     av = avance(repo)
+    fila, validos, total, fallas = fila_validador(d, skill)
+    tarde = anexada_tarde(skill, av)
+    cuerpo = (texto or "").rstrip()
+    if fila:
+        # Al FINAL del cuerpo: `derivacion.rs#cerrar` toma las secciones 1 y 2 como resumen y
+        # pega lo que sigue a la ultima seccion; una linea antepuesta desplazaria el resumen (B57).
+        cuerpo = (cuerpo + "\n" if cuerpo else "") + fila
     bloque = [
         "",
         f"## {ts} · {skill} · {outcome}" + (f" · {run_id}" if run_id else ""),
         "",
         (av["linea"] if av.get("ok") else ""),
-        "",
-        "```",
-        (texto or "").rstrip(),
-        "```",
-        "",
     ]
+    if tarde:
+        bloque.append(tarde)
+    bloque += ["", "```", cuerpo, "```", ""]
     with open(ruta, "a", encoding="utf-8", errors="replace") as f:
         if nuevo:
             f.write("# Bitácora de NEXUS en este proyecto\n\n"
                     "Cada entrada es la Tarjeta que una skill rindió al terminar, con el avance del pipeline en\n"
                     "ese momento. Solo crece. Es conocimiento del proyecto y se versiona.\n")
         f.write("\n".join(bloque))
-    return {"ok": True, "archivo": ruta, "nuevo": nuevo, "avance": av.get("linea")}
+    return {"ok": True, "archivo": ruta, "nuevo": nuevo, "avance": av.get("linea"),
+            "validador": {"fila": fila, "validos": validos, "total": total, "fallas": fallas},
+            "anexada_tarde": tarde}
+
+
+def fila_validador(carpeta_nexus, skill):
+    """(fila, validos, total, fallas) para los artefactos que la skill escribe. Sin artefactos
+    conocidos para esa skill: (None, 0, 0, [])."""
+    nombres = ARTEFACTOS_POR_SKILL.get(skill)
+    if not nombres:
+        return None, 0, 0, []
+    presentes = [n for n in nombres if os.path.isfile(os.path.join(carpeta_nexus, n))]
+    if not presentes:
+        return f"artifact_validates_mech  validar_artefacto.py -> sin artefacto en .nexus/ ({', '.join(nombres)})", 0, 0, nombres
+    fallas = []
+    for n in presentes:
+        r = validar_artefacto.validar(os.path.join(carpeta_nexus, n), n[:-5])
+        if not r.get("ok"):
+            fallas.append("%s: %s" % (n, (r.get("detalle") or r.get("error") or "")[:120]))
+    rc = 1 if fallas else 0
+    fila = f"artifact_validates_mech  validar_artefacto.py -> {rc} ({len(presentes) - len(fallas)}/{len(presentes)} artefactos)"
+    if fallas:
+        fila += "  " + " | ".join(fallas)
+    return fila, len(presentes) - len(fallas), len(presentes), fallas
+
+
+def anexada_tarde(skill, av):
+    """La entrada de una skill que llega cuando el pipeline ya va mas de una etapa adelante. Sin
+    esto, 7 entradas escritas en lote al final parecen cumplimiento (medido el 2026-09-06)."""
+    etapa = ETAPA_DE_SKILL.get(skill)
+    if not etapa or not av.get("ok"):
+        return None
+    if av["actual"] > etapa + 1 or (av["hechas"] == av["total"] and etapa < av["total"]):
+        return (f"anexada_tarde: la skill es la etapa {etapa} de {av['total']} y el pipeline ya iba en "
+                f"la {av['actual']} al escribirse")
+    return None
 
 
 def main():
@@ -155,10 +210,22 @@ def main():
         # con sustitutos, y escribirlos como utf-8 revienta. Medido al probar el primer append.
         texto = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     r = append(a.repo, a.skill, a.outcome, a.run_id, texto or "")
-    print(json.dumps(r, ensure_ascii=False) if a.json else
-          (f"[bitacora] {r['archivo']} · {r.get('avance') or ''}" if r.get("ok") else f"[bitacora] {r.get('motivo')}"))
-    return 0 if r.get("ok") else 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False))
+    elif r.get("ok"):
+        print(f"[bitacora] {r['archivo']} · {r.get('avance') or ''}")
+        if r.get("validador", {}).get("fila"):
+            print("[bitacora] " + r["validador"]["fila"])
+        if r.get("anexada_tarde"):
+            print("[bitacora] " + r["anexada_tarde"])
+    else:
+        print(f"[bitacora] {r.get('motivo')}")
+    if not r.get("ok"):
+        return 1
+    # Escribe siempre y avisa despues: la bitacora registra, no bloquea (fase C sobre gates).
+    return 1 if r.get("validador", {}).get("fallas") else 0
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

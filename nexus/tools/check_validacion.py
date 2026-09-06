@@ -66,6 +66,18 @@ def main():
     if not os.path.isfile(os.path.join(RAIZ, "tools", "validar_artefacto.py")):
         problemas.append("falta nexus/tools/validar_artefacto.py, que las 5 skills invocan (B60)")
 
+    # La fila de la Tarjeta PERSISTIDA la calcula bitacora.py, no la recuerda el modelo (medido
+    # el 2026-09-06: 0/5 entradas la traian aunque el validador corrio 10 veces). Las 5 skills
+    # tienen que estar en su tabla; una que falte vuelve a depender de la memoria del modelo.
+    ruta_b = os.path.join(RAIZ, "tools", "bitacora.py")
+    texto_b = io.open(ruta_b, encoding="utf-8").read() if os.path.isfile(ruta_b) else ""
+    if "ARTEFACTOS_POR_SKILL" not in texto_b:
+        problemas.append("bitacora.py no tiene ARTEFACTOS_POR_SKILL: la fila del validador vuelve a ser prosa (B60)")
+    else:
+        for skill in SKILLS:
+            if '"%s"' % skill not in texto_b.split("ARTEFACTOS_POR_SKILL", 1)[1][:800]:
+                problemas.append("bitacora.py#ARTEFACTOS_POR_SKILL no lista %s (B60)" % skill)
+
     contrato = os.path.join(RAIZ, "indice.contract.md")
     texto_c = io.open(contrato, encoding="utf-8").read() if os.path.isfile(contrato) else ""
     if "Formas aceptadas por campo" not in texto_c:
