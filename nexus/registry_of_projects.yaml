@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-08-29T00:00:00Z
+last_updated: 2026-09-06T03:19:37Z
 projects:
   - project_id: agente_proc_datos
     repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
@@ -382,3 +382,11 @@ projects:
     # clon publico de spring-projects/spring-petclinic. Prohibido push, sin commits en el clon.
     # Java 17 + Spring Boot + JPA, sin perfil instalado; 7 .sql, 17 endpoints, 21 tests.
     note: 'spring-petclinic (Java/Spring Boot/JPA). 132 archivos versionados, sin perfil de stack.'
+  - project_id: _falsacion_petclinic
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/_falsacion_petclinic
+    last_inventory_hash: 818c4136ea971c21674525f9053de0d9c7ad8cfe
+    last_nexus_action: inventory
+    project_mode: bootstrap
+    last_seen: 2026-09-06
+    registered_at: 2026-09-06
+    note: "clon desechable de spring_petclinic para falsar AA/C (2026-09-06); sin commits, sin push"
