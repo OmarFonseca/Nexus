@@ -38,7 +38,11 @@ def _leer():
     try:
         import yaml
         d = yaml.safe_load(io.open(ARCHIVO, encoding="utf-8")) or {}
-        return [s for s in (d.get("solicitudes") or []) if isinstance(s, dict)]
+        sol = [s for s in (d.get("solicitudes") or []) if isinstance(s, dict)]
+        for s in sol:  # YAML tipa la fecha como datetime y eso no viaja en JSON (reporte del motor)
+            if hasattr(s.get("fecha"), "isoformat"):
+                s["fecha"] = s["fecha"].strftime("%Y-%m-%dT%H:%M:%SZ")
+        return sol
     except Exception:
         return []
 

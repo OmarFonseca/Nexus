@@ -59,7 +59,14 @@ class TestSolicitud(unittest.TestCase):
         self.assertIsNone(so.resumen())
         self.assertFalse(so.cerrar(r["id"], "otra vez")["ok"])
 
-    def test_S4_sin_archivo(self):
+    def test_S4_fecha_viaja_en_json(self):
+        import json
+        so.perfil_faltante("a", "C:/a", "pyspark")
+        p = so.pendientes()[0]
+        self.assertIsInstance(p["fecha"], str); self.assertRegex(p["fecha"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        json.dumps(so.pendientes())
+
+    def test_S5_sin_archivo(self):
         self.assertEqual(so.pendientes(), []); self.assertIsNone(so.resumen())
 
 
