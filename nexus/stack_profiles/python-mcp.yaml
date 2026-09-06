@@ -1,0 +1,115 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + servidores MCP (Model Context Protocol) (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 1 de DESIGN_entrega-equipo.md
+# (2026-09-06): nucleo del rol Agent Engineer. Un servidor MCP expone tools, resources y
+# prompts: esa es su superficie de comandos, como los endpoints de una API. Medido sobre
+# modelcontextprotocol/python-sdk examples (225 .py): 120 @x.tool en 61 archivos,
+# 18 @x.resource, 13 @x.prompt, 25 servidores de bajo nivel `Server(`, 42 apps HTTP,
+# 11 stdio, 12 clientes.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-mcp
+language: python
+framework: mcp
+status: active
+composition: additive
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+  manifest_dependency_names:
+    - mcp
+    - fastmcp
+  signature_patterns:
+    - '^\s*from mcp(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*import mcp\b'
+    - '^\s*from fastmcp(\.[A-Za-z0-9_.]+)? import'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  # Cada tool, resource y prompt es un endpoint del servidor: lo invoca un cliente MCP (el
+  # modelo) por nombre, igual que un cliente HTTP invoca una ruta. El nombre es el de la
+  # funcion decorada (2.5, sub-unit EP:<nombre>) o, en resource, la URI declarada.
+  endpoint_rules:
+    - rule_id: RULE-EP-MCP-TOOL
+      kind: endpoint
+      classification_confidence: high
+      pattern: '^\s*@\w+\.tool\('
+    - rule_id: RULE-EP-MCP-RESOURCE
+      kind: endpoint
+      classification_confidence: high
+      pattern: '^\s*@\w+\.resource\(\s*[''"](?P<name>[^''"]+)[''"]'
+    - rule_id: RULE-EP-MCP-PROMPT
+      kind: endpoint
+      classification_confidence: high
+      pattern: '^\s*@\w+\.prompt\('
+    - rule_id: RULE-EP-MCP-LOWLEVEL
+      kind: endpoint
+      classification_confidence: medium
+      # API de bajo nivel: el handler registra la lista y el despacho; los nombres de los tools
+      # viven en el cuerpo (Tool(name=...)) y los resuelve DISCOVER.
+      pattern: '^\s*@\w+\.(?:call_tool|list_tools|read_resource|list_resources|get_prompt|list_prompts)\(\)|\bServer\([^)]*on_(?:call_tool|list_tools)\s*='
+  handler_hint_patterns: []
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+  # El transporte suele llegar por argumento (--transport stdio|sse|streamable-http): decide
+  # si el servidor es un proceso hijo del cliente o un servicio HTTP. Los tools de bajo nivel
+  # se nombran en datos, no en decoradores.
+  dynamic_dispatch_signals:
+    - '\.run\(\s*transport\s*=\s*\w+'
+    - '--transport'
+    - 'Tool\(\s*name\s*='
+    - 'on_call_tool\s*='
+
+# Un servidor MCP que a su vez es cliente de otro: la fuente externa es el comando o la URL
+# del servidor que abre. Lo que cada tool lee o escribe lo cubren los demas perfiles.
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-MCP-READS-STDIO-SERVER
+      edge_kind: reads
+      target_section: external_sources
+      pattern: 'StdioServerParameters\([^)]*command\s*=\s*[''"](?P<source>[^''"]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-MCP-READS-HTTP-SERVER
+      edge_kind: reads
+      target_section: external_sources
+      pattern: '(?:streamablehttp_client|sse_client)\(\s*[''"](?P<source>https?://[^''"]+)[''"]'
+      classification_confidence: medium
+
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-MCP-SERVER
+      # El nombre literal es obligatorio: `srv = Server()` de una clase propia no es un servidor
+      # MCP (falso medido en el test M4). `Server(config)` queda para DISCOVER (1 de 25 en el banco).
+      pattern: '=\s*(?:FastMCP|Server)\(\s*(?:name\s*=\s*)?[''"](?P<name>[^''"]+)[''"]'
+      confidence: high
+      notes: >-
+        El servidor es el comando y sus tools/resources/prompts son sus endpoints. El transporte
+        dice como se lanza: stdio (`.run()` sin transporte, `stdio_server(`) = proceso hijo del
+        cliente, invocado por comando; HTTP (`streamable_http_app(`, `sse_app(`,
+        `transport="streamable-http"`) = servicio que escucha. Un archivo con `Server(` sin
+        `run` es una libreria del servidor, no un comando.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para servidores y clientes MCP en Python (SDK oficial `mcp` y `fastmcp`). Tools,
+  resources y prompts son endpoints con el nombre de la funcion o la URI; el servidor es el
+  comando y su transporte, la forma de lanzarlo; un cliente que abre otro servidor lo declara
+  como fuente externa. No modela lo que hace cada tool por dentro (los demas perfiles), ni
+  el esquema de argumentos (DISCOVER lo lee de la firma), ni servidores MCP en TypeScript.

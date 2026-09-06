@@ -1886,7 +1886,8 @@ tampoco se rinde ante lo desconocido.
 `node-express` · `sql` (base, para datos) · `dbt` (aditivo) · `orm-jpa` y `orm-prisma` (aditivos,
 linaje a través del ORM, 2026-09-06) · `python-crewai` (aditivo, agentes y crews, 2026-09-06) · `python-pyspark` (aditivo, jobs y linaje de
 DataFrames, 2026-09-06) · `python-langchain` (aditivo, grafos, tools y vector stores, 2026-09-06) · `notebooks` (base por
-extensión: un `.ipynb` se lee por celdas con `nexus/tools/celdas.py`, 2026-09-06). Desde `sql`
+extensión: un `.ipynb` se lee por celdas con `nexus/tools/celdas.py`, 2026-09-06) · `python-mcp` (aditivo,
+tools/resources/prompts como endpoints y el servidor como comando, 2026-09-06). Desde `sql`
 en adelante declaran `state_rules`, `data_rules` u `orm_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
 linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el

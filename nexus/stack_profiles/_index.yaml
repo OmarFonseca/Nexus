@@ -102,6 +102,12 @@ profiles:
     framework: null
     composition: base
     status: active
+  - profile_id: python-mcp
+    file: python-mcp.yaml
+    language: python
+    framework: mcp
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
