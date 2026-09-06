@@ -39,6 +39,17 @@ def main():
         if os.path.isdir(os.path.join(d, ".nexus")):
             print("[NEXUS] Regla Knowledge-First activa. Si no corriste /nexus en esta "
                   "sesion: correlo antes de cualquier Edit/Write de codigo del proyecto.")
+            # Mientras el conocimiento vaya atras del codigo (lo mide vigencia_sessionstart.py al
+            # arrancar y deja este marcador), una linea por prompt: sentinel no corre solo.
+            try:
+                marca = os.path.join(d, ".nexus", "_vigencia.json")
+                if os.path.isfile(marca):
+                    with open(marca, encoding="utf-8") as f:
+                        v = json.load(f)
+                    print((v.get("linea") or "[NEXUS] El conocimiento va atras del codigo") +
+                          " -> corre /nexus-sentinel para ponerlo al dia.")
+            except Exception:
+                pass
             _ev(d, "knowledge_first_reminder", "fired")
             break
         nd = os.path.dirname(d)

@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 7
+SCHEMA = 8
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -27,7 +27,8 @@ CREATE TABLE proyectos (
   project_id TEXT PRIMARY KEY, nombre TEXT, repo_root TEXT, rama TEXT, modo TEXT,
   repo_hash_indexado TEXT, head_actual TEXT, commits_adelante INTEGER,
   indexado_en TEXT, etapa INTEGER, etapas_total INTEGER, porcentaje INTEGER,
-  perfiles TEXT, identidad TEXT, duenos TEXT, legible INTEGER);
+  perfiles TEXT, identidad TEXT, duenos TEXT, legible INTEGER,
+  ancla_tipo TEXT, archivos_cambiados INTEGER, commits_remotos INTEGER, autores_pendientes TEXT);
 CREATE TABLE corridas (
   id INTEGER PRIMARY KEY, project_id TEXT, skill TEXT, paso TEXT, outcome TEXT, run_id TEXT,
   inicio TEXT, fin TEXT, duracion_s INTEGER, hallado TEXT, hecho TEXT, decision TEXT, avance TEXT);
@@ -199,7 +200,9 @@ def construir(destino):
     con.execute("INSERT INTO meta VALUES ('schema_version', ?)", (str(SCHEMA),))
     con.execute("INSERT INTO meta VALUES ('indexado_en', '2026-09-02T20:00:00Z')")
     con.execute("INSERT INTO meta VALUES ('app_version', '0.2.0')")
-    con.executemany("INSERT INTO proyectos VALUES (%s)" % ",".join("?" * 16), PROYECTOS)
+    # v8: las cuatro columnas de vigencia van al final y el fixture no las llena (NULL): las
+    # consultas que las usan se prueban aparte; aqui solo importa que el esquema coincida.
+    con.executemany("INSERT INTO proyectos VALUES (%s,NULL,NULL,NULL,NULL)" % ",".join("?" * 16), PROYECTOS)
     con.executemany("INSERT INTO unidades VALUES (%s)" % ",".join("?" * 10), UNIDADES)
     con.executemany("INSERT INTO datos VALUES (%s)" % ",".join("?" * 13), DATOS)
     con.executemany("INSERT INTO aristas_datos VALUES (%s)" % ",".join("?" * 7), ARISTAS)

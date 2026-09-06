@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 7
+schema_version: 8
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 6)
+## 2. Esquema (versión 8)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -51,7 +51,14 @@ CREATE TABLE proyectos (
   perfiles TEXT,            -- JSON: ["python-fastapi","python-airflow","sql"]
   identidad TEXT,           -- una frase derivada de project_profile.yaml; null si no hay
   duenos TEXT,              -- JSON: de CODEOWNERS o de git shortlog; null si no hay
-  legible INTEGER           -- 0 si algun artefacto no parseo (el detalle va en hallazgos)
+  legible INTEGER,          -- 0 si algun artefacto no parseo (el detalle va en hallazgos)
+  state_hash TEXT,
+  -- v8 (2026-09-06): vigencia con o sin git (CORE §13-HE, git es opcional)
+  ancla_tipo TEXT,          -- git | arbol: de que es `repo_hash_indexado`
+  archivos_cambiados INTEGER, -- distintos del ancla: con git, commits ancla..HEAD + arbol de trabajo;
+                            --   sin git, content_hash del inventario vs el arbol. null: no se pudo saber
+  commits_remotos INTEGER,  -- HEAD..@{upstream} tras `git fetch` con tope de 5 s; null sin upstream
+  autores_pendientes TEXT   -- JSON: autores de esos commits distintos de `user.email`; null si ninguno
 );
 
 CREATE TABLE corridas (
@@ -225,6 +232,7 @@ El índice dice **contra qué commit** se verificó cada proyecto, y **qué qued
 | Grano | Campo | Cómo se calcula |
 |---|---|---|
 | Proyecto | `proyectos.commits_adelante` | `git rev-list --count <repo_hash_indexado>..HEAD` |
+| Proyecto | `proyectos.archivos_cambiados` / `commits_remotos` / `autores_pendientes` | con git: `git diff --name-only <ancla>..HEAD` ∪ `status --porcelain`, `rev-list --count HEAD..@{upstream}` tras `fetch` (tope 5 s), `log --format=%ae%x09%an` menos `user.email`; sin git (`ancla_tipo: arbol`): sha256 de cada archivo contra `inventory.yaml#files[].content_hash` (mismo cálculo que `nexus/tools/ancla.py --cambios`) |
 | Nodo | `unidades.stale` | del `coverage_ledger.yaml`, que SENTINEL invalida |
 | Nodo | `hallazgos` de fuente `drift` | los `file_drift.changed` de `drift.yaml` marcan en duda las unidades cuyo `path` coincide |
 
