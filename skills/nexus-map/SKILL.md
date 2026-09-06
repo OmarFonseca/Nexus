@@ -362,9 +362,10 @@ La pausa **traduce el número antes de pedir la decisión** (CORE §22.5). No se
 
 **7.1** Self-audit: cada path `HIPOTESIS` justificado o -> `_pending_completion`.
 **7.2** Atomic write `operational_map.yaml`. **7.2a** Generar `operational_map_summary.md`
-(M3 — top-20 críticos, loops, orphans, top-10 paths, coverage). **7.3** UPDATE ledger:
-crear units `command`/`command_path`; subir units estructurales tocadas a
-`modeled_partial` + `topology_resolved: true` + `operational_criticality`. **7.4**
+(M3 — top-20 críticos, loops, orphans, top-10 paths, coverage). **7.3** UPDATE ledger con
+`python ~/.claude/nexus/tools/ledger.py update --repo <repo_root> --skill nexus-map ...` (contrato
+§6, no un script): crear units `command`/`command_path` (`--crear --kind command`); subir units
+estructurales tocadas a `modeled_partial` + `--topology-resolved` + `--criticality`. **7.4**
 `_state.yaml` -> `pipeline.map.status = review_pending`; backup antes. **7.5** Log +
 engram. Liberar lock.
 

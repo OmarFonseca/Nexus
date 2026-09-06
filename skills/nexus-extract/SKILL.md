@@ -1,6 +1,6 @@
 ---
 name: nexus-extract
-description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Desde 2026-09-02 también modela una UNIDAD DE DATOS del mapa (`/nexus-extract DATA:<esquema>.<tabla>`): la carga que la escribe es el flujo, y sus reglas (clave, versionado SCD, deduplicación) son las candidatas. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "qué reglas tiene la tabla X", "nexus-extract --next". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación.
+description: NEXUS Capa 2 — extrae el COMPORTAMIENTO end-to-end de un flujo (input→validación→branches→business logic→side effects→outcome) y lo escribe a flows.yaml. Cada regla cita evidencia file:line. Requiere que MAP haya completado el esqueleto operacional (skeleton >= 0.85). Toma el path del operational_map como skeleton y profundiza. Desde 2026-09-02 también modela una UNIDAD DE DATOS del mapa (`/nexus-extract DATA:<esquema>.<tabla>`): la carga que la escribe es el flujo, y sus reglas (clave, versionado SCD, deduplicación) son las candidatas. Trigger con "/nexus-extract <flujo>", "extrae el flujo de X", "qué reglas tiene la tabla X", "nexus-extract --next", "nexus-extract --lote a,b,c". NO enumera comandos (MAP), NO congela reglas formales (REGISTRY). Shadow Mode. Un flujo por invocación, o un lote declarado con `--lote`.
 ---
 
 # NEXUS-EXTRACT v1.29.0 (Capa 2 — cognitiva)
@@ -41,6 +41,7 @@ produces:
   - coverage_ledger (UPDATE)
 inputs:
   flow_name: {required: false}                 # opcional si --next · path/comando del mapa, o `DATA:<unidad>` (data_units, v3)
+  flow_names: {required: false}                # lote (`--lote a,b,c`): varios flow_name en UNA invocacion — la parte fija (leer el mapa y flows.yaml, preview, validar, promover, ledger, _state) se paga una vez (VER-spring_petclinic-001)
   next: {required: false, default: false}      # M1 — próximo flow por criticality; agotados los paths, unidades de datos por fan-in
   flow_kind: {required: false, default: inferred}
   inherits_from: {required: false}
@@ -186,6 +187,15 @@ siguiente ignora no es un invariante duro: es una trampa.
   Unidad sin `declared_in` ni `written_by` -> halt `no_rules_extractable` diciendo cuál: una tabla que
   nadie declara ni escribe en el repo no tiene comportamiento que extraer, y su fuente vive fuera
   (`external_sources`).
+
+- `inputs.flow_names` (**lote**, `--lote a,b,c`): cada nombre se resuelve igual que `flow_name`;
+  uno que no resuelve halta el lote entero antes de extraer nada (`flow_not_in_map` con el nombre).
+  P.6 a 7.3b corren **por flujo, en memoria**; 7.4 (una sola escritura de `.nexus_preview/flows.yaml`
+  con todas las entradas), 7.5 (una sola llamada a `ledger.py` con un `--unit` por flujo), 7.7
+  (una sola edición de `_state.yaml`) y 7.8 (las preguntas de todos los flujos, juntas) corren
+  **una vez**. El `_decision_log` sigue con una entrada por flujo: es lo que el architect revisa.
+  Medido el 2026-09-06: cinco invocaciones de a un flujo costaron 40, 18, 17, 14 y 17
+  herramientas; la parte fija se pagó cinco veces.
 
 **P.6 — State-aware.** Flow ya `complete` @ HEAD actual -> skip a Report. Para una unidad de
 datos, el slug del flujo es `data-<esquema>-<nombre>` (guiones, minúsculas) y la cobertura se
@@ -383,8 +393,19 @@ sección top-level `intent_flows:` y enlazar cada flow behavioral nuevo con `rec
 es de REGISTRY (Intent Reconciliation Pass §2.5); EXTRACT solo deja la estructura navegable y puede
 anotar `business_logic[].reconciles{br,verdict}` como hint.
 
-**7.5 — UPDATE del ledger.** Crear unit `FLOW:<slug>`. Units estructurales del flow ?
-`behavior_modeled: true`, `understanding: modeled_confident`. **Declarado (§2.6):** la unidad de
+**7.5 — UPDATE del ledger, con la herramienta y no con un script.**
+
+```
+python ~/.claude/nexus/tools/ledger.py update --repo <repo_root> --skill nexus-extract \
+    --unit FLOW:<slug> --crear --kind flow --understanding modeled_confident --confidence <grado> \
+    --behavior-modeled --criticality <del path> --source-file FILE:<archivo> [--source-file ...] \
+    [--unit <unit estructural del flow> ...]
+```
+
+Un `--unit` por flujo y por unit estructural que el flow atraviesa (`behavior_modeled: true`,
+`understanding: modeled_confident`); con `--lote`, una sola llamada con todos. La herramienta
+escribe a `.tmp`, valida y recién reemplaza; la segunda llamada idéntica no cambia nada. Medido el
+2026-09-06: una corrida escribió siete scripts en `solo_temporal/` para esta operación. **Declarado (§2.6):** la unidad de
 datos misma NO es una unit del ledger (el ledger no tiene `kind` de estado, F1-H), así que un flujo
 de datos sube `FLOW:` pero no mueve el denominador de cobertura: modelar 20 tablas deja
 `operational_modeling` igual. Se dice en la Tarjeta en vez de fingir el avance.

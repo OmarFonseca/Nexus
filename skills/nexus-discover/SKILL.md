@@ -315,7 +315,9 @@ con una lista separada de su clave, YAML inválido, y dejó el proyecto entero i
 
 
 **5.3 — UPDATE del ledger.** Unclassified resueltos -> kind. Módulos con estructura
-clara -> `understanding: modeled_partial`.
+clara -> `understanding: modeled_partial`. Con la herramienta, no con un script:
+`python ~/.claude/nexus/tools/ledger.py update --repo <repo_root> --skill nexus-discover
+--understanding modeled_partial --confidence <grado> --unit <ID> [--unit ...]` (contrato §6).
 
 **5.4 — _state.yaml** — `pipeline.discover.status = review_pending`,
 `promotion_requests[]` append. Backup antes de modificar.

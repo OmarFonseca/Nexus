@@ -422,6 +422,12 @@ faltan y cuánto cuesta, y ofrece un tope para esta sesión:
   reversible : sí — cada flujo extraído queda guardado; se retoma cuando quieras.
 ```
 
+Los `<k>` elegidos se extraen en **una** invocación —`/nexus-extract --lote <slug1>,<slug2>,…`—,
+no en `k` invocaciones de a uno: la parte fija de EXTRACT (leer el mapa y `flows.yaml`, preview,
+validar, promover, ledger, `_state.yaml`) se paga una vez y las preguntas por flujo se difieren
+juntas. Medido el 2026-09-06 (VER-spring_petclinic-001): cinco invocaciones separadas fueron
+1000 s y la mitad del costo de la corrida.
+
 Medido el 2026-08-30: un almacén real quedó con 48 flujos por extraer, dos horas de proceso y 48
 pausas. Encadenarlos sin avisar hace que la persona abandone a los tres o cuatro y se quede con la
 impresión de que NEXUS no termina nunca, cuando en realidad ya le había entregado el mapa completo.

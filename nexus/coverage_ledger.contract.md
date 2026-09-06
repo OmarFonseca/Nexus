@@ -134,6 +134,13 @@ El ledger es auditable porque solo 3 operaciones lo escriben:
 
 Ninguna otra skill escribe el ledger. AUDIT, REGISTRY, PREPARE, ENTRYPOINT lo **leen**.
 
+**UPDATE tiene una herramienta** (2026-09-06): `nexus/tools/ledger.py update --repo <r> --skill
+<discover|map|extract> --unit <ID> [...]`. Escribe a `.tmp`, valida con `validar_artefacto.py`
+y recién reemplaza; es idempotente; rechaza bajar `understanding` (eso es INVALIDATE) y rechaza
+cualquier skill fuera de las tres. Existe porque una corrida real escribió siete scripts ad hoc
+para esta operación (`EVAL_pipeline-repo-nuevo.md` VER-spring_petclinic-001): una operación que
+tres skills repiten igual no se describe, se provee.
+
 > Nota vs AEGIS: en NEXUS la operación UPDATE la ejecutan **tres** skills (discover,
 > map, extract), no dos. MAP es nueva.
 
