@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-09-06T03:19:37Z
+last_updated: 2026-09-06T15:28:17Z
 projects:
   - project_id: agente_proc_datos
     repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
@@ -390,3 +390,12 @@ projects:
     last_seen: 2026-09-06
     registered_at: 2026-09-06
     note: "clon desechable de spring_petclinic para falsar AA/C (2026-09-06); sin commits, sin push"
+  - project_id: falsacion_agentes
+    repo_root: "C:\\Proyectos_MOFV\\Nexus_bancos\\_falsacion_agentes"
+    last_inventory_hash: da94a91e691e1cf5b3151416bb15b5b62729bea8
+    ancla_tipo: git
+    vcs: git
+    last_nexus_action: inventory
+    project_mode: maintenance
+    last_seen: 2026-09-06
+    registered_at: 2026-09-06

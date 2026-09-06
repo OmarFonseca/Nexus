@@ -7,6 +7,12 @@ push de otros y corra sentinel avisando con el diff contra lo que tiene; (3) que
 el framework estén **siempre al día**. Más los seis roles del equipo, que fijan qué perfiles
 faltan. **Nada de esto está hecho**: es el plan, con mecanismo, archivo y falsación por pieza.
 
+> **Estado al 2026-09-06 (misma sesión):** ejecutado §3b (git opcional), §3, §4, §2, §1.2 y la Ola 1 completa,
+> cada pieza con test y falsación ROJO→VERDE; plan vivo en `.nexus/_plan-entrega-equipo.md`. La corrida en
+> vivo de crewAI-examples con `python-crewai` pasó de `PARCIAL` a 24 comandos y 43 handlers con cobertura 1.00,
+> y atrapó dos huecos del framework (INVENTORY no leía `handler_hint_patterns`; MAP 4b exigía `state_rules`).
+> Quedan: falsar el MAP corregido, §5 con un compañero, Ola 2, y las decisiones de §7.
+
 Lo verificado antes de escribirlo (2026-09-06): no hay ningún hook que corra sentinel ni que
 niegue un `Grep` antes de consultar el índice (18 hooks cableados, ninguno de esos dos); el motor
 de la app ya sabe actualizar el framework desde un repo (`engine.py update --repo <url>`); el
