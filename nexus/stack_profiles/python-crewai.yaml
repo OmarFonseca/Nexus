@@ -85,7 +85,14 @@ data_rules:
     - rule_id: RULE-LIN-CREWAI-READS-OPEN
       edge_kind: reads
       target_section: storage_locations
-      pattern: '\bopen\(\s*[''"](?P<source>[^''"]+\.(?:txt|csv|json|md|yaml|yml|pdf))[''"]'
+      # sin modo, o modo r/rb: el modo w/a/x es escritura (2 de los 5 open( del banco; lo
+      # senalo la Tarjeta de MAP del 2026-09-06)
+      pattern: '\bopen\(\s*[''"](?P<source>[^''"]+\.(?:txt|csv|json|md|yaml|yml|pdf))[''"](?!\s*,\s*(?:mode\s*=\s*)?[''"][wax])'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-CREWAI-WRITES-OPEN
+      edge_kind: writes
+      target_section: storage_locations
+      pattern: '\bopen\(\s*[''"](?P<target>[^''"]+\.(?:txt|csv|json|md|yaml|yml|pdf))[''"]\s*,\s*(?:mode\s*=\s*)?[''"][wax]'
       classification_confidence: medium
     - rule_id: RULE-LIN-CREWAI-READS-WEB-TOOL
       edge_kind: reads

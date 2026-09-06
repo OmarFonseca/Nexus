@@ -62,7 +62,11 @@ class EmailAutoResponderFlow(Flow[AutoResponderState]):
 
     @listen(fetch_new_emails)
     def generate_draft_responses(self):
-        EmailFilterCrew().crew().kickoff(inputs={"emails": self.state.emails})
+        result = EmailFilterCrew().crew().kickoff(inputs={"emails": self.state.emails})
+        with open("x_post.txt", "w") as f:
+            f.write(str(result))
+        with open("new_tasks.csv", mode="a") as f:
+            f.write("x")
 
     @router(generate_draft_responses)
     def decide(self):
@@ -140,13 +144,16 @@ class TestPerfilCrewai(unittest.TestCase):
         self.assertEqual([m.group("source") for m in re.finditer(r["pattern"], CREW_PY)], ["job_description_example.md"])
         self.assertEqual(r["target_section"], "storage_locations")
         r = self.lin["RULE-LIN-CREWAI-READS-OPEN"]
-        self.assertEqual([m.group("source") for m in re.finditer(r["pattern"], FLOW_PY)], ["meeting_notes.txt"])
+        self.assertEqual([m.group("source") for m in re.finditer(r["pattern"], FLOW_PY)], ["meeting_notes.txt"], "open en modo w/a no es lectura")
+        r = self.lin["RULE-LIN-CREWAI-WRITES-OPEN"]
+        self.assertEqual([m.group("target") for m in re.finditer(r["pattern"], FLOW_PY)], ["x_post.txt", "new_tasks.csv"])
+        self.assertEqual(r["edge_kind"], "writes")
         r = self.lin["RULE-LIN-CREWAI-READS-WEB-TOOL"]
         self.assertEqual(sorted(m.group("source") for m in re.finditer(r["pattern"], CREW_PY)), ["ScrapeWebsiteTool", "SerperDevTool"])
         self.assertEqual(r["target_section"], "external_sources")
         for rid, rr in self.lin.items():
             self.assertIn("classification_confidence", rr, rid)
-            self.assertEqual(rr["edge_kind"], "reads", rid)
+            self.assertEqual(rr["edge_kind"], "writes" if rid.endswith("WRITES-OPEN") else "reads", rid)
 
     def test_C5_el_yaml_de_config_es_senal_de_dispatch(self):
         senales = self.p["discover_hints"]["dynamic_dispatch_signals"]
