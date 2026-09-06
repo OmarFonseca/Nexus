@@ -47,6 +47,11 @@ WIRING = [
     # archivos sin git), que flujos y tablas quedan en duda, y el aviso de correr sentinel.
     # Mecanico y gratis; sentinel sigue siendo la skill (DESIGN_entrega-equipo.md §3).
     ("SessionStart",     "startup|resume|clear|compact",           "vigencia_sessionstart.py", 15),
+    # Primero el indice, despues el codigo (DESIGN_entrega-equipo.md §2): el primer Grep/Glob del
+    # turno en un repo indexado se niega si no hubo consulta; el PostToolUse de Bash anota la
+    # consulta. Un solo script, dos eventos, para que el estado del turno tenga un solo dueno.
+    ("PreToolUse",       "Grep|Glob",                              "consulta_gate.py",         10),
+    ("PostToolUse",      "Bash",                                   "consulta_gate.py",         10),
     ("SessionEnd",       "",                                       "poe_close.py",             10),
     ("UserPromptSubmit", "",                                       "knowledge_first.py",       10),
     ("PostToolUse",      "Write|Edit|MultiEdit|NotebookEdit",      "lexico_guard.py",          15),

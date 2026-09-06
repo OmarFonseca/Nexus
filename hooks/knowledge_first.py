@@ -39,6 +39,15 @@ def main():
         if os.path.isdir(os.path.join(d, ".nexus")):
             print("[NEXUS] Regla Knowledge-First activa. Si no corriste /nexus en esta "
                   "sesion: correlo antes de cualquier Edit/Write de codigo del proyecto.")
+            # Abre el turno del candado de consulta (hooks/consulta_gate.py): cero consultas al
+            # indice todavia; «sin indice» en el prompt deja el turno libre a proposito.
+            try:
+                prompt = (data.get("prompt") or "").lower()
+                libre = "sin indice" in prompt or "sin índice" in prompt
+                with open(os.path.join(d, ".nexus", "_turno.json"), "w", encoding="utf-8") as f:
+                    json.dump({"consultas": 0, "negadas": 0, "libre": libre}, f)
+            except Exception:
+                pass
             # Mientras el conocimiento vaya atras del codigo (lo mide vigencia_sessionstart.py al
             # arrancar y deja este marcador), una linea por prompt: sentinel no corre solo.
             try:
