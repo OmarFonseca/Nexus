@@ -84,6 +84,12 @@ profiles:
     framework: crewai
     composition: additive
     status: active
+  - profile_id: python-pyspark
+    file: python-pyspark.yaml
+    language: python
+    framework: pyspark
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
@@ -123,11 +129,6 @@ unprofiled_families:
     label: Prefect o Dagster
     signals: {content: ['from prefect', 'import prefect', 'from dagster', 'import dagster']}
     consequence: sus flujos no se enumeran como comandos programados
-
-  - family: spark
-    label: trabajos de Spark o Databricks
-    signals: {content: ['from pyspark', 'SparkSession', 'spark.read', 'dbutils.']}
-    consequence: las transformaciones de Spark no producen unidades ni aristas
 
   - family: migraciones
     label: migraciones de esquema versionadas

@@ -1,0 +1,167 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + PySpark / Databricks / Delta (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 1 de DESIGN_entrega-equipo.md
+# (2026-09-06): el nucleo del rol Big Data Engineer. Hasta hoy `spark` era una familia
+# declarada sin perfil: las transformaciones no producian unidades ni aristas.
+# Medido sobre apache/spark examples/src/main/python (150 .py): 146 jobs, 45 lecturas con
+# ruta literal, 13 con variable, 2 saveAsTable, 10 escrituras a ruta, 9 vistas temporales.
+# El SQL dentro de `spark.sql("...")` NO se modela aqui: lo leen las lineage_rules de
+# `sql` porque su scan_extensions incluye .py (INSERT, MERGE, CREATE, SELECT FROM).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-pyspark
+language: python
+framework: pyspark
+status: active
+composition: additive
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+    - setup.py
+  manifest_dependency_names:
+    - pyspark
+    - delta-spark
+    - databricks-connect
+    - databricks-sdk
+  # Los jobs suelen no declarar pyspark: viene del cluster (Databricks, EMR, Glue). La
+  # evidencia es el import, o `dbutils.` en un notebook exportado de Databricks.
+  signature_patterns:
+    - '^\s*from pyspark(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*import pyspark\b'
+    - '^\s*from delta(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*from databricks(\.[A-Za-z0-9_.]+)? import'
+    - '\bdbutils\.'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # Una UDF y la funcion de foreachBatch son handlers: codigo que Spark invoca por fila o
+  # por micro-lote, no el flujo principal del job.
+  handler_hint_patterns:
+    - '^\s*@udf\b'
+    - '^\s*@pandas_udf\b'
+    - '=\s*(?:pandas_)?udf\('
+    - '\.foreachBatch\(\s*(?P<name>\w+)'
+    - 'def\s+\w+\s*\(\s*(?:batch_df|micro_batch|batch|df)\s*,\s*(?:batch_id|epoch_id)\s*\)'
+  # Lo que un job CREA con la API de DataFrames. La tabla de saveAsTable/toTable existe
+  # desde ese momento; la vista temporal vive solo en la sesion (por eso medium): sirve para
+  # seguir el SQL posterior, no como unidad del almacen.
+  state_rules:
+    - rule_id: RULE-ST-PYSPARK-SAVE-AS-TABLE
+      state_kind: table
+      classification_confidence: high
+      pattern: '\.(?:saveAsTable|toTable)\(\s*[''"](?P<name>[\w.]+)[''"]'
+    - rule_id: RULE-ST-PYSPARK-TEMP-VIEW
+      state_kind: view
+      classification_confidence: medium
+      pattern: '\.create(?:OrReplace)?(?:Global)?TempView\(\s*[''"](?P<name>\w+)[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+  # La ruta o la tabla llegan por argumento, widget o configuracion: la arista existe pero
+  # su destino es HIPOTESIS hasta ver el despliegue (13 de 58 lecturas en el banco).
+  dynamic_dispatch_signals:
+    - 'sys\.argv\['
+    - 'dbutils\.widgets\.get\('
+    - 'getArgument\('
+    - 'spark\.conf\.get\('
+    - 'argparse\.ArgumentParser\('
+    - '\.read(?:Stream)?\b[^\n]*\.(?:load|csv|parquet|json|orc|text|avro|xml|table)\(\s*[A-Za-z_]\w*\s*[,)]'
+
+# Aristas de la API de DataFrames. Una cadena `spark.read.option(...).load("x")` puede
+# cruzar hasta 6 renglones: el tramo entre el verbo y la llamada final es perezoso en la
+# misma linea y solo sigue al renglon siguiente si este termina en `\`, `(` o `,` o el
+# proximo empieza con `.`. Con `(?:\n[^\n]*){0,6}?` a secas el motor expandia renglones
+# antes de retroceder en la linea y una lectura capturaba la ruta de la SIGUIENTE
+# sentencia (medido en el test P2). Las rutas van a storage_locations; saveAsTable,
+# table(), jdbc y DeltaTable.forName son tablas.
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-PYSPARK-READS-TABLE
+      edge_kind: reads
+      pattern: '\.(?:read(?:Stream)?\.)?table\(\s*[''"](?P<source>[\w.]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-PYSPARK-READS-PATH
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: '\.read(?:Stream)?\b[^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*\.))[^\n]*?){0,6}?\.(?:load|csv|parquet|json|orc|text|avro|xml)\(\s*[''"](?P<source>[^''"]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-PYSPARK-READS-JDBC
+      edge_kind: reads
+      pattern: '\.read\b[^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*\.))[^\n]*?){0,6}?(?:\.jdbc\(\s*[''"][^''"]+[''"]\s*,\s*|\.option\(\s*[''"]dbtable[''"]\s*,\s*)[''"](?P<source>[\w.]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-PYSPARK-READS-DELTA
+      edge_kind: reads
+      pattern: 'DeltaTable\.forName\(\s*\w+\s*,\s*[''"](?P<source>[\w.]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-PYSPARK-READS-DELTA-PATH
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: 'DeltaTable\.forPath\(\s*\w+\s*,\s*[''"](?P<source>[^''"]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-PYSPARK-WRITES-TABLE
+      edge_kind: writes
+      pattern: '\.(?:saveAsTable|insertInto|toTable)\(\s*[''"](?P<target>[\w.]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-PYSPARK-WRITES-PATH
+      edge_kind: writes
+      target_section: storage_locations
+      pattern: '\.write(?:Stream)?\b[^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*\.))[^\n]*?){0,6}?\.(?:save|csv|parquet|json|orc|text|avro|xml|start)\(\s*[''"](?P<target>[^''"]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-PYSPARK-WRITES-JDBC
+      edge_kind: writes
+      pattern: '\.write\b[^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*\.))[^\n]*?){0,6}?(?:\.jdbc\(\s*[''"][^''"]+[''"]\s*,\s*|\.option\(\s*[''"]dbtable[''"]\s*,\s*)[''"](?P<target>[\w.]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-PYSPARK-WRITES-DELTA-MERGE
+      edge_kind: writes
+      # DeltaTable.forName(spark, "x").merge(...) / .update( / .delete( en la misma cadena
+      pattern: 'DeltaTable\.forName\(\s*\w+\s*,\s*[''"](?P<target>[\w.]+)[''"]\s*\)[^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*\.))[^\n]*?){0,3}?\.(?:merge|update|delete)\('
+      classification_confidence: medium
+  template_rules:
+    - rule_id: RULE-TPL-PYSPARK-FSTRING-PATH
+      placeholder_pattern: '\.(?:load|csv|parquet|json|save|table|saveAsTable)\(\s*f[''"][^''"]*\{(?P<var>\w+)\}'
+      instances_from: >-
+        variables del job (argumentos, widgets, catalogo/esquema por ambiente). Las instancias
+        no viven en el repo: quedan HIPOTESIS.
+
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-PYSPARK-JOB
+      pattern: 'SparkSession[\s\\]*\.\s*builder|\bSparkContext\('
+      confidence: high
+      notes: >-
+        El archivo que abre la sesion y tiene `if __name__` es un job: lo lanza spark-submit,
+        un Databricks Job o un operador de Airflow. Un modulo que solo recibe `spark` como
+        parametro no es comando: es una libreria del job que lo importa.
+  worker_patterns:
+    - rule_id: MAP-WRK-PYSPARK-STREAM
+      pattern: '\.writeStream\b'
+      confidence: medium
+      notes: >-
+        Structured Streaming: el job queda corriendo (awaitTermination). Es un worker, no un
+        job por lotes, aunque el mismo archivo tenga ambas formas.
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para jobs de PySpark, Databricks y Delta Lake. Modela la API de DataFrames:
+  lecturas y escrituras con ruta o tabla literal, tablas creadas con saveAsTable, vistas
+  temporales, UDFs y foreachBatch como handlers, y el job o el stream como comando. Lo que
+  va dentro de spark.sql("...") lo lee el perfil `sql` (scan_extensions incluye .py): las dos
+  fuentes de aristas se suman en MAP 4b.2. No resuelve rutas que llegan por variable
+  (dynamic_dispatch_signals las marca), ni `dbutils.fs` ni `%sql` de notebooks (perfil
+  `notebooks`), ni Scala/Java Spark.

@@ -396,10 +396,11 @@ universal — ambos son de primera clase.
 | `orm-jpa` | java | jpa | additive | `pom.xml` / `build.gradle` con `spring-boot-starter-data-jpa` o `hibernate` (2026-09-06) |
 | `orm-prisma` | typescript | prisma | additive | `package.json` con `@prisma/client` o `schema.prisma` (2026-09-06) |
 | `python-crewai` | python | crewai | additive | `pyproject.toml` / `requirements.txt` con `crewai` (2026-09-06, Ola 1 de DESIGN_entrega-equipo.md) |
+| `python-pyspark` | python | pyspark | additive | `requirements.txt` / `pyproject.toml` con `pyspark` o `delta-spark`, o firma `from pyspark` (2026-09-06, Ola 1) |
 
 Los perfiles `sql` y `dbt` son los primeros `profile_schema_version: 3`: declaran `state_rules` y
-`data_rules` (§2.1); `orm-jpa`, `orm-prisma` y `python-crewai` también son v3 (`orm_rules` los dos
-primeros, `lineage_rules` de lectura el tercero). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
+`data_rules` (§2.1); `orm-jpa`, `orm-prisma`, `python-crewai` y `python-pyspark` también son v3 (`orm_rules` los dos
+primeros, `lineage_rules` los otros dos). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
 
 ---
 
