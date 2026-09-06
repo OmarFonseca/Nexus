@@ -39,13 +39,20 @@ correctamente como `sin .nexus/`, todavía no indexado):
 
 | Proyecto | Ilegibles | Detalle |
 |---|---|---|
-| `agents_template` | 1 | `builds/BUILD-20260618-001.yaml:13` — valor de mapeo mal formado |
-| `asistente_fiscalia` | 2 | `_state.yaml`, `audit.yaml` — faltan claves obligatorias |
-| `adv` | 7 | `fix_log.yaml` (3 claves repetidas `status`), `flows.yaml:122` (valor de mapeo mal formado), `operational_map.yaml:137` (mapping de flujo mal cerrado), `audit.yaml` (faltan claves), y un tercer `fix_log.yaml` con `status` repetido |
-| `cogniqa_clean` | 2 | `architecture.yaml`, `flows.yaml` — faltan claves obligatorias |
-| `pronostico_incidentes` | 2 | `project.yaml`, `project_profile.yaml` — faltan claves obligatorias |
-| `simulacro` | 4 | `command_contracts_{BI,CDD,LPR,SARO}.yaml` — clave `user` repetida en cada uno |
-| `microdemo` | 3 | `architecture.yaml`, `project.yaml`, `project_profile.yaml` — faltan claves obligatorias |
+| `agents_template` | 1 | `fix_log.yaml:585` — clave `status` repetida en `FIX-20260709-001` |
+| `asistente_fiscalia` | 2 | `builds/BUILD-20260618-001.yaml:13` (valor con `: ` sin comillas); `fix_log.yaml:139` (`status` repetido) |
+| `adv` | 7 | `_state.yaml`, `audit.yaml` (sin encabezado); `captures/turn_distribution_observed.yaml:74` (mapeo mal cerrado); `command_contracts_{BI,CDD,LPR,SARO}.yaml` (clave `user` repetida en un ejemplo, ×4) |
+| `cogniqa_clean` | 2 | `flows.yaml:122`, `operational_map.yaml:137` — valores sin comillas (T-28, ya conocido) |
+| `pronostico_incidentes` | 2 | `audit.yaml` (sin encabezado); `fix_log.yaml:178` (`status` repetido) |
+| `simulacro` | 4 | `architecture.yaml`, `flows.yaml`, `project.yaml`, `project_profile.yaml` — sin encabezado |
+| `microdemo` | 3 | `architecture.yaml`, `project.yaml`, `project_profile.yaml` — sin encabezado |
+
+**Corrección del 2026-09-06:** la primera versión de esta tabla atribuyó varios archivos al proyecto
+equivocado (leyó las 21 líneas `x` del barrido sin respetar el orden por proyecto). La tabla de
+arriba es la atribución correcta, verificada línea a línea. Tras la fase AD.b
+(`DESIGN_correcciones-pipeline-nuevo.md`), el barrido separa los 12 «sin encabezado» (artefactos
+anteriores a la 1.20, que parsean) de los 9 rotos de verdad (claves repetidas y valores sin
+comillas), y solo estos últimos lo dejan en ROJO.
 
 **No es un defecto de `spring_petclinic`** (ese proyecto ni existe todavía en el barrido) ni una
 regresión de las fases S–X (esos archivos no fueron tocados por esa ronda). Es estado pre-existente

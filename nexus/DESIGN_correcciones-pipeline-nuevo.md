@@ -239,13 +239,23 @@ sin autorización externa); (b) el barrido distingue «anterior al esquema» de 
 | Pendiente | Qué se haría | Cuándo |
 |---|---|---|
 | Cablear `check_perfiles`, `check_validacion`, `check_routing` en el gate de commit | `hooks/pre-commit:55` recorre solo `check_acoplamiento check_guia check_firmas`; antes de agregar, confirmar qué cubre ya `check-consistency.py` (el commit imprime `[NEXUS consistency] OK`) para no correr dos veces lo mismo | tras AC (misma autorización de `hooks/**`) |
-| T-29 registry reescrito y comentarios perdidos | `nexus-inventory` anexa la entrada en vez de serializar el archivo; verificador: los comentarios existentes sobreviven | independiente de H |
+| T-29 registry reescrito y comentarios perdidos — **reproducido el 2026-09-06** al correr `nexus-inventory` sobre `_falsacion_petclinic`: `registry_of_projects.yaml` con 409 líneas nuevas y 380 borradas para dar de alta UN proyecto, y **11 comentarios → 0**; se restauró con `git checkout` | `nexus-inventory` anexa la entrada en vez de serializar el archivo (como `ledger.py` hace con el ledger: una herramienta `registry.py alta` que preserve el texto); verificador: los comentarios existentes sobreviven | independiente de H; **sube de prioridad**: pasó dos veces |
 | T-32 `llamadas.tipo=importa` con la línea cruda | `simbolos/mod.rs`: una arista por módulo importado | independiente; app |
 | T-33 `inventory.yaml#visto_por` nunca construido | exige corrida del modelo; medirlo en la corrida de H sobre un repo nuevo | con H |
 | Linaje por ORM (JPA, MyBatis, Prisma) | perfil aditivo `orm-jpa` con `data_rules` sobre `@Table(name=…)`/`@Entity` y `mapper/*.xml`; es un DESIGN propio (contrato §3 v3), no una fase de este | después de H: H ya cuenta con el hueco declarado y B lo maneja bien (Q39) |
 | `--tabla` sugiere la unidad más cercana; `--usos` acepta un archivo | `indice_consulta.py`: `LIKE` sobre `nombre` al no encontrar el id; `--usos` con `--archivo` | con Y (misma herramienta, mismo commit) |
 | App instalada vieja (T-31) | actualizar `Program Files` — requiere elevación | decisión del architect, fuera del plan |
 | `orderflow` sin `repo_root` en el registry | dar de alta o retirar | decisión del architect |
+
+**Hallados al ejecutar Y–AD (2026-09-06), no corregidos, todos fuera del scope autorizado o menores:**
+
+| Hallazgo | Evidencia | Dónde iría |
+|---|---|---|
+| **Las decisiones no se indexan**: la Regla 0 ya ofrece `--decisiones`, pero `spring_petclinic` da `n: 0` con 14 decisiones escritas | `_decision_log.yaml` tiene 14 entradas; `_state.yaml` no tiene clave `decisions`; `lectura.rs:45` solo lee `_state.yaml#decisions` | app (`src-tauri`, fuera de scope): leer también `_decision_log.yaml`, o prepare copia a `_state.yaml#decisions` |
+| `nexus-extract` invocada sola escribe `bitacora.md` **a mano** (heredoc), saltando `bitacora.py append` y su fila calculada | `03_extract_lote_ab.json` t=483: `cat >> .nexus/bitacora.md << 'EOF'` | las 5 skills del pipeline: «la bitácora se anexa solo con `bitacora.py append`» (hoy solo prepare lo dice) |
+| El modelo encadenó `discover` pese a «solo nexus-inventory, no sigas la cadena» | `02_inventory_aa.json`: etapas vistas inventory, discover; 2,35 USD en vez de ~1,5 | instrumento: `corrida_pipeline.py` podría cortar al ver la segunda Skill cuando se pide una sola |
+| `basis` salió con texto libre tras el enum (`presence (7 archivos .sql >= min_files:3)`) y `_state.yaml` no trae `stack_profiles_applied` | `_falsacion_petclinic/.nexus/inventory.yaml:42`; `_state.yaml` sin la clave | `validar_artefacto --exigir-perfiles` podría exigir `basis` en el enum; `_state` es de la skill |
+| El lote de EXTRACT no llegó a ≤ 10 herramientas/flujo: 15/flujo (45 en 3) | `03_extract_lote_ab.json` | con más flujos por lote la parte fija se amortiza más; el costo por flujo sí bajó a la mitad (0,67 vs ~1,4 USD) |
 
 ## 4. Orden de ejecución y relación con H
 
