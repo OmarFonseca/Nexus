@@ -53,8 +53,10 @@ inventory_rules:
     - '^\s*@listen\('
     - '^\s*@router\('
     - '^\s*(?:@tool\(|class\s+\w+\s*\(\s*BaseTool\s*\))'
-    - '(?:=|return)\s*Agent\(\s*(?:config|role|name|llm)\s*='
-    - '(?:=|return)\s*Task\(\s*(?:config|description|name|agent)\s*='
+    # Sin exigir `=`/`return` delante: `tasks=[Task(description=...)]` los construye dentro de una
+    # lista (halt de EXTRACT en integrations/CrewAI-LangGraph, corrida 2026-09-06).
+    - '\bAgent\(\s*(?:config|role|name|llm)\s*='
+    - '\bTask\(\s*(?:config|description|name|agent)\s*='
 
 discover_hints:
   dependency_manifests:
