@@ -1883,8 +1883,9 @@ tampoco se rinde ante lo desconocido.
 ### 20.6 Perfiles incluidos
 
 `python` (base) · `python-fastapi` · `python-flask` · `python-airflow` (aditivo) ·
-`node-express` · `sql` (base, para datos) · `dbt` (aditivo). Los dos últimos declaran
-`state_rules` y `data_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
+`node-express` · `sql` (base, para datos) · `dbt` (aditivo) · `orm-jpa` y `orm-prisma` (aditivos,
+linaje a través del ORM, 2026-09-06) · `python-crewai` (aditivo, agentes y crews, 2026-09-06). Desde `sql`
+en adelante declaran `state_rules`, `data_rules` u `orm_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
 linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el
 architect (`framework_authority`, §3) — sin tocar ninguna skill.
