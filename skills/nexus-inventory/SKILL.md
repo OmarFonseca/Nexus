@@ -236,9 +236,16 @@ proyectos distintos pueden pisarse (G1.3). Write seguro:
    (>=2h) → adquirir).
 2. **Re-leer** `registry_of_projects.yaml` fresco bajo el lock (otra sesión pudo escribirlo
    desde P.1).
-3. **Upsert** de la entry de este proyecto por `project_id` (merge sobre el contenido releído,
-   nunca overwrite del archivo entero con una copia en memoria stale).
-4. **Atomic write** (tmp + rename) y liberar el lock.
+3. **Upsert con la herramienta, no serializando el archivo** (T-29, medido dos veces: 409 líneas
+   nuevas, 380 borradas y 11 comentarios → 0 para dar de alta UN proyecto):
+   ```
+   python ~/.claude/nexus/tools/registry.py alta --project-id <id> --repo-root <repo_root> \
+       --campo last_inventory_hash=<sha> --campo last_nexus_action=inventory --campo project_mode=<modo>
+   ```
+   Edita solo el bloque de este proyecto (o lo anexa al final), conserva cada comentario del
+   archivo, valida antes de reemplazar y se niega si los comentarios cambiarían. **Nunca**
+   `yaml.dump` del registry entero.
+4. Liberar el lock (la herramienta ya hizo el tmp + rename).
 5. Si tras 3 reintentos el lock sigue tomado y fresco → **NO halt**: el registro es un
    índice de conveniencia, no el critical path. Emitir warning `registry_global_lock_contended`
    y continuar sin registrar — la próxima corrida reconcilia la entry.
