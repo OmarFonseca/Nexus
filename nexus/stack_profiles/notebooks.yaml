@@ -1,0 +1,100 @@
+# ============================================================================
+# NEXUS Stack Profile: notebooks de Jupyter y Databricks (base por extension)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Base sin manifest: confirma por presencia de .ipynb (min_files 1). Ola 1 de
+# DESIGN_entrega-equipo.md (2026-09-06): nucleo del rol Data Scientist y del trabajo de
+# exploracion de todos los demas. Hasta hoy `notebooks` era una familia declarada sin
+# perfil: el codigo vivia en celdas JSON y nada lo veia.
+#
+# COMO SE LEE UN NOTEBOOK. Nunca como JSON: INVENTORY y MAP obtienen el texto con
+# `python ~/.claude/nexus/tools/celdas.py <ruta>` (celdas de codigo, en orden, con marcador
+# `# === celda N ===`), y las citas son `archivo:celda N:linea`. Sobre ese texto aplican las
+# reglas de ESTE perfil y las de los perfiles que declaran `.ipynb` en scan_extensions
+# (`sql`, `python-pyspark`): el linaje de un notebook no se duplica aqui, se hereda.
+# Medido sobre delta-examples (87 .ipynb): 1967 celdas, 25 def/class en 13 notebooks,
+# 156 spark.sql, 28 MERGE/CREATE/INSERT; sobre langgraph examples: 109 def/class en 10.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: notebooks
+language: notebook
+framework: null
+status: active
+composition: base
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files: []
+  manifest_dependency_names: []
+  signature_patterns: []
+  priority: 1
+  min_files: 1
+
+inventory_rules:
+  language_extensions:
+    '.ipynb': notebook
+  module_markers: []
+  generated_patterns:
+    - '**/.ipynb_checkpoints/**'
+  endpoint_rules: []
+  # Cada def/class en una celda es una unidad con nombre: lo unico reutilizable de un notebook.
+  # El resto de la celda es flujo lineal y pertenece al notebook, que es la unidad `file`.
+  handler_hint_patterns:
+    - '^\s*(?:async\s+)?def\s+(?P<name>\w+)\s*\('
+    - '^\s*class\s+(?P<name>\w+)\s*[(:]'
+  # Lo que un notebook CREA. El DDL en %sql y el saveAsTable de la API se declaran aqui porque
+  # state_rules no viaja por scan_extensions (solo lineage_rules lo hace, contrato §2).
+  state_rules:
+    - rule_id: RULE-ST-NOTEBOOK-SQL-CREATE
+      state_kind: table
+      classification_confidence: medium
+      pattern: 'CREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMP(?:ORARY)?\s+)?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>[\w.`]+)'
+      applies_to: ['**/*.ipynb']
+    - rule_id: RULE-ST-NOTEBOOK-SAVE-AS-TABLE
+      state_kind: table
+      classification_confidence: high
+      pattern: '\.(?:saveAsTable|toTable)\(\s*[''"](?P<name>[\w.]+)[''"]'
+      applies_to: ['**/*.ipynb']
+
+discover_hints:
+  dependency_manifests: []
+  # Un notebook llama a otro (%run, dbutils.notebook.run): es una arista, no un comando nuevo.
+  # `pip install` dentro de una celda es una dependencia que ningun manifest declara.
+  dynamic_dispatch_signals:
+    - '^\s*%run\s+'
+    - 'dbutils\.notebook\.run\('
+    - '^\s*[!%]pip install'
+    - 'dbutils\.widgets\.get\('
+
+data_rules:
+  template_rules:
+    - rule_id: RULE-TPL-NOTEBOOK-WIDGET
+      placeholder_pattern: 'dbutils\.widgets\.get\(\s*[''"](?P<var>\w+)[''"]'
+      instances_from: >-
+        parametros del job de Databricks que ejecuta el notebook (widgets). Viven en la
+        definicion del job, fuera del repo: HIPOTESIS.
+
+map_hints:
+  cli_patterns: []
+  worker_patterns: []
+  # Un notebook con widgets corre como job programado de Databricks; sin widgets es
+  # exploracion manual y no se enumera como comando (queda como archivo del inventario).
+  scheduled_patterns:
+    - rule_id: MAP-SCH-NOTEBOOK-WIDGETS
+      pattern: 'dbutils\.widgets\.(?:text|dropdown|combobox|multiselect)\('
+      confidence: medium
+      notes: >-
+        El notebook declara parametros: alguien lo lanza con valores, tipicamente un job de
+        Databricks o un operador de Airflow. El schedule vive fuera del repo (HIPOTESIS).
+
+notes: >-
+  Base para repos con notebooks de Jupyter o Databricks. El notebook es la unidad `file`;
+  sus def/class son handlers; lo que crea (DDL en %sql, saveAsTable) es estado propio; el
+  linaje (lecturas y escrituras de Spark, SQL embebido) lo aportan `sql` y `python-pyspark`
+  sobre el mismo texto de celdas via scan_extensions. Los .py exportados de Databricks
+  (`# Databricks notebook source`) son python para INVENTORY y celdas.py tambien los parte
+  por `# COMMAND ----------`. No lee outputs ni ejecuta celdas; no resuelve %run a un archivo
+  (DISCOVER lo marca); no modela R ni Scala dentro de un notebook.

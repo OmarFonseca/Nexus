@@ -401,10 +401,12 @@ universal — ambos son de primera clase.
 | `python-crewai` | python | crewai | additive | `pyproject.toml` / `requirements.txt` con `crewai` (2026-09-06, Ola 1 de DESIGN_entrega-equipo.md) |
 | `python-pyspark` | python | pyspark | additive | `requirements.txt` / `pyproject.toml` con `pyspark` o `delta-spark`, o firma `from pyspark` (2026-09-06, Ola 1) |
 | `python-langchain` | python | langchain | additive | `pyproject.toml` / `requirements.txt` con `langchain*` o `langgraph`, o `langgraph.json` (2026-09-06, Ola 1) |
+| `notebooks` | notebook | null | base | ninguno: presencia de `.ipynb` (`min_files: 1`); se lee por celdas con `nexus/tools/celdas.py` (2026-09-06, Ola 1) |
 
 Los perfiles `sql` y `dbt` son los primeros `profile_schema_version: 3`: declaran `state_rules` y
-`data_rules` (§2.1); `orm-jpa`, `orm-prisma`, `python-crewai`, `python-pyspark` y `python-langchain` también son v3
-(`orm_rules` en los ORM y en langchain, `lineage_rules` en los demás). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
+`data_rules` (§2.1); `orm-jpa`, `orm-prisma`, `python-crewai`, `python-pyspark`, `python-langchain` y `notebooks` también son v3
+(`orm_rules` en los ORM y en langchain, `lineage_rules` en los demás; `notebooks` declara `state_rules` y hereda el linaje
+de `sql` y `python-pyspark` por `scan_extensions`). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
 
 ---
 

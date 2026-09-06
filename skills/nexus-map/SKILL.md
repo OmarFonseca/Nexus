@@ -313,7 +313,10 @@ descartar, es alias, CTE u objeto del motor. El handler que contiene el match re
 **Archivos en scope de 4b.2:** los de `language_extensions` del perfil que declara las reglas **más**
 los de `data_rules.scan_extensions` (contrato §2): el SQL embebido en un mapper XML de MyBatis o en
 un string de Java/Python/C# es SQL, y las mismas `lineage_rules` lo leen. Medido: spring_rw tenía 7
-tablas y 0 escritores porque todos los `INSERT` vivían en `mapper/*.xml` (2026-09-05).
+tablas y 0 escritores porque todos los `INSERT` vivían en `mapper/*.xml` (2026-09-05). Un `.ipynb`
+en scope se lee con `python ~/.claude/nexus/tools/celdas.py <ruta>` (texto de sus celdas de código,
+nunca el JSON) y la cita es `archivo:celda N:línea`; `sql` y `python-pyspark` lo declaran desde el
+2026-09-06 (delta-examples: 128 lecturas y 164 escrituras en 87 notebooks que antes no existían).
 
 **4b.2b — Linaje a través de un ORM (`data_rules.orm_rules`, contrato §2).** Cuando el código no
 nombra la tabla sino la entidad (JPA, Prisma), las aristas salen de **componer tres patrones**, cada

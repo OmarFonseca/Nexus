@@ -91,6 +91,9 @@ discover_hints:
 # sentencia (medido en el test P2). Las rutas van a storage_locations; saveAsTable,
 # table(), jdbc y DeltaTable.forName son tablas.
 data_rules:
+  # Los notebooks son donde mas vive esta API (delta-examples: 128 lecturas y 164 escrituras en
+  # 87 .ipynb). Se leen por celdas (nexus/tools/celdas.py), no como JSON.
+  scan_extensions: ['.ipynb']
   lineage_rules:
     - rule_id: RULE-LIN-PYSPARK-READS-TABLE
       edge_kind: reads

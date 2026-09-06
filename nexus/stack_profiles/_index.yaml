@@ -96,6 +96,12 @@ profiles:
     framework: langchain
     composition: additive
     status: active
+  - profile_id: notebooks
+    file: notebooks.yaml
+    language: notebook
+    framework: null
+    composition: base
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
@@ -118,11 +124,6 @@ unprofiled_families:
     label: paquetes SSIS de SQL Server
     signals: {extensions: ['.dtsx', '.dtproj']}
     consequence: el flujo de carga que orquestan no entra al mapa ni al linaje
-
-  - family: notebooks
-    label: notebooks de Jupyter o Databricks
-    signals: {extensions: ['.ipynb']}
-    consequence: el codigo vive en celdas JSON; su ETL y sus lecturas no se ven
 
   - family: azure_data_factory
     label: pipelines de Azure Data Factory o Synapse

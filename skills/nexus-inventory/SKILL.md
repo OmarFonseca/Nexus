@@ -355,7 +355,10 @@ el mandato determinista de la Capa 1.
   de python-crewai). Cada match con grupo `(?P<name>)` o seguido de `def <nombre>` en las 3
   líneas siguientes es además una sub-unit `HND:<nombre>` (2.5).
 - `generated_patterns` — globs → `generated: true`.
-- `language_extensions` — extensión → `language`.
+- `language_extensions` — extensión → `language`. **Un `.ipynb` nunca se lee como JSON**: su
+  texto es `python ~/.claude/nexus/tools/celdas.py <ruta>` (celdas de código con marcador
+  `# === celda N ===`), y sobre ese texto aplican las reglas de `notebooks` y las de los perfiles
+  con `.ipynb` en `scan_extensions`; la cita es `archivo:celda N:línea` (2026-09-06).
 - `state_rules` (v3, opcional) — unidades de estado. **Antes de aplicarlas, descartar el texto
   comentado** (`--` hasta fin de línea, `/* */`), igual que hace MAP en su Fase 4b. Sin esta pasada,
   un comentario como `-- 1) CREATE TABLE via SELECT INTO` produce las unidades `DATA:via`,
