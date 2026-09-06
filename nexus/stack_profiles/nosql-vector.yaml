@@ -1,0 +1,175 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + almacenes NoSQL y vectoriales (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 1 de DESIGN_entrega-equipo.md
+# (2026-09-06): nucleo del rol DBA y de todo RAG. Colecciones de MongoDB, tablas de
+# DynamoDB, indices de Elasticsearch/OpenSearch, indices de Pinecone, colecciones de
+# Weaviate/Milvus/Qdrant/Chroma son unidades de datos `collection` (contrato §2); Redis se
+# modela por cliente. pgvector entra por `sql` (es SQL).
+#
+# COMO NO EQUIVOCARSE. Los verbos son genericos (.get, .query, .scan, .delete, .index):
+# `os.environ.get("KEY")` no es Redis y `df.query(` no es DynamoDB (medido: 349 y 166 falsos
+# en pinecone-io/examples con reglas por verbo). Por eso el acceso se resuelve por la
+# VARIABLE que guarda el cliente o la coleccion (orm_rules: entity_table + access, MAP 4b.2b):
+# si la variable no nacio de un constructor conocido, la arista se descarta contando
+# (`orm_sin_resolver`). Las aristas directas solo existen cuando la llamada nombra la
+# coleccion (db.movies.insert_one, es.index(index="x")).
+# Medido sobre flask-pymongo-example (7 .py) y pinecone-io/examples (24 .py + 199 .ipynb).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: nosql-vector
+language: python
+framework: nosql
+status: active
+composition: additive
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+  manifest_dependency_names:
+    - pymongo
+    - motor
+    - mongoengine
+    - redis
+    - elasticsearch
+    - opensearch-py
+    - weaviate-client
+    - pymilvus
+    - pinecone
+    - pinecone-client
+    - qdrant-client
+    - chromadb
+    - cassandra-driver
+  # boto3 no basta (es toda AWS): DynamoDB se confirma por la firma `.Table(` o
+  # `boto3.resource("dynamodb")`.
+  signature_patterns:
+    - '^\s*(?:from|import)\s+(?:pymongo|motor|mongoengine|redis|elasticsearch|opensearch|opensearchpy|weaviate|pymilvus|pinecone|qdrant_client|chromadb|cassandra)\b'
+    - 'boto3\.(?:resource|client)\(\s*[''"]dynamodb[''"]'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  handler_hint_patterns: []
+  # La coleccion existe donde el codigo la nombra. Cada forma cita archivo:linea.
+  state_rules:
+    - rule_id: RULE-ST-NOSQL-MONGO-ATTR
+      state_kind: collection
+      classification_confidence: medium
+      # db.movies.find(...) — `db` es convencion, no prueba: medium
+      pattern: '\b(?:db|database|mongo|mongo_db)\.(?P<name>[a-z_]\w*)\.(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|find_one|find|aggregate|bulk_write|count_documents|create_index)\('
+    - rule_id: RULE-ST-NOSQL-MONGO-ITEM
+      state_kind: collection
+      classification_confidence: high
+      pattern: '(?:\[\s*[''"](?P<name>[A-Za-z_][\w.-]*)[''"]\s*\]|\.get_collection\(\s*[''"](?P<name2>[^''"\n]+)[''"])\s*\.\s*(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|find_one|find|aggregate|bulk_write|count_documents)\('
+      name_from: pattern_group
+    - rule_id: RULE-ST-NOSQL-MONGOENGINE-DOC
+      state_kind: collection
+      classification_confidence: high
+      pattern: '^\s*class\s+(?P<name>\w+)\s*\(\s*(?:Document|DynamicDocument)\s*\)'
+    - rule_id: RULE-ST-NOSQL-DYNAMO-TABLE
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\.Table\(\s*(?:name\s*=\s*)?[''"](?P<name>[^''"\n]+)[''"]'
+    - rule_id: RULE-ST-NOSQL-ELASTIC-INDEX
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\.(?:index|search|bulk|count|get|mget|update|delete|exists)\([^)\n]*\bindex\s*=\s*[''"](?P<name>[^''"\n]+)[''"]|\.indices\.create\(\s*(?:index\s*=\s*)?[''"](?P<name2>[^''"\n]+)[''"]'
+    - rule_id: RULE-ST-NOSQL-PINECONE-INDEX
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\.(?:Index|create_index|create_index_for_model)\(\s*(?:name\s*=\s*)?[''"](?P<name>[^''"\n]+)[''"]'
+    - rule_id: RULE-ST-NOSQL-VECTOR-COLLECTION
+      state_kind: collection
+      classification_confidence: high
+      # Weaviate collections.get/create("X") · Milvus Collection("x") · Qdrant/Milvus/Chroma
+      # collection_name="x" · Chroma get_or_create_collection("x")
+      pattern: '\.collections\.(?:get|create)\(\s*(?:name\s*=\s*)?[''"](?P<name>[^''"\n]+)[''"]|\bCollection\(\s*(?:name\s*=\s*)?[''"](?P<name2>[^''"\n]+)[''"]|\.(?:get_or_create_collection|create_collection|get_collection|recreate_collection|has_collection)\(\s*(?:name\s*=\s*|collection_name\s*=\s*)?[''"](?P<name3>[^''"\n]+)[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+  # El nombre de la coleccion o del indice llega por variable o por ambiente: la unidad
+  # existe pero su nombre es HIPOTESIS (119 de 126 Index( en pinecone-io/examples).
+  dynamic_dispatch_signals:
+    - '\.(?:Index|Table|get_collection|create_index)\(\s*[A-Za-z_]\w*\s*[,)]'
+    - '\[\s*[A-Za-z_]\w*\s*\]\s*\.\s*(?:insert_one|find|aggregate)\('
+    - 'os\.(?:getenv|environ\.get)\(\s*[''"][A-Z_]*(?:INDEX|COLLECTION|TABLE)[A-Z_]*[''"]'
+
+data_rules:
+  # Aristas directas: la llamada nombra la coleccion.
+  lineage_rules:
+    - rule_id: RULE-LIN-NOSQL-MONGO-WRITES
+      edge_kind: writes
+      pattern: '(?:\b(?:db|database|mongo|mongo_db)\.(?P<target>[a-z_]\w*)|\[\s*[''"](?P<target2>[A-Za-z_][\w.-]*)[''"]\s*\])\s*\.\s*(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|bulk_write|find_one_and_(?:update|replace|delete))\('
+      classification_confidence: high
+    - rule_id: RULE-LIN-NOSQL-MONGO-READS
+      edge_kind: reads
+      pattern: '(?:\b(?:db|database|mongo|mongo_db)\.(?P<source>[a-z_]\w*)|\[\s*[''"](?P<source2>[A-Za-z_][\w.-]*)[''"]\s*\])\s*\.\s*(?:find_one|find|aggregate|count_documents|distinct)\('
+      classification_confidence: high
+    - rule_id: RULE-LIN-NOSQL-ELASTIC-WRITES
+      edge_kind: writes
+      pattern: '\.(?:index|bulk|update|delete|create)\([^)\n]*\bindex\s*=\s*[''"](?P<target>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-NOSQL-ELASTIC-READS
+      edge_kind: reads
+      pattern: '\.(?:search|get|mget|count|scroll)\([^)\n]*\bindex\s*=\s*[''"](?P<source>[^''"\n]+)[''"]'
+      classification_confidence: high
+  # Aristas por variable: el cliente o la coleccion se guarda y luego se usa.
+  orm_rules:
+    entity_table:
+      - rule_id: RULE-ORM-ENT-NOSQL-MONGO-COLL
+        # Solo `db["x"]`, `client["base"]["x"]` o get_collection("x"): `a = row["_id"]` es un
+        # dict, y con un subindice cualquiera daba 74 falsos en pinecone-io y 37 en un repo sin Mongo.
+        pattern: '(?P<entity>\w+)\s*=\s*(?:(?:db|database|mongo|mongo_db)|(?:client|conn|connection|mongo|mongo_client)\[\s*[''"]\w+[''"]\s*\])\[\s*[''"](?P<target>[A-Za-z_][\w.-]*)[''"]\s*\]\s*$|(?P<entity2>\w+)\s*=\s*\w+\.get_collection\(\s*[''"](?P<target2>[^''"\n]+)[''"]'
+        default_table: none
+      - rule_id: RULE-ORM-ENT-NOSQL-DYNAMO-TABLE
+        pattern: '(?P<entity>\w+)\s*=\s*\w+\.Table\(\s*(?:name\s*=\s*)?[''"](?P<target>[^''"\n]+)[''"]'
+        default_table: none
+      - rule_id: RULE-ORM-ENT-NOSQL-PINECONE-INDEX
+        pattern: '(?P<entity>\w+)\s*=\s*\w+\.Index\(\s*(?:name\s*=\s*|host\s*=\s*)?[''"](?P<target>[^''"\n]+)[''"]'
+        default_table: none
+      - rule_id: RULE-ORM-ENT-NOSQL-VECTOR-COLL
+        pattern: '(?P<entity>\w+)\s*=\s*\w+\.collections\.(?:get|create)\(\s*(?:name\s*=\s*)?[''"](?P<target>[^''"\n]+)[''"]|(?P<entity2>\w+)\s*=\s*(?:\w+\.)?(?:Collection|get_or_create_collection|create_collection|get_collection)\(\s*(?:name\s*=\s*)?[''"](?P<target2>[^''"\n]+)[''"]'
+        default_table: none
+      - rule_id: RULE-ORM-ENT-NOSQL-REDIS-CLIENT
+        # Redis no tiene coleccion: la unidad es el cliente (db=N o la URL); se nombra por la
+        # variable y DISCOVER lo dice. Sin esto, cada set/get seria un falso o un invisible.
+        pattern: '(?P<entity>\w+)\s*=\s*(?:redis\.|aioredis\.)?(?:Redis|StrictRedis)(?:\.from_url)?\('
+        default_table: entity_name
+    repository_entity: []
+    access:
+      - rule_id: RULE-ORM-W-NOSQL
+        edge_kind: writes
+        # sin `.set(`/`.get(`/`.incr(`: son de cualquier objeto; el Redis real se ve por hset,
+        # lpush, xadd, setex y por su cliente resuelto
+        # Weaviate interpone `.data.` (escritura) y `.query.` (lectura) entre la coleccion y el verbo
+        pattern: '(?P<entity>\w+)\.(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|bulk_write|put_item|update_item|delete_item|batch_writer|upsert|upsert_records|hset|hmset|lpush|rpush|sadd|zadd|xadd|setex)\(|(?P<entity2>\w+)\.data\.(?:insert|insert_many|update|replace|delete_by_id|delete_many)\('
+      - rule_id: RULE-ORM-R-NOSQL
+        edge_kind: reads
+        pattern: '(?P<entity>\w+)\.(?:find_one|find|aggregate|count_documents|get_item|batch_get_item|query|scan|fetch|describe_index_stats|hget|hgetall|lrange|smembers|zrange|xread|mget)\(|(?P<entity2>\w+)\.query\.(?:near_text|near_vector|hybrid|bm25|fetch_objects|fetch_object_by_id)\('
+
+map_hints:
+  cli_patterns: []
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para clientes Python de MongoDB (pymongo, motor, mongoengine), Redis, DynamoDB
+  (boto3), Elasticsearch/OpenSearch, Pinecone, Weaviate, Milvus, Qdrant y Chroma. Las
+  colecciones, tablas e indices con nombre literal son unidades `collection`; las escrituras y
+  lecturas se atribuyen por la llamada que nombra la coleccion o por la variable que la
+  guarda (orm_rules). Un nombre que llega por variable o ambiente no se inventa: queda como
+  senal de dispatch. No modela Cassandra CQL (es SQL: dialecto pendiente en `sql`), ni pgvector
+  (SQL), ni los vector stores envueltos por LangChain (perfil python-langchain).

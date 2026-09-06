@@ -108,6 +108,12 @@ profiles:
     framework: mcp
     composition: additive
     status: active
+  - profile_id: nosql-vector
+    file: nosql-vector.yaml
+    language: python
+    framework: nosql
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
