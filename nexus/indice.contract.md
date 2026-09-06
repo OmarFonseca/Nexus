@@ -185,6 +185,7 @@ llegan a la base.
 | `findings[].title` / `summary` / `description` | el primero presente, en ese orden | eshop |
 | `coverage_ledger.units` | lista · map por id | eshop |
 | `findings[].evidence` | lista · objeto · texto | eshop |
+| decisiones | `_state.yaml#decisions[]` (`id, at, by, type, detail`) · `_decision_log.yaml#entries[]` en dos formas: `{id, run_id, skill, type, at, detail, taken}` y `{id, ts, actor, type, summary, detail}`. Se funden por `id` (gana `_state`); `fecha` ← `at`/`fecha`/`ts`, `quien` ← `by`/`quien`/`skill`/`actor`, `detalle` ← `summary — detail` | spring_petclinic (14 en el log, 0 en `_state`, 2026-09-06), eshop |
 
 Lo que NO se acepta a propósito: un elemento cuyo `data_unit_id`/`command_id` no se puede ni
 derivar. Se descarta **contando**, y el conteo es un hallazgo de `fuente: indexador`.

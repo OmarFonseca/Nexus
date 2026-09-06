@@ -39,6 +39,8 @@ FORMAS = {
     "read_by": ("read_by", "UnidadDato"),
     "commands[].command_id": ("command_id", "Comando"),
     "paths[].sequence[].step": ("step", "Paso"),
+    # Las decisiones viven en dos artefactos; sin la struct del log, un proyecto entero daba 0.
+    "_decision_log.yaml#entries": ("entries", "DecisionLog"),
 }
 
 
