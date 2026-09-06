@@ -1,0 +1,93 @@
+# ============================================================================
+# NEXUS Stack Profile — orm-jpa (aditivo, Java/Kotlin con JPA/Hibernate/Spring Data)
+# ----------------------------------------------------------------------------
+# POR QUE (2026-09-06, EVAL_pipeline-repo-nuevo.md, hueco de linaje por ORM): spring_petclinic
+# tenia 7 tablas declaradas en schema.sql y CERO escritores/lectores, porque el codigo no nombra
+# la tabla: nombra la entidad (`@Table(name = "owners")` sobre `class Owner`) y el repositorio
+# (`OwnerRepository extends JpaRepository<Owner, Integer>`), y escribe con `owners.save(owner)`.
+# Este perfil no declara unidades de estado (las tablas ya vienen del perfil `sql` o de las
+# migraciones): declara como se llega de una llamada Java a la tabla, en tres saltos
+# (contrato §2 `orm_rules`, MAP 4b.2b). Sin las tablas declaradas por SQL, las aristas quedan en
+# `external_sources` con el nombre de la entidad: no se inventa una tabla.
+# ============================================================================
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: orm-jpa
+language: java
+framework: jpa
+status: active
+composition: additive
+last_updated: "2026-09-06T00:00:00Z"
+
+detection:
+  manifest_files: [pom.xml, build.gradle, build.gradle.kts]
+  manifest_dependency_names:
+    - spring-boot-starter-data-jpa
+    - hibernate-core
+    - jakarta.persistence-api
+    - javax.persistence-api
+    - spring-data-jpa
+  signature_patterns:
+    - '@Entity\b'
+    - '@Table\s*\('
+    - 'extends\s+(?:Jpa|Crud|Paging(?:AndSorting)?|ListCrud)Repository\s*<'
+  priority: 3
+
+inventory_rules:
+  language_extensions:
+    '.java': java
+    '.kt': kotlin
+  module_markers:
+    - marker_kind: file
+      pattern: pom.xml
+    - marker_kind: file
+      pattern: build.gradle
+  generated_patterns: ['**/target/**', '**/build/**', '**/generated/**']
+  endpoint_rules: []
+  handler_hint_patterns:
+    - '@(?:Rest)?Controller\b'
+    - '@Service\b'
+    - '@Repository\b'
+
+data_rules:
+  orm_rules:
+    entity_table:
+      # La anotacion con nombre explicito gana. Solo `@Entity` sin `@Table`: la tabla es el nombre
+      # de la clase tal cual (Hibernate default: `Owner` -> `Owner`; con naming strategy de Spring
+      # Boot, `owner`). Se declara `entity_name` y la arista queda medium: es lo que dice el codigo.
+      - rule_id: RULE-ORM-JPA-TABLE
+        pattern: '@Table\s*\(\s*name\s*=\s*"(?P<target>[^"]+)"[^)]*\)[\s\S]{0,400}?class\s+(?P<entity>\w+)'
+        classification_confidence: high
+      - rule_id: RULE-ORM-JPA-ENTITY-SIN-TABLE
+        pattern: '@Entity\b(?![\s\S]{0,400}?@Table)[\s\S]{0,400}?class\s+(?P<entity>\w+)'
+        default_table: entity_name
+        classification_confidence: medium
+    repository_entity:
+      - rule_id: RULE-ORM-JPA-REPO
+        # `Repository<Vet, Integer>` a secas tambien es Spring Data (VetRepository en petclinic).
+        pattern: 'interface\s+(?P<repo>\w+)\s+extends\s+(?:Jpa|Crud|Paging(?:AndSorting)?|ListCrud|ListPaging(?:AndSorting)?)?Repository\s*<\s*(?P<entity>\w+)\s*,'
+        classification_confidence: high
+    access:
+      - rule_id: RULE-ORM-JPA-W
+        edge_kind: writes
+        pattern: '\b(?P<repo>\w+)\.(?:save|saveAll|saveAndFlush|saveAllAndFlush|delete|deleteById|deleteAll|deleteAllById|deleteInBatch|deleteAllInBatch)\s*\('
+        classification_confidence: high
+      - rule_id: RULE-ORM-JPA-R
+        edge_kind: reads
+        # Sin `get\w*` generico: `pet.getName()` es un getter, no una lectura; medido en el ensayo
+        # mecanico sobre petclinic (49 falsos candidatos con `get\w*`, 0 sin el).
+        pattern: '\b(?P<repo>\w+)\.(?:find\w*|count\w*|exists\w*|getReferenceById|getById)\s*\('
+        classification_confidence: medium
+  # `@Query("...")` con JPQL nombra entidades, no tablas: queda cubierto por `access` (el metodo
+  # se llama a traves del repositorio). SQL nativo (`nativeQuery = true`) lo leen las
+  # `lineage_rules` del perfil `sql` via `scan_extensions` ('.java').
+
+notes: |
+  Perfil aditivo: no compite por primario (Java no tiene primario instalado: el mapa de
+  endpoints sigue saliendo por degradacion cognitiva, CORE §20.5). Lo unico que aporta es el
+  linaje entidad -> tabla, que sin el era 0 en todo backend con JPA.
+  Resolucion de la variable (`owners` -> `OwnerRepository`): MAP 4b.2b la busca en el mismo
+  archivo (campo o parametro de constructor). Una variable que no resuelve se cuenta en
+  `map_coverage.orm_sin_resolver`, no se adivina.

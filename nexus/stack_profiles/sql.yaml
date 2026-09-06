@@ -109,6 +109,10 @@ inventory_rules:
 
 # v3: aristas entre unidades de estado y parametrización
 data_rules:
+  # SQL embebido en codigo: mappers MyBatis (.xml), strings en Java/Kotlin/C#/Python/TS, PL/SQL
+  # en paquetes. Las mismas lineage_rules se aplican ahi (MAP 4b.2, contrato §2). Medido: spring_rw,
+  # 7 tablas y 0 escritores porque todos los INSERT vivian en mapper/*.xml (2026-09-05).
+  scan_extensions: ['.sql', '.ddl', '.xml', '.java', '.kt', '.cs', '.py', '.ts', '.js', '.go', '.scala', '.rb', '.php', '.pks', '.pkb']
   lineage_rules:
     - rule_id: RULE-LIN-SQL-INSERT-SELECT
       edge_kind: writes

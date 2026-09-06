@@ -310,6 +310,30 @@ alimenta esta tabla"); nombre sin calificar que no resuelve, o catálogo del mot
 descartar, es alias, CTE u objeto del motor. El handler que contiene el match recibe la unidad en su
 `reads`/`writes` (contrato §5).
 
+**Archivos en scope de 4b.2:** los de `language_extensions` del perfil que declara las reglas **más**
+los de `data_rules.scan_extensions` (contrato §2): el SQL embebido en un mapper XML de MyBatis o en
+un string de Java/Python/C# es SQL, y las mismas `lineage_rules` lo leen. Medido: spring_rw tenía 7
+tablas y 0 escritores porque todos los `INSERT` vivían en `mapper/*.xml` (2026-09-05).
+
+**4b.2b — Linaje a través de un ORM (`data_rules.orm_rules`, contrato §2).** Cuando el código no
+nombra la tabla sino la entidad (JPA, Prisma), las aristas salen de **componer tres patrones**, cada
+salto con `archivo:línea`:
+1. `entity_table`: `@Table(name = "owners")` sobre `class Owner` → `Owner ⇒ owners`; si la
+   anotación no trae nombre, `default_table` del perfil decide (`entity_name` = `Owner`,
+   `entity_snake` = `owner`) y la arista queda `classification_confidence: medium`.
+2. `repository_entity`: `interface OwnerRepository extends JpaRepository<Owner, Integer>` →
+   `OwnerRepository ⇒ Owner`; en Prisma el cliente es `prisma.owner` y la entidad es `owner`.
+3. `access`: `this.owners.save(owner)` → `edge_kind: writes` sobre el repositorio `owners`; la
+   variable se resuelve a su TIPO declarado **en el mismo archivo** (`private final OwnerRepository
+   owners;` o el parámetro del constructor) → `OwnerRepository` → paso 2 → paso 1 → la unidad de
+   4b.1. `written_by`/`read_by` llevan `{file, line, rule_id, handler_id}` **exactamente como las
+   aristas SQL** (contrato del mapa §5b): el índice y la app no distinguen de dónde salió la arista.
+Si un salto no resuelve (variable sin tipo en el archivo, entidad sin `@Table` y sin `default_table`),
+la arista **se descarta contando**: `map_coverage.orm_sin_resolver: N` con los `archivo:línea`. No se
+inventa la tabla. Medido el 2026-09-06 (VER-spring_petclinic, hueco de linaje por ORM): `owners` la
+escriben `OwnerController.java:84,159`, `PetController.java:126,199`, `VisitController.java:109` y
+el índice decía `n_escritores: 3` (los `data.sql`) y `n_lectores: 0`.
+
 **4b.3 — Parametrización.** Si el perfil declara `template_rules`, registrar `instances` por unidad.
 El número de instancias sale de configuración: si esa configuración no está en el repo, queda
 `HIPOTESIS`, nunca un conteo inventado.

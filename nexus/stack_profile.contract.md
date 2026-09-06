@@ -134,6 +134,28 @@ data_rules:
       placeholder_pattern: <regex>      # ej. \{schema\} · \{\{\s*var\(
       instances_from: <texto — de dónde salen las instancias; si vive fuera del repo, HIPOTESIS>
 
+  scan_extensions: [<.ext>…]            # 2026-09-06 — ADEMÁS de language_extensions, archivos donde
+                                        # MAP 4b.2 aplica las lineage_rules: SQL embebido en código
+                                        # (mappers MyBatis `.xml`, strings en `.java`/`.py`/`.cs`).
+                                        # Sin esto, un backend con MyBatis tenía 7 tablas y 0 escritores
+                                        # (spring_rw, 2026-09-05): la escritura vivía en el XML.
+
+  orm_rules:                            # 2026-09-06 — linaje a través de un ORM, donde el código no
+                                        # nombra la tabla: la nombra la entidad, y la entidad la declara.
+                                        # Tres patrones que MAP 4b.2b compone (contrato §5b.1 regla 6):
+    entity_table:                       # entidad -> tabla. Sin match, la tabla es el nombre de la
+      - {rule_id: <RULE-ORM-ENT-…>, pattern: <regex con (?P<entity>…) y (?P<target>…)>,
+         default_table: entity_name | entity_snake | none}   # qué asumir si la anotación no da nombre
+    repository_entity:                  # repositorio/cliente -> entidad (JpaRepository<Owner, …>,
+      - {rule_id: <RULE-ORM-REPO-…>, pattern: <regex con (?P<repo>…) y (?P<entity>…)>}   # prisma.owner)
+    access:                             # llamada -> escritura o lectura sobre el repositorio/cliente
+      - {rule_id: <RULE-ORM-W-…>, edge_kind: writes, pattern: <regex con (?P<repo>…) o (?P<entity>…)>}
+      - {rule_id: <RULE-ORM-R-…>, edge_kind: reads,  pattern: <regex con (?P<repo>…) o (?P<entity>…)>}
+    # Resolución (MAP 4b.2b): access.repo -> el TIPO declarado de esa variable en el mismo archivo
+    # (`private final OwnerRepository owners;`) -> repository_entity -> entity_table -> unidad de
+    # datos de 4b.1. Cada salto cita archivo:línea; si un salto no resuelve, la arista se descarta
+    # CONTANDO (hallazgo `orm_sin_resolver`), nunca se inventa la tabla.
+
 # — DIALECTO (v3, opcional). Orden de autoridad: lo DECLARADO gana a lo inferido —
 dialect_declared_by:                    # evidencia dura: el motor que el proyecto declara
   - {source: manifest_dependency, pattern: <regex con grupo (?P<dialect>…)>}

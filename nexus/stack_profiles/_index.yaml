@@ -63,6 +63,20 @@ profiles:
     framework: dbt
     composition: additive
     status: active
+  # 2026-09-06 — linaje a traves de un ORM (contrato §2 orm_rules, MAP 4b.2b): el codigo nombra la
+  # entidad, no la tabla. Sin estos, todo backend con JPA o Prisma tenia tablas y 0 escritores.
+  - profile_id: orm-jpa
+    file: orm-jpa.yaml
+    language: java
+    framework: jpa
+    composition: additive
+    status: active
+  - profile_id: orm-prisma
+    file: orm-prisma.yaml
+    language: typescript
+    framework: prisma
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)

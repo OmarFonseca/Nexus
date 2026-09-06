@@ -1,0 +1,79 @@
+# ============================================================================
+# NEXUS Stack Profile — orm-prisma (aditivo, Node/TypeScript con Prisma)
+# ----------------------------------------------------------------------------
+# Misma familia que orm-jpa (2026-09-06): el codigo no nombra la tabla, nombra el modelo
+# (`prisma.owner.create(...)`). El modelo y su tabla viven en `schema.prisma`: `model Owner {
+# ... @@map("owners") }`; sin `@@map`, la tabla se llama como el modelo. Aca el "repositorio" y
+# la "entidad" son lo mismo (el cliente `prisma.<modelo>`), asi que `repository_entity` es la
+# identidad y `access` captura la entidad directo.
+# Declara ademas las tablas como unidades de estado (state_rules sobre schema.prisma), porque un
+# proyecto Prisma normalmente NO trae `.sql` y sin esto no habria unidad a la que colgar la arista.
+# ============================================================================
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: orm-prisma
+language: typescript
+framework: prisma
+status: active
+composition: additive
+last_updated: "2026-09-06T00:00:00Z"
+
+detection:
+  manifest_files: [package.json]
+  manifest_dependency_names: ['@prisma/client', prisma]
+  signature_patterns:
+    - 'from\s+["'']@prisma/client["'']'
+    - 'require\(\s*["'']@prisma/client["'']\s*\)'
+    - '^\s*model\s+\w+\s*\{'
+  priority: 3
+
+inventory_rules:
+  language_extensions:
+    '.ts': typescript
+    '.tsx': typescript
+    '.js': javascript
+    '.prisma': prisma
+  module_markers:
+    - marker_kind: file
+      pattern: package.json
+  generated_patterns: ['**/node_modules/**', '**/.prisma/**', '**/dist/**']
+  endpoint_rules: []
+  handler_hint_patterns: []
+  state_rules:
+    - rule_id: RULE-ST-PRISMA-MODEL
+      state_kind: table
+      classification_confidence: high
+      pattern: '^\s*model\s+(?P<name>\w+)\s*\{'
+      applies_to: ['**/*.prisma']
+
+data_rules:
+  orm_rules:
+    entity_table:
+      - rule_id: RULE-ORM-PRISMA-MAP
+        pattern: 'model\s+(?P<entity>\w+)\s*\{[^}]*?@@map\s*\(\s*"(?P<target>[^"]+)"\s*\)'
+        classification_confidence: high
+      - rule_id: RULE-ORM-PRISMA-MODEL
+        pattern: 'model\s+(?P<entity>\w+)\s*\{(?![^}]*@@map)'
+        default_table: entity_name
+        classification_confidence: high
+    repository_entity:
+      # El cliente ES el modelo: `prisma.owner` -> modelo `Owner` (Prisma expone el modelo en
+      # camelCase; MAP compara sin distinguir mayusculas en la primera letra).
+      - rule_id: RULE-ORM-PRISMA-CLIENTE
+        pattern: '\bprisma\.(?P<repo>\w+)\.'
+        classification_confidence: high
+    access:
+      - rule_id: RULE-ORM-PRISMA-W
+        edge_kind: writes
+        pattern: '\bprisma\.(?P<entity>\w+)\.(?:create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\('
+        classification_confidence: high
+      - rule_id: RULE-ORM-PRISMA-R
+        edge_kind: reads
+        pattern: '\bprisma\.(?P<entity>\w+)\.(?:findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|count|aggregate|groupBy)\s*\('
+        classification_confidence: high
+
+notes: |
+  `prisma.$queryRaw` / `$executeRaw` traen SQL literal: lo leen las `lineage_rules` del perfil
+  `sql` via `scan_extensions` ('.ts', '.js'). Este perfil no hace nada con ellas.
