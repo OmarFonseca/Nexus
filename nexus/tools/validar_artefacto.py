@@ -75,7 +75,7 @@ def perfiles_sin_traza(datos):
     return malos
 
 
-def validar(ruta, tipo=None, exigir_perfiles=False):
+def validar(ruta, tipo=None, exigir_perfiles=False, solo_parse=False):
     try:
         texto = io.open(ruta, encoding="utf-8").read()
     except OSError as e:
@@ -93,6 +93,12 @@ def validar(ruta, tipo=None, exigir_perfiles=False):
     if not isinstance(datos, dict):
         return {"ok": False, "ruta": ruta,
                 "error": "la raiz es %s, se esperaba un mapa" % type(datos).__name__}
+
+    if solo_parse:
+        # Artefactos sin encabezado por forma (fix_log.yaml): lo que los rompe es la clave
+        # repetida (3 proyectos, 2026-09-06), y eso el parse estricto ya lo atrapa.
+        return {"ok": True, "ruta": ruta, "claves_raiz": len(datos),
+                "alcance": "solo parse estricto (sin encabezado ni tipo)"}
 
     faltan = [c for c in ("schema_version", "artifact_type") if c not in datos]
     if faltan:
@@ -124,8 +130,10 @@ def main():
     ap.add_argument("--tipo", default=None, help="artifact_type esperado (inventory, flows, ...)")
     ap.add_argument("--exigir-perfiles", action="store_true",
                     help="inventory: cada perfil aplicado trae profile_id y matched_in (contrato §4 paso 4)")
+    ap.add_argument("--solo-parse", action="store_true",
+                    help="solo parse estricto (claves repetidas), sin exigir encabezado: para fix_log.yaml")
     a = ap.parse_args()
-    r = validar(a.ruta, a.tipo, a.exigir_perfiles)
+    r = validar(a.ruta, a.tipo, a.exigir_perfiles, a.solo_parse)
     print(json.dumps(r, ensure_ascii=False, indent=1))
     return 0 if r.get("ok") else 1
 

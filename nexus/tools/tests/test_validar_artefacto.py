@@ -56,6 +56,16 @@ class TestPerfiles(unittest.TestCase):
                             "  basis: path_signal\nfiles: []\n")
         self.assertTrue(v.validar(ruta, "inventory", exigir_perfiles=True)["ok"])
 
+    def test_V5_solo_parse_atrapa_clave_repetida_sin_exigir_encabezado(self):
+        """El caso de fix_log.yaml en 3 proyectos (2026-09-06): sin encabezado por forma, roto por `status` repetido."""
+        ruta = os.path.join(self.dir, "fix_log.yaml")
+        io.open(ruta, "w", encoding="utf-8").write("fixes:\n- fix_id: FIX-1\n  status: proposed\n  status: applied\n")
+        r = v.validar(ruta, solo_parse=True)
+        self.assertFalse(r["ok"]); self.assertIn("clave repetida", r["detalle"])
+        io.open(ruta, "w", encoding="utf-8").write("fixes:\n- fix_id: FIX-1\n  status: proposed\n")
+        self.assertTrue(v.validar(ruta, solo_parse=True)["ok"], "sin encabezado y parsea: verde bajo --solo-parse")
+        self.assertFalse(v.validar(ruta)["ok"], "sin el flag sigue exigiendo encabezado")
+
     def test_V4_sin_perfiles_verde(self):
         """unknown_stack: lista vacia, nada que exigir."""
         ruta = self.archivo("stack_profiles_applied: []\nfiles: []\n")

@@ -87,6 +87,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reparar-mojibake", action="store_true")
     ap.add_argument("--solo", default=None)
+    ap.add_argument("--estricto", action="store_true",
+                    help="un artefacto del nucleo sin encabezado tambien cuenta como problema")
     a = ap.parse_args()
     reg = yaml.safe_load(io.open(REGISTRY, encoding="utf-8")) or {}
     informe, problemas = [], 0
@@ -101,11 +103,18 @@ def main():
         if not os.path.isdir(os.path.join(repo, ".nexus")):
             informe.append({"project_id": pid, "estado": "sin_nexus", "repo_root": repo})
             print("  %-20s sin .nexus/ (%s)" % (pid, repo)); continue
-        ilegibles, mojibake, reparados = [], [], []
+        ilegibles, mojibake, reparados, sin_encabezado = [], [], [], []
         for ruta in artefactos(repo):
             nombre = os.path.relpath(ruta, os.path.join(repo, ".nexus")).replace("\\", "/")
             r = validar_artefacto.validar(ruta)
-            if not r.get("ok") and (nombre in NUCLEO or "claves obligatorias" not in (r.get("error") or "")):
+            if not r.get("ok") and "claves obligatorias" in (r.get("error") or ""):
+                # Parsea pero no trae schema_version/artifact_type: es un artefacto ANTERIOR al
+                # encabezado (forma previa a 1.20), no uno roto. Medido el 2026-09-06: 12 de 21
+                # "ilegibles" de la maquina eran esto, en 5 proyectos, y el rojo tapaba a los 9
+                # que si estaban rotos. Se listan aparte y solo cuentan como problema con --estricto.
+                if nombre in NUCLEO:
+                    sin_encabezado.append({"archivo": nombre, "claves": r.get("claves")})
+            elif not r.get("ok"):
                 ilegibles.append({"archivo": nombre, "linea": r.get("linea"),
                                   "error": (r.get("detalle") or r.get("error") or "")[:160]})
             texto = io.open(ruta, encoding="utf-8", errors="replace").read()
@@ -119,19 +128,26 @@ def main():
                     nuevo = reparar_texto(texto)
                     io.open(ruta, "w", encoding="utf-8", newline="\n").write(nuevo)
                     reparados.append({"archivo": nombre, "quedan": len(MOJIBAKE.findall(nuevo))})
-        estado = "ok" if not ilegibles and not mojibake else "con_problemas"
-        problemas += len(ilegibles) + (0 if a.reparar_mojibake else len(mojibake))
+        cuenta_enc = len(sin_encabezado) if a.estricto else 0
+        estado = "ok" if not ilegibles and not mojibake and not cuenta_enc else "con_problemas"
+        if estado == "ok" and sin_encabezado:
+            estado = "ok_sin_encabezado"
+        problemas += len(ilegibles) + (0 if a.reparar_mojibake else len(mojibake)) + cuenta_enc
         informe.append({"project_id": pid, "estado": estado, "ilegibles": ilegibles,
-                        "mojibake": mojibake, "reparados": reparados})
-        print("  %-20s %-14s ilegibles %d  mojibake %d%s" % (
-            pid, estado, len(ilegibles), len(mojibake),
+                        "mojibake": mojibake, "reparados": reparados, "sin_encabezado": sin_encabezado})
+        print("  %-20s %-17s ilegibles %d  mojibake %d  sin_encabezado %d%s" % (
+            pid, estado, len(ilegibles), len(mojibake), len(sin_encabezado),
             ("  reparados %d" % len(reparados)) if reparados else ""))
         for i in ilegibles:
             print("      x %s:%s  %s" % (i["archivo"], i["linea"], i["error"]))
+        for s in sin_encabezado:
+            print("      - %s: sin %s (anterior al encabezado; %s)" % (
+                s["archivo"], "/".join(s["claves"] or []), "cuenta" if a.estricto else "no cuenta sin --estricto"))
         for m in mojibake:
             print("      ~ %s: %d tramos" % (m["archivo"], m["tramos"]))
     print("  [NO VERIFICA] el contenido: legible no es correcto. Los ilegibles se arreglan a mano,")
     print("  cada uno con su decision; el respaldo del mojibake queda en %s" % RESPALDO)
+    print("  Un artefacto sin encabezado (anterior a la 1.20) parsea y se lista aparte: cuenta solo con --estricto.")
     print("resultado: %s" % ("VERDE" if problemas == 0 else "ROJO"))
     print(json.dumps({"proyectos": informe}, ensure_ascii=False)[:4000])
     return 0 if problemas == 0 else 1

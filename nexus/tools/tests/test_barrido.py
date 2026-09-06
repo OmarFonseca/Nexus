@@ -71,6 +71,25 @@ class TestQueRevisa(unittest.TestCase):
         finally:
             shutil.rmtree(raiz, ignore_errors=True)
 
+    def test_B6_sin_encabezado_no_es_ilegible(self):
+        """Medido el 2026-09-06: 12 de 21 'ilegibles' de la maquina parseaban bien y solo les
+        faltaba schema_version/artifact_type (anteriores a la 1.20). El rojo tapaba a los 9 rotos."""
+        import validar_artefacto as v
+        raiz = tempfile.mkdtemp(prefix="nexus_barrido_")
+        try:
+            viejo = os.path.join(raiz, "project.yaml")
+            roto = os.path.join(raiz, "flows.yaml")
+            open(viejo, "w", encoding="utf-8").write("project_id: x\nstack: java\n")
+            open(roto, "w", encoding="utf-8").write("schema_version: 1\nartifact_type: flows\nflows: [\n")
+            r1, r2 = v.validar(viejo), v.validar(roto)
+            self.assertEqual(r1["error"], "faltan claves obligatorias", "parsea: es viejo, no roto")
+            self.assertEqual(r2["error"], "no parsea como YAML", "este si es ilegible")
+            # Es la distincion que main() aplica: 'claves obligatorias' -> sin_encabezado; otro error -> ilegible.
+            self.assertIn("claves obligatorias", r1["error"])
+            self.assertNotIn("claves obligatorias", r2["error"])
+        finally:
+            shutil.rmtree(raiz, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

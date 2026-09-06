@@ -600,6 +600,13 @@ y entonces el artefacto se reabre con lector, que es su condición de reapertura
 Verificar que todos los campos requeridos están presentes y bien formados.
 Si alguno falta → halt con diagnóstico: "Campo `<campo>` requerido para status `proposed`."
 
+**Validación mecánica antes del `rename` (regla Q, obligatoria).** Escribir a `fix_log.yaml.tmp`
+y correr `python ~/.claude/nexus/tools/validar_artefacto.py .nexus/fix_log.yaml.tmp --solo-parse`;
+solo con código 0 se reemplaza el archivo. El parse estricto rechaza claves repetidas, que es
+exactamente lo que dejó ilegible `fix_log.yaml` en tres proyectos de la máquina (`status`
+duplicado dentro de una entrada, 2026-09-06): PyYAML se queda con el último en silencio y el
+lector del índice rechaza el archivo entero. El comando y su primera línea van en la Tarjeta.
+
 ```yaml
 - fix_id: FIX-<YYYYMMDD>-NNN
   br_id: BR-XXX              # null si es reporte directo
@@ -813,6 +820,7 @@ variando el mensaje**; `4` es bug del resolver, no regla.
 │    ✓ kill-check negro siempre · 6 sombreros si gate §2.5       │
 │    ✓ BRs en riesgo identificadas                               │
 │    ✓ schema validation antes de escribir fix_log.yaml          │
+│    ✓ artifact_validates_mech  validar_artefacto.py --solo-parse -> 0 │
 │ 3. ¿QUÉ NO SÉ?   supuestos sin verificar · debug pendiente     │
 │ 4. EVIDENCIA   .nexus/fix_log.yaml                             │
 │ 5. ¿QUÉ SIGUE?   /nexus-debug FIX-<ID> | /nexus-correct FIX-<ID> │
