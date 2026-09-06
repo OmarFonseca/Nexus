@@ -86,7 +86,7 @@ objective_check:
     check: "ninguna arista ni entrada de data_units/external_sources usa la clave `confidence` con la escala high|medium|low: esa escala es `classification_confidence` (CORE §21.2) y `confidence` es el enum framework-wide EXPLICITA|INFERIDA|CONDICIONAL|HIPOTESIS (§21.1). Medido: una corrida escribio la clave equivocada en 12829 lugares sin que nada lo detectara"
     severity_if_fail: important
   - rule: data_units_from_rules_only
-    check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by/external_sources) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
+    check: "DOS DIRECCIONES. (a) si data_units está presente: TODA entrada y TODA arista (written_by/read_by/fk_to/versioned_by/external_sources) lleva rule_id de una state_rule/lineage_rule de un perfil activo y archivo:línea; y map_coverage.data_units NO es not_modeled. (b) si algún perfil de inventory.yaml#stack_profiles_applied declara state_rules, data_units NO puede estar ausente ni not_modeled: la ausencia con reglas disponibles significa que la Fase 4b se saltó (por leer los perfiles del artefacto equivocado, D8) y el gate debe FALLAR, no aprobar. Sin ningún perfil con state_rules — sección AUSENTE y map_coverage.data_units == not_modeled. (c) si algún perfil activo declara lineage_rules con target_section external_sources o storage_locations, esas secciones existen (vacías si el código no matchea, nunca ausentes): su ausencia significa que 4b.2 se saltó (crewAI-examples, 2026-09-06). El gate impide que el ejecutor invente su propia sección de tablas cuando el contrato no se la da (defecto medido en 3 data warehouses, 2026-08-29)"
     severity_if_fail: critical
 failure_gates:
   - core_unreadable
@@ -266,11 +266,18 @@ Responde *"qué persiste el sistema y qué lo alimenta"*: es la pregunta central
 warehouse, donde el activo no son los endpoints sino las tablas. Schema y reglas de resolución:
 `operational_map.contract.md` §5b y §5b.1.
 
-**Precondición.** Algún perfil activo declara `inventory_rules.state_rules`. La lista de perfiles
+**Precondición.** Algún perfil activo declara `inventory_rules.state_rules` **o**
+`data_rules.lineage_rules`. La lista de perfiles
 activos se lee de **`inventory.yaml#stack_profiles_applied`**, que es quien los resuelve y escribe:
 `project.yaml#stack_profiles[]` puede estar desfasado si DISCOVER no se re-corrió tras instalar un
 perfil, y entonces esta fase se saltaría en silencio con el gate en verde (defecto D8, 2026-08-29). Si ninguno lo hace ->
-escribir `map_coverage.data_units: not_modeled`, omitir la sección y seguir. **No sustituir con
+escribir `map_coverage.data_units: not_modeled`, omitir la sección y seguir. **Con solo
+`lineage_rules`** (sin `state_rules`): 4b.1 no tiene unidades y `data_units` queda `not_modeled`, pero
+4b.2 SÍ corre para las reglas con `target_section: external_sources | storage_locations` — lo que
+el sistema lee de afuera (una herramienta web, un archivo, otro servidor MCP) existe aunque no
+persista nada. Medido el 2026-09-06: crewAI-examples con `python-crewai` salió con 24 comandos y
+43 handlers, y 0 fuentes externas teniendo 32 herramientas web declaradas por regla, porque esta
+precondición pedía `state_rules`. **No sustituir con
 cognición:** una sección improvisada por el ejecutor no es reproducible por otro (medido en tres
 data warehouses, `EVAL_cobertura-de-stacks.md` §7) y ese es justo el defecto que 4b cierra.
 
