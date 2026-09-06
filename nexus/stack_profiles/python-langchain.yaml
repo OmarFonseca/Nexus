@@ -1,0 +1,149 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + LangChain / LangGraph (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 1 de DESIGN_entrega-equipo.md
+# (2026-09-06): nucleo de los roles Prompt/AI Engineer y Agent Engineer. Medido sobre
+# langchain-ai/chat-langchain (35 .py) y open_deep_research (22 .py): 7 StateGraph,
+# 22 add_node con funcion, 10 @tool, 5 bind_tools, 21 modelos instanciados.
+# El vector store con nombre (collection_name / index_name) es una unidad de datos
+# `collection`; el que vive en memoria (InMemoryVectorStore, FAISS sin ruta) no persiste
+# nada y no se modela como unidad.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-langchain
+language: python
+framework: langchain
+status: active
+composition: additive
+last_updated: 2026-09-06T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+    - langgraph.json
+  manifest_dependency_names:
+    - langchain
+    - langchain-core
+    - langgraph
+    - langchain-openai
+    - langchain-anthropic
+    - langchain-community
+  signature_patterns:
+    - '^\s*from langchain(?:_[a-z0-9_]+)?(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*from langgraph(\.[A-Za-z0-9_.]+)? import'
+    - '^\s*import (?:langchain|langgraph)\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # Un tool y un nodo del grafo son handlers: el modelo o el grafo los invocan, no el flujo
+  # principal. El nodo se nombra en add_node("nombre", funcion); la funcion con `state` como
+  # primer parametro es la forma sin registro explicito. Un middleware de agente tambien.
+  handler_hint_patterns:
+    - '^\s*@tool\b'
+    - 'StructuredTool\.from_function\('
+    - '\.add_node\(\s*[''"](?P<name>\w+)[''"]\s*,\s*(?P<fn>\w+)'
+    - '^\s*(?:async\s+)?def\s+\w+\s*\(\s*state\s*[:,)]'
+    - 'class\s+\w+\s*\(\s*AgentMiddleware\s*\)'
+  # El vector store con nombre persiste fuera del proceso: es una unidad `collection`
+  # (contrato §2). Sin nombre literal (variable, os.getenv) queda HIPOTESIS via dispatch.
+  state_rules:
+    - rule_id: RULE-ST-LANGCHAIN-VECTOR-COLLECTION
+      state_kind: collection
+      classification_confidence: high
+      pattern: '(?:PGVector|Chroma|Pinecone(?:VectorStore)?|Weaviate(?:VectorStore)?|Milvus|Qdrant(?:VectorStore)?|ElasticsearchStore|OpenSearchVectorSearch|AzureSearch|MongoDBAtlasVectorSearch|Redis(?:VectorStore)?)(?:\.from_(?:documents|texts))?\([^)]*?(?:collection_name|index_name)\s*=\s*[''"](?P<name>[^''"]+)[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+    - langgraph.json
+  # langgraph.json#graphs dice que grafo se despliega y con que nombre; bind_tools y
+  # create_agent deciden en runtime que tool se llama; Send y las aristas condicionales
+  # bifurcan por dato; el nombre del indice suele venir del ambiente.
+  dynamic_dispatch_signals:
+    - '\.bind_tools\('
+    - 'create_(?:react_)?agent\('
+    - '\.add_conditional_edges\('
+    - '\bSend\('
+    - '\binterrupt\('
+    - 'init_chat_model\('
+    - 'os\.(?:getenv|environ\.get)\(\s*[''"][A-Z_]*(?:INDEX|COLLECTION)[A-Z_]*[''"]'
+
+# Lo que el grafo lee de afuera: cargadores con ruta (storage) o URL (externo), buscadores
+# web y servidores MCP (externos). Lo que escribe y lee del vector store va por orm_rules:
+# la variable que lo guarda es la "entidad" y el collection_name su tabla.
+data_rules:
+  lineage_rules:
+    - rule_id: RULE-LIN-LANGCHAIN-READS-LOADER-FILE
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: '(?:PyPDFLoader|PyMuPDFLoader|TextLoader|CSVLoader|DirectoryLoader|JSONLoader|UnstructuredFileLoader|Docx2txtLoader|BSHTMLLoader)\(\s*(?:file_path\s*=\s*|path\s*=\s*)?[''"](?P<source>[^''"]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LANGCHAIN-READS-LOADER-URL
+      edge_kind: reads
+      target_section: external_sources
+      pattern: '(?:WebBaseLoader|RecursiveUrlLoader|SitemapLoader|AsyncHtmlLoader|PlaywrightURLLoader)\(\s*[\[(]?\s*(?:web_paths?\s*=\s*[\[(]?\s*|url\s*=\s*)?[''"](?P<source>https?://[^''"]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LANGCHAIN-READS-SEARCH-TOOL
+      edge_kind: reads
+      target_section: external_sources
+      pattern: '\b(?P<source>TavilySearch(?:Results)?|TavilyClient|AsyncTavilyClient|DuckDuckGoSearch\w*|GoogleSerperAPIWrapper|GoogleSearchAPIWrapper|SerpAPIWrapper|WikipediaQueryRun|ArxivQueryRun|BraveSearch|ExaSearch\w*|BingSearch\w*)\('
+      classification_confidence: medium
+    - rule_id: RULE-LIN-LANGCHAIN-READS-MCP
+      edge_kind: reads
+      target_section: external_sources
+      pattern: 'MultiServerMCPClient\(\s*\{\s*[''"](?P<source>[^''"]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-LANGCHAIN-WRITES-FROM-DOCUMENTS
+      edge_kind: writes
+      # Clase.from_documents(docs, collection_name="x"): crea y carga la coleccion en un paso
+      pattern: '\.from_(?:documents|texts)\([^)]*?(?:collection_name|index_name)\s*=\s*[''"](?P<target>[^''"]+)[''"]'
+      classification_confidence: high
+  orm_rules:
+    entity_table:
+      - rule_id: RULE-ORM-ENT-LANGCHAIN-STORE
+        pattern: '(?P<entity>\w+)\s*=\s*(?:PGVector|Chroma|Pinecone(?:VectorStore)?|Weaviate(?:VectorStore)?|Milvus|Qdrant(?:VectorStore)?|ElasticsearchStore|OpenSearchVectorSearch|AzureSearch|MongoDBAtlasVectorSearch|Redis(?:VectorStore)?)\([^)]*?(?:collection_name|index_name)\s*=\s*[''"](?P<target>[^''"]+)[''"]'
+        default_table: none
+    repository_entity: []
+    access:
+      # Solo verbos propios de un vector store: `.search(` y `.delete(` a secas disparaban sobre
+      # re.search y clientes HTTP (medido en deep_research: 4 de 4 falsos).
+      - rule_id: RULE-ORM-W-LANGCHAIN-ADD
+        edge_kind: writes
+        pattern: '(?P<entity>\w+)\.(?:a?add_documents|a?add_texts|a?add_embeddings)\('
+      - rule_id: RULE-ORM-R-LANGCHAIN-SEARCH
+        edge_kind: reads
+        pattern: '(?P<entity>\w+)\.(?:a?similarity_search\w*|as_retriever|a?max_marginal_relevance_search\w*|a?get_relevant_documents)\('
+
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-LANGGRAPH-GRAPH
+      pattern: '\bStateGraph\('
+      confidence: high
+      notes: >-
+        Cada grafo compilado es un comando: lo sirve `langgraph dev`/LangGraph Platform con el
+        nombre que le da langgraph.json#graphs, o lo invoca un script con .invoke/.stream. Los
+        subgrafos (add_node con otro .compile()) son pasos del padre, no comandos propios.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para LangChain y LangGraph. Grafos como comandos, tools y nodos como handlers,
+  vector stores con nombre como unidades `collection` con sus escrituras (add_documents,
+  from_documents) y lecturas (similarity_search, as_retriever) resueltas por orm_rules a
+  traves de la variable que guarda el store. Cargadores y buscadores son lecturas de
+  archivos o fuentes externas. No modela el modelo de lenguaje (perfil python-llm-clients,
+  Ola 2), ni el checkpointer (PostgresSaver/SqliteSaver: tablas del framework, no del
+  dominio), ni cadenas LCEL con `|` como unidades: son composicion, no puntos de entrada.
+  LlamaIndex, CrewAI, AutoGen y MCP tienen perfil propio.

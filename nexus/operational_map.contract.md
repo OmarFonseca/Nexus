@@ -133,7 +133,8 @@ su propia sección.
 data_units:
   - data_unit_id: "DATA:dwh.hec_emergencia"     # DATA:<esquema>.<nombre>
     state_kind: table | view | materialized_view | procedure | function | scheduled_event
-                | model | sequence | type
+                | model | sequence | type | collection   # collection: colección NoSQL, índice vectorial
+                                          # o topic (2026-09-06); mismas aristas que una tabla
     declared_in:                                # LISTA: la misma unidad puede declararse en varios archivos
       - {file: "sql/ddl/hec_emergencia.sql", line: 12}
       - {file: "sql/inits/001_init-gto.sql", line: 3466}

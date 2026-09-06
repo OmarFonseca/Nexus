@@ -80,7 +80,10 @@ inventory_rules:
   state_rules:                          # v3 — unidades de estado (tabla, vista, procedimiento, modelo)
     - rule_id: <RULE-ST-…>
       state_kind: table | view | materialized_view | procedure | function | scheduled_event
-                  | model | sequence | type
+                  | model | sequence | type | collection   # collection (2026-09-06): unidad de datos
+                                        # con nombre que no es relacional — colección NoSQL, índice
+                                        # vectorial o de búsqueda, topic. Nace con python-langchain y
+                                        # nosql-vector (Ola 1); MAP la trata como una tabla para linaje
       classification_confidence: high | medium | low
       pattern: <regex; con name_from: pattern_group debe traer el grupo (?P<name>…)>
       name_from: pattern_group | file_basename   # default pattern_group. file_basename es para stacks
@@ -397,10 +400,11 @@ universal — ambos son de primera clase.
 | `orm-prisma` | typescript | prisma | additive | `package.json` con `@prisma/client` o `schema.prisma` (2026-09-06) |
 | `python-crewai` | python | crewai | additive | `pyproject.toml` / `requirements.txt` con `crewai` (2026-09-06, Ola 1 de DESIGN_entrega-equipo.md) |
 | `python-pyspark` | python | pyspark | additive | `requirements.txt` / `pyproject.toml` con `pyspark` o `delta-spark`, o firma `from pyspark` (2026-09-06, Ola 1) |
+| `python-langchain` | python | langchain | additive | `pyproject.toml` / `requirements.txt` con `langchain*` o `langgraph`, o `langgraph.json` (2026-09-06, Ola 1) |
 
 Los perfiles `sql` y `dbt` son los primeros `profile_schema_version: 3`: declaran `state_rules` y
-`data_rules` (§2.1); `orm-jpa`, `orm-prisma`, `python-crewai` y `python-pyspark` también son v3 (`orm_rules` los dos
-primeros, `lineage_rules` los otros dos). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
+`data_rules` (§2.1); `orm-jpa`, `orm-prisma`, `python-crewai`, `python-pyspark` y `python-langchain` también son v3
+(`orm_rules` en los ORM y en langchain, `lineage_rules` en los demás). Los cinco de python y javascript anteriores siguen en v2 y son válidos tal cual.
 
 ---
 

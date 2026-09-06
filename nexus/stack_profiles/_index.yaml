@@ -90,6 +90,12 @@ profiles:
     framework: pyspark
     composition: additive
     status: active
+  - profile_id: python-langchain
+    file: python-langchain.yaml
+    language: python
+    framework: langchain
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
