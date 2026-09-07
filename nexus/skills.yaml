@@ -43,6 +43,7 @@ skills:
     capa: "1"
     runtime_mode: mechanical
     puertas: [entender]
+    titulo: Inventario del repositorio
     proposito: escaneo determinista exhaustivo del repo (7 kinds + content_hash) e inicializacion de .nexus/
     requiere:
       - {artefacto: repo_git, si_falta: bloquea}
@@ -64,6 +65,7 @@ skills:
     capa: "2"
     runtime_mode: cognitive
     puertas: [entender]
+    titulo: Identidad del proyecto
     proposito: identidad del proyecto (stack, patron arquitectonico verificado, perfil) desde el inventario
     requiere:
       - {artefacto: inventory, condicion: "repo_hash_at_update == git HEAD", si_falta: bloquea, producido_por: nexus-inventory}
@@ -81,6 +83,7 @@ skills:
     capa: "2"
     runtime_mode: hybrid
     puertas: [entender]
+    titulo: Mapa operacional
     proposito: mapa operacional global (comandos, caminos, handlers, loops, ranking de criticidad)
     requiere:
       - {artefacto: identidad_proyecto, si_falta: bloquea, producido_por: nexus-discover}
@@ -99,6 +102,7 @@ skills:
     capa: "2"
     runtime_mode: cognitive
     puertas: [entender]
+    titulo: Extracción de flujos
     proposito: comportamiento end-to-end de UN flujo con evidencia file:line hacia flows.yaml
     requiere:
       - {artefacto: operational_map, condicion: "operational_skeleton_coverage >= 0.85", si_falta: bloquea, producido_por: nexus-map, nota: sin bypass (INV-002)}
@@ -116,6 +120,7 @@ skills:
     capa: "2-rev"
     runtime_mode: read_only
     puertas: [revisar]
+    titulo: Auditoría del conocimiento
     proposito: clasifica problemas del CONOCIMIENTO en 5 dimensiones excluyentes via six-hats
     requiere:
       - {artefacto: coverage_ledger, condicion: "units modeladas > 0", si_falta: bloquea, producido_por: nexus-inventory}
@@ -135,6 +140,7 @@ skills:
     capa: "2"
     runtime_mode: cognitive
     puertas: [entender, revisar]
+    titulo: Registro de reglas de negocio
     proposito: congela lo descriptivo de EXTRACT como contrato (BRs/ACs/INVs/TCs); DORMANT sin --activate
     requiere:
       - {artefacto: flows, condicion: ">= 5 flows complete", si_falta: bloquea, producido_por: nexus-extract, nota: readiness bypasseable con registro}
@@ -154,6 +160,7 @@ skills:
     capa: "3"
     runtime_mode: governance
     puertas: [revisar]
+    titulo: Vigilancia de cambios
     proposito: detecta drift por content_hash e INVALIDA el ledger (unica skill con esa autoridad)
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
@@ -176,6 +183,7 @@ skills:
     runtime_mode: read_only
     puertas: [entender]
     alias: [nexus]
+    titulo: Puerta de entrada a NEXUS
     proposito: dashboard read-only del estado del conocimiento + siguiente accion razonable
     requiere:
       - {artefacto: repo_git, si_falta: bloquea}
@@ -194,6 +202,7 @@ skills:
     capa: "3"
     runtime_mode: governance
     puertas: [entender]
+    titulo: Preparar el proyecto
     proposito: orquesta la cadena inventory->registry con verificacion de handoffs y gates del architect
     requiere:
       - {artefacto: repo_git, si_falta: bloquea}
@@ -214,6 +223,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Corregir un defecto
     proposito: conjetura primero y usa la investigacion para matarla; cierra con hipotesis graduada + ejemplo falsable
     requiere:
       - cualquiera_de: [validation_gaps, audit, reporte_bug]
@@ -237,6 +247,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Depurar contra runtime
     proposito: somete la hipotesis a runtime (automated con tests / live E-I-A-C) y produce evidencia para fix --confirm
     requiere:
       - {artefacto: fix_log, condicion: "status == proposed y schema de hipotesis completo", si_falta: bloquea, producido_por: nexus-fix}
@@ -254,6 +265,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Aplicar la corrección confirmada
     proposito: entrega la correccion confirmada (prompt universal o apply al working tree) y agenda sentinel
     requiere:
       - {artefacto: fix_log, condicion: "status == confirmed", si_falta: bloquea, producido_por: nexus-fix}
@@ -275,6 +287,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [revisar]
+    titulo: Validar el conocimiento
     proposito: anota BRs con intencion del architect (unico camino a architect_verified); Tier 1/2 e incremental
     requiere:
       - {artefacto: registry, condicion: "business_rules.yaml con created_by: nexus-registry", si_falta: bloquea, producido_por: nexus-registry}
@@ -294,6 +307,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [revisar]
+    titulo: Pruebas del cambio
     proposito: validacion adversarial post-cambio (6 modos); nucleo diferencial = deteccion de false_fix
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
@@ -314,6 +328,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [revisar]
+    titulo: Revisión de código
     proposito: contrasta el codigo contra las BRs/flows documentados; 12 dimensiones bajo invocacion explicita
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
@@ -333,6 +348,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Orden de los arreglos
     proposito: ordena fixes por dependencias (Fix Dependency Graph, sort topologico, Critical Path)
     requiere:
       - cualquiera_de: [code_review_report, reconciliation]
@@ -353,6 +369,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Diseñar una función nueva
     proposito: planea una funcion que NO existe, anclada en flows/BRs reales (anti-fabricacion de IDs)
     requiere:
       - {artefacto: registry, si_falta: bloquea, producido_por: nexus-registry}
@@ -370,6 +387,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Construir lo diseñado
     proposito: construye el cambio desde un DESIGN aprobado, re-verificando anclas contra codigo real (B2)
     requiere:
       - {artefacto: design, condicion: "status == approved", si_falta: bloquea, producido_por: nexus-design, aprobacion: architect}
@@ -387,6 +405,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Refinar una historia de usuario
     proposito: de una HU extrae candidatos (ACs, BR-cand HIPOTESIS, glosario, gaps); su valor es detectar ambiguedad
     requiere:
       - {artefacto: hu, condicion: ">= 1 HU provista", si_falta: bloquea}
@@ -402,6 +421,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir, revisar]
+    titulo: Validar reglas candidatas
     proposito: gate adversarial six-hats de reglas candidatas -> pass/reject/needs_architect por regla
     requiere:
       - {artefacto: bootstrap_refined, si_falta: bloquea, producido_por: nexus-refine-hu}
@@ -419,6 +439,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Sembrar un proyecto nuevo
     proposito: siembra el SEED de .nexus/ sin codigo (intent-BRs pending, glosario, ADRs, flujos de dominio)
     requiere:
       - {artefacto: bootstrap_validated, condicion: set aprobado por el architect, si_falta: bloquea, producido_por: nexus-rule-validator, aprobacion: architect}
@@ -436,6 +457,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Acta del proyecto
     proposito: detecta el modo del repo y siembra PROYECTO.md en BORRADOR con lo que NEXUS ya sabe
     requiere:
       - {artefacto: proyecto_md, condicion: "NO existente (no pisa sin overwrite)", si_falta: bloquea, polaridad: ausencia}
@@ -454,6 +476,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [entender]
+    titulo: Qué se rompe si toco esto
     proposito: blast radius on-demand de un cambio hipotetico (motor CORE §10.1) sin invalidar el ledger
     requiere:
       - {artefacto: flows, si_falta: bloquea, producido_por: nexus-extract}
@@ -480,6 +503,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [entender]
+    titulo: Seguir un recorrido
     proposito: vista BR<->codigo<->test ensamblada de datos dispersos; no crea datos
     requiere:
       - cualquiera_de: [registry, flows]
@@ -507,6 +531,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [entender]
+    titulo: Capturar conocimiento
     proposito: persiste conocimiento tacito del architect como capture consumible por fix/debug/design
     requiere:
       - {artefacto: nexus_dir, si_falta: bloquea, producido_por: nexus-inventory}
@@ -523,6 +548,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [entender]
+    titulo: Pedir una skill o un perfil
     proposito: convierte un hueco DEL FRAMEWORK en una solicitud con el contexto ya medido, para que salga de la maquina
     requiere: []
     produce:
@@ -540,6 +566,7 @@ skills:
     capa: K
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Registro de defectos
     proposito: maquina de estados de defectos sobre docs/bugs/ versionado, gateada por bugs_resolver.py
     requiere:
       - {artefacto: repo_git, si_falta: bloquea}
@@ -557,6 +584,7 @@ skills:
     runtime_mode: interactive
     puertas: []
     nota_puertas: transversal — disciplina de tarea, no intencion del architect
+    titulo: Anclaje de la tarea
     proposito: anti-drift de sesiones largas — contrato de tarea que scope_guard/track_touched ENFORCEAN
     requiere: []
     produce:
@@ -573,6 +601,7 @@ skills:
     capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [entender]
+    titulo: Explorar el sistema
     proposito: triage L0-L3 y parte de exploracion que delimita el diff — el testimonio localiza, jamas delimita
     requiere:
       - {artefacto: guia_exploracion, si_falta: bloquea, nota: la doctrina vive en GUIA-EXPLORACION.md}
@@ -593,6 +622,7 @@ skills:
     capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: read_only
     puertas: [entender]
+    titulo: Atlas del proyecto
     proposito: documenta comportamiento real desde evidencia en repos SIN NEXUS (discover + flow) hacia docs/atlas/
     requiere:
       - {artefacto: nexus_dir, condicion: "NO debe existir", si_falta: avisa, polaridad: ausencia, nota: "H-10 cerrado 2026-08-18: el Paso 0 detecta .nexus/ activo, lo declara y espera confirmacion del architect antes de producir una segunda fuente de verdad. Aviso, no bloqueo (PROMOTION contador 0)"}
@@ -612,6 +642,7 @@ skills:
     capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [roto]
+    titulo: Depuración en vivo en 4 fases
     proposito: protocolo live-debug de 4 fases con 8 hard rules; el usuario es los ojos en runtime
     requiere:
       - {artefacto: handle_reproduccion, si_falta: bloquea, nota: operativo — sin handle el debug no procede}
@@ -630,6 +661,7 @@ skills:
     capa: meta
     runtime_mode: read_only
     puertas: [revisar]
+    titulo: Salud de la instalación
     proposito: valida el framework mismo (archivos, inventario de skills vs CORE §16, vocabulario, 7 invariantes)
     requiere:
       - {artefacto: core_md, si_falta: bloquea}
@@ -646,6 +678,7 @@ skills:
     capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Crear una skill
     proposito: deriva del conocimiento NEXUS que skills de proyecto faltan y construye la aprobada
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory, nota: check_precondicion.py exit 1}
@@ -662,6 +695,7 @@ skills:
     capa: companion   # CORE §16.3: fuera del pipeline y de la Capa K formal
     runtime_mode: interactive
     puertas: [construir]
+    titulo: Crear un agente
     proposito: deriva que subagentes necesita el proyecto y construye el aprobado
     requiere:
       - {artefacto: inventory, si_falta: bloquea, producido_por: nexus-inventory}
@@ -684,6 +718,7 @@ skills:
     capa: n/a
     runtime_mode: mechanical
     puertas: []
+    titulo: Dibujar el grafo
     proposito: herramienta externa (Graphify) instalada un dia para evaluarla sobre ~/.claude
     requiere: []
     produce: []
@@ -699,6 +734,7 @@ skills:
     capa: n/a
     runtime_mode: mechanical
     puertas: []
+    titulo: Medir la capa C
     proposito: skill ad-hoc de una sesion de medicion; sin contrato ni artefacto declarado
     requiere: []
     produce: []

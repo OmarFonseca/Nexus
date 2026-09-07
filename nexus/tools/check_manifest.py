@@ -52,6 +52,12 @@ def main():
             fallas.append(f"P1 cobertura: fila '{sid}' sin dir en skills/ y no esta retirada")
 
     # 2 — solapes declarados
+    # 1.5 — titulo: el nombre que la app le muestra a una persona. Sin el, el nombre sale de
+    # partir el identificador y quedan «Rpe», «Las 4» y «Refine hu», que no dicen nada (B72).
+    for sid, s in filas.items():
+        if not str(s.get("titulo") or "").strip():
+            fallas.append(f"P1.5 titulo: '{sid}' no declara titulo; la app mostraria su id partido")
+
     for sid, s in filas.items():
         if "solapes" not in s or not isinstance(s["solapes"], list):
             fallas.append(f"P2 solapes: '{sid}' no declara el campo solapes")
