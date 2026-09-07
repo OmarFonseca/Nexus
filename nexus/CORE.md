@@ -1313,6 +1313,20 @@ architect-in-the-loop, con gate en cada etapa — no es la cadena PREPARE.
    ESE repositorio. Prohibido: escribir en el índice, heredar una BR ajena al registry propio, o
    leer `.nexus/` del otro repositorio para "confirmar". Sin índice, la skill lo dice y sigue sin
    él: el reuso entre proyectos es opcional; el aislamiento, no.
+6. **El conocimiento se produce sobre la rama principal.** En una rama de trabajo se CONSULTA
+   el conocimiento y se corre SENTINEL (que solo lee y marca); las etapas que ESCRIBEN
+   —INVENTORY, DISCOVER, MAP, EXTRACT, REGISTRY— se corren en `main` después de integrar. Es la
+   misma disciplina que un equipo aplica a las migraciones de base de datos, y por el mismo
+   motivo: `inventory.yaml` y `flows.yaml` son archivos únicos de miles de líneas (11.507 y
+   10.695 en un proyecto real medido el 2026-09-07), y dos personas produciéndolos en paralelo
+   dejan un conflicto de git dentro de un YAML. Un artefacto con marcas de conflicto no es un
+   artefacto a medias: es un artefacto ilegible, y deja el proyecto entero en rojo para todo
+   lector posterior. Si aun así ocurre, `nexus/tools/reconciliar.py` toma la versión de `main`,
+   aparta la otra sin borrarla y deja que SENTINEL marque como `stale` lo que la rama descartada
+   sabía. **Alcance declarado:** es una convención, no un mecanismo — nada la hace cumplir hoy,
+   y el architect anotó que es probable que los equipos usen ramas propias. Levantarla exige
+   artefactos por pieza (un archivo por flujo), que es un cambio de fondo y no se hace sin
+   medir primero cuánto duele el conflicto.
 
 ---
 
