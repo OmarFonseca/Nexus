@@ -148,7 +148,7 @@ y se corrió el loop (`inventory→discover→map→extract→reconcile`). Orác
   routing/invocación → no se formaliza como skill.
 
 ### D. Git / entrega  ← RESUELTO (2026-06-15)
-- ✅ **Pusheada** `eje-b-bootstrap-1.22.0` a `origin` (github.com/OmarFonseca/Nexus) con tracking.
+- ✅ **Pusheada** `eje-b-bootstrap-1.22.0` a `origin` con tracking.
 - ✅ **Merge a main** realizado (decisión del architect). Rama **no renombrada** (el nombre dice 1.22.0
   pero contiene hasta 1.23.0; se aceptó dejarlo — es solo el nombre de la rama, ya pusheada).
 

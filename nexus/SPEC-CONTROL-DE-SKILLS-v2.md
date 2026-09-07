@@ -269,8 +269,8 @@ Contexto agregado por el architect (2026-08-27): NEXUS lo van a usar otras perso
 repos. Todo lo anterior asumia una maquina. Lo que sigue es lo minimo que hace falta para que no
 lo asuma — y lo que se difiere a proposito.
 
-**Nada de esto necesita infraestructura nueva `[D]`:** `~/.claude` ya es un repo git con remote
-(`OmarFonseca/Nexus.git`), `nexus/registry_of_projects.yaml` ya es el deposito donde los proyectos
+**Nada de esto necesita infraestructura nueva `[D]`:** `~/.claude` ya es un repo git con remote,
+`nexus/registry_of_projects.yaml` ya es el deposito donde los proyectos
 registran su estado en NEXUS, y cada `.nexus/_state.yaml` de proyecto ya estampa
 `nexus_core_version` (hoy 1.28.0 en `asistente-voz`). **El transporte es git y ya esta puesto.**
 
