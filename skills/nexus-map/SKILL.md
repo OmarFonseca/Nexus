@@ -31,7 +31,9 @@ produces:
 inputs:
   static_analysis_depth: {required: false, default: full}      # full | bounded:<N>
   dynamic_dispatch_strategy: {required: false, default: cognitive_with_architect_fallback}
+  desde_ancla: {required: false, default: false}               # P1.2 — rehacer solo lo que el drift tocó
 exit_gates:
+  - mapa_delta_completo: true                  # solo con `desde_ancla`: todo comando conservado sigue existiendo
   - inventory_consumed: true
   - discover_consumed: true
   - dynamic_dispatch_suspicion_addressed: true
@@ -162,6 +164,45 @@ completo, continuar normalmente.
 **P.5 — Config.** Cargar `_state.yaml#map_config` (pesos de criticidad,
 `static_analysis_depth`, `approve_partial_skeleton`). Si existe map parcial de una
 corrida halted previa -> resume preservando lo resuelto.
+
+### Fase 0b — `desde_ancla`: rehacer solo lo que el drift tocó (P1.2)
+
+Con `desde_ancla`, MAP **no vuelve a enumerar el repositorio entero**. Toma el `impact_set` que
+SENTINEL ya derivó en `drift.yaml` —la lista de archivos cambiados y las unidades que tocan— y
+rehace únicamente:
+
+1. **los comandos cuyo `entry_point.file` está en la lista de archivos cambiados**, más los que
+   ya no existen (su archivo desapareció, o el archivo dejó de tener ese punto de entrada);
+2. **los caminos que pasan por un archivo cambiado**: un `path` cuya `sequence[]` cita en
+   cualquier paso un archivo tocado se vuelve a trazar entero, porque un paso movido cambia el
+   recorrido completo;
+3. **las unidades de datos y sus aristas** (Fase 4b) cuyos `declared_in`, `written_by` o
+   `read_by` citan un archivo cambiado.
+
+Todo lo demás se conserva **con su misma línea y su mismo grado**. Copiar un comando que nadie
+tocó no es un atajo: es la misma respuesta, y volver a derivarla cuesta lo mismo que derivarla
+la primera vez.
+
+**Precondiciones que la skill comprueba antes de aceptar el delta:**
+- existe `drift.yaml` con un `impact_set` de una corrida de SENTINEL **posterior** al
+  `repo_hash_at_update` del mapa. Sin eso no se sabe qué cambió → corrida completa;
+- `inventory.yaml` está al día contra el árbol (el gate `delta_consistente` de INVENTORY): un
+  mapa delta sobre un inventario viejo hereda su desfase;
+- los perfiles de stack no cambiaron: una `map_hints` nueva puede encontrar comandos en archivos
+  que nadie tocó → corrida completa.
+En los tres casos se declara el motivo y se corre completo, sin preguntar.
+
+**Gate de salida `mapa_delta_completo`.** Cada comando conservado se comprueba contra el
+inventario actual: su `entry_point.file` tiene que seguir existiendo en `files[]`. Un comando
+que apunta a un archivo que ya no está es peor que un comando faltante — el faltante se nota,
+el fantasma se cita. Si aparece uno, **halt** y corrida completa.
+
+**Lo que el delta NO puede saber, y por eso se declara en el mapa:** un archivo que no cambió
+puede haber dejado de ser alcanzable porque cambió quien lo llamaba. Las fases 4 (orphan, dead,
+disconnected) y 6 (cobertura) se recalculan **siempre enteras**, sobre el mapa fusionado: son
+las que miran el grafo completo y son baratas comparadas con volver a enumerar.
+
+---
 
 ### Fase 1 — Enumeración exhaustiva de comandos
 

@@ -42,7 +42,9 @@ inputs:
   respect_gitignore:    {required: false, default: true}     # sumar los patrones del .gitignore del repo a las exclusiones (1.1b)
   stack_profile_override:{required: false}                  # fuerza un profile_id (stack desconocido)
   manifest_scan_depth:  {required: false, default: 2}        # profundidad de sub-roots para detectar manifiestos (contrato §4 paso 1)
+  desde_ancla:          {required: false, default: false}    # P1.1 — re-inventariar SOLO lo que cambió desde el ancla
 exit_gates:
+  - delta_consistente: true                    # solo con `desde_ancla`: el inventario == el árbol real
   - nexus_dir_exists: true
   - ignore_files_compliant: true               # NEXUS-INV-004
   - project_registered: true
@@ -345,6 +347,33 @@ los `profile_id`—. La forma no se repite acá a propósito: dos copias es como
 INVENTORY continúa a nivel `file`/`module` genérico; la comprensión la asume DISCOVER
 por degradación cognitiva (CORE §20.5). La selección es matching mecánico — no viola
 el mandato determinista de la Capa 1.
+
+### 2.1b — `desde_ancla`: re-inventariar solo lo que cambió (P1.1)
+
+Con `desde_ancla`, **la Fase 2 no recorre el repositorio entero**: recorre la lista que devuelve
+`python ~/.claude/nexus/tools/inventario_delta.py <repo_root> --plan --json`. Esa lista son los
+archivos nuevos y los modificados; el resto de las entradas de `files[]` se conservan **tal
+cual**, con su `kind`, su `detection_rule` y su `content_hash`.
+
+El motivo es de costo y está medido: en un almacén con 77 commits ajenos hay 513 archivos
+tocados de 2.008, y rehacer los 2.008 cuesta de 25 a 30 minutos y unos 17 USD. INVENTORY es
+determinista (capa 1), así que conservar una entrada que nadie tocó no es un atajo: es la misma
+respuesta, sin volver a calcularla.
+
+**Cuándo NO vale el delta, y la skill lo comprueba antes de usarlo:**
+- el inventario no tiene `content_hash` en sus entradas → no hay con qué comparar;
+- **los perfiles de stack cambiaron** desde la corrida anterior → una regla nueva puede
+  reclasificar un archivo que nadie tocó (`inventario_delta.perfiles_cambiaron`);
+- no hay `inventory.yaml` todavía.
+En los tres casos la herramienta lo dice y la corrida sigue **completa**, sin preguntar.
+
+**Cierre.** Las entradas producidas para los archivos que cambiaron se pasan a
+`--fusionar <entradas.json>`, que mezcla, recalcula `totals` y escribe. Después, el gate
+`delta_consistente` (`--verificar`): el conjunto de rutas del inventario tiene que ser **igual**
+al del árbol. Si falta o sobra una, **halt** y se corre completo: un inventario a medias que se
+cree completo es peor que no tenerlo, porque nadie lo revisa.
+
+---
 
 **2.2 — Aplicar las `inventory_rules` del/los perfil(es).** Por cada perfil seleccionado:
 
