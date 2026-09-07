@@ -169,6 +169,14 @@ siguiente ignora no es un invariante duro: es una trampa.
 **P.5 — Resolver flow target.**
 - `inputs.next == true` (M1): cargar `criticality_ranking` del map + `flows.yaml`;
   construir cola de path_ids no cubiertos; ordenar por criticality; tomar el primero.
+  **Lo INVALIDADO va antes que lo nuevo.** Si `coverage_ledger.yaml` tiene units con
+  `stale: true`, los flujos que las citan encabezan la cola, ordenados entre sí por
+  criticidad; recién después van los path_ids que nunca se extrajeron. Un flujo `stale` YA se
+  extrajo y su contenido sigue en `flows.yaml` diciendo cosas del código viejo: es la única
+  parte del conocimiento que **miente** en vez de faltar, y por eso se paga primero (medido
+  el 2026-09-07 sobre un almacén con 77 commits ajenos: 513 archivos tocados, y `--next`
+  proponía un flujo nuevo mientras cuatro tablas quedaban en duda). Declarar en el status de
+  inicio de qué cola salió el objetivo: `stale` o `nunca extraído`.
   **Cola agotada y el mapa tiene `data_units`**: seguir con las unidades de datos no cubiertas
   (ninguna entrada de `flows` las cita en `map_linkage.data_unit_ids`) que tengan `written_by`
   no vacío, ordenadas por fan-in (`len(read_by)` más las `fk_to` que apuntan a ella). Los paths van

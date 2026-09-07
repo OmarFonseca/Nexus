@@ -263,6 +263,13 @@ es una vista regenerable, `project_graph.contract.md` -- recordar
 `gen_project_graph.py --project <repo_root> --write`). Crear
 `reconciliation` entry con `pending_steps` ordenados.
 
+**Cada `pending_step` de re-extracción lleva su comando literal**, no el nombre de la skill:
+`/nexus-extract --lote <slug>,<slug>` con los flujos del `impact_set`, y `DATA:<unidad>` para
+las unidades de datos invalidadas. Es el mismo texto que va al punto 5 de la Tarjeta. Un paso
+pendiente que dice «re_extract» obliga a quien lo lee a reconstruir la lista de flujos que
+SENTINEL ya tenía calculada; escribir el comando cuesta nada y es la diferencia entre un
+recordatorio y una acción.
+
 ### Fase 5b — Confirmar los steps propuestos por CORRECT (CORE §10.7, v1.27.0)
 
 Recorrer `_state.yaml#reconciliation[]` buscando `pending_steps` con
@@ -366,9 +373,20 @@ Al terminar — en cualquier outcome — SENTINEL rinde:
 ¦    OK changes_classified                3 ejes                 ¦
 ¦ 3. ¿QUÉ NO SÉ?   pending_completion · dispatch irresoluble     ¦
 ¦ 4. EVIDENCIA   drift.yaml + reconciliation entry               ¦
-¦ 5. ¿QUÉ SIGUE?   PREPARE MODO CICLO                            ¦
+¦ 5. ¿QUÉ SIGUE?   /nexus-extract --lote a,b,c   (3 en duda)     ¦
 +-----------------------------------------------------------------+
 ```
+
+**El punto 5 es un comando que se puede copiar, no el nombre de una etapa.** Con
+`detect_and_invalidate`, SENTINEL sabe exactamente qué quedó `stale`: los flujos invalidados
+van en un `--lote` con sus slugs reales y las unidades de datos en duda con su `DATA:<unidad>`.
+Más de cinco: se nombran los cinco de mayor criticidad y se dice cuántos quedan. Sin nada
+invalidado, el punto 5 dice `al día · nada que re-extraer`.
+
+Por qué importa: hasta el 2026-09-07 decía «PREPARE MODO CICLO» y quien leía tenía que
+averiguar solo qué correr. En un almacén con 77 commits ajenos y 4 tablas en duda, la
+diferencia entre eso y `/nexus-extract --lote DATA:dwh.dim_arma,DATA:dwh.dim_catalogo` es que
+lo segundo se ejecuta y lo primero se pospone.
 
 ## Compliance (CORE §18)
 
