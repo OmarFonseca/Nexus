@@ -11,7 +11,9 @@ faltan. **Nada de esto está hecho**: es el plan, con mecanismo, archivo y falsa
 > cada pieza con test y falsación ROJO→VERDE; plan vivo en `.nexus/_plan-entrega-equipo.md`. La corrida en
 > vivo de crewAI-examples con `python-crewai` pasó de `PARCIAL` a 24 comandos y 43 handlers con cobertura 1.00,
 > y atrapó dos huecos del framework (INVENTORY no leía `handler_hint_patterns`; MAP 4b exigía `state_rules`).
-> Quedan: falsar el MAP corregido, §5 con un compañero, Ola 2, y las decisiones de §7.
+> **Ola 2 ejecutada el 2026-09-07** (`PLAN_ola-2.md`): los cinco perfiles de la tabla de §1.1 más los dialectos `oracle` y
+> `spark_sql`. 20 perfiles activos. Quedan: §5 con un compañero, el ensayo de instalación desde cero, la Ola 3 (declarativa,
+> que este diseño deja para cuando un repo real la traiga) y las decisiones de §7.
 
 Lo verificado antes de escribirlo (2026-09-06): no hay ningún hook que corra sentinel ni que
 niegue un `Grep` antes de consultar el índice (18 hooks cableados, ninguno de esos dos); el motor
