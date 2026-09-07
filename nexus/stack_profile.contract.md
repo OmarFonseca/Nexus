@@ -302,6 +302,14 @@ razonamiento cognitivo, compatible con el mandato de la Capa 1:
    `dependency-groups`, `tool.poetry.*`; NO `[build-system].requires`); el nombre se
    compara exacto, sin prefijos. Todo grep de firmas respeta las mismas exclusiones que el
    barrido del árbol (INVENTORY 1.1 y 1.1b).
+   **Dónde se buscan las firmas (2026-09-07).** En los archivos de `language_extensions`
+   **más los de `data_rules.scan_extensions`**, y estos últimos por su contenido real: un
+   `.ipynb` se lee con `nexus/tools/celdas.py`, nunca como JSON. Un perfil que declara
+   `.ipynb` en `scan_extensions` está diciendo *"mi código también vive ahí"*, y buscar su
+   firma solo en `.py` lo deja sin confirmar. Medido el 2026-09-07 sobre delta-examples
+   (87 notebooks, 1 `.py`): 22 notebooks importan `pyspark` y `python-pyspark` NO confirmó,
+   así que sus reglas de linaje no se aplicaron a un repo que es Spark de punta a punta.
+   Es el caso normal de dos de los seis roles del equipo, no una rareza.
    - `composition: base` o `primary`: confirma por manifest. Un perfil cuyo manifest
      matchea confirma con `manifest_dependency_names` **y**, si el perfil también declara
      `signature_patterns`, con al menos una firma en el código acotado al sub-root de ese

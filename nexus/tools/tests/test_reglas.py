@@ -58,7 +58,7 @@ if __name__ == "__main__":
 
 NB = {"cells": [
     {"cell_type": "markdown", "source": "# Carga"},
-    {"cell_type": "code", "source": "import pandas as pd\nx = 1\n"},
+    {"cell_type": "code", "source": "import pandas as pd\nfrom pyspark.sql import SparkSession\n"},
     {"cell_type": "code", "source": "df = spark.read.format(\"delta\").load(\"/mnt/bronze/clientes\")\n\ndf.write.saveAsTable(\"gold.clientes\")\n"},
 ], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
 
@@ -102,7 +102,13 @@ class TestReglas(unittest.TestCase):
                          [("RULE-LIN-PYSPARK-READS-PATH", 2, 1), ("RULE-LIN-PYSPARK-WRITES-TABLE", 2, 3)])
         self.assertEqual(h[0]["source"], "/mnt/bronze/clientes")
         self.assertEqual([x for x in self._hits("python-pyspark", "state") if x["file"].endswith(".ipynb")], [],
-                         "state_rules no viajan por scan_extensions: el .ipynb solo entra a lineage/orm")
+                         "las reglas que CREAN unidades no viajan por scan_extensions: exigen applies_to")
+        # las FIRMAS si viajan: un perfil que declara .ipynb dice que su codigo tambien vive ahi.
+        # Sin esto, python-pyspark daba 0 firmas en delta-examples, donde 22 notebooks lo importan,
+        # y un repo de notebooks no confirmaba ningun perfil de libreria (medido 2026-09-07).
+        firmas = [x for x in self._hits("python-pyspark", "signature") if x["file"].endswith(".ipynb")]
+        self.assertEqual([(x["file"], x["celda"]) for x in firmas], [("jobs/carga.ipynb", 1)],
+                         "celda 1: celdas.py numera solo las de codigo, la markdown no cuenta")
         nb = [x for x in self._hits("notebooks", "state") if x["file"].endswith(".ipynb")]
         self.assertEqual([(x["rule_id"], x["name"]) for x in nb], [("RULE-ST-NOTEBOOK-SAVE-AS-TABLE", "gold.clientes")], "applies_to **/*.ipynb del perfil notebooks")
 

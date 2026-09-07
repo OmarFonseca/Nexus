@@ -14,8 +14,10 @@ archivo entero, y el resultado es el mismo en cualquier maquina.
 
 QUE HACE
   - Lee el perfil (id de stack_profiles/ o ruta) y recorre los archivos de `language_extensions`
-    mas `data_rules.scan_extensions` (estos solo para lineage/orm), saltando las exclusiones de
-    INVENTORY (ancla.EXCLUIDOS) y respetando `applies_to` de cada state_rule.
+    mas `data_rules.scan_extensions`, saltando las exclusiones de INVENTORY (ancla.EXCLUIDOS) y
+    respetando `applies_to` de cada state_rule. En los archivos que vienen SOLO de
+    `scan_extensions` se aplican firmas, linaje, orm, dispatch y map_hints, no las reglas que
+    crean unidades o clasifican el archivo (state/endpoint/handler): esas exigen `applies_to`.
   - Un .ipynb se lee por celdas (celdas.py); la cita es `archivo:celda N:linea`.
   - Secciones: signature · handler (handler_hint_patterns) · endpoint · state · lineage · orm ·
     dispatch · map (cli/worker/scheduled). `--seccion all` es el default.
@@ -146,7 +148,12 @@ def aplicar(perfil, repo, seccion="all"):
         for sec, rid, rx, extra in compiladas:
             if rx is None:
                 continue
-            if ext in scan and ext not in exts and sec not in ("lineage", "orm"):
+            # `scan_extensions` dice "el codigo de este perfil tambien vive aca": vale para el
+            # linaje Y para las FIRMAS (contrato §4 paso 2). Lo que NO viaja por ahi son las
+            # reglas que crean unidades o clasifican el archivo (state/endpoint/handler): esas
+            # solo con `applies_to`. Medido el 2026-09-07: con signature fuera, `python-pyspark`
+            # daba 0 firmas en delta-examples, donde 22 notebooks importan pyspark.
+            if ext in scan and ext not in exts and sec not in ("lineage", "orm", "signature", "dispatch", "map"):
                 continue
             ap = extra.get("applies_to")
             if ap and not any(fnmatch.fnmatch(rel, g) for g in ap):

@@ -321,7 +321,9 @@ firmas). Cuentan las secciones de dependencias de runtime, dev y opcionales (no
   `matched_in` = el directorio de la señal). Contrato §4 regla 3. Un solo
   `db/migration/V1__create_tables.sql` confirma `sql`: es una base de datos entera.
 - `additive`: confirma por dependencia en cualquier manifest enumerado **o** por
-  `signature_patterns` sobre todos los archivos de sus `language_extensions` en todo el
+  `signature_patterns` sobre todos los archivos de sus `language_extensions` **y de sus
+  `data_rules.scan_extensions`** (contrato §4 paso 2; un `.ipynb` se lee con `celdas.py`, y
+  `reglas.py <profile_id> <repo> --seccion signature` los busca en los dos conjuntos) en todo el
   repo (un aditivo es un uso dentro del código, no un sub-proyecto).
 Registrar por perfil `matched_in: [<sub-roots>]` (el más cercano a la raíz primero, alfabético
 a igual profundidad; para un aditivo por firma, el ancestro más profundo de profundidad <= 2
