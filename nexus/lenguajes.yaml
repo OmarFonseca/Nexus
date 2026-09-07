@@ -1,0 +1,176 @@
+schema_version: 1
+artifact_type: lenguajes
+# Fuente unica de "que lenguaje es cada archivo", para el framework (INVENTORY escribe
+# language_distribution con nexus/tools/lenguajes.py) y para la app (la ficha del proyecto).
+# Si cada lado arma su tabla, vuelven a divergir: eso es lo que produjo react_rw = {other: 1.0}.
+#
+# Extensiones medidas el 2026-09-07 sobre los 23 inventarios de esta maquina (123 distintas).
+# Lo que no este aca cae en `otro` y INVENTORY lo reporta en
+# detection_effectiveness.unclassified.by_extension, que ya existe: el hueco se ve, no se tapa.
+#
+# familia:
+#   codigo  logica de aplicacion
+#   front   lo que se dibuja en pantalla (plantillas, estilos, componentes de vista)
+#   datos   lenguajes de datos y transformacion
+#   config  como se configura o se despliega, no que hace
+#   docs    prosa
+#   activo  archivos que no son lenguaje: imagenes, fuentes, binarios, datos crudos
+
+# El porcentaje sale SOLO de estas tres familias. Contar YAML y PNG es lo que hacia que jaffle
+# dijera "86 % other" teniendo 5 modelos SQL.
+familias_que_cuentan: [codigo, front, datos]
+
+extensiones:
+  # --- codigo
+  py:      {lenguaje: python,     familia: codigo}
+  pyi:     {lenguaje: python,     familia: codigo}
+  pyx:     {lenguaje: python,     familia: codigo}
+  ipynb:   {lenguaje: python,     familia: codigo}   # el notebook es codigo en celdas (perfil notebooks)
+  js:      {lenguaje: javascript, familia: codigo}
+  mjs:     {lenguaje: javascript, familia: codigo}
+  cjs:     {lenguaje: javascript, familia: codigo}
+  ts:      {lenguaje: typescript, familia: codigo}
+  cs:      {lenguaje: csharp,     familia: codigo}
+  java:    {lenguaje: java,       familia: codigo}
+  kt:      {lenguaje: kotlin,     familia: codigo}
+  kts:     {lenguaje: kotlin,     familia: codigo}
+  scala:   {lenguaje: scala,      familia: codigo}
+  go:      {lenguaje: go,         familia: codigo}
+  rb:      {lenguaje: ruby,       familia: codigo}
+  php:     {lenguaje: php,        familia: codigo}
+  rs:      {lenguaje: rust,       familia: codigo}
+  c:       {lenguaje: c,          familia: codigo}
+  h:       {lenguaje: c,          familia: codigo}
+  cpp:     {lenguaje: cpp,        familia: codigo}
+  hpp:     {lenguaje: cpp,        familia: codigo}
+  cc:      {lenguaje: cpp,        familia: codigo}
+  swift:   {lenguaje: swift,      familia: codigo}
+  dart:    {lenguaje: dart,       familia: codigo}
+  ex:      {lenguaje: elixir,     familia: codigo}
+  exs:     {lenguaje: elixir,     familia: codigo}
+  clj:     {lenguaje: clojure,    familia: codigo}
+  lua:     {lenguaje: lua,        familia: codigo}
+  r:       {lenguaje: r,          familia: codigo}
+  pl:      {lenguaje: perl,       familia: codigo}
+  groovy:  {lenguaje: groovy,     familia: codigo}
+  gradle:  {lenguaje: groovy,     familia: codigo}
+  sh:      {lenguaje: shell,      familia: codigo}
+  bash:    {lenguaje: shell,      familia: codigo}
+  zsh:     {lenguaje: shell,      familia: codigo}
+  ps1:     {lenguaje: powershell, familia: codigo}
+  psm1:    {lenguaje: powershell, familia: codigo}
+  bat:     {lenguaje: batch,      familia: codigo}
+  cmd:     {lenguaje: batch,      familia: codigo}
+  tf:      {lenguaje: terraform,  familia: codigo}   # infraestructura declarada: es codigo, no config
+  hcl:     {lenguaje: terraform,  familia: codigo}
+  bicep:   {lenguaje: bicep,      familia: codigo}
+  proto:   {lenguaje: protobuf,   familia: codigo}
+  tt:      {lenguaje: csharp,     familia: codigo}   # plantilla T4, genera C#
+
+  # --- front
+  jsx:     {lenguaje: javascript, familia: front}
+  tsx:     {lenguaje: typescript, familia: front}
+  vue:     {lenguaje: vue,        familia: front}
+  svelte:  {lenguaje: svelte,     familia: front}
+  html:    {lenguaje: html,       familia: front}
+  htm:     {lenguaje: html,       familia: front}
+  cshtml:  {lenguaje: csharp,     familia: front}    # Razor: vista de una app .NET
+  razor:   {lenguaje: csharp,     familia: front}
+  jinja:   {lenguaje: html,       familia: front}
+  j2:      {lenguaje: html,       familia: front}
+  hbs:     {lenguaje: html,       familia: front}
+  ejs:     {lenguaje: html,       familia: front}
+  css:     {lenguaje: css,        familia: front}
+  scss:    {lenguaje: css,        familia: front}
+  sass:    {lenguaje: css,        familia: front}
+  less:    {lenguaje: css,        familia: front}
+
+  # --- datos
+  sql:     {lenguaje: sql,        familia: datos}
+  pks:     {lenguaje: sql,        familia: datos}    # paquete PL/SQL (perfil sql, dialecto oracle)
+  pkb:     {lenguaje: sql,        familia: datos}
+  plb:     {lenguaje: sql,        familia: datos}
+  ddl:     {lenguaje: sql,        familia: datos}
+  dbml:    {lenguaje: dbml,       familia: datos}
+  prisma:  {lenguaje: prisma,     familia: datos}
+  dtsx:    {lenguaje: ssis,       familia: datos}    # paquete SSIS (wwi)
+
+  # --- config
+  yml:     {lenguaje: yaml,       familia: config}
+  yaml:    {lenguaje: yaml,       familia: config}
+  json:    {lenguaje: json,       familia: config}
+  jsonc:   {lenguaje: json,       familia: config}
+  toml:    {lenguaje: toml,       familia: config}
+  ini:     {lenguaje: ini,        familia: config}
+  cfg:     {lenguaje: ini,        familia: config}
+  conf:    {lenguaje: ini,        familia: config}
+  config:  {lenguaje: xml,        familia: config}
+  settings: {lenguaje: xml,       familia: config}
+  properties: {lenguaje: properties, familia: config}
+  xml:     {lenguaje: xml,        familia: config}
+  resx:    {lenguaje: xml,        familia: config}
+  csproj:  {lenguaje: xml,        familia: config}
+  sln:     {lenguaje: sln,        familia: config}
+  dim:     {lenguaje: xml,        familia: config}   # dimension de Analysis Services
+  env:     {lenguaje: dotenv,     familia: config}
+  example: {lenguaje: dotenv,     familia: config}   # .env.example
+  tfvars:  {lenguaje: terraform,  familia: config}
+  tfbackend: {lenguaje: terraform, familia: config}
+  lock:    {lenguaje: null,       familia: config}
+  mod:     {lenguaje: null,       familia: config}   # go.mod
+  sum:     {lenguaje: null,       familia: config}
+  in:      {lenguaje: null,       familia: config}   # plantillas requirements.in / configure.in
+  gitignore: {lenguaje: null,     familia: config}
+  dockerignore: {lenguaje: null,  familia: config}
+  editorconfig: {lenguaje: null,  familia: config}
+  runsettings: {lenguaje: xml,    familia: config}
+  props:   {lenguaje: xml,        familia: config}
+  dcproj:  {lenguaje: xml,        familia: config}
+
+  # --- docs
+  md:      {lenguaje: markdown,   familia: docs}
+  mdx:     {lenguaje: markdown,   familia: docs}
+  rst:     {lenguaje: rst,        familia: docs}
+  txt:     {lenguaje: null,       familia: docs}
+  adoc:    {lenguaje: null,       familia: docs}
+
+  # --- activo
+  png:     {lenguaje: null, familia: activo}
+  jpg:     {lenguaje: null, familia: activo}
+  jpeg:    {lenguaje: null, familia: activo}
+  gif:     {lenguaje: null, familia: activo}
+  ico:     {lenguaje: null, familia: activo}
+  svg:     {lenguaje: null, familia: activo}
+  webp:    {lenguaje: null, familia: activo}
+  pdf:     {lenguaje: null, familia: activo}
+  zip:     {lenguaje: null, familia: activo}
+  jar:     {lenguaje: null, familia: activo}
+  bin:     {lenguaje: null, familia: activo}
+  pkl:     {lenguaje: null, familia: activo}
+  parquet: {lenguaje: null, familia: activo}
+  csv:     {lenguaje: null, familia: activo}   # dato crudo, no lenguaje (seeds de dbt)
+  tsv:     {lenguaje: null, familia: activo}
+  sqlite3: {lenguaje: null, familia: activo}
+  db:      {lenguaje: null, familia: activo}
+  eot:     {lenguaje: null, familia: activo}
+  ttf:     {lenguaje: null, familia: activo}
+  otf:     {lenguaje: null, familia: activo}
+  woff:    {lenguaje: null, familia: activo}
+  woff2:   {lenguaje: null, familia: activo}
+  map:     {lenguaje: null, familia: activo}   # source map generado
+  crc:     {lenguaje: null, familia: activo}
+  ds:      {lenguaje: null, familia: activo}
+  svn-base: {lenguaje: null, familia: activo}
+  cd:      {lenguaje: null, familia: activo}
+
+# Archivos sin extension, por nombre exacto (288 en los inventarios medidos).
+nombres:
+  dockerfile:   {lenguaje: dockerfile, familia: config}
+  containerfile: {lenguaje: dockerfile, familia: config}
+  makefile:     {lenguaje: make,       familia: config}
+  justfile:     {lenguaje: make,       familia: config}
+  procfile:     {lenguaje: null,       familia: config}
+  license:      {lenguaje: null,       familia: docs}
+  readme:       {lenguaje: markdown,   familia: docs}
+  changelog:    {lenguaje: markdown,   familia: docs}
+  codeowners:   {lenguaje: null,       familia: config}

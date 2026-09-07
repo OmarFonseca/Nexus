@@ -365,6 +365,14 @@ el mandato determinista de la Capa 1.
   de python-crewai). Cada match con grupo `(?P<name>)` o seguido de `def <nombre>` en las 3
   líneas siguientes es además una sub-unit `HND:<nombre>` (2.5).
 - `generated_patterns` — globs → `generated: true`.
+- **`language_distribution` no se estima**: `python ~/.claude/nexus/tools/lenguajes.py
+  --inventario <ruta>` la calcula de `nexus/lenguajes.yaml`, que es la misma tabla que la app
+  usa para la ficha del proyecto. Cuenta archivos de las familias `codigo`, `front` y `datos`;
+  el YAML de despliegue, la documentación y las imágenes no dicen de qué está hecho el sistema.
+  Lo que no está en la tabla va a `detection_effectiveness.unclassified.by_extension`, no a un
+  cajón `other`. Redactada a ojo, la fracción salía con una forma distinta por proyecto y
+  react_rw daba `{other: 1.0}` teniendo 38 archivos JavaScript (medido el 2026-09-07 sobre los
+  23 inventarios de una máquina).
 - `language_extensions` — extensión → `language`. **Un `.ipynb` nunca se lee como JSON**: su
   texto es `python ~/.claude/nexus/tools/celdas.py <ruta>` (celdas de código con marcador
   `# === celda N ===`), y sobre ese texto aplican las reglas de `notebooks` y las de los perfiles
@@ -555,7 +563,7 @@ files:
 detection_effectiveness:
   <rule_id>: {matched: N}
   unclassified: {count: N, by_extension: {...}}
-language_distribution: {<language>: <fraction>…}        # distribución multi-lenguaje (input de DISCOVER)
+language_distribution: {<language>: <fraction>…}        # NO se estima: sale de `lenguajes.py` (2.2)
 ```
 
 ## Lo que INVENTORY NO hace
