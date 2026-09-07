@@ -1893,7 +1893,9 @@ unidades `collection`, 2026-09-06) · `python-llm-clients` (aditivo, qué modelo
 `python-kafka` (aditivo, topics y colas como unidades, el consumidor como worker, 2026-09-07) ·
 `python-ml` (aditivo, el modelo entrenado como unidad `model` y el entrenamiento como comando, 2026-09-07) ·
 `python-llamaindex` (aditivo, índices, workflows y tools, 2026-09-07) ·
-`python-agents-otros` (aditivo, AutoGen, Semantic Kernel y DSPy, 2026-09-07). Desde `sql`
+`python-agents-otros` (aditivo, AutoGen, Semantic Kernel y DSPy, 2026-09-07). El perfil `sql`
+suma los dialectos `oracle` y `spark_sql` (2026-09-07): el PL/SQL y el SQL de un notebook de
+Databricks dejan de recibir los patrones de otro motor. Desde `sql`
 en adelante declaran `state_rules`, `data_rules` u `orm_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
 linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el

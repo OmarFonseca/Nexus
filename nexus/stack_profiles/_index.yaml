@@ -208,7 +208,10 @@ unprofiled_families:
     signals: {extensions: ['.ktr', '.kjb', '.jbp', '.item']}
     consequence: la transformacion vive en XML propietario y queda sin modelar
 
+  # 2026-09-07: Oracle SALIO de esta lista — `sql.yaml` ya declara su dialecto, sus
+  # extensiones (.pks/.pkb/.plb) y la unidad PACKAGE. DB2 y Teradata siguen sin dialecto, y
+  # por eso la familia queda: retirarla entera haria creer que NEXUS modela los tres.
   - family: motor_sin_dialecto
-    label: motores SQL sin dialecto declarado (Oracle, DB2, Teradata)
-    signals: {extensions: ['.pks', '.pkb', '.plb'], content: ['CREATE OR REPLACE PACKAGE', 'PL/SQL']}
+    label: motores SQL sin dialecto declarado (DB2, Teradata)
+    signals: {content: ['CREATE TABLE .* IN DATABASE', 'ORGANIZE BY', 'COLLECT STATISTICS', 'CREATE MULTISET TABLE', 'SEL TOP']}
     consequence: los patrones de otro dialecto pueden dar falsos positivos

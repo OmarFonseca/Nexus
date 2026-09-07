@@ -1523,7 +1523,7 @@ dbt             additive   warehouse/dbt_project.yml        <i># aporta el linaj
   <div class="scroller"><table>
     <thead><tr><th>Perfil</th><th>Papel</th><th>Reglas de estado</th><th>Reglas de linaje</th><th>Qué aporta</th></tr></thead>
     <tbody>
-      <tr><td><code>sql</code></td><td>base</td><td><strong>8</strong></td><td><strong>8</strong></td><td>Tablas, vistas, vistas materializadas, procedimientos, funciones, secuencias, tipos y eventos programados. Cinco dialectos con su detección</td></tr>
+      <tr><td><code>sql</code></td><td>base</td><td><strong>9</strong></td><td><strong>8</strong></td><td>Tablas, vistas, vistas materializadas, procedimientos, funciones, secuencias, tipos, eventos programados y paquetes PL/SQL. Siete dialectos con su detecci&oacute;n: T-SQL, MySQL, Postgres, BigQuery, Snowflake, y desde 2026-09-07 Oracle y Spark SQL</td></tr>
       <tr><td><code>dbt</code></td><td>aditivo</td><td>2</td><td>2</td><td>Modelos y el linaje declarado por <code>ref()</code> y <code>source()</code>, que es linaje explícito y no inferido</td></tr>
       <tr><td><code>python-airflow</code></td><td>aditivo</td><td>2</td><td>3</td><td>DAGs, tareas declaradas en YAML, tablas destino y rutas de almacenamiento</td></tr>
       <tr><td><code>orm-jpa</code></td><td>aditivo</td><td>0</td><td>3 saltos</td><td>Linaje a trav&eacute;s de JPA/Hibernate/Spring Data: entidad &rarr; tabla (<code>@Table</code>), repositorio &rarr; entidad, llamada &rarr; escritura o lectura. Un backend Java con 7 tablas y 0 escritores pas&oacute; a tener cada <code>save</code> y <code>find</code> con su archivo y l&iacute;nea (2026-09-06)</td></tr>
