@@ -1,0 +1,115 @@
+schema_version: 1
+artifact_type: security_rules
+language: python
+
+# Reglas mecanicas de seguridad para Python. Se aplican con `nexus/tools/reglas.py`, el mismo
+# motor `re` sobre el archivo entero que usan los perfiles de stack, y por eso un patron que
+# cruza renglon acierta.
+#
+# HONESTIDAD DE GARANTIA
+#   Esto NO es un analisis de seguridad. Es un barrido de patrones: no sigue el flujo del dato,
+#   no sabe si una variable viene de afuera, y no reemplaza la Fase 8 de `nexus-code-review`
+#   ni a una herramienta dedicada. Encuentra la forma sintactica que el defecto SUELE tener.
+#   Cada acierto es una PISTA con `archivo:linea` que alguien tiene que confirmar.
+#
+#   Por eso ninguna regla dice "vulnerabilidad": dicen que hay una forma que conviene mirar.
+#   El grado de todo lo que sale de aca es INFERIDA, nunca EXPLICITA.
+#
+# severity: alta | media | baja — cuanto cuesta si el acierto es real, no que tan seguro es.
+
+security_rules:
+
+  - rule_id: SEC-PY-SQL-CONCAT
+    familia: inyeccion
+    severity: alta
+    # `execute("... " + x)` y `execute(f"...{x}")`. El f-string con llaves es la forma que mas
+    # aparece hoy; la concatenacion con + es la clasica.
+    pattern: '(?:execute|executemany|raw|from_sql|read_sql)\s*\(\s*(?:f["'']|["''][^"'']*["'']\s*\+|["''][^"'']*%\s)'
+    que: "consulta armada pegando texto en vez de pasar parametros"
+    porque: "si alguna de esas partes viene de afuera, quien la escribe elige que consulta corre"
+    accion: "pasar los valores como parametros de la consulta, no dentro del texto"
+
+  - rule_id: SEC-PY-EVAL-EXEC
+    familia: ejecucion
+    severity: alta
+    pattern: '(?<![\w.])(?:eval|exec)\s*\('
+    que: "se ejecuta como codigo algo que es un dato"
+    porque: "si ese texto se puede influir desde afuera, se ejecuta lo que el otro quiera"
+    accion: "reemplazar por la operacion concreta que hacia falta, o por ast.literal_eval"
+
+  - rule_id: SEC-PY-PICKLE-LOAD
+    familia: deserializacion
+    severity: alta
+    pattern: '(?:pickle|cPickle|dill|shelve)\.(?:load|loads)\s*\('
+    que: "se reconstruye un objeto desde bytes con pickle"
+    porque: "pickle ejecuta codigo al leer; un archivo o un mensaje manipulado corre lo que quiera"
+    accion: "usar JSON u otro formato que no ejecute nada al leerse"
+
+  - rule_id: SEC-PY-YAML-LOAD
+    familia: deserializacion
+    severity: alta
+    # `yaml.load` sin Loader seguro. `safe_load` NO matchea.
+    pattern: 'yaml\.load\s*\((?![^)]*Safe)'
+    que: "se lee YAML con el cargador que puede construir objetos de Python"
+    porque: "un YAML manipulado puede instanciar clases arbitrarias"
+    accion: "usar yaml.safe_load"
+
+  - rule_id: SEC-PY-SHELL-TRUE
+    familia: ejecucion
+    severity: alta
+    pattern: '(?:subprocess\.(?:run|call|Popen|check_output)|os\.popen)\s*\((?:[^)]*\n)*?[^)]*shell\s*=\s*True'
+    que: "se corre un comando pasando por el interprete del sistema"
+    porque: "con shell=True, un punto y coma en el texto agrega otro comando"
+    accion: "pasar la lista de argumentos sin shell=True"
+
+  - rule_id: SEC-PY-CREDENCIAL-LITERAL
+    familia: credencial
+    severity: alta
+    # Una asignacion con valor de 8+ caracteres. Excluye los placeholders obvios Y los valores
+    # que son solo minusculas con guiones bajos: eso es un nombre de modo o de metodo, no un
+    # secreto. Medido el 2026-09-07 en calitp: `token="google_default"` es como gcsfs nombra su
+    # forma de autenticarse, y la regla lo marcaba como credencial filtrada.
+    pattern: '(?i)(?:password|passwd|secret|api_?key|token|access_key)\s*=\s*["''](?!.*(?:\{|\$|<|xxx|\*\*\*|example|changeme|placeholder|your_))(?![a-z_]+["''])[^"'']{8,}["'']'
+    que: "una credencial escrita dentro del codigo"
+    porque: "viaja al repositorio y queda en la historia de git aunque despues se borre"
+    accion: "leerla de una variable de ambiente o del gestor de secretos"
+
+  - rule_id: SEC-PY-VERIFY-FALSE
+    familia: transporte
+    severity: media
+    pattern: 'verify\s*=\s*False'
+    que: "se desactiva la verificacion del certificado del servidor"
+    porque: "cualquiera en el camino puede hacerse pasar por ese servidor"
+    accion: "usar el certificado correcto en vez de apagar la verificacion"
+
+  - rule_id: SEC-PY-DEBUG-TRUE
+    familia: exposicion
+    severity: media
+    pattern: '(?i)(?:app\.run\s*\([^)]*debug\s*=\s*True|DEBUG\s*=\s*True)'
+    que: "modo de depuracion encendido"
+    porque: "en produccion muestra el codigo y el estado interno en cada error; en Flask abre una consola"
+    accion: "que salga de la configuracion del ambiente y sea falso por defecto"
+
+  - rule_id: SEC-PY-CORS-ABIERTO
+    familia: exposicion
+    severity: media
+    pattern: '(?:allow_origins|CORS_ORIGINS|origins)\s*=\s*\[\s*["'']\*["'']'
+    que: "se acepta cualquier origen en las peticiones del navegador"
+    porque: "cualquier sitio puede llamar a esta API con las credenciales de quien la visita"
+    accion: "enumerar los origenes que de verdad la usan"
+
+  - rule_id: SEC-PY-HASH-DEBIL
+    familia: criptografia
+    severity: media
+    pattern: 'hashlib\.(?:md5|sha1)\s*\('
+    que: "se usa MD5 o SHA-1"
+    porque: "sirven para una huella de archivo, no para contrasenas ni firmas"
+    accion: "para contrasenas, bcrypt o argon2; para integridad, SHA-256"
+
+  - rule_id: SEC-PY-TEMPFILE-INSEGURO
+    familia: archivos
+    severity: baja
+    pattern: 'tempfile\.mktemp\s*\('
+    que: "se elige un nombre de archivo temporal que otro proceso puede ocupar antes"
+    porque: "entre que se elige el nombre y se abre el archivo, alguien mas puede crearlo"
+    accion: "usar tempfile.NamedTemporaryFile o mkstemp"

@@ -63,6 +63,10 @@ WIRING = [
     # ".nexus presente" bloquearia todo repo con NEXUS, incluido el framework.
     ("PreToolUse",       "Edit|Write|MultiEdit|NotebookEdit",      "iniciativa_gate.py",       10),
     ("PostToolUse",      "Edit|MultiEdit",                         "yaml_guard.py",            10),
+    # Avisa, nunca bloquea (P4 de DESIGN_ciclo-vivo-y-equipo, decision del architect): estas
+    # reglas no siguen el flujo del dato, y un guard que bloquea con esa precision se desactiva
+    # en una semana — y entonces no queda ni el aviso.
+    ("PostToolUse",      "Write|Edit|MultiEdit",                   "security_guard.py",        10),
 ]
 
 # Una entry es "nuestra" si su comando referencia CUALQUIER script del WIRING (idempotencia

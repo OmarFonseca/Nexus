@@ -117,3 +117,4 @@ filas:
   B70: {verifica: "nexus/tools/tests/test_gate_state_rules.py"}
   B71: {verifica: "nexus/tools/tests/test_lenguajes.py"}
   B72: {verifica: "nexus/tools/check_manifest.py"}
+  B73: {verifica: "nexus/tools/tests/test_seguridad.py"}

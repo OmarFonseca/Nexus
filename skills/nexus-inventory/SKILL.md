@@ -365,6 +365,16 @@ el mandato determinista de la Capa 1.
   de python-crewai). Cada match con grupo `(?P<name>)` o seguido de `def <nombre>` en las 3
   líneas siguientes es además una sub-unit `HND:<nombre>` (2.5).
 - `generated_patterns` — globs → `generated: true`.
+- **Barrido de seguridad, mecánico y sin modelo**: `python ~/.claude/nexus/tools/seguridad.py
+  <repo_root> --json` aplica `nexus/security_rules/<lenguaje>.yaml` con el mismo motor que las
+  reglas de perfil. Cada acierto va al archivo como `security_hits: [{rule_id, line, severity}]`
+  y el total a `totals.security_hits_by_severity`. **No es un análisis de seguridad**: no sigue
+  el flujo del dato ni sabe si una variable viene de afuera, así que todo lo que produce es una
+  pista de grado INFERIDA que alguien confirma (la garantía completa está en el docstring de la
+  herramienta, y la Fase 8 de `nexus-code-review` es quien sí razona). Cuesta cero tokens: es
+  el mismo recorrido de archivos que ya se hace. Medido el 2026-09-07: 9 aciertos en 117
+  archivos del almacén, 10 en 659 de un asistente y 4 en 190 de un repo de datos — entre ellos
+  una consulta que arma un `DROP TABLE` interpolando el nombre de la tabla.
 - **`language_distribution` no se estima**: `python ~/.claude/nexus/tools/lenguajes.py
   --inventario <ruta>` la calcula de `nexus/lenguajes.yaml`, que es la misma tabla que la app
   usa para la ficha del proyecto. Cuenta archivos de las familias `codigo`, `front` y `datos`;
@@ -559,6 +569,7 @@ files:
     symlink_target: null
     generated: false
     secrets_detected: 0
+    security_hits: [{rule_id, line, severity}]      # `seguridad.py`; pistas INFERIDA, no veredictos
     sub_units: [{kind, identifier, line_start, line_end}]
 detection_effectiveness:
   <rule_id>: {matched: N}
