@@ -1,0 +1,127 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + clientes de modelos de lenguaje (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 2 de DESIGN_entrega-equipo.md
+# (2026-09-07): responde "que modelos usa este repo y desde donde", que es lo primero que
+# pregunta cualquiera de los seis roles al abrir un repo ajeno. Ningun perfil lo modelaba:
+# la llamada al modelo es un efecto externo, no una tabla ni un endpoint.
+#
+# QUE ES LA FUENTE. El modelo, cuando el nombre esta literal en la llamada
+# (`model="gpt-4"`, `modelId="anthropic.claude-3"`): eso es lo que alguien quiere ver.
+# Cuando llega por variable o ambiente, la fuente es el PROVEEDOR (el constructor del
+# cliente) y el modelo queda como plantilla (HIPOTESIS). Las dos van a `external_sources`.
+# Medido sobre openai/openai-python examples (43 .py): 45 clientes, 14 chat.completions,
+# 15 responses, 36 `model=` literal; anthropic-sdk-python examples (29 .py): 39 clientes,
+# 22 messages.create, 31 `model=` literal; pinecone-io/examples (223 archivos, celdas
+# incluidas): 11 OpenAI, 4 Anthropic, 6 messages.create, 5 embeddings, 63 `model=`.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-llm-clients
+language: python
+framework: llm-clients
+status: active
+composition: additive
+last_updated: 2026-09-07T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+  manifest_dependency_names:
+    - openai
+    - anthropic
+    - google-generativeai
+    - google-genai
+    - litellm
+    - vertexai
+    - google-cloud-aiplatform
+    - azure-ai-inference
+    - cohere
+    - mistralai
+  # boto3 no se declara como dependencia del perfil (es toda AWS): Bedrock se confirma por
+  # la firma del cliente. langchain envuelve estos SDK y tiene perfil propio: un repo con
+  # los dos confirma ambos, que es correcto (aditivos, no compiten).
+  signature_patterns:
+    - '^\s*(?:from|import)\s+(?:openai|anthropic|litellm|cohere|mistralai)\b'
+    - '^\s*(?:from|import)\s+google\.(?:genai|generativeai)\b'
+    - '^\s*(?:from|import)\s+(?:vertexai|azure\.ai)\b'
+    - 'boto3\.client\(\s*[''"]bedrock(?:-runtime)?[''"]'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  handler_hint_patterns: []
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+  # El modelo llega por configuracion en la mayoria de los repos serios: el nombre exacto
+  # vive en el despliegue, no en el codigo.
+  dynamic_dispatch_signals:
+    - '\bmodel(?:_name|_id|Id)?\s*=\s*(?!["''])[A-Za-z_]\w*'
+    - 'os\.(?:getenv|environ(?:\.get)?)\(?\s*\[?\s*[''"][A-Z_]*MODEL[A-Z_]*[''"]'
+    - '\bdeployment(?:_name)?\s*='
+    - '\blitellm\.(?:completion|acompletion)\('
+
+# Toda arista es `reads`: el repo consume un servicio externo. `target_section:
+# external_sources` porque el modelo no es una unidad de datos del repo.
+data_rules:
+  # Las llamadas parten el renglon (`create(\n    model="gpt-4",`): el tramo entre el verbo
+  # y el `model=` solo avanza cuando la linea termina en `(` o `,`, igual que las cadenas de
+  # python-pyspark. Se aplica con `nexus/tools/reglas.py` (`re` sobre el archivo entero).
+  scan_extensions: ['.ipynb']
+  lineage_rules:
+    - rule_id: RULE-LIN-LLM-READS-MODEL-LITERAL
+      edge_kind: reads
+      target_section: external_sources
+      # el verbo de cualquiera de los SDK, y el nombre del modelo literal en la misma llamada
+      pattern: '\.(?:chat\.completions\.(?:create|parse|stream)|responses\.(?:create|parse|stream)|messages\.(?:create|stream)|embeddings\.create|images\.generate|generate_content|converse(?:_stream)?|invoke_model(?:_with_response_stream)?)\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,8}?\b(?:model|model_name|modelId|model_id)\s*=\s*[''"](?P<source>[\w.:@/-]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LLM-READS-LITELLM
+      edge_kind: reads
+      target_section: external_sources
+      # litellm nombra el proveedor dentro del modelo: `openai/gpt-4`, `anthropic/claude-3`
+      pattern: 'litellm\.(?:completion|acompletion|embedding|aembedding)\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,6}?\bmodel\s*=\s*[''"](?P<source>[\w.:@/-]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LLM-READS-PROVIDER
+      edge_kind: reads
+      target_section: external_sources
+      # el proveedor, cuando el modelo no esta literal. Es el constructor del cliente: lo que
+      # queda si el nombre del modelo llega por variable (`model=self.model`).
+      pattern: '\b(?P<source>AsyncAzureOpenAI|AzureOpenAI|AsyncOpenAI|OpenAI|AsyncAnthropicBedrock|AnthropicBedrock|AsyncAnthropicVertex|AnthropicVertex|AsyncAnthropic|Anthropic|GenerativeModel|ChatCompletionsClient|CohereClient|Mistral)\('
+      classification_confidence: medium
+    - rule_id: RULE-LIN-LLM-READS-BEDROCK
+      edge_kind: reads
+      target_section: external_sources
+      pattern: 'boto3\.client\(\s*[''"](?P<source>bedrock(?:-runtime)?)[''"]'
+      classification_confidence: medium
+  template_rules:
+    - rule_id: RULE-TPL-LLM-MODEL-VARIABLE
+      placeholder_pattern: '\b(?:model|model_name|modelId|model_id|deployment_name)\s*=\s*(?P<var>(?:self\.)?[A-Za-z_]\w*)\s*[,)\n]'
+      instances_from: >-
+        configuracion del despliegue (variable de ambiente, archivo de settings, argumento del
+        job). El nombre exacto del modelo no vive en el repo: queda HIPOTESIS.
+
+map_hints:
+  cli_patterns: []
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para repos que llaman a modelos de lenguaje con los SDK oficiales (OpenAI, Azure
+  OpenAI, Anthropic, Bedrock, Vertex, Gemini, Azure AI Inference, Cohere, Mistral) o con
+  litellm. No crea unidades ni comandos: cada llamada es una lectura de una fuente externa,
+  el modelo si su nombre esta literal y el proveedor si no. No modela el costo, ni los
+  parametros de la llamada, ni el prompt (eso es EXTRACT sobre el flujo). Las llamadas que
+  hace LangChain, LlamaIndex o CrewAI por dentro no se ven aqui: cada uno tiene su perfil, y
+  un repo que use ambos confirma los dos.

@@ -114,6 +114,13 @@ profiles:
     framework: nosql
     composition: additive
     status: active
+  # 2026-09-07 - Ola 2: lo que cada rol usa detras del nucleo.
+  - profile_id: python-llm-clients
+    file: python-llm-clients.yaml
+    language: python
+    framework: llm-clients
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)

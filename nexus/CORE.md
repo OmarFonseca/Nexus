@@ -1889,7 +1889,7 @@ DataFrames, 2026-09-06) · `python-langchain` (aditivo, grafos, tools y vector s
 extensión: un `.ipynb` se lee por celdas con `nexus/tools/celdas.py`, 2026-09-06) · `python-mcp` (aditivo,
 tools/resources/prompts como endpoints y el servidor como comando, 2026-09-06) · `nosql-vector` (aditivo,
 colecciones, tablas e índices de Mongo/Redis/DynamoDB/Elasticsearch/Pinecone/Weaviate/Milvus/Qdrant/Chroma como
-unidades `collection`, 2026-09-06). Desde `sql`
+unidades `collection`, 2026-09-06) · `python-llm-clients` (aditivo, qué modelo se llama y desde dónde, 2026-09-07). Desde `sql`
 en adelante declaran `state_rules`, `data_rules` u `orm_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
 linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el
