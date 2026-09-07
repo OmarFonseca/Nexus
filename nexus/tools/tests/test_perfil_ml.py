@@ -145,9 +145,13 @@ class TestPerfilMl(unittest.TestCase):
         self.assertEqual(self.lin["RULE-LIN-ML-READS-DATASET"]["target_section"], "external_sources")
 
     def test_L5_entrenamiento_como_comando_y_la_ruta_por_variable(self):
-        self.assertEqual(_n(self.cli["MAP-CLI-ML-ARGPARSE-ENTRY"]["pattern"], TRAIN_PY), 1)
-        self.assertEqual(_n(self.cli["MAP-CLI-ML-ARGPARSE-ENTRY"]["pattern"], HF_PY), 1, "HfArgumentParser tambien")
-        self.assertEqual(self.cli["MAP-CLI-ML-ARGPARSE-ENTRY"]["confidence"], "medium", "un parser en una libreria no es comando: MAP lo confirma")
+        # El parser NO se declara en este perfil: `MAP-CLI-PY-ARGPARSE` del base ya matchea
+        # `ArgumentParser\(`, incluido `HfArgumentParser(`. Declararlo otra vez era duplicar.
+        base = yaml.safe_load(io.open(os.path.join(os.path.dirname(PERFIL), "python.yaml"), encoding="utf-8"))
+        argparse_base = next(r for r in base["map_hints"]["cli_patterns"] if r["rule_id"] == "MAP-CLI-PY-ARGPARSE")
+        self.assertEqual(_n(argparse_base["pattern"], TRAIN_PY), 1)
+        self.assertEqual(_n(argparse_base["pattern"], HF_PY), 1, "HfArgumentParser cae dentro de ArgumentParser(")
+        self.assertNotIn("MAP-CLI-ML-ARGPARSE-ENTRY", self.cli, "no duplicar lo que el perfil base ya cubre")
         self.assertEqual([m.group("var") for m in re.finditer(self.tpl["placeholder_pattern"], HF_PY, re.M)], ["args.output_dir"])
         senales = self.p["discover_hints"]["dynamic_dispatch_signals"]
         self.assertEqual(sum(_n(s, HF_PY) for s in senales), 2, "save_pretrained y from_pretrained con args.*: la ruta del artefacto no vive en el repo")
@@ -159,7 +163,7 @@ class TestPerfilMl(unittest.TestCase):
         for tabla in (self.st, self.lin):
             for rid, r in tabla.items():
                 self.assertEqual(_n(r["pattern"], SIN_ML_PY), 0, "%s dispara sobre pandas y open()" % rid)
-        self.assertEqual(_n(self.cli["MAP-CLI-ML-ARGPARSE-ENTRY"]["pattern"], SIN_ML_PY), 0)
+        self.assertEqual(_n(self.cli["MAP-CLI-ML-HYDRA"]["pattern"], SIN_ML_PY), 0)
 
     @unittest.skipUnless(all(os.path.isdir(b) for b in BANCOS.values()), "bancos de ML no clonados")
     def test_L7_conteos_de_referencia_sobre_los_bancos(self):
@@ -185,7 +189,7 @@ class TestPerfilMl(unittest.TestCase):
         self.assertEqual(n(self.lin["RULE-LIN-ML-READS-HUB"]["pattern"], ml), 4)
         self.assertEqual(n(self.lin["RULE-LIN-ML-READS-DATASET"]["pattern"], ml), 2)
         self.assertEqual(n(self.lin["RULE-LIN-ML-READS-DATASET"]["pattern"], hf), 11, "17 con los formatos genericos incluidos")
-        self.assertEqual(n(self.cli["MAP-CLI-ML-ARGPARSE-ENTRY"]["pattern"], ml), 17)
+        self.assertEqual(n(self.cli["MAP-CLI-ML-HYDRA"]["pattern"], ml), 0, "mlflow examples no usa hydra; el parser lo cuenta el perfil base")
         self.assertEqual(n(self.tpl["placeholder_pattern"], hf), 70)
 
 

@@ -137,15 +137,11 @@ data_rules:
         del artefacto no vive en el repo: queda HIPOTESIS.
 
 map_hints:
-  # Un entrenamiento es un comando de linea: se lanza con argumentos y termina.
+  # Un entrenamiento es un comando de linea: se lanza con argumentos y termina. El parser NO
+  # se declara aca: `MAP-CLI-PY-ARGPARSE` del perfil base ya matchea `ArgumentParser\(`, y eso
+  # incluye `HfArgumentParser(` de transformers (medido en la corrida del 2026-09-07 sobre
+  # mlflow examples: MAP uso la regla del base, la de este perfil no aportaba nada).
   cli_patterns:
-    - rule_id: MAP-CLI-ML-ARGPARSE-ENTRY
-      pattern: '(?:argparse\.ArgumentParser|HfArgumentParser)\('
-      confidence: medium
-      notes: >-
-        Entrypoint de entrenamiento o inferencia. Solo es comando si el archivo ademas tiene
-        `if __name__ == "__main__"` o esta declarado en `[project.scripts]`: un parser dentro
-        de una libreria de utilidades no lo es. MAP lo confirma con el inventario.
     - rule_id: MAP-CLI-ML-HYDRA
       pattern: '@hydra\.main\('
       confidence: high
