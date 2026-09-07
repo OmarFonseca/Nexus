@@ -1,0 +1,126 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + AutoGen, Semantic Kernel y DSPy (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 2 de DESIGN_entrega-equipo.md
+# (2026-09-07): los tres frameworks de agentes que no son CrewAI ni LangGraph. Mismo modelo
+# que `python-crewai`: el agente y la funcion registrada son handlers, el equipo o el kernel
+# es el comando.
+# Medido el 2026-09-07 sobre microsoft/autogen python/samples (62 .py): 47 con firma de
+# autogen 0.4, 13 AssistantAgent, 4 UserProxyAgent, 4 GroupChat, 3 equipos, 6 `run(task=`;
+# microsoft/semantic-kernel python/samples (385 archivos): 342 con firma, 181
+# `@kernel_function`, 136 `Kernel(`, 98 `kernel.invoke`, 90 ChatCompletionAgent, 280
+# `add_plugin|add_service`; stanfordnlp/dspy docs (25 archivos): 22 con firma, 36 modulos,
+# 38 predictores, 18 `dspy.LM(`, 20 `.compile(`.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-agents-otros
+language: python
+framework: agents-otros
+status: active
+composition: additive
+last_updated: 2026-09-07T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+  manifest_dependency_names:
+    - pyautogen
+    - autogen-agentchat
+    - autogen-core
+    - autogen-ext
+    - semantic-kernel
+    - dspy
+    - dspy-ai
+  # AutoGen tiene dos APIs vivas: 0.2 (`autogen`) y 0.4 (`autogen_agentchat`, `autogen_core`).
+  # Las dos son firma: un repo puede estar en cualquiera de las dos y no se elige por el
+  # equipo, se elige por lo que el repo importa.
+  signature_patterns:
+    - '^\s*(?:from|import)\s+autogen(?:_agentchat|_core|_ext)?\b'
+    - '^\s*(?:from|import)\s+semantic_kernel\b'
+    - '^\s*(?:from|import)\s+dspy\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # El agente, la funcion que el modelo puede llamar y el modulo de DSPy son las piezas que
+  # el framework invoca por nombre. `name=` suele caer uno o dos renglones despues del
+  # constructor (medido: 13 AssistantAgent y solo 1 con `name=` en la misma linea).
+  handler_hint_patterns:
+    - '\b(?:AssistantAgent|ConversableAgent|UserProxyAgent|CodeExecutorAgent|SocietyOfMindAgent|ChatCompletionAgent|AzureAIAgent|OpenAIAssistantAgent)\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,6}?name\s*=\s*[''"](?P<name>[^''"\n]+)[''"]'
+    - '^\s*@kernel_function\b'
+    - '@\w+\.register_for_(?:llm|execution)\('
+    - '\bregister_function\(\s*(?P<name2>\w+)'
+    - '^\s*class\s+(?P<name3>\w+)\s*\(\s*dspy\.(?:Module|Signature|Program)\s*\)'
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+  # Quien hace que se decide en runtime: el plugin que se agrega al kernel, la funcion que
+  # elige al siguiente hablante, el programa que DSPy compila con ejemplos.
+  dynamic_dispatch_signals:
+    - '\.add_(?:plugin|service|function)\('
+    - '\bregister_function\('
+    - '\bselector_func\s*=|\bspeaker_selection_method\s*='
+    - '\.compile\(\s*(?:student|program)?\s*='
+    - '\bdspy\.(?:configure|settings\.configure)\('
+    - '\bmax_(?:turns|round|consecutive_auto_reply)\s*='
+
+data_rules:
+  scan_extensions: ['.ipynb']
+  lineage_rules:
+    - rule_id: RULE-LIN-DSPY-READS-LM
+      edge_kind: reads
+      target_section: external_sources
+      # dspy nombra proveedor y modelo juntos: `dspy.LM("openai/gpt-4o-mini")`
+      pattern: '\bdspy\.LM\(\s*[''"](?P<source>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-DSPY-READS-RETRIEVE
+      edge_kind: reads
+      target_section: external_sources
+      pattern: '\bdspy\.(?:ColBERTv2|Retrieve)\([^\n]*?url\s*=\s*[''"](?P<source>https?://[^''"\n]+)[''"]'
+      classification_confidence: medium
+
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-AGENTS-TEAM
+      pattern: '\b(?:GroupChat|GroupChatManager|RoundRobinGroupChat|SelectorGroupChat|Swarm|MagenticOneGroupChat)\('
+      confidence: high
+      notes: >-
+        El equipo es el comando: se dispara con `initiate_chat(` (AutoGen 0.2) o
+        `run(task=` / `run_stream(task=` (0.4), y sus agentes son los handlers. Un archivo
+        con agentes y sin equipo tiene un solo agente como punto de entrada.
+    - rule_id: MAP-CLI-AGENTS-KERNEL
+      pattern: '\bKernel\('
+      confidence: medium
+      notes: >-
+        El kernel de Semantic Kernel orquesta plugins y servicios; se ejecuta con
+        `kernel.invoke(` o `invoke_prompt(`. Es comando solo si el archivo lo construye y lo
+        invoca: un kernel recibido por parametro es una dependencia, no un punto de entrada.
+    - rule_id: MAP-CLI-DSPY-PROGRAM
+      pattern: '^\s*class\s+(?P<name>\w+)\s*\(\s*dspy\.(?:Module|Program)\s*\)'
+      confidence: medium
+      notes: >-
+        Un modulo de DSPy es a la vez unidad y punto de entrada: se llama como funcion y se
+        optimiza con `.compile(`. MAP lo lista como comando cuando nada mas lo compone.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para AutoGen (0.2 y 0.4), Semantic Kernel y DSPy. Agentes con nombre, funciones
+  registradas (`@kernel_function`, `register_function`) y modulos de DSPy son handlers; el
+  equipo, el kernel y el programa de DSPy son comandos; `dspy.LM(` declara el modelo como
+  fuente externa. No crea unidades de datos: lo que un agente lea o escriba lo cubren los
+  demas perfiles. No modela el `Kernel` recibido por parametro (es dependencia, no entrada),
+  ni los optimizadores de DSPy, ni el estado del chat. CrewAI, LangGraph y MCP tienen perfil
+  propio; las llamadas directas a los SDK de modelos, `python-llm-clients`.

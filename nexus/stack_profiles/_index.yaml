@@ -139,6 +139,12 @@ profiles:
     framework: llamaindex
     composition: additive
     status: active
+  - profile_id: python-agents-otros
+    file: python-agents-otros.yaml
+    language: python
+    framework: agents-otros
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
