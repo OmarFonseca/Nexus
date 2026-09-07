@@ -133,6 +133,12 @@ profiles:
     framework: ml
     composition: additive
     status: active
+  - profile_id: python-llamaindex
+    file: python-llamaindex.yaml
+    language: python
+    framework: llamaindex
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)

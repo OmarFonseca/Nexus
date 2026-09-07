@@ -413,6 +413,7 @@ universal — ambos son de primera clase.
 | `python-langchain` | python | langchain | additive | `pyproject.toml` / `requirements.txt` con `langchain*` o `langgraph`, o `langgraph.json` (2026-09-06, Ola 1) |
 | `notebooks` | notebook | null | base | ninguno: presencia de `.ipynb` (`min_files: 1`); se lee por celdas con `nexus/tools/celdas.py` (2026-09-06, Ola 1) |
 | `python-mcp` | python | mcp | additive | `pyproject.toml` / `requirements.txt` con `mcp` o `fastmcp` (2026-09-06, Ola 1) |
+| `python-llamaindex` | python | llamaindex | additive | dependencia `llama-index` o `llama-index-core` (2026-09-07, Ola 2) |
 | `python-ml` | python | ml | additive | dependencia `scikit-learn`/`torch`/`tensorflow`/`transformers`/`mlflow`/`optuna`/`xgboost`/`lightgbm` (2026-09-07, Ola 2) |
 | `python-kafka` | python | kafka | additive | dependencia `kafka-python`/`confluent-kafka`/`aiokafka`/`pika`/`faststream` (2026-09-07, Ola 2) |
 | `python-llm-clients` | python | llm-clients | additive | dependencia `openai`/`anthropic`/`google-genai`/`litellm`/`vertexai`/`azure-ai-inference`, o firma `boto3.client("bedrock-runtime")` (2026-09-07, Ola 2) |

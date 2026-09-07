@@ -1891,7 +1891,8 @@ tools/resources/prompts como endpoints y el servidor como comando, 2026-09-06) �
 colecciones, tablas e índices de Mongo/Redis/DynamoDB/Elasticsearch/Pinecone/Weaviate/Milvus/Qdrant/Chroma como
 unidades `collection`, 2026-09-06) · `python-llm-clients` (aditivo, qué modelo se llama y desde dónde, 2026-09-07) ·
 `python-kafka` (aditivo, topics y colas como unidades, el consumidor como worker, 2026-09-07) ·
-`python-ml` (aditivo, el modelo entrenado como unidad `model` y el entrenamiento como comando, 2026-09-07). Desde `sql`
+`python-ml` (aditivo, el modelo entrenado como unidad `model` y el entrenamiento como comando, 2026-09-07) ·
+`python-llamaindex` (aditivo, índices, workflows y tools, 2026-09-07). Desde `sql`
 en adelante declaran `state_rules`, `data_rules` u `orm_rules` (`profile_schema_version: 3`): son los que hacen que una tabla y su
 linaje sean unidades del framework y no archivos. El registry es extensible: agregar
 soporte para un stack nuevo es escribir un archivo de perfil, revisado y aprobado por el

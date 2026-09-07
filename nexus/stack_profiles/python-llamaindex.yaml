@@ -1,0 +1,139 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + LlamaIndex (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 2 de DESIGN_entrega-equipo.md
+# (2026-09-07): el otro framework de RAG que usan los roles de IA, junto a LangChain. Mismo
+# esquema que `python-langchain`: el indice con nombre es una unidad `collection`, cargarlo
+# escribe y consultarlo lee, y el acceso se resuelve por la variable que guarda el indice.
+# Medido sobre run-llama/llama_index docs/examples (677 archivos, 674 notebooks leidos por
+# celdas con `nexus/tools/celdas.py`): 347 `VectorStoreIndex.from_documents(`, 65
+# `from_vector_store(`, 618 `as_query_engine(`, 235 `as_retriever(`, 248
+# `SimpleDirectoryReader("ruta")`, 49 `collection_name=`, 34 `index_name=`, 87 tools,
+# 37 workflows con 120 `@step`.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-llamaindex
+language: python
+framework: llamaindex
+status: active
+composition: additive
+last_updated: 2026-09-07T00:00:00Z
+
+detection:
+  manifest_files:
+    - pyproject.toml
+    - requirements.txt
+    - Pipfile
+  manifest_dependency_names:
+    - llama-index
+    - llama-index-core
+    - llama-index-legacy
+  signature_patterns:
+    - '^\s*(?:from|import)\s+llama_index\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # Un tool y un paso de workflow son handlers: los invoca el agente o el motor de eventos.
+  handler_hint_patterns:
+    - 'FunctionTool\.from_defaults\(\s*(?:fn|async_fn)\s*=\s*(?P<name>\w+)'
+    - '^\s*@step\b'
+    - '^\s*(?:async\s+)?def\s+\w+\s*\([^)\n]*\bev\s*:\s*\w*Event'
+  # El indice con nombre persiste fuera del proceso. Solo cuando la clase es un vector store
+  # de LlamaIndex: `collection_name=` a secas lo cubre `nosql-vector` para el cliente crudo, y
+  # MAP deduplica por data_unit_id normalizado (4b.1) si los dos perfiles lo ven.
+  state_rules:
+    - rule_id: RULE-ST-LLAMAINDEX-STORE
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\w*(?:VectorStore|DocumentStore|IndexStore|GraphStore)\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,6}?(?:collection_name|index_name|table_name)\s*=\s*[''"](?P<name>[^''"\n]+)[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - pyproject.toml
+    - requirements.txt
+  # El modelo y el embebedor son globales (`Settings.llm = ...`): quien lee un flujo no ve
+  # de donde salen. El directorio de datos y el de persistencia suelen llegar por variable.
+  dynamic_dispatch_signals:
+    - 'Settings\.(?:llm|embed_model|node_parser|chunk_size)\s*='
+    - 'SimpleDirectoryReader\(\s*(?!["''])[A-Za-z_]'
+    - '\.persist\(\s*(?:persist_dir\s*=\s*)?(?!["''])[A-Za-z_]'
+    - '(?:collection_name|index_name)\s*=\s*(?!["''])[A-Za-z_]'
+    - '\.as_query_engine\([^)\n]*\bllm\s*='
+
+data_rules:
+  scan_extensions: ['.ipynb']
+  lineage_rules:
+    - rule_id: RULE-LIN-LLAMAINDEX-READS-DIR
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: 'SimpleDirectoryReader\(\s*(?:input_dir\s*=\s*)?[''"](?P<source>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LLAMAINDEX-READS-STORAGE
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: 'StorageContext\.from_defaults\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,4}?persist_dir\s*=\s*[''"](?P<source>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LLAMAINDEX-WRITES-PERSIST
+      edge_kind: writes
+      target_section: storage_locations
+      pattern: '\.persist\(\s*(?:persist_dir\s*=\s*)?[''"](?P<target>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-LLAMAINDEX-WRITES-STORE
+      edge_kind: writes
+      # from_documents con el store nombrado en la misma llamada
+      pattern: '\w*Index\.from_documents\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,8}?(?:collection_name|index_name)\s*=\s*[''"](?P<target>[^''"\n]+)[''"]'
+      classification_confidence: medium
+  # El caso comun: `index = VectorStoreIndex.from_documents(docs)` y despues
+  # `index.as_query_engine()`. El indice no tiene nombre propio: la unidad es la variable, y
+  # eso ya alcanza para responder "quien carga y quien consulta este indice".
+  orm_rules:
+    entity_table:
+      - rule_id: RULE-ORM-ENT-LLAMAINDEX-INDEX
+        pattern: '(?P<entity>\w+)\s*=\s*\w*Index\.from_(?:documents|vector_store|defaults)\(|(?P<entity2>\w+)\s*=\s*load_index_from_storage\('
+        default_table: entity_name
+    repository_entity: []
+    access:
+      # `(?<![\w.])`: el receptor tiene que ser una variable raiz. Sin eso,
+      # `sys.path.insert(0, ...)` contaba como escritura de un indice (medido en chat_langchain).
+      - rule_id: RULE-ORM-W-LLAMAINDEX
+        edge_kind: writes
+        pattern: '(?<![\w.])(?P<entity>\w+)\.(?:insert|insert_nodes|refresh_ref_docs|delete_ref_doc|persist)\('
+      - rule_id: RULE-ORM-R-LLAMAINDEX
+        edge_kind: reads
+        pattern: '(?P<entity>\w+)\.(?:as_query_engine|as_retriever|as_chat_engine|retrieve|aretrieve)\('
+
+map_hints:
+  cli_patterns:
+    - rule_id: MAP-CLI-LLAMAINDEX-WORKFLOW
+      pattern: '^\s*class\s+(?P<name>\w+)\s*\(\s*Workflow\s*\)'
+      confidence: high
+      notes: >-
+        Un Workflow de LlamaIndex es el comando: `@step` marca sus pasos y los eventos los
+        encadenan. Se ejecuta con `.run(`.
+    - rule_id: MAP-CLI-LLAMAINDEX-AGENT
+      pattern: '\b(?:ReActAgent|FunctionAgent|AgentRunner|AgentWorkflow|OpenAIAgent)\s*(?:\.from_tools)?\('
+      confidence: medium
+      notes: >-
+        Un agente con tools es un punto de entrada; sus tools son los handlers. Si el mismo
+        archivo ya declaro un Workflow, el agente es un paso suyo, no un comando aparte.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para LlamaIndex. Indices con nombre como unidades `collection`; cargar documentos y
+  persistir escriben, consultar y recuperar leen; el directorio de datos y el de persistencia
+  son ubicaciones de almacenamiento; workflows y agentes son comandos; tools y `@step` son
+  handlers. Cuando el indice no tiene nombre (el caso comun: `index = VectorStoreIndex.
+  from_documents(docs)`), la unidad es la variable y el linaje sigue resolviendo. No modela el
+  modelo de lenguaje ni el embebedor (`Settings.llm`, perfil `python-llm-clients`), ni el
+  cliente crudo del vector store (`nosql-vector`), ni los ingest pipelines con cache.
+  LangChain tiene perfil propio; un repo con los dos confirma ambos.
