@@ -73,6 +73,9 @@ objective_check:
   - rule: stack_profile_resolution_recorded
     check: "inventory.yaml#stack_profiles_applied present (lista de profile_ids o [] en modo unknown_stack)"
     severity_if_fail: important
+  - rule: state_rules_applied_if_declared
+    check: "si algun perfil de stack_profiles_applied declara `inventory_rules.state_rules`, el conteo de `defines_data_units` del inventario DEBE coincidir con el de `python ~/.claude/nexus/tools/reglas.py <profile_id> <repo_root> --seccion state --json` (mismo motor, mismas reglas); 0 solo se acepta si la herramienta tambien da 0, y entonces se transcribe en la Tarjeta. Es el gate simetrico al `data_units_from_rules_only` de MAP y cierra el eslabon que faltaba de la cadena perfil -> inventory -> map (B39): MAP 4b.1 TOMA las unidades de aqui, asi que un inventario sin `defines_data_units` deja al mapa sin datos y en silencio. Medido el 2026-09-07 sobre mlflow examples con `python-ml` activo: 0 escritas contra 10 detectables, y ni la bitacora ni ningun check lo dijeron"
+    severity_if_fail: critical
   - rule: artifact_core_version_current
     check: "inventory.yaml#nexus_core_version == el nexus_core_version de este SKILL.md (el artefacto no quedó en un schema viejo)"
     severity_if_fail: important
@@ -374,7 +377,9 @@ el mandato determinista de la Capa 1.
   del archivo sin extensión, para stacks donde la unidad se nombra por su archivo (dbt). Se registra
   **normalizado**
   (sin corchetes ni acentos graves, espacios colapsados, sin distinguir mayúsculas) y prefijo
-  `DATA:`. `state_kind: procedure|function` además asigna `kind: handler` al archivo (está en el
+  `DATA:`. **Este paso no es opcional y se verifica**: `reglas.py <profile_id> <repo_root>
+  --seccion state --json` da el conteo que el inventario tiene que igualar
+  (`state_rules_applied_if_declared` del `objective_check`). `state_kind: procedure|function` además asigna `kind: handler` al archivo (está en el
   enum §21.1); `table|view|materialized_view|scheduled_event|model` NO cambian el `kind` del
   archivo, que sigue siendo `file`: el enum no tiene valor para ellas y **eso se declara, no se
   fuerza** (ver `operational_map.contract.md` §5b). `scd2: true` solo si matchea `scd2_markers` y

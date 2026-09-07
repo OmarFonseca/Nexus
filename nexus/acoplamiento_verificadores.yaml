@@ -114,3 +114,4 @@ filas:
   B67: {verifica: "nexus/tools/tests/test_consulta_gate.py"}
   B68: {verifica: "nexus/tools/tests/test_celdas.py + test_perfil_notebooks.py"}
   B69: {verifica: "nexus/tools/tests/test_reglas.py"}
+  B70: {verifica: "nexus/tools/tests/test_gate_state_rules.py"}
