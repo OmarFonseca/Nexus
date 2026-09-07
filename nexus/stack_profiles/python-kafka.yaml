@@ -1,0 +1,159 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + Kafka y colas de mensajes (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 2 de DESIGN_entrega-equipo.md
+# (2026-09-07): el rol Big Data Engineer y el Agent Engineer mueven datos por topics y
+# colas, y para NEXUS eran invisibles: un consumer que corre para siempre no era un comando
+# y un topic no era una unidad.
+#
+# QUE ES UNA UNIDAD. El topic o la cola, cuando su nombre esta LITERAL. Medido sobre
+# confluentinc/confluent-kafka-python examples (38 .py) y pika examples (34 .py): 21
+# `produce(`, 17 `subscribe(`, 24 `basic_publish(`, 24 `queue_declare(` — y solo 4 traen el
+# nombre literal: el resto llega por `args.topic` o por una constante. Ese es el caso comun
+# y no se inventa: la unidad no se crea, la senal de dispatch lo dice y el acceso se
+# atribuye por la VARIABLE que guarda el productor o el consumidor (orm_rules, MAP 4b.2b).
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-kafka
+language: python
+framework: kafka
+status: active
+composition: additive
+last_updated: 2026-09-07T00:00:00Z
+
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+  manifest_dependency_names:
+    - kafka-python
+    - kafka-python-ng
+    - confluent-kafka
+    - aiokafka
+    - pika
+    - faststream
+    - aio-pika
+  signature_patterns:
+    - '^\s*(?:from|import)\s+(?:kafka|confluent_kafka|aiokafka|pika|aio_pika|faststream)\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # El callback que procesa cada mensaje es un handler: lo invoca la libreria, no el flujo.
+  handler_hint_patterns:
+    - 'basic_consume\([^\n]*?(?:on_message_callback|callback)\s*=\s*(?P<name>\w+)'
+    - '^\s*(?:async\s+)?def\s+(?P<name>\w*(?:on_message|on_delivery|delivery_report|delivery_callback|consume_callback|handle_message)\w*)\s*\('
+    - '@(?:broker|app|router)\.subscriber\('
+  # Topic o cola con nombre literal. `queue_declare('')` (cola anonima de RabbitMQ) no
+  # produce unidad: el nombre lo asigna el broker en runtime (2 casos en el banco de pika).
+  state_rules:
+    - rule_id: RULE-ST-KAFKA-TOPIC
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\.(?:produce|send)\(\s*(?:topic\s*=\s*)?[''"](?P<name>[\w.-]+)[''"]|\.subscribe\(\s*\[\s*[''"](?P<name2>[\w.-]+)[''"]|KafkaConsumer\(\s*[''"](?P<name3>[\w.-]+)[''"]'
+    - rule_id: RULE-ST-AMQP-QUEUE
+      state_kind: collection
+      classification_confidence: high
+      pattern: '\.queue_declare\(\s*(?:queue\s*=\s*)?[''"](?P<name>[\w.-]+)[''"]|\.basic_consume\(\s*(?:queue\s*=\s*)?[''"](?P<name2>[\w.-]+)[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+  # El caso comun: el topic llega por argumento del job o por constante. La unidad existe en
+  # el despliegue, no en el repo.
+  dynamic_dispatch_signals:
+    - '\.(?:produce|send)\(\s*(?:topic\s*=\s*)?[A-Za-z_][\w.]*\s*[,)]'
+    - '\.subscribe\(\s*\[?\s*[A-Za-z_][\w.]*\s*[\],)]'
+    - '\.(?:queue_declare|basic_consume|basic_publish)\([^\n]*?(?:queue|routing_key)\s*=\s*[A-Za-z_][\w.]*'
+    - 'group\.id|group_id\s*='
+    - 'bootstrap\.servers|bootstrap_servers\s*='
+
+data_rules:
+  scan_extensions: ['.ipynb']
+  # Aristas directas: la llamada nombra el topic o la cola.
+  lineage_rules:
+    - rule_id: RULE-LIN-KAFKA-WRITES
+      edge_kind: writes
+      pattern: '\.(?:produce|send)\(\s*(?:topic\s*=\s*)?[''"](?P<target>[\w.-]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-KAFKA-READS
+      edge_kind: reads
+      pattern: '\.subscribe\(\s*\[\s*[''"](?P<source>[\w.-]+)[''"]|KafkaConsumer\(\s*[''"](?P<source2>[\w.-]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-AMQP-WRITES
+      edge_kind: writes
+      pattern: '\.basic_publish\([^\n]*?(?:(?:[\\(,][ \t]*\n|\n(?=[ \t]*[\w"'']))[^\n]*?){0,6}?routing_key\s*=\s*[''"](?P<target>[\w.-]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-AMQP-READS
+      edge_kind: reads
+      pattern: '\.basic_consume\(\s*(?:queue\s*=\s*)?[''"](?P<source>[\w.-]+)[''"]'
+      classification_confidence: high
+  # Aristas por variable: `producer = Producer(...)` y despues `producer.produce(topic, ...)`.
+  # Sin el nombre del topic la arista no dice a QUE escribe, pero si dice QUIEN lo hace, y
+  # eso es lo que MAP necesita para el flujo. La unidad destino la resuelve 4b.2b o se
+  # descarta contando (`orm_sin_resolver`).
+  orm_rules:
+    entity_table:
+      - rule_id: RULE-ORM-ENT-KAFKA-PRODUCER
+        pattern: '(?P<entity>\w+)\s*=\s*(?:await\s+)?(?:Serializing)?(?:Kafka|AIOKafka)?Producer\('
+        default_table: entity_name
+      - rule_id: RULE-ORM-ENT-KAFKA-CONSUMER
+        pattern: '(?P<entity>\w+)\s*=\s*(?:await\s+)?(?:Deserializing)?(?:Kafka|AIOKafka)?Consumer\('
+        default_table: entity_name
+      - rule_id: RULE-ORM-ENT-AMQP-CHANNEL
+        pattern: '(?P<entity>\w+)\s*=\s*(?:await\s+)?\w+\.channel\('
+        default_table: entity_name
+    repository_entity: []
+    access:
+      # `.send(` a secas es de cualquier websocket o socket: 5 falsos en openai_sdk
+      # (`connection.send({...})`) y 7 en anthropic_sdk (`beta.sessions.events.send(id, ...)`).
+      # Para esa rama se exige un topic como primer argumento Y que el receptor sea una
+      # variable raiz, no el final de una cadena de atributos. Perdida declarada:
+      # `self.producer.send(topic, v)` no cuenta por esa rama; lo cubre `produce(` o la
+      # entidad resuelta por entity_table.
+      - rule_id: RULE-ORM-W-KAFKA
+        edge_kind: writes
+        pattern: '(?P<entity>\w+)\.(?:produce|send_and_wait|basic_publish)\(|(?<![\w.])(?P<entity2>[A-Za-z_]\w*)\.send\(\s*(?:[''"][\w.-]+[''"]|[A-Za-z_][\w.]*)\s*,'
+      - rule_id: RULE-ORM-R-KAFKA
+        edge_kind: reads
+        pattern: '(?P<entity>\w+)\.(?:subscribe|consume|basic_consume|getone|getmany)\('
+
+map_hints:
+  cli_patterns: []
+  # Un consumidor no termina: es un worker. `while True:` con `poll(` dentro, o el
+  # `start_consuming()` de pika, o el decorador de faststream.
+  worker_patterns:
+    - rule_id: MAP-WRK-KAFKA-POLL-LOOP
+      pattern: 'while\s+[^\n:]+:[^\n]*(?:\n[^\n]*){0,12}?\.poll\('
+      confidence: high
+      notes: >-
+        Bucle de consumo de Kafka: el proceso queda corriendo hasta que lo matan. El topic
+        sale de `subscribe(` unas lineas antes; si llega por argumento, queda HIPOTESIS.
+    - rule_id: MAP-WRK-AMQP-START-CONSUMING
+      pattern: '\.start_consuming\(\)'
+      confidence: high
+      notes: Consumidor de RabbitMQ; bloquea el proceso. Su cola sale de `basic_consume(`.
+    - rule_id: MAP-WRK-FASTSTREAM-SUBSCRIBER
+      pattern: '@(?:broker|app|router)\.subscriber\(\s*[''"]?(?P<name>[\w.-]*)'
+      confidence: high
+      notes: FastStream declara el consumidor con un decorador; el argumento es el topic o la cola.
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para Kafka (kafka-python, confluent-kafka, aiokafka, faststream) y AMQP (pika,
+  aio-pika). Topics y colas con nombre literal son unidades `collection`; producir escribe y
+  consumir lee; el bucle de consumo es un comando `worker`. El nombre que llega por argumento
+  o constante NO se inventa: queda como senal de dispatch y la arista se atribuye por la
+  variable del productor o consumidor. No modela el esquema de los mensajes (Avro, Protobuf:
+  el Schema Registry vive fuera del repo), ni el particionado, ni Kafka Streams, ni las
+  colas de Celery o Redis (perfil `nosql-vector` para Redis).

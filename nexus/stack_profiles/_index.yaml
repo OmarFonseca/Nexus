@@ -121,6 +121,12 @@ profiles:
     framework: llm-clients
     composition: additive
     status: active
+  - profile_id: python-kafka
+    file: python-kafka.yaml
+    language: python
+    framework: kafka
+    composition: additive
+    status: active
 
 # ============================================================================
 # Familias que NEXUS RECONOCE y NO sabe modelar (2026-08-29)
