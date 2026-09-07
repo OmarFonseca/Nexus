@@ -135,6 +135,26 @@ skills:
     metricas: {disparos: no_computable, hallazgo: findings por dimension}
     estado: activa
 
+  - id: nexus-security
+    tipo: pipeline
+    capa: "2-rev"
+    runtime_mode: read_only
+    puertas: [revisar]
+    titulo: Riesgos de seguridad del sistema
+    proposito: cruza puntos de entrada, caminos, validadores y unidades de datos del MAPA para
+      encontrar por donde entra algo peligroso y hasta donde llega; no relee el repositorio
+    requiere:
+      - {artefacto: operational_map, condicion: "comandos > 0", si_falta: bloquea, producido_por: nexus-map}
+    produce:
+      - {artefacto: security_report, patron: ".nexus/security_reports/<ISO>_security.yaml"}
+    divergencia_invocacion: "ninguna: el halt `sin_mapa` chequea el artefacto, no el nombre de la skill"
+    solapes:
+      - {con: nexus-code-review, donde: "Fase 8 OWASP", resolucion: "materia distinta — code-review LEE el codigo de un cambio; security RAZONA sobre el grafo y no abre archivos"}
+      - {con: nexus-inventory, donde: "security_rules mecanicas", resolucion: "capas complementarias — el barrido da la forma sintactica, esta skill dice si es alcanzable desde afuera"}
+      - {con: nexus-audit, donde: "reviewer con severidad sobre el conocimiento", resolucion: "audit clasifica problemas del CONOCIMIENTO; security pregunta por el riesgo del SISTEMA modelado"}
+    metricas: {disparos: no_computable, hallazgo: riesgos por severidad y descartados en revision}
+    estado: activa
+
   - id: nexus-registry
     tipo: pipeline
     capa: "2"

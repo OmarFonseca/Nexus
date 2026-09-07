@@ -634,15 +634,15 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   NEXUS_diagrama_flujo.html # diagrama de flujo estático (capas + skills), generado desde el inventario
   tools/gen_skill_diagram.py# generador del diagrama; nexus-health audita su frescura (firma embebida)
 
-~/.claude/skills/nexus-*/   # 33 SKILL.md bajo el prefijo `nexus-*`: 28 canonical (10 pipeline
+~/.claude/skills/nexus-*/   # 34 SKILL.md bajo el prefijo `nexus-*`: 29 canonical (11 pipeline
                             # + 18 Capa K) + alias `nexus` + 4 companion con prefijo (anclaje,
                             # explorar, create-skills, create-agents).
                             # DESGLOSE COMPLETO (los conteos difieren por SCOPE, no por drift):
-                            #   35 dirs en skills/ = 35 SKILL.md en disco
-                            #   -2 companions §16.3 SIN prefijo nexus- (atlas, las-4) = 33 ← este glob
-                            #   -1 alias `nexus` sin fila propia (vive en entrypoint.alias) = 33 filas
+                            #   36 dirs en skills/ = 36 SKILL.md en disco
+                            #   -2 companions §16.3 SIN prefijo nexus- (atlas, las-4) = 34 ← este glob
+                            #   -1 alias `nexus` sin fila propia (vive en entrypoint.alias) = 34 filas
                             #      en nexus/skills.yaml, que verifica check_manifest P1
-                            #   27 canonical = las que declaran nexus_core_version; las otras 7 son
+                            #   28 canonical = las que declaran nexus_core_version; las otras 8 son
                             #      companions §16.3, exentas de contrato por diseño
 ```
 
@@ -1622,6 +1622,7 @@ skill canonical; la guía dice cómo se construye cualquiera de ellas.
 | `nexus-extract` | executor | 2 | cognitive | map | comportamiento por flujo |
 | `nexus-registry` | executor | 2 | cognitive | extract, audit | congela reglas (dormant default) |
 | `nexus-audit` | reviewer | 2-rev | read_only | extract | coherencia, riesgo, deuda, fragilidad, drift (reviewer_pass: target dinámico) |
+| `nexus-security` | reviewer | 2-rev | read_only | map | por dónde entra algo peligroso y hasta dónde llega, sobre el grafo |
 | `nexus-sentinel` | executor | 3 | governance | inventory | drift + motor de re-sincronización |
 | `nexus-entrypoint` | gateway | 3 | read_only | — | puerta — estado + map-centric + ruteo |
 | `nexus-health` | meta | meta | read_only | — | salud + universalidad del framework |

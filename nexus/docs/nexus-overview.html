@@ -1830,6 +1830,10 @@ python ~/.claude/nexus/tools/check_wiring.py     <i># debe dar VERDE</i>
   </div>
   <p><em>En paralelo, <code>/nexus-bugs</code> lleva la máquina de estados del defecto sobre <code>docs/bugs/</code> (reportado, replicado, diagnosticado, corregido, desplegado, cerrado) con un script que bloquea las transiciones sin evidencia. Y si hay muchos hallazgos, <code>/nexus-rpe</code> los ordena por dependencias para que ninguno invalide el trabajo de otro.</em></p>
 
+  <h4>Seguridad: dos capas, una gratis y otra que razona</h4>
+  <p>La primera corre sola dentro de <code>/nexus-inventory</code> y <strong>no cuesta un token</strong>: un barrido de patrones por lenguaje (consulta armada pegando texto, <code>eval</code> sobre un dato, credencial escrita en el código, <code>shell=True</code>) que deja cada acierto con su archivo y su línea. También avisa al escribir, sin bloquear: quien escribe decide.</p>
+  <p>La segunda es <code>/nexus-security</code>, y su materia prima es <strong>el mapa, no el código</strong>. Pregunta lo que ningún barrido de patrones puede: ¿esta ruta HTTP llega a escribir una tabla sin que nadie valide la entrada? ¿esa consulta armada con texto es alcanzable desde afuera, o vive en un script suelto? ¿qué tabla con datos personales lee cualquiera? Corre como etapa 7 del pipeline y declara siempre <em>lo que no pudo ver</em>: un camino que NEXUS dejó en hipótesis es un punto ciego, y decirlo es la diferencia entre «no hay riesgos» y «no encontré riesgos en la parte que puedo ver».</p>
+
   <h4>Flujo D. Una función nueva</h4>
   <div class="flow">
     <div class="step"><span class="n">01</span><b>/nexus-design</b><span>Antes de planear, arma el andamiaje: los flujos y reglas reales del área donde caería la función. Te dice si <strong>ya existe</strong>, si existe parcial, o si choca con una regla congelada. Prohibido inventar IDs de reglas.</span></div>
