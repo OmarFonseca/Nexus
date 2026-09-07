@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 9
+schema_version: 10
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 8)
+## 2. Esquema (versión 10)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -147,8 +147,21 @@ CREATE TABLE reglas (
   PRIMARY KEY (project_id, regla_id, fuente)
 );
 
+-- v10 (2026-09-07): cada corrida de revisión, prueba, deuda o auditoría que el pipeline dejó
+-- escrita en una carpeta. `puntaje` tiene ESCALA POR TIPO y la vista lo formatea según `tipo`,
+-- nunca en crudo: code_review 0..1 (calidad), debt entero (26 = deuda elevada), testing 0..1.
+CREATE TABLE informes (
+  project_id TEXT, tipo TEXT,        -- code_review | testing | debt | audit
+  informe_id TEXT, fecha TEXT, resumen TEXT,
+  decision TEXT,                     -- APPROVED… | elevated | "1 fallaron"
+  puntaje REAL, n_hallazgos INTEGER,
+  ruta TEXT,                         -- el archivo, para abrir el detalle
+  PRIMARY KEY (project_id, tipo, informe_id)
+);
+
 CREATE TABLE hallazgos (
-  project_id TEXT, fuente TEXT, hallazgo_id TEXT, severidad TEXT,
+  project_id TEXT, fuente TEXT,      -- audit | drift | indexador | code_review (v10)
+  hallazgo_id TEXT, severidad TEXT,
   texto TEXT, estado TEXT, file TEXT, line INTEGER
 );  -- fuente: audit | drift | indexador
 

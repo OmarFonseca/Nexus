@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 9
+SCHEMA = 10
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -81,6 +81,10 @@ CREATE TABLE decisiones (
   project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
   PRIMARY KEY (project_id, decision_id));
 CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT);
+CREATE TABLE informes (
+  project_id TEXT, tipo TEXT, informe_id TEXT, fecha TEXT, resumen TEXT,
+  decision TEXT, puntaje REAL, n_hallazgos INTEGER, ruta TEXT,
+  PRIMARY KEY (project_id, tipo, informe_id));
 CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto, path);
 """
 

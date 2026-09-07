@@ -1,6 +1,7 @@
 # DESIGN · El ciclo vivo con un equipo, la seguridad y lo que la app no muestra
 
-status: propuestas · espera revisión del architect, una por una
+status: revisado por el architect el 2026-09-07 · **aprobadas P1, P2 (solo main), P4, P5, P6**
+        · **fuera por ahora: P3 (defectos ajenos) y P7 (dueños por área y costo)**
 fecha: 2026-09-07
 origen: las cinco dudas del architect tras el Frente A de `DESIGN_ficha-y-privacidad.md`
 ejecuta: Opus, solo las propuestas aprobadas, en el orden de §8
@@ -13,19 +14,24 @@ medido se marca como supuesto. Las propuestas son independientes salvo donde se 
 
 ## Resumen para decidir
 
-| # | Propuesta | Responde a | Costo | Necesita tu decisión | Recomendación |
-|---|---|---|---|---|---|
-| P1 | Actualización incremental: solo lo que cambió | duda 1 | alto (framework) | no | **sí, primero**: es lo que más va a doler con un equipo activo |
-| P2 | Un solo conocimiento por rama: quién corre y cómo se reconcilia | duda 1 | bajo (framework) | sí: la convención | sí, va con P1 |
-| P3 | Defectos que otros registran fuera de NEXUS | duda 2 | medio (framework + app) | sí: fuente | sí, con la importación por archivo; el GitLab después |
-| P4 | Seguridad: reglas mecánicas gratis + skill que razona sobre el conocimiento | duda 3 | medio (framework), bajo (app) | sí: cuándo dispara | sí |
-| P5 | Revisión de código: C++ en el grafo y el informe visible en la app | duda 4 | bajo (app) | no | sí |
-| P6 | Lo que el índice ya tiene y nadie ve: decisiones, informes, deuda | duda 5 | bajo (app) | no | **sí, es lo más barato de todo** |
-| P7 | Dueños por área y costo por corrida | duda 5 | medio | sí: la fuente del costo | después |
+| # | Propuesta | Responde a | Costo | Veredicto del architect |
+|---|---|---|---|---|
+| P1 | Actualización incremental: solo lo que cambió | duda 1 | alto (framework) | **aprobada** |
+| P2 | Un solo conocimiento por rama | duda 1 | bajo (framework) | **aprobada, solo `main`** — el architect anota que es probable que los equipos usen sus propias ramas; por ahora se deja en `main` |
+| P3 | Defectos que otros registran fuera de NEXUS | duda 2 | medio | **fuera por ahora** |
+| P4 | Seguridad: reglas mecánicas + skill que razona sobre el conocimiento | duda 3 | medio | **aprobada** |
+| P5 | Revisión de código: C++ en el grafo y el informe visible | duda 4 | bajo (app) | **aprobada** |
+| P6 | Lo que el índice ya tiene y nadie ve | duda 5 | bajo (app) | **aprobada** |
+| P7 | Dueños por área y costo por corrida | duda 5 | medio | **fuera por ahora** |
+
+**Las dos decisiones abiertas de P4 no se respondieron.** Se ejecutan con lo recomendado y
+queda dicho acá para que el architect lo corrija si no coincide: la etapa de seguridad corre
+**siempre** (no solo en proyectos internos o confidenciales), y el aviso al escribir **avisa,
+no bloquea** — quien escribe decide.
 
 ---
 
-## P1 · Actualización incremental
+## P1 · Actualización incremental -- De acuerdo
 
 **Hoy, medido.** Volver a correr el pipeline lo rehace todo. INVENTORY declara "cobertura
 parcial no es cobertura" y no acepta alcance. MAP y EXTRACT tampoco reciben "solo esto cambió".
@@ -70,7 +76,7 @@ después, es una partición válida.
 
 ---
 
-## P2 · Un solo conocimiento por rama
+## P2 · Un solo conocimiento por rama -- De acuerdo solo main (es muy probable que equipos usen ramas que ellos mismos crean, pero de momento lo dejamos en main)
 
 **Hoy, medido.** `.nexus/` se versiona a propósito y viaja con el repo. Los artefactos son
 archivos únicos y grandes: en asistente-voz el inventario tiene 11.507 líneas y los flujos
@@ -103,7 +109,7 @@ exige artefactos por pieza y una fusión que hoy no existe.
 
 ---
 
-## P3 · Defectos que otros registran fuera de NEXUS
+## P3 · Defectos que otros registran fuera de NEXUS -- Esto lo dejamos fuera por ahora.
 
 **Hoy, medido.** Los defectos viven en `docs/bugs/BUG-*.md`, uno por archivo, con una máquina
 de estados (reportado, replicado, diagnosticado, corregido, desplegado, cerrado). Viajan por
@@ -132,7 +138,7 @@ veces → cero duplicados.
 
 ---
 
-## P4 · Seguridad: dos capas, no una skill
+## P4 · Seguridad: dos capas, no una skill -- De acuerdo
 
 **Hoy, medido.** La revisión de código tiene una fase de seguridad (OWASP Top 10: inyección,
 credenciales embebidas, exposición de datos sensibles, validación de entrada, control de
@@ -186,7 +192,7 @@ escribir avisa o bloquea. Recomiendo: siempre, y avisa.
 
 ---
 
-## P5 · Revisión de código: C++ y el informe visible
+## P5 · Revisión de código: C++ y el informe visible -- De acuerdo
 
 **Hoy, medido.** La revisión cubre cualquier lenguaje porque quien lee es el modelo: sus doce
 fases son conceptuales. Lo que sí tiene lista cerrada es el grafo de símbolos y llamadas de
@@ -205,7 +211,7 @@ lenguajes de A1 y tampoco tienen parser.
 
 ---
 
-## P6 · Lo que el índice ya tiene y nadie ve
+## P6 · Lo que el índice ya tiene y nadie ve -- De acuerdo
 
 **Hoy, medido.** Contra las 17 tablas del índice y las consultas de la app:
 
@@ -242,7 +248,7 @@ YAML roto no tumba el proyecto, deja hallazgo.
 
 ---
 
-## P7 · Dueños por área y costo por corrida
+## P7 · Dueños por área y costo por corrida -- Esto lo dejamos fuera por ahora
 
 **Dueños por área.** Hoy hay autores por proyecto (tres nombres). En un equipo la pregunta es
 "¿a quién le pregunto de la carga de esta tabla?". Propuesta: `git shortlog` por directorio
@@ -265,10 +271,14 @@ transcripciones locales, nada sale de la máquina.
 ## 8 · Orden sugerido
 
 ```
-P6 (una sesión, todo visible)  →  P5.1 (C++)  →  P1.3+P1.4 (extract prioriza stale, sentinel sugiere el comando)
-→  P4 capa 1 (reglas mecánicas)  →  P2 (convención + medición)  →  P1.1+P1.2 (inventory y map delta)
-→  P3.1+P3.2 (bugs por archivo y por commit)  →  P4 capa 2 (nexus-security)  →  P7
+P6 (una sesión, todo visible)  →  P5 (C++ y el informe en la app)
+→  P1.3+P1.4 (extract prioriza stale, sentinel sugiere el comando)
+→  P4 capa 1 (reglas mecánicas)  →  P2 (convención main + medición del merge)
+→  P1.1+P1.2 (inventory y map delta)  →  P4 capa 2 (nexus-security)
 ```
+P3 y P7 quedan fuera de esta ejecución. Lo que P7 dejaría listo de todos modos: **el costo por
+corrida no se registra en ningún lado**, así que cualquier cifra que se cite sigue siendo
+medida a mano.
 
 El criterio del orden: primero lo que muestra conocimiento que ya existe (P6), después lo
 mecánico y barato, y al final lo que necesita modelo o una decisión tuya. P2 va antes que
