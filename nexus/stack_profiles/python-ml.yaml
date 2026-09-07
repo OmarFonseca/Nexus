@@ -1,0 +1,165 @@
+# ============================================================================
+# NEXUS Stack Profile: Python + entrenamiento e inferencia de modelos (aditivo)
+# Contrato: ~/.claude/nexus/stack_profile.contract.md
+# Aditivo sobre `python` (contrato §4 regla 3). Ola 2 de DESIGN_entrega-equipo.md
+# (2026-09-07): el rol Data Scientist. Un modelo entrenado es un ARTEFACTO que persiste y
+# que otro codigo carga: para NEXUS eso es una unidad de estado (`state_kind: model`, que ya
+# estaba en el enum de CORE §21 y ningun perfil creaba).
+#
+# QUE ES UNA UNIDAD. El modelo cuando tiene nombre o ruta literal: el nombre registrado
+# (`registered_model_name="ElasticnetWineModel"`) o el archivo que se escribe
+# (`joblib.dump(m, "modelo.pkl")`). Medido sobre mlflow/mlflow examples (188 archivos,
+# celdas incluidas): 108 `log_model(`, 11 con nombre registrado, 72 `load_model(`, 140
+# `start_run(`; sobre transformers examples/pytorch (59 .py): 83 `save_pretrained(` y 172
+# `from_pretrained(` y NINGUNO con ruta literal — todos `args.output_dir`. Ese es el caso
+# comun y no se inventa: senal de dispatch, y la ruta queda HIPOTESIS.
+# ============================================================================
+
+schema_version: 1
+profile_schema_version: 3
+artifact_type: stack_profile
+nexus_core_version: 1.29.0
+profile_id: python-ml
+language: python
+framework: ml
+status: active
+composition: additive
+last_updated: 2026-09-07T00:00:00Z
+
+detection:
+  manifest_files:
+    - requirements.txt
+    - pyproject.toml
+    - Pipfile
+    - environment.yml
+  manifest_dependency_names:
+    - scikit-learn
+    - torch
+    - tensorflow
+    - keras
+    - transformers
+    - mlflow
+    - optuna
+    - xgboost
+    - lightgbm
+    - catboost
+    - pytorch-lightning
+  signature_patterns:
+    - '^\s*(?:from|import)\s+(?:sklearn|torch|tensorflow|keras|transformers|mlflow|optuna|xgboost|lightgbm|catboost|lightning|pytorch_lightning)\b'
+  priority: 5
+
+inventory_rules:
+  language_extensions:
+    '.py': python
+  module_markers: []
+  generated_patterns: []
+  endpoint_rules: []
+  # Lo que el framework de entrenamiento invoca por nombre: la funcion objetivo de Optuna,
+  # el calculo de metricas que recibe el Trainer, el paso de entrenamiento de Lightning.
+  handler_hint_patterns:
+    - '^\s*def\s+(?P<name>\w*objective\w*)\s*\(\s*trial'
+    - '^\s*def\s+(?P<name>compute_metrics|\w*_metrics)\s*\('
+    - '^\s*def\s+(?P<name>training_step|validation_step|test_step|predict_step|configure_optimizers)\s*\(\s*self'
+    - '^\s*def\s+(?P<name>preprocess_function|tokenize_function|collate_fn|\w*_collator)\s*\('
+  # El modelo como unidad: nombre registrado, o archivo escrito con extension de modelo.
+  state_rules:
+    - rule_id: RULE-ST-ML-REGISTERED-MODEL
+      state_kind: model
+      classification_confidence: high
+      pattern: 'registered_model_name\s*=\s*[''"](?P<name>[^''"\n]+)[''"]|mlflow\.register_model\([^\n]*?,\s*[''"](?P<name2>[^''"\n]+)[''"]'
+    - rule_id: RULE-ST-ML-SAVED-FILE
+      state_kind: model
+      classification_confidence: high
+      # El artefacto en disco: solo con ruta literal y extension de modelo. El tramo hasta la
+      # ruta NO puede excluir `)`: el primer argumento suele ser una llamada
+      # (`torch.save(modelo.state_dict(), "final.pt")`) y con `[^)\n]*?` no matcheaba (test L2).
+      pattern: '(?:joblib\.dump|pickle\.dump|torch\.save|\w+\.save|\w+\.save_model|\w+\.booster_\.save_model)\([^\n]*?[''"](?P<name>[^''"\n]*\.(?:pkl|pickle|joblib|pt|pth|ckpt|h5|keras|onnx|pb|bin|safetensors|cbm))[''"]'
+
+discover_hints:
+  dependency_manifests:
+    - requirements.txt
+    - pyproject.toml
+  # El caso comun: la ruta de salida y el modelo base llegan por argumento. Sin esto, un
+  # ejecutor inventa la ruta o declara que no hay modelos, y las dos cosas son falsas.
+  dynamic_dispatch_signals:
+    - '\.save_pretrained\(\s*(?!["''])[A-Za-z_]'
+    - '\.from_pretrained\(\s*(?!["''])[A-Za-z_]'
+    - '(?:joblib\.dump|torch\.save|torch\.load)\([^)\n]*?,\s*(?!["''])[A-Za-z_]\w*\s*\)'
+    - '\b(?:output_dir|model_name_or_path|model_path|checkpoint_dir)\s*='
+    - 'mlflow\.set_tracking_uri\('
+
+data_rules:
+  scan_extensions: ['.ipynb']
+  lineage_rules:
+    - rule_id: RULE-LIN-ML-WRITES-REGISTERED
+      edge_kind: writes
+      pattern: 'registered_model_name\s*=\s*[''"](?P<target>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-ML-WRITES-FILE
+      edge_kind: writes
+      target_section: storage_locations
+      pattern: '(?:joblib\.dump|pickle\.dump|torch\.save|\w+\.save|\w+\.save_model)\([^\n]*?[''"](?P<target>[^''"\n]*\.(?:pkl|pickle|joblib|pt|pth|ckpt|h5|keras|onnx|pb|bin|safetensors|cbm))[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-ML-WRITES-PRETRAINED
+      edge_kind: writes
+      target_section: storage_locations
+      pattern: '\.save_pretrained\(\s*[''"](?P<target>[^''"\n]+)[''"]'
+      classification_confidence: high
+    - rule_id: RULE-LIN-ML-READS-REGISTRY
+      edge_kind: reads
+      # models:/<nombre>/<version|stage> es la URI del registro de MLflow
+      pattern: 'load_model\(\s*[''"]models:/(?P<source>[^/''"\n]+)'
+      classification_confidence: high
+    - rule_id: RULE-LIN-ML-READS-FILE
+      edge_kind: reads
+      target_section: storage_locations
+      pattern: '(?:joblib\.load|torch\.load|\w+\.load_model|load_model)\(\s*[''"](?P<source>(?!models:/)[^''"\n]+)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-ML-READS-HUB
+      edge_kind: reads
+      target_section: external_sources
+      # un id del Hub (`org/modelo` o un nombre conocido) no es un archivo del repo
+      pattern: '\.from_pretrained\(\s*[''"](?P<source>[\w.-]+(?:/[\w.-]+)?)[''"]'
+      classification_confidence: medium
+    - rule_id: RULE-LIN-ML-READS-DATASET
+      edge_kind: reads
+      target_section: external_sources
+      # `load_dataset("csv", data_files=...)` no nombra un dataset del Hub: nombra el FORMATO
+      # del archivo local. 17 de 17 en transformers examples eran eso (medido 2026-09-07), y
+      # un `external_source` llamado "csv" es basura visible en el primer artefacto que se abre.
+      pattern: '\bload_dataset\(\s*[''"](?!(?:csv|json|jsonl|text|parquet|arrow|pandas|sql|webdataset|imagefolder|audiofolder|videofolder)[''"])(?P<source>[\w.-]+(?:/[\w.-]+)?)[''"]'
+      classification_confidence: medium
+  template_rules:
+    - rule_id: RULE-TPL-ML-OUTPUT-DIR
+      placeholder_pattern: '\.(?:save_pretrained|save|dump)\(\s*(?P<var>(?:args|self|cfg|config)\.[\w.]+)'
+      instances_from: >-
+        argumentos del job de entrenamiento (`--output_dir`, hydra, el orquestador). La ruta
+        del artefacto no vive en el repo: queda HIPOTESIS.
+
+map_hints:
+  # Un entrenamiento es un comando de linea: se lanza con argumentos y termina.
+  cli_patterns:
+    - rule_id: MAP-CLI-ML-ARGPARSE-ENTRY
+      pattern: '(?:argparse\.ArgumentParser|HfArgumentParser)\('
+      confidence: medium
+      notes: >-
+        Entrypoint de entrenamiento o inferencia. Solo es comando si el archivo ademas tiene
+        `if __name__ == "__main__"` o esta declarado en `[project.scripts]`: un parser dentro
+        de una libreria de utilidades no lo es. MAP lo confirma con el inventario.
+    - rule_id: MAP-CLI-ML-HYDRA
+      pattern: '@hydra\.main\('
+      confidence: high
+      notes: La funcion decorada es el entrypoint; su configuracion vive en `conf/`.
+  worker_patterns: []
+  scheduled_patterns: []
+
+notes: >-
+  Aditivo para entrenamiento e inferencia con scikit-learn, PyTorch, TensorFlow/Keras,
+  transformers, MLflow, Optuna y los gradient boosting. El modelo con nombre registrado o
+  archivo literal es una unidad `state_kind: model`; guardarlo escribe, cargarlo lee; el id
+  del Hub y el dataset de `load_dataset` son fuentes externas; el entrenamiento con parser es
+  un comando `cli`. Lo que llega por `args.output_dir` NO se inventa: queda como senal de
+  dispatch (es el 100% de los casos en transformers examples). No modela el experimento ni
+  las metricas de MLflow (viven en el tracking server, no en el repo), ni los hiperparametros,
+  ni el modelo servido por una API (eso es el perfil web que corresponda). Los modelos de
+  Spark MLlib los ve `python-pyspark`; los LLM por API, `python-llm-clients`.
