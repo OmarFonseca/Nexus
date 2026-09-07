@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 8
+schema_version: 9
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -58,7 +58,18 @@ CREATE TABLE proyectos (
   archivos_cambiados INTEGER, -- distintos del ancla: con git, commits ancla..HEAD + arbol de trabajo;
                             --   sin git, content_hash del inventario vs el arbol. null: no se pudo saber
   commits_remotos INTEGER,  -- HEAD..@{upstream} tras `git fetch` con tope de 5 s; null sin upstream
-  autores_pendientes TEXT   -- JSON: autores de esos commits distintos de `user.email`; null si ninguno
+  autores_pendientes TEXT,  -- JSON: autores de esos commits distintos de `user.email`; null si ninguno
+  -- v9 (2026-09-07): la ficha — de qué está hecho el proyecto y de qué trata. La tarjeta decía
+  --   cuánto proceso lleva y no qué ES; el dato ya estaba en los artefactos y no lo leía nadie.
+  tipo TEXT,                -- la etiqueta cruda de DISCOVER (`web_service`); la interfaz la traduce
+  lenguajes TEXT,           -- JSON: [["csharp",0.88],["css",0.1]] de `nexus/lenguajes.yaml` (B71)
+                            --   sobre `inventory.files[].path`, NO de `language_distribution`
+  framework TEXT,           -- `project.yaml#frameworks.primary.name`: "dbt", "FastAPI"
+  dominio TEXT,             -- JSON: `project_profile.domain_signals` — catalog, basket, order
+  rasgos TEXT,              -- JSON: `project_profile.architecture_traits`
+  stack_sin_perfil TEXT,    -- `inventory.unknown_stack_reason`: nombra el stack cuando no hay perfil
+  remoto_host TEXT,         -- host de `origin`, sin usuario ni ruta; null sin remoto
+  nexus_versionado INTEGER  -- archivos de `.nexus/` en git; 0 y null son distintos (null = sin git)
 );
 
 CREATE TABLE corridas (
