@@ -140,6 +140,10 @@ class TestPerfilPyspark(unittest.TestCase):
                          "la cadena multi-renglon con \\ y el load(path) por variable no cuentan")
         self.assertEqual(self.lin["RULE-LIN-PYSPARK-READS-PATH"]["target_section"], "storage_locations")
         self.assertEqual(self._src("RULE-LIN-PYSPARK-READS-TABLE", DATASOURCE_PY), ["values_table"])
+        self.assertEqual(self._src("RULE-LIN-PYSPARK-READS-TABLE", 'con.table("something").head(2)'), [],
+                         "ibis y duckdb tambien tienen .table(: exige la sesion de Spark o su .read (31 falsos en delta-examples)")
+        self.assertEqual([m.group("source2") for m in re.finditer(self.lin["RULE-LIN-PYSPARK-READS-TABLE"]["pattern"], 'df = otro.read.table("ventas")')],
+                         ["ventas"], "cualquier receptor con .read.table SI es Spark")
         self.assertEqual(self._src("RULE-LIN-PYSPARK-READS-JDBC", DATASOURCE_PY), ["schema.tablename"], "option dbtable dentro de la cadena read")
         self.assertEqual(self._src("RULE-LIN-PYSPARK-READS-PATH", PANDAS_PY), [])
 

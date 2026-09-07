@@ -97,7 +97,10 @@ data_rules:
   lineage_rules:
     - rule_id: RULE-LIN-PYSPARK-READS-TABLE
       edge_kind: reads
-      pattern: '\.(?:read(?:Stream)?\.)?table\(\s*[''"](?P<source>[\w.]+)[''"]'
+      # El receptor tiene que ser la sesion de Spark o su `.read`: `.table(` a secas lo tienen
+      # ibis y duckdb, y `con.table("something")` contaba como lectura de una tabla Spark
+      # (31 falsos en delta-examples, medido el 2026-09-07 con reglas.py sobre las celdas).
+      pattern: '(?:\bspark\w*|\bsession\w*|\bsess\b)\.(?:read(?:Stream)?\.)?table\(\s*[''"](?P<source>[\w.]+)[''"]|\.read(?:Stream)?\.table\(\s*[''"](?P<source2>[\w.]+)[''"]'
       classification_confidence: high
     - rule_id: RULE-LIN-PYSPARK-READS-PATH
       edge_kind: reads
