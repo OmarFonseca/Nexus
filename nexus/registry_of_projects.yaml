@@ -1,7 +1,7 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-09-06T15:28:17Z
+last_updated: 2026-09-07T04:02:47Z
 projects:
   - project_id: agente_proc_datos
     repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
@@ -399,3 +399,21 @@ projects:
     project_mode: maintenance
     last_seen: 2026-09-06
     registered_at: 2026-09-06
+  - project_id: _falsacion_ola2
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/_falsacion_ola2
+    last_inventory_hash: 871ddc450221bfbb0e73ece8d6cbcd514f90d204
+    ancla_tipo: git
+    vcs: git
+    last_nexus_action: inventory
+    project_mode: maintenance
+    last_seen: 2026-09-07
+    registered_at: 2026-09-07
+  - project_id: _falsacion_delta
+    repo_root: C:/Proyectos_MOFV/Nexus_bancos/_falsacion_delta
+    last_inventory_hash: c79cf4dab4c00c5d162412150d811530de743877
+    ancla_tipo: git
+    vcs: git
+    last_nexus_action: inventory
+    project_mode: maintenance
+    last_seen: 2026-09-07
+    registered_at: 2026-09-07
