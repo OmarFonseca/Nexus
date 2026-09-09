@@ -152,6 +152,44 @@ expresa por **flow-slug y BR/AC/TC-ID real**, con `file:line` como evidencia de 
 - **No existe:** confirmado como función genuinamente nueva — y si el área SÍ tenía flows/BRs
   cargados pero ninguno aplica, decir por qué (no basta "no encontré nada").
 
+
+### P.3.1 — Demostrar el mecanismo actual (gate, CORE §2.9)
+
+P.3 no cierra con una conclusión: cierra con una demostración. Antes de pasar a FASE 2 hay que
+reconstruir **el camino que el sistema recorre hoy** para el comportamiento pedido —qué recibe,
+por dónde pasa, qué decide en cada punto, y dónde se pierde lo que hace falta— y declarar **por
+qué ese camino no basta**.
+
+- **El camino se muestra con sus salidas, en texto plano.** Dos tablas: la cadena paso a paso
+  (`paso | resultado | va a`) y **TODAS LAS SALIDAS** del camino (`salida | cuando | cuantos`),
+  no solo la que motiva el diseno. La prosa permite no mencionar una rama, y una rama no
+  mencionada es un impacto mal medido: el 2026-09-08 un analisis afirmo «26 de 44 parametros»
+  y la rama que rescataba 40 casos no aparecia en el texto. Si no puedes llenar una fila, no
+  conoces esa rama todavia. Nunca mermaid ni nada que necesite renderizador: el artefacto se
+  lee en la terminal, en un `diff` y en un `grep`.
+- **La ausencia no es demostración.** «No existe el componente X» es un grep negativo: prueba
+  que no está con ese nombre, no que el camino actual no resuelva el caso por otra vía. Lo que
+  vale es el flujo reconstruido de punta a punta.
+- **Si el caso trae un ejemplo concreto, reproducirlo es OBLIGATORIO antes de analizarlo**
+  (`NEXUS-PRINCIPLE-005`, §2.10). Primero se verifica que cada entidad nombrada existe —el id,
+  el comando, el endpoint, la tabla—, después se captura el estado del sistema, y recién
+  entonces se traza el camino. Un camino trazado con estado que construyo yo a partir del texto
+  del requerimiento demuestra que entendi el texto, no el sistema, y su techo es `[I]`. Y medir
+  componentes con estado real tampoco es reproducir: el sintoma se corre de punta a punta por
+  el camino de produccion, y la propuesta cita `reproducción: <comando> → <salida>` o dice
+  «no reproducido» (§2.10, clausula 4).
+- **Evidencia ejecutada, no leída.** El grado `[E]` exige la corrida que lo produjo (§2.3 HVP):
+  un repro sobre las funciones reales, una traza, una consulta al conocimiento. Leer el código
+  y afirmar cómo se comporta es `[I]`, y se etiqueta así.
+- **La causa, no el síntoma.** Aislado el punto donde falla, barrer la familia: si la limitación
+  es una tabla incompleta, medir cuántos casos de la clase caen. Ese número decide si el arreglo
+  cierra el caso o cierra la clase.
+- **Si el camino actual SÍ basta**, el diseño termina acá — no hay nada que construir, y eso es
+  un resultado, no un fracaso.
+
+Sin esta demostración el diseño no pasa a FASE 2. Proponer sobre un mecanismo que nunca se trazó
+es una propuesta sobre supuestos, que es justo lo que §2.9 prohíbe.
+
 ### P.3b — ¿Otro proyecto de esta máquina ya lo tiene? (índice de máquina, CORE §12.5)
 
 Solo si P.3 concluyó «No existe» o «Existe parcial». Correr
@@ -226,17 +264,46 @@ build los re-verifica contra el código (M2), así que no se duplican en un bloq
 (eso sería ceremonia redundante). Encabezados obligatorios:
 
 ```markdown
+---
+id: DESIGN-<YYYYMMDD>-NNN
+titulo: <request en una linea>
+tipo: design
+estado: borrador          # borrador | espera-decision | aprobado | cerrado
+severidad: <alta|media|baja>
+alcance: <flow_only | module | cross_module | system_wide>   # §21.1
+actualizado: <YYYY-MM-DD>
+---
+
 # DESIGN-<YYYYMMDD>-NNN — <request en una línea>
 
-status: draft            <!-- el architect lo pasa a `approved`; build exige approved -->
-blast_radius: <flow_only | module | cross_module | system_wide>   <!-- §21.1 -->
-generated_at: <timestamp>
+> **En una línea.** <de qué va, para quien abre el archivo y decide si sigue leyendo>
+
+## Decisiones (<n> tomadas · <m> esperan tu respuesta)
+<tabla: # · decisión · estado (tomada | espera). Las que esperan llevan abajo su subsección
+ con ejemplos concretos: sin un ejemplo, "no me queda claro" es la respuesta esperable.
+ Incluye los supuestos abiertos cuyo confirmar_con es el architect — es lo mismo, y tenerlo
+ en dos lugares hace que se responda uno solo. Si no hay ninguna: "ninguna — listo para aprobar">
+
+## Hallazgos (<n> · <k> severidad alta)
+<tabla: severidad (alta|media|baja) · hallazgo · evidencia (file:line o la corrida). Lo
+ derivado a otra skill va en una fila con severidad "—" y su destino>
+
+## Reproducción
+
+`reproducción: <comando> → <salida>` del síntoma reportado, corrido de punta a punta por el
+camino de producción — o «no reproducido», que también es un resultado (§2.10, cláusula 4).
 
 ## Requerimientos
 <qué se pide y qué NO; decisiones de alcance resueltas con el architect>
 
 ## Andamiaje (P.1) — flows y reglas del área
 <flows por slug · BR/AC/TC/INV por ID real · findings de audit en el blast-radius>
+
+## Camino actual (P.3.1) — cómo funciona hoy y por qué no alcanza
+<el flujo reconstruido de punta a punta + la evidencia que lo produjo (corrida, traza) con su
+ grado [E/I/H] + dónde se pierde lo que hace falta. Si el camino actual basta, el diseño cierra acá
+ Dos tablas en texto plano: la cadena (paso | resultado | va a) y TODAS LAS SALIDAS
+ (salida | cuando | cuantos). Una rama sin fila es un impacto mal medido>
 
 ## Reuso (P.3)
 <qué flow/módulo/patrón ya existe se reusa — flow-slug / BR-ID, con file:line de evidencia>
@@ -258,14 +325,11 @@ generated_at: <timestamp>
 ## Supuestos abiertos
 <cada uno: confianza [E/I/H] + confirmar_con (architect | codigo | runtime)>
 
-## Preguntas para el architect
-<lo que bloquea o ajusta el diseño>
-
-## Phase C  (solo si corrió el gate §2.5)
+## Phase C  (C.2 siempre; C.1/C.3 solo si corrió el gate §2.5)
 <contraevidencia buscada, alternativa, ajuste; o "0 cambios" si no alteró nada>
 ```
 
-### Phase C — Anti-confirmation bias (condicional, B2/M1)
+### Phase C — Anti-confirmation bias (C.2 siempre; C.1/C.3 condicionales, B2/M1)
 
 Corre **tras P.8 y ANTES de P.9** (entregar) — NO por default. SOLO si se disparan los Cognitive
 Risk Indicators del gate §2.5 (el diseño toca algo `system_wide` · hay un conflicto de severidad
@@ -275,8 +339,11 @@ alta · ó confianza baja en un supuesto clave). Si corre:
 - **C.2** Documentar al menos una alternativa de diseño (aunque sea para descartarla).
 - **C.3** Si aparece evidencia que cambia el plan, revisarlo ANTES de entregar (P.9).
 
-Si el gate NO dispara, Phase C no corre. Si corre y no cambia nada, declararlo ("Phase C
-corrida, 0 cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
+**C.2 corre siempre**, dispare o no el gate: por CORE §2.9 la alternativa elegida se justifica
+contra las descartadas —impacto, reuso, complejidad, riesgo— sobre el comportamiento actual que
+P.3.1 ya demostró. Sin ese contraste no hay decisión, hay preferencia. Si el gate no dispara,
+C.1 y C.3 no corren. Si Phase C corre y no cambia nada, declararlo ("Phase C corrida, 0
+cambios") en vez de presentarla como rigor (§2.6 anti-simulación).
 
 ### P.9 — Registro y entrega
 
@@ -304,6 +371,7 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 │ 1. ¿QUÉ HICE?   Mostré lo que NEXUS sabe, aclaré decisiones        │
 │    abiertas con tú, y produje un plan anclado.                    │
 │ 2. ¿CÓMO SÉ QUE ESTÁ BIEN?                                         │
+│    ✓ camino actual demostrado antes de proponer (§2.9 · P.3.1)     │
 │    ✓ anclado en flows + BRs reales del registry (no code-only)     │
 │    ✓ IDs verificados — 0 fabricados; file:line = evidencia         │
 │    ✓ conflictos [E]/[I]/[H] — BR=hipótesis, código manda (M2)      │
@@ -322,6 +390,7 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
 - [x] NO escribe código — invariante de frontera con nexus-build / nexus-fix.
 - [x] BRs del registry consumidas como input bajo HVP, no verdad; el código gana si las contradice (M2, §15.2).
+- [x] P.3.1 demuestra el mecanismo actual antes de FASE 2 y C.2 justifica la alternativa elegida (CORE §2.9).
 - [x] Afirmaciones con [E]/[I]/[H] (INV-003) — supuestos sin certeza nunca se presentan como hechos.
 - [x] Rinde la Tarjeta de Skill al architect (CORE §22).
 - [x] Project Isolation — opera sobre .nexus/ del proyecto activo (git rev-parse).

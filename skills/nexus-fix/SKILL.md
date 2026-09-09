@@ -297,6 +297,16 @@ Para el bug seleccionado.
 > convincente que suene el razonamiento. Por eso existe DEBUG: no es un trámite, es el único
 > lugar donde la hipótesis se contrasta contra el sistema corriendo.
 
+**P.4.-1 — Reproducción del síntoma (ANTES de la hipótesis — CORE §2.10, cláusula 4)**
+
+Antes de formular nada, correr el síntoma tal como lo reportó el architect, por el camino que
+toma producción —el endpoint, el turno del orquestador, el comando—, y dejar en el parte-bug
+`reproduccion: {comando, salida}`. Ese parte es lo que `parte_bug_guard` vigila y lo que
+`check_procedencia` bloquea si una afirmación no trae su procedencia. Medir una función con
+argumentos armados por quien investiga —incluido `{}`— no cuenta: activa ramas que producción
+no toma. Si no se reproduce, el resultado de esta fase es «no reproducido», se declara y se
+entrega; no se pasa a P.4.0 con una hipótesis sobre un síntoma que nadie vio.
+
 **P.4.0 — Hipótesis cero (PRIMERO — antes de leer de más)**
 
 Con el síntoma y una lectura mínima del punto de falla, formular **la explicación más simple
@@ -354,6 +364,19 @@ no alcanza. Lo que falta es reproducir — `/nexus-debug FIX-<ID>` corre explora
 acepta este caso explícitamente (schema incompleto legítimo) y busca la reproducción sin
 exigir una causa previa. **Escalar con tres refutaciones documentadas no es fracasar: es el
 resultado correcto.** Fracasar sería el cuarto intento.
+
+**P.4.1a — Verificar que existe la entidad del caso (primero, antes de leer nada)**
+
+Todo id, comando, endpoint, tabla, flag o ruta que el reporte nombre se comprueba contra el
+sistema **antes** de investigar sobre el. Es una linea de codigo y es lo primero que se hace.
+
+Medido el 2026-09-08: un ciclo completo —analisis, debug automated y confirm— corrio sobre un
+comando que no existia en el catalogo (`CAD_18`; existen tres variantes donde el estado es
+parte del id). La premisa central del fix era falsa y nadie lo noto hasta que se fue a escribir
+el codigo. `catalog.exists("CAD_18") -> False` habria costado un segundo.
+
+Si la entidad NO existe: eso es el hallazgo. El reporte usa un nombre que el sistema no
+reconoce, y averiguar cual es el real es la primera pregunta al architect — no una nota al pie.
 
 **P.4.1 — Investigación DIRIGIDA (no "contexto completo")**
 
@@ -467,6 +490,33 @@ EJEMPLO CONCRETO — ANTES vs DESPUÉS (obligatorio, no es opcional):
    código sin ejecutar); el DESPUÉS es PREDICCIÓN — nunca se escribe como [E] antes de
    que exista la corrección validada. Si no puedes construir el ejemplo, dilo: es señal
    de que no entendés el defecto todavía, no un trámite a completar.>
+
+CAMINO ACTUAL Y SUS SALIDAS (obligatorio — dos tablas, en texto plano):
+
+  El camino que el sistema recorre HOY para la entrada del ejemplo, paso a paso:
+
+    paso                        resultado         va a
+    --------------------------  ----------------  --------------------
+    <funcion o decision>        <lo que devuelve> <siguiente paso>
+
+  Y TODAS LAS SALIDAS del camino — no solo la que falla:
+
+    salida                cuando                      cuantos
+    --------------------  --------------------------  -----------
+    <salida sana>         <bajo que condicion>        <cuantos casos>
+    <la que falla>        <bajo que condicion>        <cuantos casos>   <- el defecto
+
+  <Por que la segunda tabla es obligatoria: la prosa permite no mencionar una rama, y una
+   rama no mencionada es un impacto mal medido. Ocurrio el 2026-09-08 en FIX-20260908-002:
+   la hipotesis afirmo "26 de 44 parametros no pueden disparar el re-enganche" y el debug
+   lo corrigio a 37 COMANDOS, porque Path B rescata los 40 de un solo input. Esa rama
+   existia en el codigo y no aparecia en el analisis. Una tabla que exige un numero por
+   salida no deja dejarla vacia. Si no puedes llenar una fila, no conoces esa rama todavia
+   -- eso es el hallazgo, no un tramite.>
+
+  <Formato: texto plano o tabla, nunca mermaid ni un renderizador. El artefacto se lee en
+   la terminal, en un `diff` y en un `grep`; un diagrama que necesita motor no se lee en
+   ninguno de los tres. Decidido por el architect el 2026-09-08.>
 
 CAUSA RAÍZ:
   <por qué ocurre — cada afirmación con su nivel [E/I/H]>
@@ -753,6 +803,11 @@ Si falta → halt: "fix_log.yaml#FIX-<ID>.debug incompleto — ¿nexus-debug com
     additional_files_compromised: []
     additional_brs_at_risk: []
     risks_discarded: []                  # solo si outcome == corrected
+    claims_obsoletos:              # lo que la evidencia de runtime DEJO SIN VIGENCIA
+      - claim: "<la afirmacion del Modo 1 que ya no rige, citada tal cual>"
+        origen: hypothesis.evidence | hypothesis.proposed_change
+        reemplazada_por: "<la afirmacion que rige ahora, con su medicion>"
+        motivo: "<que la corrigio>"
     assumptions_resolved: []
     final_scope:
       files: []
@@ -760,6 +815,16 @@ Si falta → halt: "fix_log.yaml#FIX-<ID>.debug incompleto — ¿nexus-debug com
     confirmed_at: <timestamp>
   status: confirmed
 ```
+
+**Marcar lo obsoleto, no borrarlo ni dejarlo intacto (regla dura).** Si la evidencia de
+runtime corrige una afirmacion del Modo 1 —un numero de impacto, un alcance, una causa
+parcial— esa afirmacion NO se borra (se perderia el aprendizaje: alguien volveria a
+calcularla igual) ni se deja como estaba (miente con el mismo grado `[E]` que la nueva).
+Se registra en `claims_obsoletos` con lo que la reemplaza.
+
+Medido el 2026-09-08 en `FIX-20260908-002`: la entrada quedo con «26 de 44 parametros»
+`[E]` y «37 comandos» `[E]` conviviendo, sin nada que indicara cual regia. Quien lo lea en
+tres meses no puede saber que la primera fue corregida — y CORRECT toma el alcance de ahi.
 
 Actualizar `_state.yaml#knowledge_layer.fix.progress.confirmed`: incrementar en 1.
 
@@ -827,8 +892,16 @@ variando el mensaje**; `4` es bug del resolver, no regla.
 └──────────────────────────────────────────────────────────────────┘
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-fix --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Gate de Sentinel antes de investigación.
 - [x] Hipótesis explícita con [E]/[I]/[H] por afirmación antes de cualquier propuesta.
 - [x] Kill-check del sombrero negro siempre antes de formular; seis sombreros completos condicional al gate §2.5 (M1).

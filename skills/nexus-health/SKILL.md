@@ -85,6 +85,9 @@ objective_check:
   - rule: every_skill_renders_report_card
     check: "every nexus-*.SKILL.md DE FRAMEWORK (pipeline + Capa K; EXCLUYE companion_skills) tiene fase de Report conforme a la Tarjeta de Skill (CORE §22). Las companion_skills no rinden Tarjeta §22 (no son skills de fase) -> exentas."
     severity_if_fail: important
+  - rule: every_skill_persists_report_card
+    check: "toda SKILL.md DE FRAMEWORK que produce conocimiento trae su `bitacora.py append` (CORE §22.2 regla 5) entre la Tarjeta y `## Compliance`. Rendirla no es persistirla: es el gemelo de `every_skill_renders_report_card`, que solo miraba §22.1. Exentas las companion_skills y las que no escriben en `.nexus/` del proyecto."
+    severity_if_fail: important
   - rule: evidence_schema_conformant
     check: "ningún SKILL.md de pipeline acepta evidence como mapping directo {file, line_start} → debe ser lista [{file, line_start, line_end}] (CORE §8 M3)"
     severity_if_fail: critical
@@ -380,7 +383,15 @@ Por cada SKILL.md **canonical** (las `companion_skills` están exentas de esta f
 existentes; `produces` coincide con artefactos del CORE §5; **rinde la Tarjeta de Skill conforme a CORE §22**
 — su fase final de Report es una Tarjeta de 5 partes (¿qué hice? · ¿cómo sé que está
 bien? · ¿qué no sé? · evidencia · ¿qué sigue?). Una skill cuyo Report no sea una Tarjeta
-conforme → finding `report_card_non_compliant`. **Solo para skills del pipeline:**
+conforme → finding `report_card_non_compliant`.
+
+**Y que la PERSISTA, no solo que la rinda (§22.2 regla 5).** La regla existe en CORE desde el
+2026-09-02 y esta fase no la miraba: verificaba §22.1, la forma de la Tarjeta, y daba verde
+igual. Medido el 2026-09-08: la cumplia **una skill de 24**, `nexus-prepare`, y ninguno de los
+proyectos reales de la maquina tenia `.nexus/bitacora.md` — el trabajo se rendia en la terminal
+y moria con el scroll, sin llegar a la vista Corridas de NEXUS Desktop. Por cada skill de
+framework que escribe conocimiento en `.nexus/`, `grep -c "bitacora.py append"` debe dar >0 →
+si no, finding `report_card_not_persisted` (important). **Solo para skills del pipeline:**
 `objective_check` declarado con >=3 rules — las skills de la Capa K no lo declaran por
 diseño (§7.1: no las orquesta PREPARE, no hay tercero que lo ejecute).
 

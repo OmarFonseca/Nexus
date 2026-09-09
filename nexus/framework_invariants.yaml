@@ -117,11 +117,15 @@ invariants:
     lifecycle_status: active
     version_reformulado: "1.28.0"
     description: >-
-      DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA — únicamente `.lock`,
+      DOS reglas, no una. (1) El ESTADO DE SESIÓN/TAREA vive en `.nexus/sesion/` y
+      ESA CARPETA — un solo patrón — DEBE estar en `.gitignore`: es de una persona en
+      una sesión, no del proyecto, y contamina cada diff. Contenido: `.lock`,
       `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`, `_plan-*.md`,
-      `_parte-*.yaml`, `invocations.log`, `_verificacion.json` — DEBE estar en
-      `.gitignore`: es de una persona en una sesión, no del proyecto, y contamina
-      cada diff. El 8.º (`_verificacion.json`, agregado 2026-08-27) es caché
+      `_parte-*.yaml`, `_progreso-*.json`, `invocations.log`, `_verificacion.json` y
+      los intermedios de skill (`*_gather.json`). Hasta v1.29.0 eran 8 globs sueltos
+      repetidos en los 6 lugares que enumera B25: ocho patrones que hay que mantener
+      sincronizados son ocho oportunidades de divergir, y la frontera no se veía en
+      ningún lado. Con la carpeta, se ve en el árbol (CORE §5.1). El 8.º (`_verificacion.json`, agregado 2026-08-27) es caché
       regenerable: el runner de verificadores lo reescribe en background en CADA
       arranque de sesión, así que versionarlo ensuciaría el árbol de cada compañero
       en cada sesión con un archivo que nadie edita y que se regenera solo.
@@ -131,8 +135,11 @@ invariants:
       structural_debts, drift, `_state.yaml`, `_decision_log.yaml`, reportes,
       `invocations_archive/`, `.nexus_preview/` completo (sin distinguir shadow de
       bootstrap-greenfield) y los RESPALDOS DE EDICIÓN (`*.backup`, `*.bak*`,
-      `*.pre_*`, `*.prepromo`, `*.orig`, `*.tmp`). `CLAUDE.md` del proyecto no es
-      de NEXUS pero sigue la misma regla: se versiona.
+      `*.pre_*`, `*.prepromo`, `*.orig`, `*.tmp`), que viven en `.nexus/respaldos/`.
+      `CLAUDE.md` del proyecto no es de NEXUS pero sigue la misma regla: se versiona.
+      Ningún artefacto se escribe suelto en la raíz de `.nexus/` salvo los únicos del
+      proyecto (uno de cada uno): CORE §5.1. Medido el 2026-09-08 en asistente-voz:
+      237 sueltos contra 11 carpetas, 195 de ellos versionados.
       Reformulado v1.28.0 (2026-08-19): v1.27.0 excepcionaba respaldos y el
       `.nexus_preview` no-greenfield por juicio de "ruido vs. señal" — el architect
       decidió simplificar: `.nexus/` no lleva juicios de skill sobre qué respaldo

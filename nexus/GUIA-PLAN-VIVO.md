@@ -104,6 +104,51 @@ convencion: lo valida un gate, y sin ellos el plan no pasa.
 
 ---
 
+---
+
+## El status: siempre calculado, nunca narrado
+
+**Toda respuesta que cierre un turno de trabajo con un plan activo, y toda vez que alguien
+pregunte por el estado, lleva un status.** No es un resumen en prosa: es un bloque con cuatro
+partes fijas, y el porcentaje sale de un comando.
+
+```
+## STATUS — <sesion | tarea>
+Alcance:   <que entra; lo que NO entra ya esta en fuera_de_alcance>
+Avance:    <porcentaje> — <de que esta hecho el numero>
+Que falta: <lo pendiente, y quien lo destraba si no depende de quien ejecuta>
+Como comprobar el final: <los comandos que hoy fallan y tienen que pasar>
+```
+
+**El comando que lo calcula:**
+
+| Nivel | Comando | De que esta hecho el numero |
+|---|---|---|
+| SESION | `python nexus/tools/progreso.py --sesion` | rollup de los planes tocados en la ventana |
+| TAREA | `python nexus/tools/progreso.py --plan <ruta>` | pasos tachados, o verificadores si el plan los declara |
+| INICIATIVA | `python nexus/tools/progreso.py --plan <ruta> --detalle` | checkpoints ejecutados, con DoD y regresiones |
+
+**El numero siempre dice de que esta hecho.** Un plan de nivel TAREA reporta *pasos tachados*:
+lo puso quien ejecuta. Uno de nivel INICIATIVA reporta *verificadores en verde*: lo puso un
+comando. Presentar los dos como el mismo porcentaje es vender optimismo como medicion — y es
+justo lo que `progreso.py` existe para evitar.
+
+**Un paso de nivel TAREA puede traer su comando** y entonces cuenta como verificado:
+
+```markdown
+- [x] A.5 acoplamiento en el manifiesto - verificar: `grep -qE "^\| B7[67] \|" nexus/framework_coupling.md && echo OK`
+```
+
+Es lo que permite responder *como comprobar el final* sin subir el plan a iniciativa.
+
+**Un checkpoint escrito antes de hacer el trabajo tiene que FALLAR al escribirlo.** Si nace en
+verde, el verificador esta mal, no el trabajo adelantado. Los dos falsos verdes tipicos, medidos
+el 2026-09-08 al escribir esta seccion: `... && echo FALLA || echo OK` sale con codigo 0 y se lee
+como PASA (va `exit 1`), y `grep -qv "texto"` para decir *no contiene* da 0 casi siempre (va
+`grep -q "texto" && exit 1 || echo OK`).
+
+**Y una tercera, que solo aparece en planes que se miden a si mismos:** un checkpoint cuyo verificador vuelve a correr `progreso.py` sobre su propio plan es recursivo —ejecuta todos los verificadores, incluido el suyo— y muere por timeout como `NO_VERIFICABLE`. Se lee el cache `_progreso-*.json` que la corrida ya dejo, no se re-ejecuta la medicion.
+
 ## Formato de referencia (usar tal cual)
 
 ```markdown

@@ -47,6 +47,11 @@ hipótesis viven en la fase 3, no antes.
 Cada afirmación lleva su fuente. La evidencia se cita como `archivo:línea`, línea de log o
 resultado de consulta — nunca como recuerdo.
 
+**Y antes que la fuente, el síntoma.** La primera evidencia de cualquier depuración es el
+síntoma reproducido de punta a punta por el camino de producción, con su comando y su salida.
+Una medición de componente —una función llamada con argumentos que eligió quien investiga— es
+una hipótesis con números, no una reproducción (CORE §2.10, cláusula 4).
+
 ## 3. Anti-drift — el umbral es 5
 
 Si se llevan **más de 5 iteraciones** leyendo código o logs sin pasar a la fase de hipótesis:

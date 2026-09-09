@@ -157,6 +157,12 @@ resuelve con `↩ Retorno` o `✎ Edición del plan`: seguir fuera del plan sin 
 violación. El plan cierra explícito — completo, o con cada `[ ]` restante con destino.
 
 Formatos, ejemplos, violaciones típicas y la articulación con NEXUS: `~/.claude/nexus/GUIA-PLAN-VIVO.md`.
+**El status se calcula, no se narra.** Todo turno que cierre trabajo con un plan activo —y toda
+pregunta por el estado— se responde con un bloque STATUS: alcance · avance · qué falta · y los
+comandos que comprueban el final. El porcentaje sale de `progreso.py --sesion` (nivel SESIÓN) o
+`--plan <ruta>` (nivel TAREA), nunca de contar a mano, y siempre declara de qué está hecho:
+pasos tachados no es lo mismo que verificadores en verde. Formato: `~/.claude/nexus/GUIA-PLAN-VIVO.md`.
+
 
 ---
 
@@ -221,6 +227,33 @@ normal no tiene esa red.
 
 ---
 
+# REGLA: VALIDAR ANTES DE DISEÑAR
+
+Antes de proponer una solución —diseño, arquitectura, componente o cambio— se demuestra
+cómo funciona hoy el mecanismo involucrado y por qué no alcanza. El orden es obligatorio:
+entender el comportamiento actual · validar la implementación (código, configuración,
+reglas, dependencias) · identificar la causa con evidencia · evaluar qué se reusa, se
+extiende o se corrige · recién entonces definir la solución.
+
+La ausencia no es demostración: que un grep no encuentre la capacidad prueba que no está
+con ese nombre, no que el camino actual no la resuelva por otra vía. Lo que vale es el flujo
+reconstruido de punta a punta, con la corrida que lo produjo.
+
+**Gate en la salida.** Antes de escribir «propongo», «la causa es» o «el fix es», se
+cita `reproducción: <comando> → <salida>` del SÍNTOMA reportado, corrido de punta a
+punta por el camino que toma producción. Medir un componente con estado real no es
+reproducir: el 2026-09-09 seis medidas reales del finder sostuvieron un diagnóstico
+falso porque el turno nunca se corrió. Sin esa cita, la única salida válida es «no
+reproducido» — y eso también es un resultado.
+
+Cuando hay alternativas, la elegida se justifica contra las descartadas sobre la
+implementación y el comportamiento actuales: impacto, reuso, complejidad y riesgo.
+
+Doctrina y gate: `NEXUS-PRINCIPLE-004` en `~/.claude/nexus/CORE.md` §2.9, ejecutado por
+`nexus-design` P.3.1.
+
+---
+
 # REGLA: EL CÓDIGO QUE NO SE ESCRIBE
 
 Antes de escribir código, sube esta escalera y detente en el primer peldaño que aguante:
@@ -261,6 +294,29 @@ explicación. La explicación que el architect pidió no es deuda: esa se da com
 
 Esta regla gobierna **cuánto se construye**, no cómo se responde ni qué tan a fondo se
 investiga. Entender menos nunca es la forma de escribir menos.
+
+---
+
+# REGLA: GIT SOBRE UN ÁRBOL QUE NO ES SOLO TUYO
+
+Antes de cualquier operación que mueva el árbol o el índice —`stash`, `checkout`, `reset`,
+`merge`— verificar que lo que se va a mover es tuyo. Un repo con trabajo sin commitear que
+no escribiste tú no se toca: se lee.
+
+- **Para comparar contra otra versión: `git show <ref>:<archivo>`.** Nunca `stash` ni
+  `checkout` para «quitar mis cambios un momento y medir». Comparar no requiere mover nada.
+- **`git stash pop` sin argumento toma `stash@{0}`, que puede no ser el tuyo.** Si el repo
+  ya tenía stashes, el tuyo no es el primero. Y un `pop` puede hacer **auto-merge silencioso**
+  en archivos que no entran en conflicto: no deja rastro y no aparece en la lista de conflictos.
+- **Toda operación de git se verifica por su EFECTO OBSERVADO** —`git log`, `git status`,
+  `git stash list`, `git diff HEAD`— nunca por su salida en pantalla ni por su exit code.
+  Leer las primeras líneas de un hook y concluir es adivinar.
+
+Medido el 2026-09-08, en la misma sesión y con la misma raíz: un `git stash push` que **no
+creó ningún stash** seguido de un `pop` que aplicó **el stash de otra persona** dejó 13
+archivos en conflicto y 10 más mezclados en silencio. Y horas antes, leer 20 líneas de la
+salida de un pre-commit llevó a declarar fallido un commit que sí se había hecho. Las dos
+veces el error no fue el comando: fue no mirar el efecto.
 
 <!-- NEXUS:END id=doctrina -->
 

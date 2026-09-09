@@ -645,8 +645,16 @@ Phase C: substantive <N> · ceremonial <N> · n/a <N>  — si substantive=0, dec
   y se reporta como "omitida por código sin cambios", nunca como "aprobada".
 - No sugiere cobertura completa cuando Tier 2 está pendiente.
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-validate --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Opcional — no bloquea el pipeline principal.
 - [x] Resumible — escribe a disco después de cada respuesta.
 - [x] No modifica registry ni flows — solo anota.

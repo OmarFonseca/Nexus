@@ -37,6 +37,7 @@ import json
 import os
 import re
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # ~/.claude/nexus
 HOME = os.path.dirname(ROOT)                                            # ~/.claude
@@ -520,7 +521,10 @@ def detectar_regresiones(r, plan_path):
         os.makedirs(os.path.dirname(ruta), exist_ok=True)
         tmp = ruta + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
+            # `global` se agrega para que el rollup de sesion no tenga que re-ejecutar
+            # los verificadores de cada iniciativa solo para saber en cuanto va.
             json.dump({"plan": os.path.basename(plan_path), "estados": actual,
+                       "global": round(r.get("global", 0)),
                        "regresiones": regresiones}, fh, ensure_ascii=False, indent=1)
         os.replace(tmp, ruta)
     except Exception:
@@ -661,6 +665,191 @@ def autotest_regresion():
     return 1 if fallos else 0
 
 
+# ---------------------------------------------------------------------------
+# Nivel TAREA. El 97% de los planes (72 de 74 medidos el 2026-09-08) no tiene
+# front-matter, y hasta hoy no producia ningun status: habia que abrir el archivo
+# y contar a mano. El dato ya estaba escrito en los estados del plan; lo que
+# faltaba era leerlo.
+#
+# POR QUE SE ROTULA DISTINTO QUE EL DE INICIATIVA
+#   Un [x] lo puso quien ejecuta. Un checkpoint en PASA lo puso un comando. Dar
+#   el mismo numero a las dos cosas seria vender optimismo como medicion, que es
+#   justo lo que este archivo existe para evitar. Por eso la salida dice "pasos"
+#   y, si el plan declara comandos, publica aparte cuantos de esos pasan.
+#
+# COMANDO INLINE (opcional): `- [x] A.1 lo que sea - verificar: ` + backticks.
+#   Es lo que permite que un plan de nivel TAREA responda "como comprobar el
+#   final" sin volverse iniciativa.
+RE_PASO = re.compile(r"^\s*[-*]\s*\[([ >x~+])\]\s*(.+?)\s*$")
+RE_VERIF = re.compile(r"verificar:\s*`([^`]+)`")
+
+
+def leer_plan_tarea(path):
+    """(datos, None) o (None, motivo). Un plan sin un solo paso NO es nivel tarea:
+    devuelve motivo en vez de un 0% falso sobre un archivo que no es un plan."""
+    if not os.path.isfile(path):
+        return None, "no existe"
+    try:
+        txt = open(path, encoding="utf-8", errors="replace").read()
+    except Exception as e:
+        return None, type(e).__name__
+    pasos = []
+    for linea_txt in txt.splitlines():
+        m = RE_PASO.match(linea_txt)
+        if not m:
+            continue
+        marca, cuerpo = m.group(1), m.group(2)
+        mv = RE_VERIF.search(cuerpo)
+        pasos.append({"marca": marca, "texto": cuerpo[:90],
+                      "comando": mv.group(1) if mv else None})
+    if not pasos:
+        return None, "sin pasos"
+    return {"pasos": pasos}, None
+
+
+def calcular_tarea(plan, cwd, nombre):
+    """Avance por estados declarados; los pasos con comando ademas se ejecutan.
+
+    Un [~] descartado sale del denominador: no es trabajo pendiente ni hecho, es
+    trabajo que se decidio no hacer, y dejarlo abajo hunde el porcentaje para
+    siempre. Un [>] cuenta como no hecho — en curso no es terminado."""
+    pasos = plan["pasos"]
+    cuenta = {"x": 0, ">": 0, " ": 0, "~": 0, "+": 0}
+    for p in pasos:
+        cuenta[p["marca"]] = cuenta.get(p["marca"], 0) + 1
+    denom = len(pasos) - cuenta["~"]
+    pct = int(round(100.0 * cuenta["x"] / denom)) if denom else 0
+
+    con_cmd, pasan, detalle = 0, 0, []
+    for p in pasos:
+        if not p["comando"]:
+            continue
+        con_cmd += 1
+        # Misma clasificacion que evaluar_checkpoint: un rc 0 sin salida NO afirma.
+        try:
+            from verificador_runner import ejecutar, SENAL_ENTORNO, TIMEOUT_DEFECTO
+            rc, out, _seg, expiro = ejecutar(p["comando"], cwd, TIMEOUT_DEFECTO)
+            if expiro or (rc == 0 and not (out or "").strip()):
+                estado = "NO_VERIFICABLE"
+            elif rc == 0:
+                estado = "PASA"
+            elif any(k in (out or "").lower() for k in SENAL_ENTORNO):
+                estado = "NO_VERIFICABLE"
+            else:
+                estado = "FALLA"
+        except Exception:
+            estado = "NO_VERIFICABLE"
+        if estado == "PASA":
+            pasan += 1
+        detalle.append({"texto": p["texto"], "estado": estado})
+
+    return {"nivel": "tarea", "plan": nombre, "total": len(pasos), "pct": pct,
+            "hechos": cuenta["x"], "en_curso": cuenta[">"], "pendientes": cuenta[" "],
+            "descartados": cuenta["~"], "agregados": cuenta["+"],
+            "con_comando": con_cmd, "comandos_pasan": pasan, "verificados": detalle}
+
+
+def linea_tarea(r):
+    """La linea dice SIEMPRE de que esta hecho el numero. Sin eso, un 100% de
+    pasos tachados se lee igual que un 100% de verificadores en verde."""
+    base = (f"{r['plan']} {SEP} {r['hechos']}/{r['total'] - r['descartados']} pasos tachados "
+            f"({r['pct']}%) {SEP} en curso {r['en_curso']} {SEP} pendientes {r['pendientes']}")
+    if r["descartados"]:
+        base += f" {SEP} descartados {r['descartados']}"
+    if r["con_comando"]:
+        base += (f" {SEP} verificadores {r['comandos_pasan']}/{r['con_comando']} en verde")
+    else:
+        base += f" {SEP} sin verificadores: son pasos declarados, no comandos que pasan"
+    return base
+
+
+# ---------------------------------------------------------------------------
+# Nivel SESION. El rollup de lo que se esta haciendo AHORA.
+#
+# POR QUE UNA VENTANA Y NO "TODO LO QUE TIENE CASILLAS ABIERTAS"
+#   Medido el 2026-09-08: 32 de 75 planes de este repo tienen algun [ ] o [>].
+#   Casi todos son planes viejos cerrados-con-pendientes, no trabajo en curso.
+#   Un rollup de 32 planes no es un status, es ruido, y un status ruidoso no se
+#   lee. La ventana se declara en la salida para que nadie confunda "mi sesion"
+#   con "todo lo abierto", y lo que queda afuera se publica como deuda contada,
+#   que es informacion util y no se pierde.
+#
+# POR QUE NO HAY UN SOLO PORCENTAJE GLOBAL
+#   Promediar un plan de TAREA (casillas que tacha una persona) con uno de
+#   INICIATIVA (checkpoints que ejecuta un comando) da un numero que no
+#   significa nada. Se reporta por plan, y el agregado es de pasos.
+#
+# NO EJECUTA VERIFICADORES: misma decision que el parte de guardia
+# (nexus_map_sessionstart), que publica lo ultimo calculado porque algunos
+# verificadores tardan. Para la iniciativa se lee su `_progreso-*.json`.
+VENTANA_DEFECTO_H = 24
+
+
+def planes_del_repo(repo):
+    return sorted(glob.glob(os.path.join(repo, ".nexus", "_plan-*.md")))
+
+
+def _tiene_pendientes(path):
+    try:
+        txt = open(path, encoding="utf-8", errors="replace").read()
+    except Exception:
+        return False
+    return any(RE_PASO.match(l) and RE_PASO.match(l).group(1) in " >"
+               for l in txt.splitlines())
+
+
+def rollup_sesion(repo, horas=VENTANA_DEFECTO_H):
+    """Los planes tocados dentro de la ventana + la deuda que queda afuera."""
+    corte = time.time() - horas * 3600
+    dentro, fuera_pend = [], 0
+    for ruta in planes_del_repo(repo):
+        nombre = os.path.basename(ruta).replace("_plan-", "").replace(".md", "")
+        try:
+            reciente = os.path.getmtime(ruta) >= corte
+        except OSError:
+            reciente = False
+        if not reciente:
+            if _tiene_pendientes(ruta):
+                fuera_pend += 1
+            continue
+        ini, _ = leer_plan(ruta)
+        if ini is not None:
+            cache = os.path.join(repo, ".nexus", "_progreso-_plan-%s.json" % nombre)
+            pct, det = None, "sin calcular — corre --plan para medirlo"
+            if os.path.isfile(cache):
+                try:
+                    with open(cache, encoding="utf-8") as fh:
+                        j = json.load(fh)
+                    pct = j.get("global")
+                    regs = j.get("regresiones") or []
+                    det = "verificadores" + (" · REGRESION %d" % len(regs) if regs else "")
+                except Exception:
+                    pass
+            dentro.append({"plan": nombre, "nivel": "iniciativa", "pct": pct, "detalle": det})
+            continue
+        pt, _e = leer_plan_tarea(ruta)
+        if pt is None:
+            continue
+        r = calcular_tarea({"pasos": [dict(p, comando=None) for p in pt["pasos"]]}, repo, nombre)
+        dentro.append({"plan": nombre, "nivel": "tarea", "pct": r["pct"],
+                       "detalle": "%d/%d pasos" % (r["hechos"], r["total"] - r["descartados"]),
+                       "pendientes": r["pendientes"] + r["en_curso"]})
+    return {"ventana_h": horas, "planes": dentro, "fuera_con_pendientes": fuera_pend}
+
+
+def linea_sesion(r):
+    if not r["planes"]:
+        return ("sesion %s sin planes tocados en %dh %s %d planes con pendientes fuera de la ventana"
+                % (SEP, r["ventana_h"], SEP, r["fuera_con_pendientes"]))
+    partes = []
+    for p in r["planes"]:
+        pct = "?" if p["pct"] is None else "%d%%" % p["pct"]
+        partes.append("%s %s (%s, %s)" % (p["plan"], pct, p["nivel"], p["detalle"]))
+    cab = "sesion %s %d plan(es) en %dh" % (SEP, len(r["planes"]), r["ventana_h"])
+    cola = "%s %d con pendientes fuera de la ventana" % (SEP, r["fuera_con_pendientes"])
+    return cab + " " + SEP + " " + (" " + SEP + " ").join(partes) + " " + cola
+
+
 def main():
     if "--autotest-regresion" in sys.argv:
         return autotest_regresion()
@@ -673,11 +862,47 @@ def main():
     ap.add_argument("--plan", default=PLAN_DEFECTO)
     ap.add_argument("--detalle", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--sesion", action="store_true",
+                    help="rollup de los planes tocados en la ventana (nivel SESION)")
+    ap.add_argument("--desde-horas", type=int, default=VENTANA_DEFECTO_H)
     a = ap.parse_args()
+
+    if a.sesion:
+        rs = rollup_sesion(HOME, a.desde_horas)
+        if a.json:
+            print(json.dumps(rs, ensure_ascii=False, indent=1, default=str))
+            return 0
+        print(linea_sesion(rs))
+        if a.detalle:
+            print()
+            for p_ in rs["planes"]:
+                pct = "?" if p_["pct"] is None else "%d%%" % p_["pct"]
+                print("  %-34s %-5s %-11s %s" % (p_["plan"], pct, p_["nivel"], p_["detalle"]))
+        return 0
 
     plan, err = leer_plan(a.plan)
     if plan is None:
-        print(f"plan: no legible ({err})")
+        # Sin front-matter no es un plan ilegible: es el nivel TAREA, que es el
+        # normal. Se lee por sus estados y se rotula distinto (ver leer_plan_tarea).
+        pt, err_t = leer_plan_tarea(a.plan)
+        if pt is not None:
+            nombre = os.path.basename(a.plan).replace("_plan-", "").replace(".md", "")
+            # Los comandos inline corren en el repo DEL PLAN, no en ~/.claude: un plan que
+            # vive en <repo>/.nexus/ verifica cosas de <repo>. Correrlos aca daba
+            # NO_VERIFICABLE en todo plan de otro proyecto.
+            base = os.path.dirname(os.path.abspath(a.plan))
+            cwd = os.path.dirname(base) if os.path.basename(base) == ".nexus" else base
+            rt = calcular_tarea(pt, cwd, nombre)
+            if a.json:
+                print(json.dumps(rt, ensure_ascii=False, indent=1, default=str))
+                return 0
+            print(linea_tarea(rt))
+            if a.detalle:
+                print()
+                for v in rt["verificados"]:
+                    print(f"  {v['estado']:16} {v['texto']}")
+            return 0
+        print(f"plan: no legible ({err}; nivel tarea: {err_t})")
         return 0                      # nunca romper a quien lo invoca
     r = calcular(plan, HOME)
     r["regresiones"] = detectar_regresiones(r, a.plan)

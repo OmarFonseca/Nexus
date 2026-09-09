@@ -57,7 +57,7 @@ Antes de dar la sesión por terminada (o al pivotar de foco):
 2. **Escribir el handoff.** Crear/actualizar `<repo>/.nexus/_handoff.md` con el estado durable para la próxima sesión (plantilla de `nexus-anclaje`). Es lo que sobrevive a `/clear`.
 3. **Cerrar la memoria.** `mem_session_summary`: objetivo, hallazgos, logrado, próximos pasos, archivos relevantes.
 4. **Apagar contratos.** Todo `_task_contract.json` activo → `"active": false` (evita bloquear trabajo futuro fuera del scope viejo).
-5. **Cerrar el Plan Vivo.** Estado explícito: completo, o cerrado-con-pendientes (cada `[ ]` con destino).
+5. **Cerrar el Plan Vivo con su status calculado.** Correr `python ~/.claude/nexus/tools/progreso.py --sesion` (y `--plan <ruta>` por cada plan tocado) y dejar el resultado en el handoff: estado explícito, completo o cerrado-con-pendientes, con cada `[ ]` con destino. El porcentaje sale del comando, no de contar a mano — el campo de estado escrito a mano sobrevivió 22 días vacío en un repo real antes de que esto se cableara.
 
 > `/clear` JAMÁS antes del paso 2 — es irreversible. El handoff se escribe primero.
 

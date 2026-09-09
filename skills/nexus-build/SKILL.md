@@ -79,12 +79,15 @@ Luego leer `~/.claude/nexus/CORE.md`. Si no es leíble → halt.
 
 - Sin `design_id`, o el DESIGN no existe en `.nexus/designs/DESIGN-<id>.md` → halt `no_design`
   ("nexus-build solo construye desde un plan de nexus-design aprobado; corre /nexus-design primero").
-- **Lectura del documento.** El DESIGN es un `.md` con encabezados H2 fijos (§ Plantilla del
-  DESIGN de nexus-design): `## Requerimientos`, `## Andamiaje`, `## Reuso`, `## Arquitectura y
-  ubicación`, `## Alcance de archivos` (1.21.0), `## Conflictos`, `## Supuestos abiertos`, `## Preguntas para el architect`, más una
-  línea `status:` y `blast_radius:` en la cabecera. Localizar esas secciones; si faltan las
-  estructurales (status, Arquitectura, Conflictos) → halt `design_malformed` con diagnóstico.
-- Leer la línea `status:`. `status != approved` → halt `design_not_approved` (build solo
+- **Lectura del documento.** El DESIGN es un `.md` con **front-matter YAML** (`id`, `titulo`,
+  `tipo`, `estado`, `severidad`, `alcance`, `actualizado`) y encabezados H2 fijos (§ Plantilla del
+  DESIGN de nexus-design), en este orden: `## Decisiones`, `## Hallazgos`, `## Reproducción`, `## Requerimientos`,
+  `## Andamiaje`, `## Camino actual`, `## Reuso`, `## Arquitectura y
+  ubicación`, `## Alcance de archivos` (1.21.0), `## Conflictos`, `## Supuestos abiertos`. Localizar esas secciones; si faltan las
+  estructurales (front-matter con `estado`, Arquitectura, Conflictos) → halt `design_malformed`
+  con diagnóstico. Un DESIGN anterior a 1.29.1 trae `status:`/`blast_radius:` como líneas sueltas
+  y `## Preguntas para el architect` al final: se leen igual, pero se avisa que está en el formato viejo.
+- Leer `estado:` del front-matter (o la línea `status:` en el formato viejo). `estado != aprobado` → halt `design_not_approved` (build solo
   construye un plan que el architect selló). Si Requerimientos dice que la función ya existe
   (`ya_existe`) → halt `nothing_to_build`.
 - Si `## Supuestos abiertos` tiene entradas `[H]` sin resolver → avisar al architect y pedir
@@ -117,8 +120,8 @@ build no re-hace ni pisa lo ya hecho.
   **halt `already_built`**: NO sobreescribir; ofrecer al architect **verificar lo existente**
   contra los anchors del DESIGN (correr P.4 sobre lo que ya hay) en vez de reconstruir.
 - Si hay **cambios sin commitear** del architect en esos archivos → **gate explícito**: confirma
-  "construí sobre mis cambios — el revert no será limpio", o se ofrece `git stash` primero. No
-  se procede con un aviso pasivo.
+  "construí sobre mis cambios — el revert no será limpio", o se construye en un `git worktree`
+  aparte (CORE §3.2: nunca `stash` sobre trabajo ajeno). No se procede con un aviso pasivo.
 - Working-tree limpio en el scope → seguir.
 
 ## Phase C — Anti-confirmation bias (condicional, B2/M1) — antes de construir

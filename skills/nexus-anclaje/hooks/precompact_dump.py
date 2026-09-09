@@ -43,6 +43,27 @@ def find_contract(cwd):
         d = nd
     return None, None
 
+def _status_calculado(root):
+    """El rollup de progreso.py, o None si no se pudo.
+
+    El placeholder que esto reemplaza sobrevivio 22 dias sin llenarse en un repo real
+    (asistente-voz, medido 2026-09-08): un campo de texto libre que nadie completa deja
+    el estado de sesion vacio y nadie lo nota. El rollup no se olvida de escribirse.
+    Fail-safe: ante cualquier problema devuelve None y el handoff queda como antes.
+    """
+    try:
+        tools = os.path.join(os.path.expanduser("~"), ".claude", "nexus", "tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import progreso
+        r = progreso.rollup_sesion(root)
+        if not r.get("planes"):
+            return None
+        return "_%s_" % progreso.linea_sesion(r)
+    except Exception:
+        return None
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -62,8 +83,21 @@ def main():
     trig = data.get("trigger") or data.get("custom_instructions") or "auto"
     ts = datetime.datetime.now().isoformat(timespec="seconds")
     touched = c.get("archivos_tocados") or []
+    # El titulo se recorta: `task` puede ser un volcado de 20 lineas y hasta 2026-09-08 se
+    # copiaba entero al H1, dejando un documento cuyo titulo era el documento. El texto
+    # completo no se pierde: vive en `## Contrato de tarea`, que es su lugar.
+    tarea = " ".join(str(c.get("task", "(sin tarea)")).split())
+    titulo = tarea if len(tarea) <= 72 else tarea[:69].rsplit(" ", 1)[0] + "..."
     body = []
-    body.append(f"# Handoff — {c.get('task','(sin tarea)')}")
+    body.append("---")
+    body.append("id: handoff-" + os.path.basename(root))
+    body.append("titulo: " + titulo)
+    body.append("tipo: handoff")
+    body.append("estado: abierto")
+    body.append("actualizado: " + str(ts)[:10])
+    body.append("---")
+    body.append("")
+    body.append("# Handoff - " + titulo)
     body.append(f"_auto-generado por nexus-anclaje (PreCompact) · {ts} · trigger: {trig}_\n")
     body.append("## Contrato de tarea (vigente)")
     body.append(f"- **Tarea:** {c.get('task','?')}")
@@ -78,7 +112,8 @@ def main():
                 "Mínimos: grados `[E]/[I]/[H]` · *el código manda* (M2) · garantía honesta §2.6 · "
                 "Knowledge-First · `scope_limits`/`blast_radius` del trabajo activo.\n")
     body.append("## Estado / próximos pasos")
-    body.append(c.get("estado", "(la skill/el modelo completa esto al re-anclar)"))
+    body.append(_status_calculado(root) or
+                c.get("estado", "(la skill/el modelo completa esto al re-anclar)"))
     text = "\n".join(body) + "\n"
 
     hpath = os.path.join(root, ".nexus", "_handoff.md")

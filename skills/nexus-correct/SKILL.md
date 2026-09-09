@@ -235,7 +235,7 @@ Rama `[a]` del gate de P.2. CORRECT escribe el cambio él mismo — el `code_mod
 
 ### A.1 — Pre-check del working tree
 
-`git status` de los archivos del `final_scope`. Limpios -> seguir. Si alguno tiene cambios sin commitear -> **gate explícito**: el architect confirma "aplica sobre mis cambios — entiendo que el revert no será limpio", o CORRECT ofrece `git stash` de ese trabajo primero. No se procede con un aviso pasivo.
+`git status` de los archivos del `final_scope`. Limpios -> seguir. Si alguno tiene cambios sin commitear -> **gate explícito**: el architect confirma "aplica sobre mis cambios — entiendo que el revert no será limpio", o CORRECT aplica en un `git worktree` aparte (CORE §3.2: nunca `stash` sobre trabajo ajeno). No se procede con un aviso pasivo.
 
 ### A.2 — Implementar la corrección
 
@@ -291,6 +291,13 @@ El architect aplicó el fix. Ahora verificar que funcionó.
 **Si nexus-debug generó tests** (`debug.tests_generated` no vacío):
 - Correr esos tests — ya reproducen el bug original
 - Son la verificación primaria
+- **Si alguno vive en una ruta efímera (`solo_temporal/` u otra ignorada por git), promoverlo
+  a test del repo como parte de la corrección.** El fix que se aplica sin dejar la prueba que
+  lo vigila queda sin red: la próxima regresión no tiene quién la detecte, y la evidencia que
+  sostiene el `[E]` desaparece con `git clean -fd`. Medido el 2026-09-08: 12 de 38 fixes de
+  asistente-voz citan evidencia en `solo_temporal/`. La promoción va en el mismo diff del fix
+  — es parte de la corrección, no un extra. Si el repro no merece vigilarse, decirlo y volcar
+  su salida al artefacto; no dejarlo citado como si fuera a estar ahí.
 
 **Si nexus-debug NO generó tests** (modo live sin tests, o debug_skipped):
 - Generar suite mínima de validación basada en `confirmation.final_scope.brs`
@@ -497,8 +504,16 @@ resolver, no regla.
 +---------------------------------------------------------------+
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-correct --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Precondición `status: confirmed` con rutas de recuperación para cualquier otro status.
 - [x] Gate de Sentinel antes de generar prompt.
 - [x] Prompt universal — instrucción para herramientas con y sin acceso al repo.

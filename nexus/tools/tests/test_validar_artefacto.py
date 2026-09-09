@@ -10,6 +10,7 @@ inventarios anteriores a la regla.
 USO
   python nexus/tools/tests/test_validar_artefacto.py
 """
+import datetime
 import io
 import os
 import shutil
@@ -70,6 +71,53 @@ class TestPerfiles(unittest.TestCase):
         """unknown_stack: lista vacia, nada que exigir."""
         ruta = self.archivo("stack_profiles_applied: []\nfiles: []\n")
         self.assertTrue(v.validar(ruta, "inventory", exigir_perfiles=True)["ok"])
+
+
+
+class TestFrescura(unittest.TestCase):
+    """La cabecera sin re-sellar: el archivo se reescribe y `last_updated` se queda atras.
+
+    Medido el 2026-09-08 en asistente-voz: coverage_ledger, flows y audit reescritos ese dia
+    declaraban 20, 18 y 21 de agosto. El dashboard leia la auditoria como vencida hace 18 dias.
+    """
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="nexus_frescura_")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def archivo(self, declarada):
+        ruta = os.path.join(self.dir, "inventory.yaml")
+        cabeza = ("last_updated: '%s'" + "\n") % declarada if declarada else ""
+        cuerpo = CABECERA + cabeza + "files: []" + "\n"
+        io.open(ruta, "w", encoding="utf-8").write(cuerpo)
+        return ruta
+
+    def test_F1_cabecera_vieja_avisa_sin_volverlo_ilegible(self):
+        ruta = self.archivo("2026-08-20T04:28:33+00:00")
+        r = v.validar(ruta, "inventory")
+        self.assertTrue(r["ok"], "una cabecera vieja no vuelve ilegible el artefacto")
+        self.assertIn("cabecera_sin_resellar", r)
+        self.assertGreater(r["dias_de_atraso"], 1)
+
+    def test_F2_mismo_dia_no_avisa_aunque_pasen_horas(self):
+        """El falso positivo que se midio: operational_map.yaml declaraba las 16:00 y se
+        escribio 16:13. Un check que marca eso se aprende a ignorar en una semana."""
+        hoy = datetime.datetime.now(datetime.timezone.utc)
+        ruta = self.archivo(hoy.replace(hour=0, minute=1).isoformat())
+        r = v.validar(ruta, "inventory")
+        self.assertNotIn("cabecera_sin_resellar", r, "mismo dia de calendario: al dia")
+
+    def test_F3_exigir_frescura_lo_vuelve_fallo(self):
+        ruta = self.archivo("2026-08-20T04:28:33+00:00")
+        self.assertFalse(v.validar(ruta, "inventory", exigir_frescura=True)["ok"])
+
+    def test_F4_sin_last_updated_no_inventa_un_aviso(self):
+        """CORE §5 lo exige, pero ausente != viejo: este check mide frescura, no completitud."""
+        r = v.validar(self.archivo(None), "inventory")
+        self.assertTrue(r["ok"])
+        self.assertNotIn("cabecera_sin_resellar", r)
 
 
 if __name__ == "__main__":

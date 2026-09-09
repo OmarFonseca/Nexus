@@ -119,3 +119,12 @@ filas:
   B72: {verifica: "nexus/tools/check_manifest.py"}
   B73: {verifica: "nexus/tools/tests/test_seguridad.py"}
   B74: {verifica: "nexus/tools/tests/test_inventario_delta.py"}
+  # B75-B82: la tanda de 2026-09-08/09 (bitacora, doctrina de reproducir, status, estructura, git).
+  B75: {verifica: "nexus/tools/check_wiring.py + skills/nexus-health regla every_skill_persists_report_card"}
+  B76: {verifica: manual, motivo: "que un principio de CORE llegue a sus 4 lugares y a la plantilla es lectura; un check ve la mencion, no que la fase lo ejecute"}
+  B77: {verifica: "nexus/tools/tests/test_check_estructura_md.py"}
+  B78: {verifica: "nexus/tools/tests/test_progreso.py"}
+  B79: {verifica: "nexus/tools/check_estructura_md.py + nexus/tools/tests/test_check_estructura_md.py"}
+  B80: {verifica: manual, motivo: "las dos tablas del camino y los claims_obsoletos son prosa estructurada; el check ve el encabezado, no si la rama esta completa"}
+  B81: {verifica: "nexus/tools/check_estructura_md.py (H2 `## Reproduccion` obligatorio en design)"}
+  B82: {verifica: manual, motivo: "que ninguna skill ofrezca `git stash` sobre trabajo ajeno se lee en la fase; un grep de la palabra no distingue ofrecerlo de prohibirlo"}

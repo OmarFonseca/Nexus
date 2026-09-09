@@ -428,6 +428,117 @@ Procedencia: la escalera viene de `DietrichGebert/ponytail` (MIT). Se tomó el c
 reescribió, se midió contra NEXUS **tal como está** (no contra un modelo pelado) y se
 descartó lo que choca con el framework.
 
+### 2.9 NEXUS-PRINCIPLE-004 — Validar antes de diseñar
+
+Toda skill que proponga una solución —diseñar una función nueva, corregir un defecto,
+plantear una arquitectura— opera bajo este principio:
+
+> El diseño es el **resultado** del análisis del sistema existente, nunca una propuesta
+> construida sobre supuestos. Antes de proponer, se demuestra cómo funciona hoy el
+> mecanismo involucrado y por qué no alcanza.
+
+El orden no es una recomendación: es la secuencia obligatoria.
+
+1. **Entender el comportamiento actual.** Reconstruir el flujo existente y determinar cómo
+   funciona realmente, de punta a punta.
+2. **Validar la implementación.** Revisar el código, la configuración, las reglas, los
+   componentes, las dependencias y los mecanismos involucrados.
+3. **Identificar la causa.** Determinar con evidencia dónde está la falla, la limitación o
+   el comportamiento no esperado.
+4. **Evaluar lo existente.** Qué mecanismos ya existen, cuáles se reusan, cuáles se
+   extienden o corrigen, y cuáles requieren de verdad una implementación nueva.
+5. **Definir la solución.** Recién con los cuatro anteriores validados.
+
+**La ausencia no es demostración.** Que un `grep` no encuentre la capacidad prueba que no
+existe con ese nombre, no que el camino actual no la resuelva por otra vía. La demostración
+es el flujo reconstruido: qué recibe el sistema, por dónde pasa, dónde se pierde lo que
+hace falta. Un `[E]` de este principio se sostiene con la corrida que lo produjo (§2.3 HVP),
+no con la lectura del código.
+
+**Límite del principio: ejecutar no es reproducir (§2.10).** Este principio pide evidencia
+ejecutada, y eso deja una puerta abierta que se cerró el mismo día en que se escribió: se
+pueden llamar las funciones reales pasándoles un estado **inventado por quien investiga**, y el
+resultado parece evidencia `[E]` sin serlo. Ejecutar prueba qué hace el código con esos datos;
+sólo reproducir prueba que esos datos son los del caso. Las entidades del caso se verifican y
+el estado se captura: `NEXUS-PRINCIPLE-005` (§2.10).
+
+**Cuando hay alternativas, la elegida se justifica** contra las descartadas y sobre la
+implementación y el comportamiento actuales: impacto, reuso, complejidad y riesgo. Sin ese
+contraste no hay decisión, hay preferencia.
+
+Operacionalización: `nexus-design` lo verifica (P.3 no cierra sin la demostración del
+mecanismo actual; la comparación de alternativas de Phase C.2 deja de ser condicional al
+gate §2.5). `nexus-fix` ya lo cumplía por otra vía —conjetura falsable y muerte por
+evidencia— y no cambia.
+
+**Articulación con los otros principios.** El 001 (§2.4) exige **cobertura** del análisis;
+el 003 (§2.8) exige **construcción mínima** y declara que su escalera «corre después de
+entender el problema». El 004 es ese "después": nadie verificaba que el entendimiento
+existiera. Los tres se leen juntos — mirar todo, demostrar el camino, construir lo mínimo.
+
+**El hueco que lo justifica, medido.** `DESIGN-20260908-001` (asistente-voz, 2026-09-08)
+llegó a revisión con sus dos frentes en estados opuestos. El de continuidad contextual
+estaba demostrado: repro ejecutado sobre las funciones reales, causa aislada en la tabla de
+hints y clase medida —26 de 44 parámetros incapaces de disparar el re-enganche—. El de
+confirmación estaba afirmado **por ausencia**: no hay sub-intent de confirmación, luego se
+construye. Sobre esa mitad no demostrada, la revisión encontró cuatro huecos que el camino
+reconstruido habría dado solos: que las sugerencias son hasta dos y «sí ese» no tiene
+referente único, que el estado nuevo no declara cómo sobrevive al cierre de turno, que el
+bypass del hotpath puede saltarse la clasificación, y que ningún archivo del alcance ejecuta
+la acción confirmada. Ninguna fase del pipeline pedía esa demostración: el diseño estaba
+completo según el contrato vigente.
+
+### 2.10 NEXUS-PRINCIPLE-005 — Reproducir antes de proponer
+
+Todo análisis de un caso concreto —en una skill o en la conversación: un bug reportado, un requerimiento con ejemplo, una
+petición que dice «pasa esto y debería pasar aquello»— opera bajo este principio:
+
+> El caso se **reproduce** antes de analizarse. Primero se verifica que cada entidad nombrada
+> **existe**, después se **captura** el estado del sistema, y recién entonces se analiza, se
+> comprende y se diseña.
+
+El orden es: **reproducir → analizar → comprender → diseñar → revisar → construir.**
+
+1. **Las entidades del caso se verifican, no se asumen.** Todo id, comando, endpoint, tabla,
+   flag o ruta que el reporte nombre se comprueba contra el sistema antes de razonar sobre él.
+   Cuesta una línea de código y es lo primero que se hace.
+2. **El estado del repro no lo inventa quien investiga.** Se captura del sistema —un trace, un
+   log, un dump, una corrida real— o se declara **construido**. Estado construido a mano tiene
+   techo `[I]`: nunca sostiene un `[E]`, por muy reales que sean las funciones a las que se lo
+   pasa.
+3. **Si el caso no se puede reproducir**, eso es el resultado y se declara: se sigue con techo
+   `[I]` y la limitación escrita, nunca con un `[E]` prestado.
+4. **Medir un componente no es reproducir el síntoma.** El primer artefacto de un diagnóstico
+   es el síntoma reportado, observado de punta a punta por el camino que toma producción, con
+   el comando que lo produjo y su salida. Una función llamada con argumentos que eligió quien
+   investiga —incluido `{}`— activa ramas que producción no toma. Sin esa reproducción no hay
+   sobre qué diagnosticar: una propuesta que no la cita no es válida, y «no reproducido» es
+   un resultado que se entrega.
+
+**Por qué existe, medido el 2026-09-08 en el propio framework.** Un ciclo completo —análisis
+estático, `/nexus-debug` en modo automated y `--confirm`— se ejecutó sobre `CAD_18`, un comando
+que **no existe** en el catálogo del proyecto (existen tres variantes donde el estado es parte
+del id). El repro llamaba a las funciones reales con un `inputs_keys` que el investigador había
+construido leyendo el reporte: validaba su lectura del texto, no el sistema. La premisa central
+del fix —«Path B no aplica porque hay dos parámetros»— era falsa: el comando real declara uno
+solo, y Path B sí habría aplicado. La cifra del impacto cambió **cuatro veces** sin
+estabilizarse (26/44 → 37 comandos → 11/27 → 2), y ninguna de las cuatro estaba anclada al caso.
+Nada de eso lo detuvo el gate de §2.9, porque §2.9 pide evidencia **ejecutada** y la evidencia
+se ejecutó. Lo que faltaba no era ejecutar: era reproducir.
+
+**Y el 2026-09-09, con este principio ya instalado y sus siete verificadores en verde, volvió
+a pasar.** Se midieron piezas reales —clasificador, finder, guardas— llamando al finder con
+`entities={}`, se propuso prender una guarda, y el turno completo nunca se corrió. Al correrlo,
+el menú salía de otra etapa y la guarda propuesta era inmune al caso por diseño. El principio
+decía «toda skill» y el análisis iba fuera de una skill; sus tres cláusulas se cumplían y el
+diagnóstico era falso igual. De ahí la cláusula 4, el gate en la salida de `CLAUDE.md` y el
+orden de `nexus-fix` P.4: primero el parte-bug con la reproducción, después la hipótesis.
+
+**Articulación con §2.9.** El 004 exige demostrar el mecanismo actual; el 005 fija **con qué
+datos** vale esa demostración. Sin el 005, el 004 se cumple ejecutando código real sobre un
+mundo inventado — que es exactamente lo que pasó el día que se escribió.
+
+
 ---
 
 ## 3. Authority Model
@@ -474,6 +585,27 @@ La escalación es proporcional a la severidad — no todo escala al architect:
 | `informational` | auto-log; sin notificación |
 
 ---
+
+### 3.2 Git sobre un árbol que no es solo tuyo
+
+`git_authority` cubre commit y push. Esto cubre lo anterior: **mover** el árbol o el índice
+—`stash`, `checkout`, `reset`, `merge`— en un repo con trabajo sin commitear que no escribió
+la skill. Ese árbol no se toca: se lee.
+
+- Para comparar contra otra versión, `git show <ref>:<archivo>` o `git worktree add` en otra
+  ruta. Nunca `stash` para «quitar los cambios un momento y medir».
+- `git stash pop` sin argumento toma `stash@{0}`, que puede ser de otra persona, y hace
+  auto-merge silencioso en lo que no entra en conflicto.
+- Toda operación de git se verifica por su **efecto observado** —`git status`, `git stash
+  list`, `git log`, `git diff HEAD`—, nunca por su salida en pantalla ni por su exit code.
+- Ninguna skill **ofrece** `stash` como remedio ante cambios ajenos: ofrece el gate «construir
+  sobre tus cambios» o un `git worktree`.
+
+Medido el 2026-09-08: un `stash push` que no creó ningún stash, seguido de un `pop` que aplicó
+el de otra persona, dejó 13 archivos en conflicto y 10 mezclados en silencio; el `reset`
+posterior vació el índice del architect. `scope_guard` ya vigila estos comandos dentro de un
+contrato; la doctrina faltaba en CORE y dos skills recomendaban la operación (`nexus-build`
+P.2.5, `nexus-correct` A.1), corregidas el 2026-09-09.
 
 ## 4. Confidence Model
 
@@ -607,6 +739,25 @@ LLM-revisa; el conteo de BRs verificadas es la métrica más honesta de confianz
   remediation_plans/        # planes de remediación ordenados topológicamente (nexus-rpe)
   designs/                  # planes verificados de función nueva (nexus-design) — DESIGN-<fecha>-NNN.md
   builds/                   # RETIRADO 2026-08-26 (0 lectores) — BUILD queda sin artefacto durable
+  respaldos/                # respaldos de edición (`*.bak-*`, `*.backup_*`) — CONOCIMIENTO:
+                            # se versionan (NEXUS-INV-004). Antes vivían sueltos en la raíz:
+                            # ~100 de los 237 archivos sueltos de asistente-voz eran esto
+  sesion/                   # ESTADO DE SESIÓN — lo ÚNICO de .nexus/ que NO se versiona.
+                            # Responde "qué está haciendo esta persona ahora", no "qué sabemos
+                            # del sistema". Un solo patrón de ignore en vez de los 8 globs que
+                            # INV-004 mantenía repetidos en 6 lugares: la frontera se ve en el
+                            # árbol y no hay que recordarla.
+    .lock                   # lock de concurrencia (§13)
+    _task_contract.json     # contrato de la tarea activa (nexus-anclaje)
+    _anchor_counter.json
+    _handoff.md             # handoff entre sesiones (nexus-anclaje / POE)
+    _plan-*.md              # planes vivos (58 en asistente-voz, 77 en el repo del framework)
+    _parte-*.yaml           # partes de exploración
+    _progreso-*.json        # caché de progreso.py — lo reescribe cada corrida
+    _verificacion.json
+    invocations.log         # eventos CRUDOS y efímeros. Los agregados durables viven en
+                            # invocations_archive/, que SÍ se versiona — no confundirlos
+    *_gather.json           # intermedios de skill (audit, discover, map): se descartan
 
 <repo>/.nexus_preview/      # Shadow Mode — conocimiento pendiente de promoción
   bootstrap/refined/        # nexus-refine-hu — reglas candidatas de una HU (greenfield, §0 modo bootstrap)
@@ -682,6 +833,35 @@ repo_hash_at_update: <git HEAD>
 ```
 
 ---
+
+### 5.1 La raíz de `.nexus/` no es un cajón
+
+**Regla: cada carpeta se crea si no existe y se usa si existe.** Ninguna skill escribe un
+artefacto suelto en la raíz. La raíz es sólo para los **artefactos únicos del proyecto** —uno
+de cada uno, los que se abren a diario: `_state.yaml`, `inventory.yaml`, `flows.yaml`,
+`audit.yaml`, `drift.yaml`, `fix_log.yaml`, `validation.yaml`, `bitacora.md`. Una carpeta para
+un solo archivo es ceremonia; un archivo por sesión suelto en la raíz es desorden.
+
+Todo lo que se acumula —uno por corrida, por tarea, por hallazgo— va a su carpeta. Si un
+artefacto nuevo no encaja en ninguna, **la decisión es del architect**, no de la skill: se
+propone la carpeta, no se deja suelto "por ahora".
+
+**Por qué esto es una regla y no una recomendación** (medido el 2026-09-08): `asistente-voz`
+tenía **237 archivos sueltos** en la raíz de `.nexus/` contra 11 carpetas, y **195 de ellos
+versionados** — el desorden viajaba al repo del equipo. La mitad eran respaldos y planes que
+ya tenían categoría; lo que faltaba era el lugar. Cada skill venía creando su carpeta por
+iniciativa propia (`nexus-design` lo hace desde 1.21.0), y lo que nunca existió fue **una sola
+convención escrita**.
+
+**La frontera es un directorio, no una lista.** `.nexus/sesion/` es lo único que se ignora.
+Antes eran 8 patrones (`.lock`, `_task_contract.json`, `_anchor_counter.json`, `_handoff.md`,
+`_plan-*.md`, `_parte-*.yaml`, `invocations.log`, `_verificacion.json`) repetidos en los 6
+lugares que enumera B25 del manifiesto de acoplamiento. Ocho globs que hay que mantener
+sincronizados son ocho oportunidades de divergir; un directorio se ve en el árbol.
+
+La regla mental ante un archivo nuevo no cambia: *¿responde «qué sabemos del sistema» o «qué
+está haciendo esta persona ahora»?* Lo primero se commitea y va a su carpeta de conocimiento;
+lo segundo va a `sesion/`.
 
 ## 6. Lifecycle & State Model
 

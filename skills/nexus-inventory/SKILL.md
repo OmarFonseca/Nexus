@@ -185,7 +185,12 @@ distinción no la hace una skill.
 
   ```gitignore
   # NEXUS:BEGIN id=gitignore v=<nexus_core_version> gestiona=nexus-inventory
-  # estado de sesion (efimero, de una persona: NO se versiona)
+  # estado de sesion (efimero, de una persona: NO se versiona) -- UN patron, no ocho:
+  # la frontera es un directorio y se ve en el arbol (CORE 5.1, NEXUS-INV-004)
+  .nexus/sesion/
+  # compatibilidad con repos anteriores a 1.29.1, que tenian los 8 globs sueltos.
+  # Se conservan para que un repo a medio migrar no publique su estado de sesion;
+  # se retiran cuando `ordenar_nexus.py` confirma que la raiz quedo limpia.
   .nexus/.lock
   .nexus/_task_contract.json
   .nexus/_anchor_counter.json

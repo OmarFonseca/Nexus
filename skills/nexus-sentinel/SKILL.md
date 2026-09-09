@@ -388,9 +388,17 @@ averiguar solo qué correr. En un almacén con 77 commits ajenos y 4 tablas en d
 diferencia entre eso y `/nexus-extract --lote DATA:dwh.dim_arma,DATA:dwh.dim_catalogo` es que
 lo segundo se ejecuta y lo primero se pospone.
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-sentinel --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: governance` — única autoridad INVALIDATE del ledger.
 - [x] `change_type`, `change_intent`, `drift_severity` exactamente como CORE §21.2.

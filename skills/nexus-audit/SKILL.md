@@ -382,9 +382,17 @@ Findings: <N> critical · <N> important · <N> informational
 -------------------------------------------------------------------
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-audit --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance (CORE §18)
 
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `runtime_mode: read_only` — no genera knowledge.
 - [x] `audit_dimension` y `severity` exactamente como CORE §21.

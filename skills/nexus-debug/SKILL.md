@@ -129,6 +129,43 @@ Generando test mínimo de reproducción basado en la hipótesis...
 Generar un test que reproduzca exactamente el comportamiento descrito en
 `hypothesis.root_cause`. Correrlo. Si falla al reproducir -> escalar a modo live.
 
+**Donde vive el repro — no en `solo_temporal/` como unica copia (regla dura).** El carve-out
+`ephemeral_test_execution` permite crear y correr el repro en el working-tree, y esa parte no
+cambia. Lo que cambia es que **la evidencia citada tiene que sobrevivir al artefacto**:
+`solo_temporal/` esta gitignored por regla, asi que un `file:line` que apunta ahi deja de
+existir para cualquiera que lea el fix despues — y `git clean -fd` lo borra.
+
+Medido el 2026-09-08 sobre asistente-voz: **12 de 38 fixes (32%) citan su evidencia en
+`solo_temporal/`**. Un tercio del registro apunta a archivos que ya no estan.
+
+Al registrar `tests_generated`, una de estas tres, en este orden:
+1. **Promoverlo a test del repo** (`src/tests/...`) si reproduce algo que vale la pena vigilar.
+   CORRECT lo corre despues; ver su P.3.
+2. **Volcar su SALIDA dentro del artefacto** (`evidence[].detail`), si el script es de un solo
+   uso. La salida es la evidencia; el script es el instrumento.
+3. **Declararlo efimero explicitamente** (`efimero: true`) si no aplica ninguna de las dos —
+   y entonces nadie va a poder re-ejecutarlo, que es una perdida a declarar, no a disimular.
+
+Nunca citar una ruta efimera como unica evidencia de un claim `[E]`.
+
+**Estado capturado vs. estado construido — el techo de confianza (§2.10).** Un repro que llama
+a las funciones reales pasandoles un estado que el investigador **construyo leyendo el
+reporte** no reproduce el caso: reproduce su lectura del reporte. Las funciones son reales y el
+resultado parece `[E]`, pero lo unico demostrado es que el codigo hace X con esos datos —
+nunca que esos datos sean los del caso.
+
+Al registrar cada evidencia de runtime se declara de donde salio el estado:
+
+    origen_estado: capturado | construido
+    # capturado -> trace, log, dump, corrida real del sistema: habilita [E]
+    # construido -> lo armo quien investiga: TECHO [I], sin excepcion
+
+Medido el 2026-09-08: este modo automated dio `confidence_reached: E` sobre un `inputs_keys`
+construido a mano para un comando que no existia en el catalogo. El `[E]` viajo al `--confirm`
+y de ahi al alcance sellado sin que ningun gate lo tocara.
+
+**No basta con que la funcion sea real: el dato tambien tiene que serlo.**
+
 ### A.2 — Investigación automática adicional
 
 Con el output de los tests, investigar si hay archivos adicionales comprometidos:
@@ -286,12 +323,15 @@ Verificar que la entrada base existe y tiene `status: proposed` (o `debug_done` 
     evidence:
       - type: test_result | log | runtime_state | code_trace | stack_trace
         source: "path/file o handle de correlación"
+        origen_estado: capturado | construido   # construido -> techo [I] (§2.10)
         detail: "<qué muestra y cómo soporta o contradice la hipótesis>"
         confidence: E | I | H
     tests_generated:
       - path: "tests/path/test_file.py"
         description: "<qué reproduce>"
         result: passed | failed | error
+        efimero: false            # true solo si no se promovio ni se volco su salida
+    claims_obsoletos: []          # afirmaciones del Modo 1 que esta evidencia dejo sin vigencia
     additional_files_compromised:
       - file: "path/file.py"
         reason: "<por qué está comprometido>"
