@@ -383,8 +383,16 @@ write (CORE §17). **NO construye.** Entregar al architect con la Tarjeta. El pl
 └───────────────────────────────────────────────────────────────────┘
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-design --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md.
 - [x] `layer: K`, `runtime_mode: interactive` — contrato §7.1 (requires/produces/inputs/preconditions).
 - [x] P.0 renderiza el header de ejecución antes de P.1 (CORE §13-HE).
