@@ -6,5 +6,5 @@
 schema_version: 1
 artifact_type: requisitos
 nexus_core_version: 1.29.0
-app_min: 0.3.0            # NEXUS Desktop: la que indexa el esquema 11 (disenos) y se reindexa sola
-indice_schema: 11         # el que escribe esa app; check_indice.py lo cruza con el contrato
+app_min: 0.4.0            # NEXUS Desktop: la que guarda el comando de cada hueco (esquema 12)
+indice_schema: 12         # el que escribe esa app; check_indice.py lo cruza con el contrato
