@@ -10,7 +10,7 @@ Antecedentes: `nexus/DESIGN_desktop-guia.md` (construido, app 0.4.0) y `nexus/EV
 > las skills que no necesitan a una persona, una a la vez y con tope de consumo, y deje a la
 > persona solo lo que de verdad es suyo: decidir un diseño y guardar el conocimiento en git.
 
-**Estado: aprobado el 2026-09-11.** El architect aprobó las decisiones 1 a 4 como se sugerían y
+**Estado: construido el 2026-09-11, en NEXUS Desktop 0.5.0** (plan `.nexus/_plan-desktop-autonomo-build.md`). Lo medido al construir cambió dos cosas: el tope por corrida quedó en 6 USD porque prepare costó 4.52 USD en un proyecto chico, y la cola ganó tres salvaguardas para no repetir corridas que no cierran su hueco. **Aprobado el 2026-09-11.** El architect aprobó las decisiones 1 a 4 como se sugerían y
 cambió la 5: «nexus-desktop solo es para ver la información del proyecto [...] no me gustaría
 convertir nexus-desktop en una especie de control de cambios, pero sí ciertos procesos como los
 que identificamos del pipeline principal, sentinel, cosas que nexus necesita para que
