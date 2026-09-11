@@ -99,8 +99,11 @@ App: `src-tauri/src/indice/{esquema,lectura,derivacion,escritura,mod}.rs` · `sr
 
 ## Supuestos abiertos
 
-- `[H]` Un hook `SessionStart` puede mostrar un mensaje al usuario además del contexto al modelo —
-  confirmar_con: documentación de Claude Code (agente `claude-code-guide`) antes de construir 3.
+- `[H]` Un hook `SessionStart` puede mostrar un mensaje al usuario además del contexto al modelo.
+  Consultada la documentación (2026-09-10): el campo `systemMessage` existe en la salida común de
+  los hooks, pero no dice si en `SessionStart` se le muestra al usuario, ni qué pasa con el stdout
+  plano. confirmar_con: runtime — un hook de prueba que emita `systemMessage` y una sesión nueva
+  abierta por el architect. Si no se ve, la línea va solo al modelo con la instrucción de decírsela.
 - `[I]` Los comandos por tipo (tabla de §Arquitectura 1) son los que el pipeline ya usa; se validan
   corriendo cada uno sobre un proyecto real con ese estado.
 

@@ -27,9 +27,16 @@ El motor que instala y actualiza NEXUS **no** borra el registro: `engine.py#_cop
 como estado de la máquina y lo conserva si pesa más de 50 bytes. La hipótesis «la actualización
 borró los proyectos registrados» queda descartada con esa lectura del código.
 
-## 3. La causa, reproducida en la máquina del architect
+## 3. Las causas, reproducidas
 
-Medido el 2026-09-10 sobre `C:/Proyectos_MOFV`, con los artefactos reales:
+**La primera, en una instalación limpia (la del líder).** El motor deja el registro vacío como
+`projects: []` (`engine.py#REGISTRY_VACIO`). `registry.py alta` anexaba el proyecto debajo de esa
+línea; el resultado no es YAML válido, la herramienta se negaba a escribirlo, y P.6 lo trata como
+aviso y sigue. Reproducido con el texto literal del motor: `registry.py alta` → exit 1, «lo escrito
+no valida; no se reemplazo el registry». **En una máquina recién instalada ningún proyecto quedaba
+registrado, nunca.** Corregido en f3fe354, con la prueba `test_registry.py` R5.
+
+**La segunda, en la máquina del architect.** Medido el 2026-09-10 sobre `C:/Proyectos_MOFV`:
 
 | | cuántos |
 |---|---|
@@ -44,10 +51,11 @@ resultados), y todos se inventariaron después del 2026-05-25, cuando P.6 ya est
 dentro de una skill larga, y se lo saltó en 13 de 37 corridas**. La máquina del líder tiene
 una sola corrida; con esa proporción, que la app viera 0 era lo esperable.
 
-Lo que el arreglo necesita (propuesto al architect, fuera del alcance aprobado de
-`DESIGN_desktop-al-dia.md` §4): que el alta no dependa del modelo. `bitacora.py append` ya corre
-al cerrar cada una de las 24 skills que producen conocimiento (B75, desde 24757db); si esa misma
-herramienta da de alta el repositorio cuando no está en el registro, el alta queda mecánica.
+Arreglado en a38ee71, aprobado por el architect: `bitacora.py append`, que corre al cerrar cada una
+de las 24 skills que producen conocimiento, da de alta el repositorio si falta, con el candado
+global de P.6; si su `project_id` ya está registrado en otra ruta viva, es un clon y no se mueve.
+`bitacora.py registrar --repo <ruta>` hace lo mismo a pedido. En esta máquina recuperó 9 repos
+(ab76579) y la app los leyó sola.
 
 ## 4. Lo que el líder debe correr
 
@@ -66,8 +74,8 @@ Cómo se lee, con la app 0.3.0 (`--indice-estado` trae los campos nuevos):
 | salida | causa | remedio |
 |---|---|---|
 | `registry_existe: false` | la app lee otra carpeta de NEXUS que la que usa Claude Code | definir `NEXUS_CLAUDE_DIR` con la carpeta correcta, o reinstalar NEXUS desde la app |
-| `registry_proyectos: 0` | el pipeline no dio de alta el repositorio (§3) | `python %USERPROFILE%\.claude\nexus\tools\registry.py alta --project-id <id> --repo-root <ruta>` y Reindexar |
-| el repo en `sin_nexus` | registrado con una ruta distinta a la real | la misma alta con la ruta correcta: actualiza la entrada |
+| `registry_proyectos: 0` | el alta falló (§3, primera causa) | actualizar NEXUS y correr `python %USERPROFILE%\.claude\nexus\tools\bitacora.py registrar --repo <ruta>`; la app lo lee sola |
+| el repo en `sin_nexus` | registrado con una ruta distinta a la real | el mismo `registrar` desde la ruta real: corrige la entrada |
 
 Con la app 0.2.0 esos campos no existen; `app.exe --indexar` sí, y su `proyectos_saltados` con
 su `hallazgos` distingue la tercera causa.
@@ -86,5 +94,6 @@ Queda documentado en el README de la app, §2.
   `.nexus/` o `docs/bugs/`), y la pantalla abierta se renueva sin salir de ella.
 - La lista vacía dice qué registro leyó, cuántos proyectos trae y cuáles no tienen `.nexus/`.
 
-Nada de eso resuelve el alta: un repositorio que no está en el registro sigue invisible hasta
-que se registre. Por eso §3 termina en una propuesta y no en un «resuelto».
+Con el framework que trae f3fe354 y a38ee71, el alta ya no falla ni depende del modelo. Para que
+el líder lo tenga hay que publicar el framework y el MSI 0.3.0 en el canal del equipo; mientras
+tanto, su proyecto necesita el `registrar` de §4 una vez.
