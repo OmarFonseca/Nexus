@@ -10,7 +10,13 @@ Antecedentes: `nexus/DESIGN_desktop-guia.md` (construido, app 0.4.0) y `nexus/EV
 > las skills que no necesitan a una persona, una a la vez y con tope de consumo, y deje a la
 > persona solo lo que de verdad es suyo: decidir un diseño y guardar el conocimiento en git.
 
-## Decisiones (0 tomadas · 5 esperan tu respuesta)
+**Estado: aprobado el 2026-09-11.** El architect aprobó las decisiones 1 a 4 como se sugerían y
+cambió la 5: «nexus-desktop solo es para ver la información del proyecto [...] no me gustaría
+convertir nexus-desktop en una especie de control de cambios, pero sí ciertos procesos como los
+que identificamos del pipeline principal, sentinel, cosas que nexus necesita para que
+nexus-desktop funcione correctamente».
+
+## Decisiones (5 tomadas · 0 esperan tu respuesta)
 
 | # | decisión | recomendación |
 |---|---|---|
@@ -18,7 +24,7 @@ Antecedentes: `nexus/DESIGN_desktop-guia.md` (construido, app 0.4.0) y `nexus/EV
 | 2 | **Qué entra a la cola.** Solo lo que impide ver o terminar y lo cierra una skill sin persona: artefacto ilegible, cambios sin analizar, pasos del centinela, pipeline incompleto y pendientes declarados. La profundidad (545 flujos sin extraer en 19 proyectos) queda en un botón «Profundizar» por proyecto. Diseños, preguntas diferidas y perfiles faltantes quedan para la persona. | sí |
 | 3 | **Consentimiento, modelo y tope.** La primera vez, la app muestra la cola y pregunta una sola vez «¿Mantengo tus proyectos al día yo sola?». Después corre sin preguntar, con el modelo fijado por la app, tope por corrida (`--max-budget-usd`) y por día, y un interruptor en Ajustes para apagarlo. | sí; Opus 5, 4 USD por corrida y 15 USD por día |
 | 4 | **Permisos de la corrida sin terminal.** Nunca `--dangerously-skip-permissions`. Lista cerrada: leer y escribir en el repo, leer la carpeta de NEXUS, `python` y `git` solo de lectura. Sin escribir en la carpeta de NEXUS, sin guardar memoria, sin `git commit`, sin `git push`, sin red. | sí |
-| 5 | **Lo que escriben las skills se queda sin commitear.** La tarjeta dice «NEXUS actualizó N archivos de conocimiento» con un botón «Guardar en git» que hace commit solo de `.nexus/` y `docs/bugs/`, nunca push. Guardar en la historia sigue siendo un acto de la persona (CORE §3, §18.1), pero de un clic. | sí |
+| 5 | **La app no toca git.** Lo que escriben las skills queda en el árbol de trabajo, como cualquier archivo que el usuario edita, y viaja al repo cuando él haga su commit habitual. La app no ofrece commit, no muestra cambios pendientes y no hace push. | tomada: la eligió el architect |
 
 Y una condición que no es decisión: **la versión que se entrega es la 0.5.0 con esto, no la
 0.4.0**. La 0.4.0 le dice al compañero qué comando escribir, que es justo lo que no quieres pedirle.
@@ -100,18 +106,16 @@ explícita. Los comandos encadenados como «cd … && git …» no entran en la 
 de usar comandos simples, los permisos negados bajaron de 5 a 1. El único que quedó fue guardar
 memoria, y debe seguir negado, porque esa memoria cruza proyectos y no es conocimiento del repo.
 
-### Decisión 5 · ¿Qué pasa con lo que NEXUS escribe?
+### Decisión 5 · ¿Qué pasa con lo que NEXUS escribe? · tomada
 
-| opción | qué pasa |
-|---|---|
-| **a. Queda sin commitear, con botón «Guardar en git»** (sugerida) | un clic hace commit solo de `.nexus/` y `docs/bugs/`, nunca push |
-| b. La app hace commit sola | aparece un commit en la historia sin que nadie lo pidiera |
-| c. Commit y push solos | se publica al equipo sin que nadie lo revise |
+**Elegida por el architect: la app no toca git.** NEXUS Desktop es para ver el proyecto y lo que
+NEXUS hace en él, no un control de cambios. Las skills escriben su conocimiento en `.nexus/`, y
+ese conocimiento viaja con el commit que la persona haga por su cuenta. La sugerencia anterior,
+un botón «Guardar en git», queda descartada.
 
-**Por qué a.** El conocimiento tiene que llegar a git para viajar con el repo. Pero el compañero
-puede estar a mitad de su propio trabajo, y un commit automático se mezcla con su rama sin
-avisarle. Hacer push es publicar para todo el equipo, y eso no debe pasar solo. Un clic deja la
-decisión en la persona sin pedirle un comando.
+**Qué implica.** Hasta que la persona haga commit, el conocimiento actualizado vive solo en su
+máquina. Su app lo muestra igual, porque lee el árbol de trabajo; quien clone el repo no lo verá
+hasta ese commit. Es el mismo trato que cualquier otro archivo sin commitear.
 
 ## Hallazgos (11 · 4 severidad alta)
 
@@ -193,8 +197,8 @@ Todas las salidas, por tipo de hueco, con quién puede cerrarlo:
   al día, o detenido y por qué.
 - Lo que requiere a una persona se muestra como tal, con un botón que abre Claude Code en el repo
   con el comando ya escrito, no como un comando para copiar.
-- No se escribe nada fuera de `.nexus/`, `docs/bugs/` y `solo_temporal/`, no se commitea sin un
-  clic y nunca se hace push.
+- No se escribe nada fuera de `.nexus/`, `docs/bugs/` y `solo_temporal/`, y la app no toca git:
+  ni commit, ni push, ni vista de cambios.
 - **Fuera de alcance:** que la app edite código del proyecto, que corra skills interactivas
   (`fix`, `build`, `design`, `correct`), y la profundidad automática.
 
@@ -222,7 +226,7 @@ Todas las salidas, por tipo de hueco, con quién puede cerrarlo:
    cola hasta que su huella cambie.
 
 **Pantalla.** La tarjeta gana un estado: «al día», «en cola», «analizando cambios…», «detenido:
-<motivo>», y «NEXUS actualizó N archivos · Guardar en git». Una página «Lo que NEXUS hizo» lista
+<motivo>». Una página «Lo que NEXUS hizo» lista
 las corridas con su costo. En Ajustes van el interruptor y los dos topes.
 
 **Lo de la persona.** Diseños y preguntas diferidas llevan un botón «Abrir en Claude Code» que
@@ -244,7 +248,7 @@ tipos · `skills/nexus-prepare/SKILL.md` 1.0c, la decisión del 2026-09-04 ·
 |---|---|---|
 | Decisión del 2026-09-04 en prepare 1.0c: «NEXUS avisa qué hay que rehacer y espera; no re-corre por iniciativa propia» | [E] | la decisión 1 la revierte solo cuando la persona aceptó la cola en la app; en Claude Code sigue igual |
 | El pie de Proyectos: «La app los lee; no los modifica» | [E] | cambia a «La app los lee, y con tu permiso corre NEXUS para ponerlos al día» |
-| CORE §3 y §18.1: el commit es acto del architect | [E] | la app no commitea sola; «Guardar en git» es un clic explícito, y nunca hay push |
+| CORE §3 y §18.1: el commit es acto del architect | [E] | la app no toca git; el commit lo hace la persona cuando quiera |
 | CORE §13, candado por repo | [E] | la cola respeta el candado; si la persona tiene una sesión corriendo, ese proyecto espera |
 | Seguridad: una skill sin persona lee contenido del repo que un tercero pudo escribir | [I] | la lista cerrada de la decisión 4 acota el peor caso a escribir mal archivos de `.nexus/`, que git recupera |
 
@@ -270,7 +274,7 @@ tipos · `skills/nexus-prepare/SKILL.md` 1.0c, la decisión del 2026-09-04 ·
    ```
 1. La cola, sus comprobaciones y el registro de corridas, con un banco que simula `claude`.
 2. Los estados en la tarjeta, la página de actividad y Ajustes.
-3. «Guardar en git» y «Abrir en Claude Code».
+3. «Abrir en Claude Code» para lo que es de la persona.
 4. Estabilidad: bancos verdes, instalación limpia en una máquina sin NEXUS, versión 0.5.0 y MSI.
 
 ## Alternativas descartadas
