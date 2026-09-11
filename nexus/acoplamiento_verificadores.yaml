@@ -131,3 +131,4 @@ filas:
   B83: {verifica: "nexus/tools/tests/test_bitacora.py (TestAltaEnElRegistro) + nexus/tools/tests/test_registry.py (R5)"}
   B84: {verifica: "nexus/tools/tests/test_indice_consulta.py (T7) + nexus/tools/tests/test_map_sessionstart_app.py"}
   B85: {verifica: manual, motivo: "el chequeo vive en el repo de la app (bench/check_motor.py); ningun gate de este repo ve esa copia"}
+  B86: {verifica: "nexus/tools/tests/test_bitacora.py (TestAvance)"}
