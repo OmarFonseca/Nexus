@@ -1,14 +1,14 @@
 schema_version: 1
 artifact_type: registry_of_projects
 nexus_core_version: 1.1.0
-last_updated: 2026-09-07T04:02:47Z
+last_updated: 2026-09-11T03:55:22Z
 projects:
   - project_id: agente_proc_datos
-    repo_root: "C:/Proyectos_MOFV/Agents Template/agente-proc-datos"
+    repo_root: C:/Proyectos_MOFV/Agents_Template/agente-proc-datos
     registered_at: "2026-07-08"
     last_inventory_hash: 94208d3adfc9853d313ab4d9e364893d685a2b8f
     last_inventory_run_id: inv-20260708
-    last_seen: "2026-07-08"
+    last_seen: 2026-09-11
     last_nexus_action: inventory
     project_mode: maintenance          # transicionado desde bootstrap (eje B) en inv-20260708
     pipeline_status:
@@ -417,3 +417,35 @@ projects:
     project_mode: maintenance
     last_seen: 2026-09-07
     registered_at: 2026-09-07
+  - project_id: asesor_jurudico
+    repo_root: C:/Proyectos_MOFV/Asesor_jurudico
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: boton_panico
+    repo_root: C:/Proyectos_MOFV/boton-panico
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: optimizacion_rutas_patrullaje
+    repo_root: C:/Proyectos_MOFV/optimizacion_rutas_patrullaje
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: prc_patrolroute
+    repo_root: C:/Proyectos_MOFV/prc_PatrolRoute
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: prestafacil_audit
+    repo_root: C:/Proyectos_MOFV/prestafacil-audit
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: prestafacil_audit_v2
+    repo_root: C:/Proyectos_MOFV/prestafacil-audit-v2
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: salas_greenfield
+    repo_root: C:/Proyectos_MOFV/salas-greenfield
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
+  - project_id: wallet_svc
+    repo_root: C:/Proyectos_MOFV/wallet-svc
+    last_seen: 2026-09-11
+    registered_at: 2026-09-11
