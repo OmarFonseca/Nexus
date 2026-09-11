@@ -121,10 +121,16 @@ class TestConsultas(Base):
         self.assertEqual(len(d["drift_abierto"]), 1)
 
     def test_T7_huecos(self):
+        """v12: lo que bloquea, despues lo que falta para terminar, al final la profundidad por n;
+        y cada uno con su comando, que es lo que la sesion le dice al usuario."""
         d, _, _ = self.correr("--huecos", "almacen")
         self.assertTrue(d["ok"])
-        self.assertEqual(d["n"], 2)
-        self.assertEqual(d["huecos"][0]["tipo"], "familia_sin_perfil")  # ordenado por n desc
+        self.assertEqual(d["n"], 4)
+        self.assertEqual([h["tipo"] for h in d["huecos"]],
+                         ["artefacto_ilegible", "reconciliacion_pendiente", "familia_sin_perfil",
+                          "unidades_sin_modelar"])
+        self.assertEqual(d["siguiente"], "/nexus-audit")
+        self.assertEqual((d["bloquean"], d["para_terminar"]), (1, 1))
 
     def test_T9_sin_indice(self):
         vacio = tempfile.mkdtemp(prefix="nexus_vacio_")

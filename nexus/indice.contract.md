@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 11
+schema_version: 12
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 11)
+## 2. Esquema (versión 12)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -173,12 +173,37 @@ CREATE TABLE hallazgos (
   texto TEXT, estado TEXT, file TEXT, line INTEGER
 );  -- fuente: audit | drift | indexador
 
-CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT);
+CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT,
+  comando TEXT, bloquea INTEGER);  -- v12: el comando que lo cierra y si impide ver resultados (§2.3)
 -- tipo: unidades_sin_modelar | familia_sin_perfil | caminos_con_hipotesis | flujos_pendientes
 
 CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto, path);
 -- clase: unidad | flujo | regla | dato | bug
 ```
+
+### 2.3 Los tipos de hueco y su comando (v12)
+
+`huecos` es la lista única de lo que falta en un proyecto: la leen la app (tarjeta, «Empieza
+aquí», «Lo que falta») y la sesión de Claude Code (`indice_consulta.py --huecos`), en este orden:
+primero `bloquea = 1`, después los tipos «para terminar», al final la profundidad por `n`.
+
+| tipo | clase | comando |
+|---|---|---|
+| `artefacto_ilegible` | bloquea | la skill que escribe ese archivo (`inventory.yaml` → `/nexus-inventory`, `audit.yaml` → `/nexus-audit`, ...) |
+| `pipeline_incompleto` | para terminar | `/nexus-prepare` |
+| `conocimiento_desfasado` | para terminar | `/nexus-sentinel` |
+| `reconciliacion_pendiente` | para terminar | el `comando` literal del paso en `_state.yaml#reconciliation[].pending_steps` |
+| `diseno_espera_decision` | para terminar | `/nexus-design <id>` |
+| `preguntas_sin_responder` | para terminar | `/nexus-prepare` |
+| `pendientes_declarados` | para terminar | `/nexus-prepare` |
+| `unidades_sin_modelar` | profundidad | `/nexus-extract DATA:<la mayor>` |
+| `flujos_sin_extraer` | profundidad | `/nexus-extract --next` |
+| `comandos_sin_camino` | profundidad | `/nexus-map` |
+| `caminos_con_hipotesis` | profundidad | `/nexus-map` |
+| `familia_sin_perfil` | profundidad | `/nexus-solicitar` |
+
+Un tipo nuevo entra aquí, en `derivacion`/`mod.rs#huecos` del indexador y en
+`indice_consulta.py#PARA_TERMINAR` si es «para terminar» (fila B84 del manifiesto).
 
 ### 2.1 De qué artefacto sale cada tabla
 
@@ -280,7 +305,7 @@ defecto a escala de equipo.
 
 `meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
 inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código) ·
-**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2) · **7** (2026-09-05, columna `pasos.etiqueta`: un flujo de UI nombra sus pasos en vez de numerarlos; con `step` tipado como entero, un solo paso textual tumbaba el camino entero, 11 -> 0 en react_rw). · **11** (2026-09-10, tabla `designs`: un día entero de nexus-design + nexus-build sobre asistente-voz dejó cuatro diseños que la app no podía mostrar; los diseños son el porqué y el plan de cada función nueva, y solo existían para quien abriera `.nexus/designs/`). Si la app abre un indice cuya version no coincide con la suya, reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
+**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2) · **7** (2026-09-05, columna `pasos.etiqueta`: un flujo de UI nombra sus pasos en vez de numerarlos; con `step` tipado como entero, un solo paso textual tumbaba el camino entero, 11 -> 0 en react_rw). · **11** (2026-09-10, tabla `designs`: un día entero de nexus-design + nexus-build sobre asistente-voz dejó cuatro diseños que la app no podía mostrar; los diseños son el porqué y el plan de cada función nueva, y solo existían para quien abriera `.nexus/designs/`). · **12** (2026-09-10, `huecos.comando` y `huecos.bloquea` y cinco tipos nuevos: el estado de un proyecto estaba repartido en cuatro pantallas y el arranque de sesión, y solo los huecos de conocimiento traían su comando). Si la app abre un indice cuya version no coincide con la suya, reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.
 
 ---

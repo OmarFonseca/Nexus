@@ -45,7 +45,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 11
+SCHEMA_ESPERADO = 12
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -505,12 +505,29 @@ def cmd_usos(con, a):
     return res, 0
 
 
+# Lo que falta para TERMINAR un proyecto, a diferencia de la profundidad del conocimiento
+# (indice.contract.md §2.3). Va despues de lo que bloquea y antes que el resto.
+PARA_TERMINAR = ("pipeline_incompleto", "conocimiento_desfasado", "reconciliacion_pendiente",
+                 "diseno_espera_decision", "preguntas_sin_responder", "pendientes_declarados")
+
+
 def cmd_huecos(con, a):
-    f, err = filas(con, "SELECT tipo, n, detalle FROM huecos WHERE project_id = ? ORDER BY n DESC",
-                   (a.huecos,))
+    """Lo que falta en un proyecto, cada cosa con su comando, en el orden en que conviene hacerla:
+    lo que impide ver resultados, lo que falta para terminar, y la profundidad por tamano."""
+    marcas = ",".join("?" * len(PARA_TERMINAR))
+    f, err = filas(con, """SELECT tipo, n, detalle, comando, bloquea FROM huecos WHERE project_id = ?
+                           ORDER BY COALESCE(bloquea, 0) DESC,
+                                    CASE WHEN tipo IN (%s) THEN 0 ELSE 1 END, n DESC""" % marcas,
+                   (a.huecos,) + PARA_TERMINAR)
     if err:
         return err, 1
-    return {"ok": True, "proyecto": a.huecos, "n": len(f), "huecos": f}, 0
+    bloquean = sum(1 for h in f if h.get("bloquea"))
+    terminar = sum(1 for h in f if h.get("tipo") in PARA_TERMINAR)
+    res = {"ok": True, "proyecto": a.huecos, "n": len(f), "bloquean": bloquean,
+           "para_terminar": terminar, "huecos": f}
+    if f:
+        res["siguiente"] = f[0].get("comando")
+    return res, 0
 
 
 def main(argv=None):

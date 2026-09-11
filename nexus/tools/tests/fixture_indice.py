@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 11
+SCHEMA = 12
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -84,7 +84,7 @@ CREATE TABLE llamadas (
 CREATE TABLE decisiones (
   project_id TEXT, decision_id TEXT, fecha TEXT, quien TEXT, tipo TEXT, detalle TEXT,
   PRIMARY KEY (project_id, decision_id));
-CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT);
+CREATE TABLE huecos (project_id TEXT, tipo TEXT, n INTEGER, detalle TEXT, comando TEXT, bloquea INTEGER);
 CREATE TABLE informes (
   project_id TEXT, tipo TEXT, informe_id TEXT, fecha TEXT, resumen TEXT,
   decision TEXT, puntaje REAL, n_hallazgos INTEGER, ruta TEXT,
@@ -160,8 +160,12 @@ HALLAZGOS = [
 ]
 
 HUECOS = [
-    ("almacen", "unidades_sin_modelar", 1, "DATA:dwh.hec_emergencia la leen 45 vistas y no tiene reglas"),
-    ("almacen", "familia_sin_perfil", 2, "paquetes ssis y notebooks"),
+    ("almacen", "unidades_sin_modelar", 1, "DATA:dwh.hec_emergencia la leen 45 vistas y no tiene reglas",
+     "/nexus-extract DATA:dwh.hec_emergencia", 0),
+    ("almacen", "familia_sin_perfil", 2, "paquetes ssis y notebooks", "/nexus-solicitar", 0),
+    # v12: uno que bloquea y uno para terminar, para probar el orden de la guia.
+    ("almacen", "reconciliacion_pendiente", 1, "REC-20260901-001 · re_extract", "/nexus-extract --lote carga", 0),
+    ("almacen", "artefacto_ilegible", 1, "audit.yaml no se puede leer", "/nexus-audit", 1),
 ]
 
 SIMBOLOS = [
@@ -224,7 +228,7 @@ def construir(destino):
     con.executemany("INSERT INTO flujos VALUES (%s)" % ",".join("?" * 10), FLUJOS)
     con.executemany("INSERT INTO reglas VALUES (%s)" % ",".join("?" * 11), REGLAS)
     con.executemany("INSERT INTO hallazgos VALUES (%s)" % ",".join("?" * 8), HALLAZGOS)
-    con.executemany("INSERT INTO huecos VALUES (?,?,?,?)", HUECOS)
+    con.executemany("INSERT INTO huecos VALUES (?,?,?,?,?,?)", HUECOS)
     con.executemany("INSERT INTO decisiones VALUES (?,?,?,?,?,?)", DECISIONES)
     con.executemany("INSERT INTO simbolos VALUES (?,?,?,?,?,?,?,?,?)", SIMBOLOS)
     con.executemany("INSERT INTO llamadas VALUES (?,?,?,?,?,?,?)", LLAMADAS)
