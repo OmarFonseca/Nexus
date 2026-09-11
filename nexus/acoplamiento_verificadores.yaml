@@ -129,3 +129,4 @@ filas:
   B81: {verifica: "nexus/tools/check_estructura_md.py (H2 `## Reproduccion` obligatorio en design)"}
   B82: {verifica: manual, motivo: "que ninguna skill ofrezca `git stash` sobre trabajo ajeno se lee en la fase; un grep de la palabra no distingue ofrecerlo de prohibirlo"}
   B83: {verifica: "nexus/tools/tests/test_bitacora.py (TestAltaEnElRegistro) + nexus/tools/tests/test_registry.py (R5)"}
+  B84: {verifica: "nexus/tools/tests/test_indice_consulta.py (T7) + nexus/tools/tests/test_map_sessionstart_app.py"}
