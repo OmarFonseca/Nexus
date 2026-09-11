@@ -889,6 +889,9 @@ def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar
            "publicada": info.get("published_at"), "firmado": bool(feed.get("signed")),
            "aplicado": False}
     res["es_clon"] = (claude_dir / ".git").is_dir()
+    # La app de escritorio viaja en el mismo feed (DESIGN_entrega-equipo.md §4): la interfaz
+    # compara `desktop.version` con la suya y ofrece la descarga. El motor no instala MSI.
+    res["desktop"] = feed.get("desktop")
     if res["al_dia"] or not aplicar:
         return res
     if res["es_clon"] and not os.environ.get("NEXUS_FORZAR"):
@@ -914,6 +917,58 @@ def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar
         r = install(claude_dir, package=str(zpath), role=role, channel=channel, es_update=True)
     res.update(aplicado=True, resultado=r, ok=bool(r.get("ok")))
     return res
+
+
+def publicar(source, destino, version=None, msi=None, notas=None, channel="stable"):
+    """Arma una release en `destino` (carpeta local o de red): el zip del framework con su sha256,
+    el MSI de la app si se pasa, y el `feed.json` que `update` consume. Se anexa a un feed
+    existente (las versiones anteriores siguen ahi, para `restore`).
+
+    Es lo que falta entre "commiteé el framework" y "los companeros lo tienen": sin esto la
+    pantalla de Actualizaciones consultaba un feed que nadie publicaba (DESIGN_entrega-equipo.md
+    §4). El destino puede ser una carpeta compartida (`file://`) o lo que se suba al GitLab.
+    """
+    import datetime
+    import hashlib
+    source = Path(source)
+    destino = Path(destino)
+    if not (source / "nexus" / "CORE.md").is_file():
+        return {"ok": False, "error": f"la fuente no parece el framework (falta nexus/CORE.md): {source}"}
+    version = version or version_de(source)
+    destino.mkdir(parents=True, exist_ok=True)
+    archivos = enumerar_fuente(source)
+    nombre_zip = f"nexus-{version}.zip"
+    ruta_zip = destino / nombre_zip
+    with zipfile.ZipFile(ruta_zip, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel in archivos:
+            z.write(source / rel, rel)
+    sha = hashlib.sha256(ruta_zip.read_bytes()).hexdigest()
+    ahora = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    feed_path = destino / "feed.json"
+    try:
+        feed = json.loads(feed_path.read_text(encoding="utf-8")) if feed_path.is_file() else {}
+    except Exception:
+        feed = {}
+    feed.setdefault("schema", 1)
+    feed.setdefault("channels", {})[channel] = {"version": version}
+    feed.setdefault("versions", {})[version] = {
+        "published_at": ahora, "notes": notas or [],
+        "packages": {"core": {"url": nombre_zip, "sha256": sha}}}
+    salida = {"ok": True, "version": version, "zip": str(ruta_zip), "sha256": sha,
+              "archivos": len(archivos), "feed": str(feed_path)}
+    if msi:
+        msi = Path(msi)
+        if not msi.is_file():
+            return {"ok": False, "error": f"no existe el MSI: {msi}"}
+        copia = destino / msi.name
+        if copia.resolve() != msi.resolve():
+            shutil.copy2(msi, copia)
+        m = re.search(r"_(\d+\.\d+\.\d+)_", msi.name)
+        feed["desktop"] = {"version": m.group(1) if m else None, "url": msi.name,
+                           "sha256": hashlib.sha256(copia.read_bytes()).hexdigest(), "published_at": ahora}
+        salida["desktop"] = feed["desktop"]
+    feed_path.write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
+    return salida
 
 
 def _config(claude_dir):
@@ -982,10 +1037,24 @@ def report(claude_dir, url=None, solo_si_configurado=False):
                               "hechas": [e["etapa"] for e in av["etapas"] if e["hecha"]]})
     except Exception:
         pass
+    # Los perfiles de stack que los repos de esta maquina le pidieron al framework
+    # (nexus/tools/solicitud.py). Viajan aqui porque el reporte ya es el canal que llega al
+    # architect; sin esto la solicitud se quedaba en la maquina de quien corrio INVENTORY.
+    solicitudes = []
+    try:
+        tools = claude_dir / "nexus" / "tools"
+        if str(tools) not in sys.path:
+            sys.path.insert(0, str(tools))
+        import solicitud as _sol
+        solicitudes = [{k: s.get(k) for k in ("id", "fecha", "quien", "project_id", "stack", "familias", "n_archivos")}
+                       for s in _sol.pendientes()]
+    except Exception:
+        pass
     rep = {
         "schema": 1,
         "equipo": platform.node(),
         "usuario": getpass.getuser(),
+        "solicitudes": solicitudes,
         "os": d["os"],
         "nexus": {"version": man.get("nexus_version") or d["nexus"]["version"],
                   "rol": man.get("role"), "canal": man.get("channel"),
@@ -1211,7 +1280,10 @@ def main():
             pass
     ap = argparse.ArgumentParser(description="Motor de instalacion de NEXUS", add_help=True)
     ap.add_argument("subcomando", choices=["detect", "verify", "install", "update", "restore", "smoke", "uninstall", "report",
-                                        "log", "eventos", "support-bundle", "adopt"])
+                                        "log", "eventos", "support-bundle", "adopt", "publicar"])
+    ap.add_argument("--destino", help="con publicar: carpeta (local o de red) donde queda la release y el feed.json")
+    ap.add_argument("--msi", help="con publicar: el instalador de NEXUS Desktop a incluir en el feed")
+    ap.add_argument("--notas", action="append", default=[], help="con publicar: una nota de la version (repetible)")
     ap.add_argument("--source", help="directorio con el framework (un clon)")
     ap.add_argument("--package", help="zip con el framework")
     ap.add_argument("--repo", help="url de git del framework; se clona a un temporal")
@@ -1263,6 +1335,11 @@ def main():
         res = uninstall(cd)
     elif a.subcomando == "adopt":
         res = adopt(cd, a.role, a.channel)
+    elif a.subcomando == "publicar":
+        if not a.source or not a.destino:
+            res = {"ok": False, "error": "publicar necesita --source <clon del framework> y --destino <carpeta>"}
+        else:
+            res = publicar(a.source, a.destino, a.version, a.msi, a.notas, a.channel)
 
     imprimir(res, a.json, a.subcomando, cd)
     if res.get("rolled_back"):
