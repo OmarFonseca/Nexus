@@ -81,6 +81,22 @@ class TestConGit(Base):
         subprocess.run(["git", "init", "-q", self.repo], check=True)
         self.assertEqual(ancla.ancla(self.repo)["tipo"], "arbol")
 
+    def test_G3_gitignore_y_exclusiones_del_inventario_salen_del_scope(self):
+        """1.1b de INVENTORY: lo que git ignora no entra; y tampoco lo que el inventario declaro
+        excluir. Medido en asistente-voz: sin esto el delta traia 60 'nuevos' que eran logs y tars."""
+        io.open(os.path.join(self.repo, ".gitignore"), "w").write("*.log\n")
+        io.open(os.path.join(self.repo, "server.log"), "w").write("ruido")
+        io.open(os.path.join(self.repo, "datos.csv"), "w").write("a,b")
+        os.makedirs(os.path.join(self.repo, ".nexus"))
+        io.open(os.path.join(self.repo, ".nexus", "inventory.yaml"), "w").write(
+            "exclusions_applied:\n- '*.csv'\nfiles: []\n")
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        en_scope = ancla.archivos_en_scope(self.repo)
+        self.assertIn("src/a.py", en_scope)
+        self.assertIn(".gitignore", en_scope)
+        self.assertNotIn("server.log", en_scope, "lo ignora git")
+        self.assertNotIn("datos.csv", en_scope, "lo excluye el inventario")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

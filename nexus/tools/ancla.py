@@ -64,8 +64,46 @@ def _sha_archivo(ruta):
     return h.hexdigest()
 
 
+def _no_ignorados_por_git(repo):
+    """Lo que git NO ignora (rastreado + sin rastrear fuera del .gitignore), o None sin git.
+
+    Es la regla 1.1b de INVENTORY (`.gitignore` como exclusiones, default on) hecha con git
+    mismo en vez de reimplementar wildmatch. Medido el 2026-09-10 en asistente-voz: sin esto el
+    plan del delta traia 60 "nuevos" que eran logs, tars, exports y hasta `.env` y llaves.
+    """
+    try:
+        p = subprocess.run(["git", "-C", repo, "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                           capture_output=True, timeout=120)
+        if p.returncode != 0:
+            return None
+        return {x.decode("utf-8", "replace").replace("\\", "/") for x in p.stdout.split(b"\x00") if x}
+    except Exception:
+        return None
+
+
+def _exclusiones_del_inventario(repo):
+    """Los patrones que el inventario declara haber aplicado (`exclusions_applied`), o []."""
+    ruta = os.path.join(repo, ".nexus", "inventory.yaml")
+    if not os.path.isfile(ruta):
+        return []
+    try:
+        import yaml
+        datos = yaml.safe_load(io.open(ruta, encoding="utf-8")) or {}
+        return [str(x) for x in (datos.get("exclusions_applied") or []) if x]
+    except Exception:
+        return []
+
+
 def archivos_en_scope(repo):
-    """Rutas relativas (con `/`) de los archivos que INVENTORY escanearia, ordenadas."""
+    """Rutas relativas (con `/`) de los archivos que INVENTORY escanearia, ordenadas.
+
+    Mismas exclusiones que INVENTORY: las fijas de aca, lo que git ignora (1.1b) y lo que el
+    inventario ya declaro en `exclusions_applied`. Los secretos y `.nexus/` salen siempre.
+    """
+    import fnmatch
+    repo = os.path.abspath(repo)
+    permitidos = _no_ignorados_por_git(repo)
+    patrones = _exclusiones_del_inventario(repo)
     salida = []
     for raiz, dirs, nombres in os.walk(repo):
         dirs[:] = sorted(d for d in dirs if d not in EXCLUIDOS and not d.endswith(".egg-info")
@@ -73,7 +111,12 @@ def archivos_en_scope(repo):
         for n in nombres:
             if n.startswith(".env") or n.endswith(SECRETOS) or n in ("secrets.yaml", "credentials.json"):
                 continue
-            salida.append(os.path.relpath(os.path.join(raiz, n), repo).replace("\\", "/"))
+            rel = os.path.relpath(os.path.join(raiz, n), repo).replace("\\", "/")
+            if permitidos is not None and rel not in permitidos:
+                continue
+            if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(n, pat) for pat in patrones):
+                continue
+            salida.append(rel)
     return sorted(salida)
 
 
