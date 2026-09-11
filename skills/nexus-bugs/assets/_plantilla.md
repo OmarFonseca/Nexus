@@ -10,6 +10,7 @@ familia: sin-evaluar
 ref_fix:
 fix_sha:
 entornos:
+# reproduccion: el comando que falla hoy; «historica» solo la escribe corregido-historico
 reproduccion: null
 verificador: null
 evidencia_ok: 0

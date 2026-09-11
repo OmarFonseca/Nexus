@@ -15,6 +15,8 @@ description: >
 
 # REGLA R1 — Ningún bug pasa a `corregido` sin verificador ejecutable que PASE
 # y reproducción que YA NO falle — ejecutados por el resolver, no supuestos.
+# O, para un defecto registrado ya corregido, `corregido-historico`: fix_sha en el trunk,
+# verificador que PASA y la reproducción medida citada con [D] — también ejecutados.
 # El resolver GATEA (exit 2, archivo intacto); no adviertas por encima de él.
 
 # NEXUS-BUGS v1.29.0 · Capa K — Control de estado de defectos
@@ -78,6 +80,11 @@ regla citada al architect — no reintentar variando el mensaje.
   idéntico a desplegado en runtime, y así se dice.
 - **Registrar**: `crear <ID> "titulo"` + completar `## Reporte` y `## Actual vs esperado` con
   grados `[D]/[I]/[H]`. Rellenar `componente` (queda `sin-determinar`).
+- **Registrar lo ya corregido**: si el defecto se registra después del fix, no hay comando que
+  falle hoy y `avanzar` no puede pasar de `reportado`. `corregido-historico <ID> --evidencia
+  "<dónde quedó medida la reproducción>"` ejecuta lo que sí existe: cada `fix_sha` ancestro del
+  trunk, el verificador pasando, `[D]` en Reporte o Actual vs esperado y en Causa raíz. Escribe
+  `reproduccion: historica` y la nota en `## Descartado`; desde `corregido` sigue el camino normal.
 - **Transicionar**: `avanzar <ID>` (el resolver ejecuta el criterio de la tabla 3.4 del REQ:
   reproducción que falla, causa raíz `[D]`, verificador que pasa). **Asimetría que hay que
   conocer para no confundir un rechazo con un bug del resolver:** pasar a `desplegado` exige

@@ -16,6 +16,7 @@ Comandos:
   abrir <ID> · avanzar <ID> · retroceder <ID> --motivo "..." · cerrar <ID>
   terminar <ID> --como descartado|diferido --motivo "..." · crear <ID> "titulo"
   reabrir <ID> --motivo "..." [--a <estado>]  (saca de descartado|diferido)
+  corregido-historico <ID> --evidencia "..."   (un defecto registrado ya corregido)
 """
 import datetime
 import json
@@ -200,6 +201,9 @@ def criterio_entrada(bug, destino, root):
     elif destino == "replicado":
         if not fm.get("reproduccion"):
             return "replicado exige comando de reproduccion"
+        if fm["reproduccion"] == HISTORICA:
+            return ("la reproduccion es historica (el codigo previo al fix ya no esta): "
+                    "se vuelve a corregido con `corregido-historico`")
         if correr(fm["reproduccion"], root) == 0:
             return "replicado exige que la reproduccion FALLE al ejecutarse (salió 0)"
     elif destino == "diagnosticado":
@@ -210,7 +214,8 @@ def criterio_entrada(bug, destino, root):
             return "R1: sin verificador ejecutable no hay paso a corregido"
         if correr(fm["verificador"], root) != 0:
             return "R1: el verificador debe PASAR al ejecutarse (salió != 0)"
-        if fm.get("reproduccion") and correr(fm["reproduccion"], root) != 0:
+        if (fm.get("reproduccion") and fm["reproduccion"] != HISTORICA
+                and correr(fm["reproduccion"], root) != 0):
             return "corregido exige que la reproduccion YA NO falle (sigue fallando)"
     elif destino == "desplegado":
         envs = fm.get("entornos") or []
@@ -226,6 +231,78 @@ def criterio_entrada(bug, destino, root):
             return ("cerrado exige el fix en rama de TODOS los entornos; faltan: %s%s"
                     % (", ".join(faltan), _nota_trunk(root, envs)))
     return None
+
+
+# Un defecto que se registra DESPUES de corregirlo no tiene un comando que falle hoy: el
+# codigo que fallaba ya no esta. Medido el 2026-09-10 en asistente-voz: cinco defectos con
+# reporte medido en la VM, commits del fix y verificador que pasa quedaban en `reportado`
+# porque `replicado` exige ejecutar una reproduccion que falle. Este camino exige lo que SI
+# existe, y lo ejecuta: el fix en el trunk, el verificador pasando y la medicion citada.
+HISTORICA = "historica"
+DESDE_HISTORICO = ("reportado", "replicado", "diagnosticado")
+
+
+def trunk(root):
+    for ref in ("origin/HEAD", "origin/main", "main", "origin/master", "master"):
+        if _ref_existe(root, ref):
+            return ref
+    return None
+
+
+def criterio_historico(bug, root, evidencia):
+    """None si el defecto puede registrarse como corregido sin reproduccion ejecutable."""
+    fm, sec = bug["fm"], bug["secciones"]
+    if fm.get("estado") not in DESDE_HISTORICO:
+        return ("corregido-historico es para un defecto que no ha llegado a corregido "
+                "(este esta en %r)" % fm.get("estado"))
+    if not evidencia:
+        return "corregido-historico exige --evidencia: donde quedo medida la reproduccion"
+    shas = fm.get("fix_sha") or []
+    if not shas:
+        return "corregido-historico exige fix_sha: sin el commit del fix no hay nada que verificar"
+    ref = trunk(root)
+    if ref is None:
+        return "corregido-historico no encontro el trunk (origin/HEAD, main o master)"
+    for sha in shas:
+        r = subprocess.run(["git", "-C", root, "merge-base", "--is-ancestor", sha, ref],
+                           capture_output=True)
+        if r.returncode != 0:
+            return "el fix_sha %s no es ancestro de %s: el fix no esta en el trunk" % (sha, ref)
+    if not fm.get("verificador"):
+        return "R1: sin verificador ejecutable no hay paso a corregido"
+    if correr(fm["verificador"], root) != 0:
+        return "R1: el verificador debe PASAR al ejecutarse (salio != 0)"
+    medido = sec.get("Reporte", "") + sec.get("Actual vs esperado", "")
+    if "[D]" not in medido:
+        return ("corregido-historico exige la reproduccion medida antes del fix: "
+                "una afirmacion [D] en Reporte o en Actual vs esperado")
+    if "[D]" not in sec.get("Causa raíz", sec.get("Causa raiz", "")):
+        return "corregido-historico exige Causa raíz con al menos una afirmación [D]"
+    return None
+
+
+def escribir_historico(bug, evidencia):
+    """estado corregido, reproduccion historica, evidencia_ok +1 y la nota en Descartado."""
+    ruta = bug["ruta"]
+    t = open(ruta, encoding="utf-8", errors="replace").read()
+    hoy = datetime.date.today().isoformat()
+    t = re.sub(r"(?m)^estado:\s*\S+", "estado: corregido", t, count=1)
+    t = re.sub(r"(?m)^reproduccion:.*$", "reproduccion: " + HISTORICA, t, count=1)
+    t = re.sub(r"(?m)^actualizado:.*$", "actualizado: " + hoy, t, count=1)
+    m = re.search(r"(?m)^evidencia_ok:\s*(\d+)", t)
+    if m:
+        t = t[:m.start()] + "evidencia_ok: %d" % (int(m.group(1)) + 1) + t[m.end():]
+    nota = ("- Reproducción histórica: %s — el resolver no la ejecutó porque el código previo "
+            "al fix ya no está en el trunk; verificó el fix en rama y el verificador (%s)."
+            % (evidencia, hoy))
+    if re.search(r"(?m)^## Descartado\s*$", t):
+        t = re.sub(r"(?m)^(## Descartado\s*)$", lambda x: x.group(1) + "\n" + nota, t, count=1)
+    else:
+        t += "\n## Descartado\n" + nota + "\n"
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(t)
+    os.replace(tmp, ruta)
 
 
 def _nota_trunk(root, envs):
@@ -315,7 +392,8 @@ def main(argv):
                 print("[INVALIDO] %s: %s" % (archivo, e), file=sys.stderr)
         return 0
 
-    if cmd in ("abrir", "avanzar", "retroceder", "cerrar", "terminar", "reabrir"):
+    if cmd in ("abrir", "avanzar", "retroceder", "cerrar", "terminar", "reabrir",
+               "corregido-historico"):
         if len(args) < 2:
             print("[nexus-bugs] falta <ID>", file=sys.stderr)
             return 3
@@ -331,6 +409,14 @@ def main(argv):
                   "transicionar (ver `listar`)", file=sys.stderr)
             return 3
         actual = bug["fm"]["estado"]
+        if cmd == "corregido-historico":
+            evidencia = args[args.index("--evidencia") + 1] if "--evidencia" in args else None
+            falla = criterio_historico(bug, root, evidencia)
+            if falla:
+                return regla(falla)
+            escribir_historico(bug, evidencia)
+            print("%s: %s -> corregido (reproduccion historica)" % (bug["fm"]["id"], actual))
+            return 0
         if cmd == "avanzar":
             if actual not in CADENA or actual == "cerrado":
                 return regla("no hay estado siguiente desde %r" % actual)
