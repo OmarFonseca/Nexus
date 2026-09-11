@@ -33,6 +33,7 @@ USO
   python nexus/tools/indice_consulta.py --impacto <project_id> <unit_id>
   python nexus/tools/indice_consulta.py --bugs <project_id> [--familia <texto>] [--abiertos]
   python nexus/tools/indice_consulta.py --decisiones <project_id>
+  python nexus/tools/indice_consulta.py --designs <project_id> [--abiertos]
   python nexus/tools/indice_consulta.py --hallazgos <project_id> [--severidad critical,important] [--fuente audit]
   python nexus/tools/indice_consulta.py --simbolo <project_id> <nombre>
   python nexus/tools/indice_consulta.py --usos <project_id> <nombre>
@@ -44,7 +45,7 @@ import sqlite3
 import sys
 import unicodedata
 
-SCHEMA_ESPERADO = 10
+SCHEMA_ESPERADO = 11
 RAIZ = os.environ.get("NEXUS_CLAUDE_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 INDICE = os.path.join(RAIZ, "nexus", ".indice", "indice.sqlite")
 CAMINO = "abrir NEXUS Desktop, o correr `app.exe --indexar` desde la instalacion de la app"
@@ -359,6 +360,28 @@ def cmd_bugs(con, a):
     return res, 0
 
 
+def cmd_designs(con, a):
+    """Los diseños del proyecto: que funcion nueva se planeo, en que estado esta y donde vive.
+
+    Sin esto, saber si algo ya se diseño exigia abrir `.nexus/designs/` uno por uno. Con
+    `--abiertos` quedan los que todavia no llegaron a `aprobado` ni a `cerrado`.
+    """
+    pid = a.designs
+    where, params = ["project_id = ?"], [pid]
+    if a.abiertos:
+        where.append("estado NOT IN ('aprobado', 'cerrado')")
+    f, err = filas(con, """SELECT design_id, titulo, estado, severidad, alcance, actualizado,
+                                  resumen, formato, ruta, avance
+                           FROM designs WHERE %s ORDER BY actualizado DESC, design_id DESC
+                           LIMIT ?""" % " AND ".join(where), tuple(params + [a.limite]))
+    if err:
+        return err, 1
+    res = {"ok": True, "proyecto": pid, "n": len(f), "designs": f}
+    if not f:
+        res["aviso"] = "sin diseños con ese filtro; `nexus-design` los escribe en `.nexus/designs/`"
+    return res, 0
+
+
 def cmd_decisiones(con, a):
     """Que se decidio en este proyecto, cuando, quien y por que.
 
@@ -505,6 +528,8 @@ def main(argv=None):
                    help="lo ya resuelto, agrupado por familia de causa: ¿ya resolvimos algo parecido?")
     g.add_argument("--decisiones", metavar="PROYECTO",
                    help="que se decidio en cada gate, cuando, quien y por que")
+    g.add_argument("--designs", metavar="PROYECTO",
+                   help="los diseños de nexus-design: que se planeo, en que estado esta y donde vive")
     g.add_argument("--hallazgos", metavar="PROYECTO",
                    help="los hallazgos de auditoria del mas grave al menos, con archivo:linea")
     g.add_argument("--simbolo", nargs=2, metavar=("PROYECTO", "NOMBRE"),
@@ -513,10 +538,10 @@ def main(argv=None):
                    help="quien usa este simbolo, que usa el, y que tests lo cubren")
     # `bug` estaba indexado y era buscable, pero `--clase` no lo admitia: se podia encontrar por
     # accidente y no a proposito (medido el 2026-09-04, fase B).
-    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision", "simbolo"], help="con --buscar")
+    ap.add_argument("--clase", choices=["unidad", "flujo", "regla", "dato", "bug", "decision", "simbolo", "design"], help="con --buscar")
     ap.add_argument("--excepto", metavar="PROYECTO", help="con --buscar: excluir este proyecto")
     ap.add_argument("--familia", metavar="TEXTO", help="con --bugs: filtra por familia de causa")
-    ap.add_argument("--abiertos", action="store_true", help="con --bugs: solo los que no cerraron")
+    ap.add_argument("--abiertos", action="store_true", help="con --bugs y --designs: solo los que no cerraron")
     ap.add_argument("--severidad", metavar="LISTA", help="con --hallazgos: solo estas severidades, separadas por coma")
     ap.add_argument("--fuente", metavar="FUENTE", help="con --hallazgos: audit | drift (default: todas)")
     ap.add_argument("--limite", type=int, default=10, help="con --buscar y --bugs (default 10)")
@@ -542,6 +567,8 @@ def main(argv=None):
             res, codigo = cmd_bugs(con, a)
         elif a.decisiones:
             res, codigo = cmd_decisiones(con, a)
+        elif a.designs:
+            res, codigo = cmd_designs(con, a)
         elif a.hallazgos:
             res, codigo = cmd_hallazgos(con, a)
         elif a.simbolo:

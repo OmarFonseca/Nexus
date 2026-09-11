@@ -156,6 +156,18 @@ class TestConsultas(Base):
         self.assertEqual(d["n_impacta_a"], 0)
         self.assertIn("aviso", d)
 
+    def test_T11b_designs_lista_y_filtra_abiertos(self):
+        """v11: los diseños del proyecto, y `--abiertos` deja solo los que no llegaron a aprobado."""
+        d, rc, _ = self.correr("--designs", "almacen")
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["n"], 2)
+        self.assertEqual({x["formato"] for x in d["designs"]}, {"front-matter", "viejo"})
+        d, _, _ = self.correr("--designs", "almacen", "--abiertos")
+        self.assertEqual([x["estado"] for x in d["designs"]], ["borrador"])
+        d, _, _ = self.correr("--designs", "sin_tal_proyecto")
+        self.assertEqual(d["n"], 0)
+        self.assertIn("aviso", d)
+
     def test_T12_bugs_agrupa_por_familia(self):
         """El objetivo 3 del architect: '¿ya resolvimos algo parecido?' se responde por familia."""
         d, rc, _ = self.correr("--bugs", "almacen")

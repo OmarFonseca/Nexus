@@ -2,7 +2,7 @@
 
 ```yaml
 contract: indice
-schema_version: 10
+schema_version: 11
 nexus_core_version: 1.29.0
 artefacto: ~/.claude/nexus/.indice/indice.sqlite
 lo_escribe: NEXUS Desktop (indexador en Rust)
@@ -35,7 +35,7 @@ la trate como fuente de verdad.
 
 ---
 
-## 2. Esquema (versión 10)
+## 2. Esquema (versión 11)
 
 Todas las tablas llevan `project_id` salvo `meta`. Los nombres son parte del contrato: cambiarlos
 obliga a la fila B54 del manifiesto de acoplamiento.
@@ -106,6 +106,14 @@ CREATE TABLE bugs (
   descubierto TEXT, actualizado TEXT, resumen TEXT, avance INTEGER
 );  -- v3: el registro de defectos de `nexus-bugs` (docs/bugs/BUG-*.md, versionado en el repo).
     -- `avance` es la posicion en la cadena reportado(1) -> cerrado(6); 0 = descartado o diferido
+
+CREATE TABLE designs (
+  project_id TEXT, design_id TEXT, titulo TEXT, estado TEXT, severidad TEXT, alcance TEXT,
+  actualizado TEXT, resumen TEXT, formato TEXT, ruta TEXT, avance INTEGER
+);  -- v11: los diseños de `nexus-design` (.nexus/designs/DESIGN-*.md). `formato` distingue el
+    -- front-matter de la plantilla 1.29.1 del formato viejo (`status:` y `blast_radius:` sueltos,
+    -- titulo en el H1), que se lee con su estado mapeado. `avance`: borrador(1) -> espera-decision(2)
+    -- -> aprobado(3) -> cerrado(4); 0 = estado desconocido
 
 CREATE TABLE simbolos (
   project_id TEXT, simbolo_id TEXT, kind TEXT, nombre TEXT, nombre_calificado TEXT,
@@ -185,6 +193,7 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 | `reglas` | `flows.yaml#business_logic` (fuente `flows`) y `registry/business_rules.yaml` (fuente `registry`) |
 | `hallazgos` | `audit.yaml`, `drift.yaml`, y los errores del propio indexador |
 | `bugs` | `docs/bugs/BUG-*.md` del repositorio (frontmatter + primera frase del cuerpo) |
+| `designs` | `.nexus/designs/DESIGN-*.md` (front-matter, o `status:`/`blast_radius:`/H1 en el formato viejo; `resumen` = la línea «En una línea») |
 | `llamadas` | **el codigo del repo**: quien llama a que, que importa que, y que archivo de prueba ejercita que simbolo. `confianza` distingue lo EXPLICITO (un import) de lo INFERIDO (una llamada resuelta por nombre) |
 | `simbolos` | **el codigo del repo**, parseado con tree-sitter por el indexador. Es la unica tabla que NO sale de `.nexus/`, y por eso ve lo que ningun perfil de stack cubre |
 | `decisiones` | `_state.yaml#decisions` (el porqué de cada gate: quién, cuándo, qué se eligió) |
@@ -271,7 +280,7 @@ defecto a escala de equipo.
 
 `meta.schema_version` sube cuando cambia una tabla o una columna. Historial: **1** (2026-09-02,
 inicial) · **2** (2026-09-02, tabla `pasos`: sin la secuencia de cada camino no había grafo de código) ·
-**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2) · **7** (2026-09-05, columna `pasos.etiqueta`: un flujo de UI nombra sus pasos en vez de numerarlos; con `step` tipado como entero, un solo paso textual tumbaba el camino entero, 11 -> 0 en react_rw). Si la app abre un indice cuya version no coincide con la suya, lo reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
+**3** (2026-09-03, tabla `bugs`: el registro de defectos existía en el repositorio y ninguna vista lo mostraba) · **4** (2026-09-04, tabla `decisiones`: el porqué de cada gate ya se escribía en `_state.yaml#decisions` y no lo leía nadie; sin él, saber por qué un mapa quedó con caminos en hipótesis exigía abrir un YAML de miles de líneas) · **5** (2026-09-04, tabla `simbolos`: funciones, clases y metodos parseados del codigo; sin ella, un archivo sin perfil de stack no existia para NEXUS) · **6** (2026-09-04, tabla `llamadas`: sin ella el indice decia donde esta algo pero no quien lo usa, que es la mitad del objetivo 2) · **7** (2026-09-05, columna `pasos.etiqueta`: un flujo de UI nombra sus pasos en vez de numerarlos; con `step` tipado como entero, un solo paso textual tumbaba el camino entero, 11 -> 0 en react_rw). · **11** (2026-09-10, tabla `designs`: un día entero de nexus-design + nexus-build sobre asistente-voz dejó cuatro diseños que la app no podía mostrar; los diseños son el porqué y el plan de cada función nueva, y solo existían para quien abriera `.nexus/designs/`). Si la app abre un indice cuya version no coincide con la suya, reconstruye completo en vez de migrarlo: es derivado, y reconstruir cuesta segundos. `nexus/tools/check_indice.py` verifica que la versión declarada en este
 contrato, la que espera `indice_consulta.py` y la del índice presente (si lo hay) coinciden.
 
 ---

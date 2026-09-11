@@ -19,7 +19,7 @@ import os
 import sqlite3
 import sys
 
-SCHEMA = 10
+SCHEMA = 11
 
 DDL = """
 CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
@@ -52,6 +52,10 @@ CREATE TABLE bugs (
   componente TEXT, familia TEXT, ref_externa TEXT, ref_fix TEXT, fix_sha TEXT,
   descubierto TEXT, actualizado TEXT, resumen TEXT, avance INTEGER,
   PRIMARY KEY (project_id, bug_id));
+CREATE TABLE designs (
+  project_id TEXT, design_id TEXT, titulo TEXT, estado TEXT, severidad TEXT, alcance TEXT,
+  actualizado TEXT, resumen TEXT, formato TEXT, ruta TEXT, avance INTEGER,
+  PRIMARY KEY (project_id, design_id));
 CREATE TABLE datos (
   project_id TEXT, data_unit_id TEXT, state_kind TEXT, esquema TEXT, nombre TEXT,
   scd2 INTEGER, confidence TEXT, dialectos TEXT,
@@ -232,6 +236,13 @@ def construir(destino):
     con.execute("INSERT INTO bugs VALUES ('almacen','BUG-CARGA-DUPLICA-PROVEEDOR','El proveedor entra dos veces',"
                 "'cerrado','media','soporte','sql/carga/dim_proveedor.sql','carga-sin-clave',NULL,"
                 "'','a1b2c3d','2026-08-10','2026-08-12','Misma causa: la carga no declara clave natural',6)")
+    con.execute("INSERT INTO designs VALUES ('almacen','DESIGN-20260901-001','Exportar la cartera a CSV',"
+                "'aprobado','media','module','2026-09-01','Una descarga plana de la cartera para el area de cobranza',"
+                "'front-matter','.nexus/designs/DESIGN-20260901-001.md',3)")
+    # Un diseño del formato viejo (sin front-matter): `status: draft` se lee como borrador.
+    con.execute("INSERT INTO designs VALUES ('almacen','DESIGN-20260801-001','Alertas por correo',"
+                "'borrador',NULL,'cross_module','2026-08-01','Avisar por correo cuando una carga falla',"
+                "'viejo','.nexus/designs/DESIGN-20260801-001.md',1)")
     con.executemany("INSERT INTO corridas VALUES (%s)" % ",".join("?" * 13), CORRIDAS)
     con.execute("INSERT INTO comandos VALUES ('almacen','CMD:http:POST /etl/run','http_endpoint',"
                 "'api/app/api/routes.py',36,'critical')")
@@ -263,6 +274,9 @@ def construir(destino):
     for b in con.execute("SELECT project_id, bug_id, titulo, resumen, componente FROM bugs").fetchall():
         con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
                     (b[0], "bug", b[1], texto_busqueda(b[2], b[3]), b[4]))
+    for d in con.execute("SELECT project_id, design_id, titulo, resumen FROM designs").fetchall():
+        con.execute("INSERT INTO busqueda VALUES (?,?,?,?,?)",
+                    (d[0], "design", d[1], texto_busqueda(d[2], d[3]), None))
     con.commit()
     con.close()
     return ruta
