@@ -119,6 +119,23 @@ class TestTardio(Base):
         self.assertNotIn("anexada_tarde", self.bitacora())
 
 
+class TestAvance(Base):
+    def test_V1_el_registro_dormido_no_deja_el_pipeline_a_medias(self):
+        """El registro duerme por defecto: con las otras cinco hechas, el pipeline esta completo."""
+        self.escribir("_state.yaml", estado(b.ETAPAS[:5]).replace(
+            "  registry:\n    status: not_started", "  registry:\n    status: dormant"))
+        r = b.avance(self.repo)
+        self.assertEqual((r["hechas"], r["porcentaje"]), (6, 100), r["linea"])
+        self.assertIn("[-]Registro", r["linea"])
+
+    def test_V2_sin_auditoria_sigue_incompleto_aunque_el_registro_duerma(self):
+        self.escribir("_state.yaml", estado(b.ETAPAS[:4]).replace(
+            "  registry:\n    status: not_started", "  registry:\n    status: dormant"))
+        r = b.avance(self.repo)
+        self.assertEqual(r["actual"], 5, r["linea"])
+        self.assertLess(r["porcentaje"], 100)
+
+
 class TestAltaEnElRegistro(Base):
     """Anexar una Tarjeta deja el repo en el registro que lee NEXUS Desktop (2026-09-10: 13 de 37
     repos con pipeline completo nunca se registraron, y en una maquina nueva ninguno)."""

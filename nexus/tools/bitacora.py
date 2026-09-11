@@ -55,7 +55,11 @@ ETAPA_DE_SKILL = {"nexus-" + e: i + 1 for i, e in enumerate(ETAPAS)}
 # paso iba el pipeline. Si se agrega una etapa, va aca tambien (fila B56 del manifiesto).
 NOMBRES = {"inventory": "Inventario", "discover": "Identidad", "map": "Mapa",
            "extract": "Flujos", "audit": "Auditoría", "registry": "Registro"}
-HECHO = {"done", "approved", "promoted", "review_pending", "done_corrupted"}
+# `dormant` y `skipped` no corren a proposito: el registro esta dormido por defecto (nexus-registry,
+# «estado correcto, no falla»). Contarlos como pendientes dejaba al 83 % 12 de 32 proyectos con el
+# pipeline completo (2026-09-11). La app cuenta igual (derivacion.rs#HECHO, fila B86).
+NO_CORRE = {"dormant", "skipped"}
+HECHO = {"done", "approved", "promoted", "review_pending", "done_corrupted"} | NO_CORRE
 
 
 def _repo(ruta=None):
@@ -108,7 +112,7 @@ def avance(repo=None):
     pct = round(100 * hechas / len(ETAPAS))
     nombre_actual = etapas[actual - 1]["nombre"] if 0 < actual <= len(etapas) else "?"
     linea = f"pipeline: {nombre_actual}, etapa {actual} de {len(ETAPAS)} · {pct}% · " + " ".join(
-        ("[x]" if e["hecha"] else "[ ]") + e["nombre"] for e in etapas)
+        ("[-]" if e["status"] in NO_CORRE else "[x]" if e["hecha"] else "[ ]") + e["nombre"] for e in etapas)
     return {"ok": True, "repo": repo, "hechas": hechas, "total": len(ETAPAS), "actual": actual,
             "porcentaje": pct, "etapas": etapas, "linea": linea}
 
