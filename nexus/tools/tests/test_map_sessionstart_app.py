@@ -58,7 +58,7 @@ class TestLineaDeLaApp(unittest.TestCase):
         msg = d.get("systemMessage") or ""
         self.assertIn("Registrado ahora en NEXUS Desktop", msg, d)
         self.assertIn("siguiente: /nexus-audit", msg, "lo que bloquea va primero: el fixture trae audit.yaml ilegible")
-        self.assertIn("2 por resolver", msg)
+        self.assertIn("2 para terminar", msg)
         self.assertIn(msg, d["hookSpecificOutput"]["additionalContext"], "la misma linea va al modelo")
         self.assertIn("almacen", io.open(self.registro, encoding="utf-8").read())
 

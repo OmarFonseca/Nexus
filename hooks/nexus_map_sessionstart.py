@@ -713,10 +713,10 @@ def seccion_app(repo, L):
                 if not en_indice:
                     msg = "NEXUS Desktop: %s está registrado y la app lo lee al abrirse (o `app.exe --refrescar`)" % pid
                 elif not pend:
-                    msg = "NEXUS Desktop: %s al día, nada por resolver" % pid
+                    msg = "NEXUS Desktop: %s al día, nada para terminar" % pid
                 else:
                     h = pend[0]
-                    msg = "NEXUS Desktop: %s · %d por resolver · siguiente: %s — %s" % (
+                    msg = "NEXUS Desktop: %s · %d para terminar · siguiente: %s — %s" % (
                         pid, len(pend), h.get("comando") or "(sin comando)", (h.get("detalle") or "")[:100])
             if reg.get("accion") in ("alta", "ruta_actualizada"):
                 msg = "Registrado ahora en NEXUS Desktop. " + msg
