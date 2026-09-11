@@ -73,7 +73,7 @@ FEED_DEFAULT = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus/-/
 REPO_DEFAULT = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git"
 
 # Reglas de exclusion. Fuente unica: hasta hoy vivian duplicadas en install.ps1 e install.sh.
-DIRS_EXCLUIDOS = {"__pycache__", "health_reports", "probe_history", ".git", ".installed"}
+DIRS_EXCLUIDOS = {"__pycache__", "health_reports", "probe_history", ".git", ".installed", ".indice"}
 SUFIJOS_EXCLUIDOS = {".pyc", ".pyo"}
 # Estado de ESTA maquina, no del framework: que proyectos hay y donde. Se conserva al
 # instalar y se excluye del manifiesto, o verify reportaria deriva permanente (DESIGN C3).
@@ -160,6 +160,14 @@ def enumerar_fuente(source, pack=None):
             if pack is not None and d.name not in pack:
                 continue
             barrer(d, f"skills/{d.name}")
+    # Si la fuente es un repo, se instala solo lo versionado: una carpeta de trabajo trae estado
+    # de su maquina (el indice, las solicitudes) que no es del framework (medido el 2026-09-11).
+    if (source / ".git").exists():
+        r = subprocess.run(["git", "-C", str(source), "ls-files"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", creationflags=_sin_consola())
+        if r.returncode == 0:
+            versionados = set(r.stdout.splitlines())
+            archivos = [a for a in archivos if a in versionados]
     return archivos
 
 

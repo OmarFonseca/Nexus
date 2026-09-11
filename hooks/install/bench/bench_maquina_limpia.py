@@ -24,6 +24,7 @@ Los seis casos, en orden de dependencia:
   B13 el paquete de soporte NO contiene rutas de proyectos ni transcripts
   B14 update desde el repositorio: al dia sin cambios, ve un commit nuevo, lo aplica y vuelve a
       al dia (el feed anonimo del equipo pide iniciar sesion; esto usa el git de quien lo usa)
+  B15 desde una fuente con git, lo que git no versiona no se instala (el indice, las solicitudes)
 
 LO QUE NO PRUEBA (honestidad de garantia, CORE 2.6):
   - macOS. Este banco corre donde se lo invoque; a la fecha de escritura solo se ejecuto en
@@ -132,12 +133,16 @@ def correr(destino, source):
     # se de cuenta solo de que algo quedo mal.
 
     def _copia_fuente(destino_copia):
-        """Copia la fuente a un directorio propio para poder quitarle cosas."""
-        shutil.copytree(source, destino_copia,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git",
-                                                      ".installed", "node_modules"),
-                        dirs_exist_ok=True)
-        return Path(destino_copia)
+        """Copia a un directorio propio, para poder quitarle cosas, lo mismo que el motor instalaria.
+
+        Con copytree entero, una carpeta de trabajo arrastraba archivos no versionados que la fuente
+        con git ya no instala, y quedaban como sobrantes que tumbaban B12 y B14 (2026-09-11).
+        """
+        destino_copia = Path(destino_copia)
+        for rel in engine.enumerar_fuente(source):
+            (destino_copia / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(source) / rel, destino_copia / rel)
+        return destino_copia
 
     with tempfile.TemporaryDirectory(prefix="nexus_bench_v2_") as d_src:
         # --- B8: la version nueva retira una skill -----------------------------------
@@ -243,6 +248,14 @@ def correr(destino, source):
         c3 = engine.actualizar_desde_repo(destino, str(repo), aplicar=True)
         llego = "linea nueva del equipo" in (Path(destino) / "nexus" / "GUIA-PLAN-VIVO.md").read_text(encoding="utf-8")
         c4 = engine.actualizar_desde_repo(destino, str(repo), aplicar=False)
+        # B15: desde un repo, lo que git no versiona (estado de esa maquina) no entra.
+        suelto = repo / "nexus" / "solicitudes" / "de_esta_maquina.yaml"
+        suelto.parent.mkdir(parents=True, exist_ok=True)
+        suelto.write_text("solo local", encoding="utf-8")
+        lista15 = engine.enumerar_fuente(repo)
+        caso("B15 desde un repo con git no se instala lo que git no versiona",
+             "nexus/solicitudes/de_esta_maquina.yaml" not in lista15 and "nexus/CORE.md" in lista15,
+             f"archivos={len(lista15)}")
         caso("B14 update desde el repositorio ve un commit nuevo, lo aplica y vuelve a al dia",
              c1.get("al_dia") is True and c2.get("al_dia") is False and c2.get("cambian") == 1
              and bool(c3.get("aplicado")) and bool((c3.get("resultado") or {}).get("ok")) and llego
