@@ -187,20 +187,24 @@ CREATE VIRTUAL TABLE busqueda USING fts5(project_id UNINDEXED, clase, id, texto,
 aquí», «Lo que falta») y la sesión de Claude Code (`indice_consulta.py --huecos`), en este orden:
 primero `bloquea = 1`, después los tipos «para terminar», al final la profundidad por `n`.
 
-| tipo | clase | comando |
-|---|---|---|
-| `artefacto_ilegible` | bloquea | la skill que escribe ese archivo (`inventory.yaml` → `/nexus-inventory`, `audit.yaml` → `/nexus-audit`, ...) |
-| `pipeline_incompleto` | para terminar | `/nexus-prepare` |
-| `conocimiento_desfasado` | para terminar | `/nexus-sentinel` |
-| `reconciliacion_pendiente` | para terminar | el `comando` literal del paso en `_state.yaml#reconciliation[].pending_steps` |
-| `diseno_espera_decision` | para terminar | `/nexus-design <id>` |
-| `preguntas_sin_responder` | para terminar | `/nexus-prepare` |
-| `pendientes_declarados` | para terminar | `/nexus-prepare` |
-| `unidades_sin_modelar` | profundidad | `/nexus-extract DATA:<la mayor>` |
-| `flujos_sin_extraer` | profundidad | `/nexus-extract --next` |
-| `comandos_sin_camino` | profundidad | `/nexus-map` |
-| `caminos_con_hipotesis` | profundidad | `/nexus-map` |
-| `familia_sin_perfil` | profundidad | `/nexus-solicitar` |
+| tipo | clase | comando | quién lo cierra |
+|---|---|---|---|
+| `artefacto_ilegible` | bloquea | la skill que escribe ese archivo (`inventory.yaml` → `/nexus-inventory`, `audit.yaml` → `/nexus-audit`, ...) | la app, sola |
+| `pipeline_incompleto` | para terminar | `/nexus-prepare` | la app, sola |
+| `conocimiento_desfasado` | para terminar | `/nexus-sentinel` | la app, sola, si hay commits de código |
+| `reconciliacion_pendiente` | para terminar | el `comando` literal del paso en `_state.yaml#reconciliation[].pending_steps` | la app, sola, si el paso es de una skill sin persona |
+| `diseno_espera_decision` | para terminar | `/nexus-design <id>` | la persona |
+| `preguntas_sin_responder` | para terminar | `/nexus-prepare` | la persona |
+| `pendientes_declarados` | para terminar | `/nexus-prepare` | la app, sola |
+| `unidades_sin_modelar` | profundidad | `/nexus-extract DATA:<la mayor>` | la persona, a pedido |
+| `flujos_sin_extraer` | profundidad | `/nexus-extract --next` | la persona, a pedido |
+| `comandos_sin_camino` | profundidad | `/nexus-map` | la persona, a pedido |
+| `caminos_con_hipotesis` | profundidad | `/nexus-map` | la persona, a pedido |
+| `familia_sin_perfil` | profundidad | `/nexus-solicitar` | el equipo de NEXUS |
+
+«La app, sola» es la cola de NEXUS Desktop (`DESIGN_desktop-autonomo.md`): corre la skill sin
+terminal, un proyecto a la vez, solo si la persona lo aceptó y dentro de sus topes. La lista vive
+también en `autonomo.rs#TIPOS_SOLOS` y en `cascara.ts#TIPOS_SOLOS` (fila B84).
 
 Un tipo nuevo entra aquí, en `derivacion`/`mod.rs#huecos` del indexador y en
 `indice_consulta.py#PARA_TERMINAR` si es «para terminar» (fila B84 del manifiesto).
