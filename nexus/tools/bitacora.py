@@ -144,9 +144,121 @@ def append(repo, skill, outcome, run_id, texto):
                     "Cada entrada es la Tarjeta que una skill rindió al terminar, con el avance del pipeline en\n"
                     "ese momento. Solo crece. Es conocimiento del proyecto y se versiona.\n")
         f.write("\n".join(bloque))
+    try:
+        registro = asegurar_registro(repo, skill)
+    except Exception as e:  # la bitacora registra, no bloquea: un alta que falla se reporta
+        registro = {"ok": False, "motivo": "el alta fallo: %r" % e}
     return {"ok": True, "archivo": ruta, "nuevo": nuevo, "avance": av.get("linea"),
             "validador": {"fila": fila, "validos": validos, "total": total, "fallas": fallas},
-            "anexada_tarde": tarde}
+            "anexada_tarde": tarde, "registro": registro}
+
+
+# NEXUS Desktop solo ve los repos que estan en `registry_of_projects.yaml`, y hasta el 2026-09-10
+# el unico alta era el paso P.6 de nexus-inventory, que ejecuta el modelo: en la maquina del
+# architect se lo salto en 13 de 37 repos con el pipeline completo. `append` corre al cerrar las
+# 24 skills que producen conocimiento (B75), asi que el alta hecha aqui ya no depende de nadie.
+def _ruta_registry():
+    base = os.environ.get("NEXUS_CLAUDE_DIR")
+    if base:
+        return os.path.join(base, "nexus", "registry_of_projects.yaml")
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "registry_of_projects.yaml")
+
+
+def _misma_ruta(a, b):
+    n = lambda r: os.path.normcase(os.path.abspath(r)).replace("\\", "/").rstrip("/")
+    return bool(a) and bool(b) and n(a) == n(b)
+
+
+def _project_id(repo):
+    """El de `_state.yaml` si es valido; si no, el nombre de la carpeta como lo sanea P.6."""
+    pid = (_leer_state(repo) or {}).get("project_id")
+    if isinstance(pid, str) and re.match(r"^[a-z0-9_]{3,50}$", pid):
+        return pid
+    base = re.sub(r"[^a-z0-9_]+", "_", os.path.basename(os.path.abspath(repo)).lower()).strip("_")[:50]
+    return base if len(base) >= 3 else None
+
+
+def _con_candado(ruta_lock, hacer):
+    """El candado global de P.6 (CORE §13): ausente -> se toma; ajeno de menos de 2 h -> se espera
+    un poco; mas viejo -> se toma. Sin candado no se escribe: el alta se reintenta en la proxima."""
+    import time
+    for _ in range(4):
+        try:
+            fd = os.open(ruta_lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                viejo = time.time() - os.path.getmtime(ruta_lock) >= 7200
+            except OSError:
+                continue
+            if viejo:
+                try:
+                    os.remove(ruta_lock)
+                except OSError:
+                    pass
+                continue
+            time.sleep(0.5)
+            continue
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        try:
+            return hacer()
+        finally:
+            try:
+                os.remove(ruta_lock)
+            except OSError:
+                pass
+    return {"ok": False, "motivo": "registry_global_lock_contended: otra sesion tiene el registro; "
+                                   "se reintenta al anexar la proxima Tarjeta"}
+
+
+def asegurar_registro(repo=None, skill=None):
+    """Da de alta el repo en el registro de proyectos si falta, con `registry.py alta`.
+
+    Tres casos no son un alta: el repo ya esta (por `repo_root` o como clon declarado); su
+    `project_id` ya esta registrado en OTRA ruta que sigue viva, y entonces es un clon y no se
+    toca (los clones de asistente-voz comparten `adv`: un alta moveria el proyecto principal);
+    o su `project_id` esta registrado en una ruta que ya no existe, y entonces se corrige la ruta.
+    """
+    repo = _repo(repo)
+    if not any(os.path.isfile(os.path.join(repo, ".nexus", n)) for n in ("_state.yaml", "inventory.yaml")):
+        return {"ok": False, "motivo": "sin conocimiento de NEXUS en %s" % repo}
+    ruta = _ruta_registry()
+    if not os.path.isfile(ruta):
+        if not os.path.isdir(os.path.dirname(ruta)):
+            return {"ok": False, "motivo": "no hay instalacion de NEXUS en %s" % os.path.dirname(ruta)}
+        # La misma forma que deja el motor en una instalacion nueva (engine.py#REGISTRY_VACIO).
+        with open(ruta, "w", encoding="utf-8", newline="\n") as f:
+            f.write("schema_version: 1\nartifact_type: registry_of_projects\nlast_updated: %s\nprojects: []\n"
+                    % datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    import registry as _registry
+
+    def hacer():
+        import yaml
+        datos = yaml.safe_load(open(ruta, encoding="utf-8")) or {}
+        proyectos = [p for p in (datos.get("projects") or []) if isinstance(p, dict)]
+        for p in proyectos:
+            if any(_misma_ruta(r, repo) for r in [p.get("repo_root")] + list(p.get("otros_clones_locales") or [])):
+                return {"ok": True, "accion": "ya_registrado", "project_id": p.get("project_id")}
+        pid = _project_id(repo)
+        if not pid:
+            return {"ok": False, "motivo": "no se pudo derivar un project_id valido de %s" % repo}
+        campos = {"last_nexus_action": skill} if skill else {}
+        mismo = next((p for p in proyectos if p.get("project_id") == pid), None)
+        if mismo is not None:
+            otra = mismo.get("repo_root") or ""
+            if otra and os.path.isdir(os.path.join(otra, ".nexus")):
+                return {"ok": True, "accion": "clon_no_registrado", "project_id": pid,
+                        "motivo": "`%s` ya esta registrado en %s; este repo es un clon y NEXUS Desktop "
+                                  "muestra el otro" % (pid, otra)}
+            r = _registry.alta(ruta, pid, repo.replace("\\", "/"), campos)
+            r.update(accion="ruta_actualizada", antes=otra)
+            return r
+        r = _registry.alta(ruta, pid, repo.replace("\\", "/"), campos)
+        r["accion"] = "alta"
+        return r
+
+    return _con_candado(os.path.join(os.path.dirname(ruta), ".registry.lock"), hacer)
 
 
 def fila_validador(carpeta_nexus, skill):
@@ -184,7 +296,7 @@ def anexada_tarde(skill, av):
 
 def main():
     ap = argparse.ArgumentParser(description="Bitácora y avance del pipeline de NEXUS")
-    ap.add_argument("accion", choices=["avance", "append"])
+    ap.add_argument("accion", choices=["avance", "append", "registrar"])
     ap.add_argument("--repo")
     ap.add_argument("--skill")
     ap.add_argument("--outcome", default="done")
@@ -197,6 +309,11 @@ def main():
     if a.accion == "avance":
         r = avance(a.repo)
         print(json.dumps(r, ensure_ascii=False, indent=2) if a.json else (r.get("linea") or r.get("motivo")))
+        return 0 if r.get("ok") else 1
+
+    if a.accion == "registrar":
+        r = asegurar_registro(a.repo)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0 if r.get("ok") else 1
 
     if not a.skill:
@@ -218,6 +335,12 @@ def main():
             print("[bitacora] " + r["validador"]["fila"])
         if r.get("anexada_tarde"):
             print("[bitacora] " + r["anexada_tarde"])
+        reg = r.get("registro") or {}
+        if reg.get("accion") in ("alta", "ruta_actualizada"):
+            print("[bitacora] NEXUS Desktop ya ve este proyecto: %s en el registro (%s)"
+                  % (reg.get("project_id"), reg["accion"]))
+        elif not reg.get("ok") or reg.get("accion") == "clon_no_registrado":
+            print("[bitacora] AVISO NEXUS Desktop no vera este proyecto: %s" % (reg.get("motivo") or reg.get("error")))
     else:
         print(f"[bitacora] {r.get('motivo')}")
     if not r.get("ok"):

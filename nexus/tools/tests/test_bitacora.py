@@ -31,14 +31,30 @@ def estado(etapas_hechas):
     return "\n".join(lineas) + "\n"
 
 
+REGISTRO_VACIO = ("schema_version: 1\nartifact_type: registry_of_projects\n"
+                  "last_updated: 2026-09-10T00:00:00Z\nprojects: []\n")
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.repo = tempfile.mkdtemp(prefix="nexus_bitacora_")
         self.nx = os.path.join(self.repo, ".nexus")
         os.makedirs(self.nx)
+        # `append` da de alta el repo: sin esto, las pruebas escribirian en el registro real.
+        self.claude = tempfile.mkdtemp(prefix="nexus_claude_")
+        os.makedirs(os.path.join(self.claude, "nexus"))
+        self.registro = os.path.join(self.claude, "nexus", "registry_of_projects.yaml")
+        io.open(self.registro, "w", encoding="utf-8", newline="\n").write(REGISTRO_VACIO)
+        self._antes = os.environ.get("NEXUS_CLAUDE_DIR")
+        os.environ["NEXUS_CLAUDE_DIR"] = self.claude
 
     def tearDown(self):
         shutil.rmtree(self.repo, ignore_errors=True)
+        shutil.rmtree(self.claude, ignore_errors=True)
+        if self._antes is None:
+            os.environ.pop("NEXUS_CLAUDE_DIR", None)
+        else:
+            os.environ["NEXUS_CLAUDE_DIR"] = self._antes
 
     def escribir(self, nombre, texto):
         io.open(os.path.join(self.nx, nombre), "w", encoding="utf-8").write(texto)
@@ -101,6 +117,58 @@ class TestTardio(Base):
         r = b.append(self.repo, "nexus-inventory", "done", "i-1", "texto")
         self.assertIsNone(r["anexada_tarde"])
         self.assertNotIn("anexada_tarde", self.bitacora())
+
+
+class TestAltaEnElRegistro(Base):
+    """Anexar una Tarjeta deja el repo en el registro que lee NEXUS Desktop (2026-09-10: 13 de 37
+    repos con pipeline completo nunca se registraron, y en una maquina nueva ninguno)."""
+
+    def proyectos(self):
+        import yaml
+        return (yaml.safe_load(io.open(self.registro, encoding="utf-8")) or {}).get("projects") or []
+
+    def test_A1_repo_nuevo_queda_registrado_sobre_el_registro_del_motor(self):
+        self.escribir("_state.yaml", "project_id: banco_alta\npipeline:\n  inventory:\n    status: done\n")
+        r = b.append(self.repo, "nexus-inventory", "done", "i-1", "texto")
+        self.assertEqual(r["registro"].get("accion"), "alta", r["registro"])
+        p = self.proyectos()
+        self.assertEqual([x["project_id"] for x in p], ["banco_alta"])
+        self.assertTrue(b._misma_ruta(p[0]["repo_root"], self.repo))
+
+    def test_A2_la_segunda_tarjeta_no_toca_el_registro(self):
+        self.escribir("_state.yaml", "project_id: banco_alta\n")
+        b.append(self.repo, "nexus-inventory", "done", "i-1", "texto")
+        antes = io.open(self.registro, encoding="utf-8").read()
+        r = b.append(self.repo, "nexus-map", "done", "m-1", "texto")
+        self.assertEqual(r["registro"].get("accion"), "ya_registrado")
+        self.assertEqual(io.open(self.registro, encoding="utf-8").read(), antes)
+
+    def test_A3_un_clon_no_mueve_al_proyecto_registrado(self):
+        principal = tempfile.mkdtemp(prefix="nexus_principal_")
+        try:
+            os.makedirs(os.path.join(principal, ".nexus"))
+            import registry
+            registry.alta(self.registro, "adv", principal.replace("\\", "/"), {})
+            self.escribir("_state.yaml", "project_id: adv\n")
+            r = b.append(self.repo, "nexus-map", "done", "m-1", "texto")
+            self.assertEqual(r["registro"].get("accion"), "clon_no_registrado", r["registro"])
+            self.assertTrue(b._misma_ruta(self.proyectos()[0]["repo_root"], principal))
+        finally:
+            shutil.rmtree(principal, ignore_errors=True)
+
+    def test_A4_una_ruta_que_ya_no_existe_se_corrige(self):
+        import registry
+        registry.alta(self.registro, "movido", "C:/no/existe/ya", {})
+        self.escribir("_state.yaml", "project_id: movido\n")
+        r = b.append(self.repo, "nexus-map", "done", "m-1", "texto")
+        self.assertEqual(r["registro"].get("accion"), "ruta_actualizada", r["registro"])
+        self.assertTrue(b._misma_ruta(self.proyectos()[0]["repo_root"], self.repo))
+
+    def test_A5_sin_state_ni_inventario_no_se_registra(self):
+        r = b.append(self.repo, "nexus-map", "done", "m-1", "texto")
+        self.assertTrue(r["ok"], "la bitacora se escribe igual")
+        self.assertFalse(r["registro"]["ok"])
+        self.assertEqual(self.proyectos(), [])
 
 
 if __name__ == "__main__":
