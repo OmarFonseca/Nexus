@@ -173,6 +173,11 @@ def seccion_mapa_operacional(repo, L, alertas):
     # ── nucleo operacional ───────────────────────────────────────────
     if not isinstance(M, dict):
         return
+    # El nucleo se lee de un mapa con `commands` como mapa de familias. Medido el 2026-09-10:
+    # 26 de 31 mapas de una maquina lo traen como lista, y esta seccion lanzaba y dejaba mudo
+    # al hook entero. Con otra forma se queda el aviso de frescura de arriba y nada mas.
+    if not isinstance(M.get("commands") or {}, dict) or not isinstance(M.get("handlers") or {}, dict)             or not isinstance(M.get("paths") or {}, dict):
+        return
 
     cmds = ((M.get("commands") or {}).get("catalog_commands") or {})
     eps = ((M.get("commands") or {}).get("http_endpoints") or {})
@@ -662,6 +667,66 @@ def seccion_avance(repo, L):
     except Exception:
         return
 
+def seccion_app(repo, L):
+    """Lo que NEXUS Desktop muestra de este repo y el siguiente comando. Devuelve la linea, o None.
+
+    POR QUE (DESIGN_desktop-guia.md, decision 3): un compañero corrio el pipeline, abrio la app y
+    vio 0 proyectos, y nada en la sesion le dijo por que ni que hacer. Aqui el repo se registra si
+    falta (la misma `bitacora.asegurar_registro` que corre al cerrar cada skill) y se lee del
+    indice la misma lista, en el mismo orden, que la app muestra en «Para terminar».
+    """
+    try:
+        base = os.path.dirname(os.path.abspath(__file__))
+        tools = None
+        for _ in range(4):
+            cand = os.path.join(base, "nexus", "tools")
+            if os.path.isdir(cand):
+                tools = cand
+                break
+            base = os.path.dirname(base)
+        if not tools:
+            return None
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import types
+        import bitacora
+        import indice_consulta as ic
+        reg = bitacora.asegurar_registro(repo)
+        pid = reg.get("project_id") or bitacora._project_id(repo)
+        if not pid:
+            return None
+        if reg.get("accion") == "clon_no_registrado":
+            msg = "NEXUS Desktop no muestra este repo: %s" % reg.get("motivo")
+        elif not reg.get("ok"):
+            msg = "NEXUS Desktop no puede mostrar este repo: %s" % (reg.get("motivo") or reg.get("error"))
+        else:
+            con, err = ic.abrir()
+            if err:
+                msg = "NEXUS Desktop: %s todavía no tiene índice en esta máquina; se arma al abrir la app" % pid
+            else:
+                try:
+                    en_indice = con.execute("SELECT COUNT(*) FROM proyectos WHERE project_id = ?", (pid,)).fetchone()[0]
+                    res, _ = ic.cmd_huecos(con, types.SimpleNamespace(huecos=pid))
+                finally:
+                    con.close()
+                pend = [h for h in (res.get("huecos") or []) if h.get("bloquea") or h.get("tipo") in ic.PARA_TERMINAR]
+                if not en_indice:
+                    msg = "NEXUS Desktop: %s está registrado y la app lo lee al abrirse (o `app.exe --refrescar`)" % pid
+                elif not pend:
+                    msg = "NEXUS Desktop: %s al día, nada por resolver" % pid
+                else:
+                    h = pend[0]
+                    msg = "NEXUS Desktop: %s · %d por resolver · siguiente: %s — %s" % (
+                        pid, len(pend), h.get("comando") or "(sin comando)", (h.get("detalle") or "")[:100])
+            if reg.get("accion") in ("alta", "ruta_actualizada"):
+                msg = "Registrado ahora en NEXUS Desktop. " + msg
+        L.append("  " + msg)
+        L.append("  -> Si el usuario pregunta por el estado del proyecto o por la app, parte de esa línea.")
+        return msg
+    except Exception:
+        return None
+
+
 def main():
     try:
         raw = sys.stdin.read()
@@ -676,10 +741,22 @@ def main():
 
         L = []
         alertas = []
+        para_usuario = None
 
-        seccion_avance(repo, L)
-        seccion_mapa_operacional(repo, L, alertas)
-        seccion_parte_de_guardia(repo, L, alertas)
+        # Cada seccion por su cuenta: una que falle no calla a las demas (antes, un mapa con
+        # otra forma dejaba sin salida al hook en 26 de 31 repos). El fallo queda en el log.
+        for nombre, correr in (
+            ("avance", lambda: seccion_avance(repo, L)),
+            ("app", lambda: None if os.path.isfile(os.path.join(repo, "nexus", "CORE.md")) else seccion_app(repo, L)),
+            ("mapa", lambda: seccion_mapa_operacional(repo, L, alertas)),
+            ("guardia", lambda: seccion_parte_de_guardia(repo, L, alertas)),
+        ):
+            try:
+                r = correr()
+                if nombre == "app":
+                    para_usuario = r
+            except Exception as e:
+                _ev(repo, "seccion_fallo", "fired", seccion=nombre, error=type(e).__name__)
 
         if not L and not alertas:
             _ev(repo, "parte_de_guardia", "passed", lineas=0, alertas=0)
@@ -712,9 +789,12 @@ def main():
 
     _ev(repo, "parte_de_guardia", "fired" if alertas else "passed",
         lineas=ctx.count("\n") + 1, alertas=len(alertas), **veredictos)
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "SessionStart",
-        "additionalContext": ctx}}))
+    salida = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    # Al usuario, no solo al modelo. Que Claude Code lo muestre en SessionStart es [H]
+    # (DESIGN_desktop-guia.md): la linea tambien va en el contexto por si no se ve.
+    if para_usuario:
+        salida["systemMessage"] = para_usuario
+    print(json.dumps(salida))
     sys.exit(0)
 
 
