@@ -233,7 +233,10 @@ Reglas de este bloque, que no son de estilo:
 - **Cada línea dice qué se tomó Y qué costaría cambiarla.** Sin el costo, el architect no puede
   priorizar cuál mirar, y las revisa todas o ninguna.
 - **El costo se dice en etapas a rehacer, no en minutos.** Es lo que el architect decidió el
-  2026-09-04: NEXUS avisa qué hay que rehacer y espera; no re-corre por iniciativa propia.
+  2026-09-04: NEXUS avisa qué hay que rehacer y espera; no re-corre por iniciativa propia. La
+  única excepción es NEXUS Desktop cuando la persona lo aceptó (2026-09-11,
+  `DESIGN_desktop-autonomo.md`): corre esta skill sin terminal para cerrar lo pendiente. Dentro de
+  una sesión de Claude Code la regla sigue igual.
 - Si no hubo preguntas diferidas, este bloque no se renderiza. Un cuestionario vacío enseña a
   saltearlo.
 
