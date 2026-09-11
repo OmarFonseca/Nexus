@@ -49,7 +49,7 @@ Y no hay ningún disparador automático: `reindexar` solo corre desde el botón 
 atlas o la línea de comandos (`app.exe --indexar <id>`). No hay watcher ni reindex al abrir la app.
 Medido hoy: el índice de asistente-voz era del 9 de septiembre hasta que se reindexó a mano.
 
-### 1.3 «0 proyectos» tiene tres causas posibles y la app no dice cuál
+### 1.3 «0 proyectos» tiene tres causas posibles y la app no dice cuál -- esto debemos detectar por que sucedio, si se pasa nexus-desktop a más miembros del equipo y nexus-desktop no muestra lo que se tiene cuando ya se corrio el pipeline de nexus, será un fracaso, nexus-desktop debe actualizar, mostrar siempre la información que nexus toca en el proyecto, todo lo que nexus haga se debe reflejar en nexus-desktop.
 
 `src-tauri/src/indice/mod.rs#reindexar` lee `claude_dir()/nexus/registry_of_projects.yaml`
 (`claude_dir()` = `NEXUS_CLAUDE_DIR` o `%USERPROFILE%\.claude`, líneas 91-100) y por cada
@@ -85,11 +85,11 @@ quedó instalada (`app.exe --version` ya existe: `nexus/tools/app_instalada.py` 
 
 | # | decisión | estado |
 |---|---|---|
-| 1 | Los bugs registrados ya corregidos pasan a `corregido` por un comando nuevo del resolver que ejecuta sus propias evidencias (§3.1), no editando `estado:` a mano | tomada |
-| 2 | Las páginas del atlas se re-consultan al reindexar y cada 5 min, con la misma señal que hoy mueve los conteos (§3.2) | tomada |
-| 3 | El estado vacío de Proyectos muestra la causa: ruta del registry, cuántos proyectos trae, cuántos se saltaron y por qué (§3.3) | tomada |
-| 4 | **Reindex automático**: ¿al abrir la app reindexar los proyectos cuyo `head_actual` cambió desde `indexado_en`? Cuesta 13-19 s por proyecto grande (medido en asistente-voz); con banner «actualizando» no bloquea. Alternativa: solo al abrir el atlas de ese proyecto. | espera |
-| 5 | **Las 13 skills que no anexan su Tarjeta** (`nexus-inventory`, `nexus-discover`, `nexus-bugs`, `nexus-debug`, `nexus-capture`, `nexus-registry`, `nexus-rpe`, `nexus-security`, `nexus-solicitar`, `nexus-charter`, `nexus-bootstrap`, `nexus-refine-hu`, `nexus-rule-validator`): ¿se barren todas en un commit (mismo bloque de 6 líneas + línea de Compliance, como se hizo con design y build en 0f6d90a) y se agrega un gate en `check_validacion.py` que exija el bloque a toda skill con `produces:` en `.nexus/` o `docs/`? Sin el gate, la lista vuelve a crecer. | espera |
+| 1 | Los bugs registrados ya corregidos pasan a `corregido` por un comando nuevo del resolver que ejecuta sus propias evidencias (§3.1), no editando `estado:` a mano | tomada | -- De acuerdo
+| 2 | Las páginas del atlas se re-consultan al reindexar y cada 5 min, con la misma señal que hoy mueve los conteos (§3.2) | tomada |-- De acuerdo
+| 3 | El estado vacío de Proyectos muestra la causa: ruta del registry, cuántos proyectos trae, cuántos se saltaron y por qué (§3.3) | tomada | -- De acuerdo
+| 4 | **Reindex automático**: ¿al abrir la app reindexar los proyectos cuyo `head_actual` cambió desde `indexado_en`? Cuesta 13-19 s por proyecto grande (medido en asistente-voz); con banner «actualizando» no bloquea. Alternativa: solo al abrir el atlas de ese proyecto. | espera | -- De acuerdo
+| 5 | **Las 13 skills que no anexan su Tarjeta** (`nexus-inventory`, `nexus-discover`, `nexus-bugs`, `nexus-debug`, `nexus-capture`, `nexus-registry`, `nexus-rpe`, `nexus-security`, `nexus-solicitar`, `nexus-charter`, `nexus-bootstrap`, `nexus-refine-hu`, `nexus-rule-validator`): ¿se barren todas en un commit (mismo bloque de 6 líneas + línea de Compliance, como se hizo con design y build en 0f6d90a) y se agrega un gate en `check_validacion.py` que exija el bloque a toda skill con `produces:` en `.nexus/` o `docs/`? Sin el gate, la lista vuelve a crecer. | espera | -- De acuerdo
 
 ## 3. Plan por pasos (cada uno con su verificador)
 
