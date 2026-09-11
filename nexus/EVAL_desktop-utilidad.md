@@ -6,7 +6,8 @@ proyecto, como mostrarle al usuario los archivos de código, tablas, funciones i
 críticas [...] me gustaría también echar a andar un auditor que revise si lo que se muestra por
 proyecto es necesario, en qué le sirve al usuario ver eso, en qué ayuda, qué falta mostrar? y
 realmente al pasar una nueva versión a mi líder por ejemplo, mostrará la información del proyecto
-o no?») · **Estado:** medido; 6 decisiones esperan al architect (§6).
+o no?») · **Estado:** medido. El 2026-09-11 el architect pidió los push y «después continúa»: se
+toman las 6 decisiones de §6 como aprobadas, en el orden sugerido. Plan: `.nexus/_plan-desktop-entrega.md`.
 Antecedentes: `nexus/EVAL_instalacion-lider.md`, `nexus/DESIGN_desktop-guia.md` (app 0.4.0),
 `nexus/DESIGN_desktop-autonomo.md` (aprobado).
 
