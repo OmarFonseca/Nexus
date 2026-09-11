@@ -77,6 +77,21 @@ class TestAlta(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertFalse(os.path.exists(self.ruta + ".tmp"))
 
+    def test_R5_alta_sobre_el_registro_vacio_que_escribe_el_motor(self):
+        """La instalacion nueva deja `projects: []` (engine.py#REGISTRY_VACIO). Anexar el bloque
+        debajo daba YAML invalido y el alta se negaba a escribir: en una maquina recien
+        instalada NINGUN proyecto quedaba registrado y NEXUS Desktop mostraba 0 (2026-09-10)."""
+        io.open(self.ruta, "w", encoding="utf-8", newline="\n").write(
+            "schema_version: 1\nartifact_type: registry_of_projects\n"
+            "last_updated: 2026-09-10T00:00:00Z\nprojects: []\n")
+        res = r.alta(self.ruta, "primero", "C:/Users/lider/repo", {})
+        self.assertTrue(res["ok"], res)
+        import yaml
+        datos = yaml.safe_load(self.leer())
+        self.assertEqual([p["project_id"] for p in datos["projects"]], ["primero"])
+        self.assertEqual(r.alta(self.ruta, "segundo", "C:/Users/lider/otro", {})["ok"], True)
+        self.assertEqual(len(yaml.safe_load(self.leer())["projects"]), 2)
+
     def test_R4_idempotente_en_los_datos(self):
         r.alta(self.ruta, "tres", "C:/repos/tres", {"project_mode": "bootstrap"})
         a = self.leer()

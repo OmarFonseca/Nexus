@@ -87,6 +87,12 @@ def alta(ruta, project_id, repo_root, campos):
     existente = next((b for b in bloques(lineas) if b[0] == project_id), None)
     cambios = []
     if existente is None:
+        # Una instalacion nueva deja `projects: []` (engine.py#REGISTRY_VACIO). Anexar el bloque
+        # debajo daba YAML invalido y no se escribia: ninguna maquina nueva registraba nada.
+        for i, l in enumerate(lineas):
+            if re.match(r"^projects:\s*\[\s*\]\s*(#.*)?$", l):
+                lineas[i] = re.sub(r"\[\s*\]\s*", "", l, count=1).rstrip()
+                break
         campos.setdefault("registered_at", hoy)
         bloque = ["  - project_id: %s" % project_id, "    repo_root: %s" % _valor(repo_root)]
         bloque += ["    %s: %s" % (k, _valor(v)) for k, v in campos.items()]
