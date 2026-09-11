@@ -44,6 +44,30 @@ FORMAS = {
 }
 
 
+def skills_que_anexan(claude):
+    """(obligadas, sin_bloque): las skills cuyo `produces:` escribe algo durable —en `.nexus`,
+    `docs/`, `PROYECTO.md` o el working tree, y no marcado efimero— y las que de esas no traen
+    el `bitacora.py append` con su linea de Compliance."""
+    obligadas, sin_bloque = [], []
+    for skill in sorted(os.listdir(os.path.join(claude, "skills"))):
+        ruta = os.path.join(claude, "skills", skill, "SKILL.md")
+        if not os.path.isfile(ruta):
+            continue
+        texto = io.open(ruta, encoding="utf-8").read()
+        m = re.search(r"^produces:(.*?)(?=^\S)", texto, re.M | re.S)
+        if not m:
+            continue
+        lineas = [l for l in m.group(1).splitlines() if l.strip()] or [m.group(0)]
+        if not any(re.search(r"\.nexus|docs/|PROYECTO\.md|working-tree", l) and "fímer" not in l
+                   for l in lineas):
+            continue
+        obligadas.append(skill)
+        if ("bitacora.py append --skill %s" % skill not in texto
+                or "Anexa esa Tarjeta a `.nexus/bitacora.md`" not in texto):
+            sin_bloque.append(skill)
+    return obligadas, sin_bloque
+
+
 def main():
     problemas = []
 
@@ -80,6 +104,14 @@ def main():
             if '"%s"' % skill not in texto_b.split("ARTEFACTOS_POR_SKILL", 1)[1][:800]:
                 problemas.append("bitacora.py#ARTEFACTOS_POR_SKILL no lista %s (B60)" % skill)
 
+    # B75: toda skill cuyo contrato produce conocimiento durable anexa su Tarjeta a la bitacora.
+    # La lista no se escribe a mano: se deriva del `produces:` de cada SKILL.md. Medido el
+    # 2026-09-10: 11 de 24 anexaban, y un dia de design + build no dejo ninguna corrida en la app.
+    obligadas, sin_bloque = skills_que_anexan(CLAUDE)
+    for skill in sin_bloque:
+        problemas.append("%s produce conocimiento y no anexa su Tarjeta: falta `bitacora.py append "
+                         "--skill %s` y su linea en Compliance (B75)" % (skill, skill))
+
     contrato = os.path.join(RAIZ, "indice.contract.md")
     texto_c = io.open(contrato, encoding="utf-8").read() if os.path.isfile(contrato) else ""
     if "Formas aceptadas por campo" not in texto_c:
@@ -100,6 +132,8 @@ def main():
         sum(1 for s in SKILLS if "validar_artefacto.py" in io.open(
             os.path.join(CLAUDE, "skills", s, "SKILL.md"), encoding="utf-8").read()), len(SKILLS)))
     print("  formas declaradas en el contrato §2.2: %d" % texto_c.count("| `"))
+    print("  skills que producen conocimiento y anexan su Tarjeta (B75): %d de %d" % (
+        len(obligadas) - len(sin_bloque), len(obligadas)))
     print()
     print("  [NO VERIFICA] que la skill EJECUTE el validador en una corrida real, ni que el")
     print("  validador atrape todo defecto posible: eso lo dice una corrida, no un grep.")

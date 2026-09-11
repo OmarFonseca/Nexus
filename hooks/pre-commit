@@ -52,7 +52,7 @@ fi
 #      check_guia         — perfil o skill que existe y la guia del equipo no nombra
 #      check_firmas       — bloque de NEXUS abierto, cruzado o con version vieja en un
 #                           archivo compartido (CLAUDE.md, .gitignore)
-for CHK in check_acoplamiento check_guia check_firmas; do
+for CHK in check_acoplamiento check_guia check_firmas check_validacion; do
     RUTA="$TOP/nexus/tools/$CHK.py"
     if [ -f "$RUTA" ]; then
         "$PY" "$RUTA" || exit 1
