@@ -197,8 +197,16 @@ riesgos en el 60 % del sistema que puedo ver", y son dos frases muy distintas pa
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-security --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md.
 - [x] `layer: 2-rev`, `runtime_mode: read_only` — contrato §7.1 completo.
 - [x] Requiere MAP: sin grafo hace halt en vez de fingir un análisis leyendo archivos.

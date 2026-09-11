@@ -218,8 +218,16 @@ va acá y viaja con el repo; lo que es memoria de trabajo del architect entre se
 └─────────────────────────────────────────────────────────────┘
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-capture --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] `nexus_core_version: 1.29.0` — cumple RULES.md.
 - [x] `runtime_mode: interactive`, `layer: K` — contrato ligero §7.1.
 - [x] Architect sign-off para `--promote` — nunca automático.

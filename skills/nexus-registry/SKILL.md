@@ -442,8 +442,16 @@ registry_frozen: <valor>  ·  BRs activas: <N>  ·  INVs: <N>
 Si `outcome: review_pending` (INV candidate pendiente de aprobación), NO renderizar
 este bloque — el Architect Review Session ya indica las opciones.
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-registry --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance (CORE §18)
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
 - [x] `nexus_core_version: 1.29.0` + cumple RULES.md. Lock (CORE §13).
 - [x] `default_pipeline_status: dormant` — opt-in con `--activate`.

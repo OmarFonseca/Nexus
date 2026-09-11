@@ -125,7 +125,15 @@ Toda sección queda respondida, `[PROPUESTA]` con fuente, o `[OQ]` — **prohibi
 └───────────────────────────────────────────────────────────────┘
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-charter --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance (CORE §18)
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Rinde la Tarjeta de Skill en todo outcome (§22).
 - [x] `nexus_core_version: 1.29.0` · `layer: K` · `runtime_mode: interactive` (§7.1).
 - [x] NO duplica discover/map/extract/bootstrap — los LEE o DELEGA (§2.6, R-02).

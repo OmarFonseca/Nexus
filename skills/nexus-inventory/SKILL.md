@@ -575,6 +575,13 @@ Diferencia → 0 → halt `inventory_partial` con lista de faltantes. NO termina
 En outcome `halted` (ej. `inventory_partial`), la parte 5 muestra la causa + las
 opciones del architect (`error_templates.yaml`). La Tarjeta se rinde en TODO outcome.
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-inventory --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Schema de `inventory.yaml`
 
 ```yaml
@@ -621,6 +628,7 @@ language_distribution: {<language>: <fraction>…}        # NO se estima: sale d
 
 ## Compliance (CORE §18)
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Rinde la Tarjeta de Skill al architect en todo outcome (CORE §22).
 - [x] Declara `nexus_core_version: 1.29.0` + cumple RULES.md primera instrucción.
 - [x] `runtime_mode: mechanical` — escribe solo inventory.yaml + INIT ledger + _state.yaml + ignore files.

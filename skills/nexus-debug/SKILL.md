@@ -425,8 +425,16 @@ architect, **nunca se reintenta variando el mensaje**; `4` es bug del resolver, 
 +---------------------------------------------------------------+
 ```
 
+**Y la anexa** (CORE §22.2 regla 5): rendirla en la terminal no basta — lo que la skill
+observó se pierde con el scroll. Al cerrar, en cualquier outcome:
+
+```
+python nexus/tools/bitacora.py append --skill nexus-debug --outcome <outcome> --run-id <run_id> --archivo -
+```
+
 ## Compliance
 
+- [x] Anexa esa Tarjeta a `.nexus/bitacora.md` (CORE §22.2 regla 5).
 - [x] Precondición `status: proposed` verificada con rutas de recuperación.
 - [x] Schema validation de fix_log.yaml antes de escribir.
 - [x] Gate de confianza `[E]` con 4 objetivos en modo live.
