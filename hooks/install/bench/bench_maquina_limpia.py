@@ -22,6 +22,8 @@ Los seis casos, en orden de dependencia:
   B11 uninstall quita lo del manifiesto, descablea y saca la doctrina, y conserva lo ajeno
   B12 update --feed aplica una version nueva y RECHAZA un paquete cuyo sha256 no coincide
   B13 el paquete de soporte NO contiene rutas de proyectos ni transcripts
+  B14 update desde el repositorio: al dia sin cambios, ve un commit nuevo, lo aplica y vuelve a
+      al dia (el feed anonimo del equipo pide iniciar sesion; esto usa el git de quien lo usa)
 
 LO QUE NO PRUEBA (honestidad de garantia, CORE 2.6):
   - macOS. Este banco corre donde se lo invoque; a la fecha de escritura solo se ejecuto en
@@ -223,6 +225,30 @@ def correr(destino, source):
         caso("B12 el feed aplica una version nueva y rechaza un hash que no coincide",
              r.returncode == 0 and al_dia and aplico and rechazo,
              f"al_dia={al_dia} aplico={aplico} rechazo_hash={rechazo}")
+
+    # --- B14: actualizar desde un repositorio de git -------------------------------------
+    # Un repo local con la fuente hace de GitLab del equipo: `git clone` de una ruta es el mismo
+    # camino que de una url, sin red ni credenciales.
+    with tempfile.TemporaryDirectory(prefix="nexus_bench_repo_") as d_repo:
+        repo = _copia_fuente(Path(d_repo) / "equipo")
+        g = ["git", "-C", str(repo), "-c", "user.name=bench", "-c", "user.email=bench@local"]
+        _sp.run(g[:3] + ["init", "-q"], capture_output=True)
+        _sp.run(g + ["add", "-A"], capture_output=True)
+        _sp.run(g + ["commit", "-q", "-m", "v1"], capture_output=True)
+        c1 = engine.actualizar_desde_repo(destino, str(repo), aplicar=False)
+        tocado = repo / "nexus" / "GUIA-PLAN-VIVO.md"
+        tocado.write_text(tocado.read_text(encoding="utf-8") + "\nlinea nueva del equipo\n", encoding="utf-8")
+        _sp.run(g + ["commit", "-q", "-am", "v2"], capture_output=True)
+        c2 = engine.actualizar_desde_repo(destino, str(repo), aplicar=False)
+        c3 = engine.actualizar_desde_repo(destino, str(repo), aplicar=True)
+        llego = "linea nueva del equipo" in (Path(destino) / "nexus" / "GUIA-PLAN-VIVO.md").read_text(encoding="utf-8")
+        c4 = engine.actualizar_desde_repo(destino, str(repo), aplicar=False)
+        caso("B14 update desde el repositorio ve un commit nuevo, lo aplica y vuelve a al dia",
+             c1.get("al_dia") is True and c2.get("al_dia") is False and c2.get("cambian") == 1
+             and bool(c3.get("aplicado")) and bool((c3.get("resultado") or {}).get("ok")) and llego
+             and c4.get("al_dia") is True,
+             f"antes={c1.get('al_dia')} commit_nuevo={c2.get('cambian')} aplicado={c3.get('aplicado')} "
+             f"llego={llego} despues={c4.get('al_dia')} error={c1.get('error') or c2.get('error') or c3.get('error')}")
 
     # --- B13: el paquete de soporte no filtra nada del trabajo de la persona ------------
     # Se corre ANTES de B11 (que desinstala). Se planta un evento con una ruta de proyecto y un

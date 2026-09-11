@@ -25,6 +25,7 @@ USO
     python engine.py restore [--version <v>] [--json]
     python engine.py uninstall [--json]     # quita NEXUS; nunca Claude Code ni .nexus/ de proyectos
     python engine.py adopt [--role <rol>]   # manifiesto de lo que ya hay, sin copiar nada
+    python engine.py update [--repo <url>] [--solo-consultar] [--json]   # sin feed del equipo: su repositorio
     python engine.py update --feed <url> [--solo-consultar] [--json]
     python engine.py report [--url <endpoint>] [--json]
     python engine.py log --nivel info|warn|error --mensaje <texto> [--origen app]
@@ -67,6 +68,9 @@ SCHEMA = 1
 # desarrolla el framework (un clon, donde aplicar un paquete pisaria su trabajo).
 CLAUDE_DIR_DEFAULT = Path(os.environ.get("NEXUS_CLAUDE_DIR") or (Path.home() / ".claude"))
 FEED_DEFAULT = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus/-/releases/permalink/latest/downloads/feed.json"
+# De donde se actualiza cuando el equipo no fijo un feed: el mismo repositorio desde el que la app
+# instala, con el git y las credenciales de quien lo usa.
+REPO_DEFAULT = "https://git.seguritech.org:92/bigdata-seguritech/skills-nexus.git"
 
 # Reglas de exclusion. Fuente unica: hasta hoy vivian duplicadas en install.ps1 e install.sh.
 DIRS_EXCLUIDOS = {"__pycache__", "health_reports", "probe_history", ".git", ".installed"}
@@ -919,6 +923,52 @@ def actualizar_desde_feed(claude_dir, feed_url, channel=None, role=None, aplicar
     return res
 
 
+def actualizar_desde_repo(claude_dir, repo, role=None, aplicar=True):
+    """Consulta el repositorio del equipo y, si trae cambios, los aplica con `install(es_update=True)`.
+
+    Es el camino de la instalacion (`_clonar`), con el git de quien lo usa. El feed anonimo
+    redirigia a iniciar sesion en el GitLab del equipo y nadie recibia una actualizacion
+    (EVAL_desktop-utilidad.md §2). La version de CORE no cambia en cada commit, asi que "al dia"
+    se decide por contenido: los archivos del repositorio contra el manifiesto instalado.
+    """
+    claude_dir = Path(claude_dir)
+    man = leer_manifiesto(claude_dir) or {}
+    role = role or man.get("role")
+    res = {"ok": True, "fuente": "repositorio", "repo": repo, "canal": "repositorio del equipo",
+           "actual": man.get("nexus_version"), "aplicado": False,
+           "es_clon": (claude_dir / ".git").is_dir()}
+    with tempfile.TemporaryDirectory(prefix="nexus_repo_") as tmp:
+        try:
+            src = _clonar(repo, Path(tmp) / "repo")
+        except Exception as e:
+            res.update(ok=False, error=str(e))
+            return res
+        if not (src / "nexus" / "CORE.md").is_file():
+            res.update(ok=False, error=f"el repositorio no parece el framework (falta nexus/CORE.md): {repo}")
+            return res
+        ultimo = subprocess.run(["git", "-C", str(src), "log", "-1", "--format=%h %cs %s"],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                creationflags=_sin_consola()).stdout.strip()
+        instalados = man.get("files") or {}
+        distintos = [rel for rel in enumerar_fuente(src, leer_pack(src, role))
+                     if rel not in ESTADO_DE_MAQUINA and instalados.get(rel) != hash_archivo(src / rel, rel)]
+        nuevos = [rel for rel in distintos if rel not in instalados]
+        res.update(disponible=f"{version_de(src)} · {ultimo.split(' ')[0] if ultimo else '?'}",
+                   commit=ultimo, cambian=len(distintos), nuevos=len(nuevos), al_dia=not distintos,
+                   notas=[f"{len(distintos)} archivos distintos de los instalados, {len(nuevos)} nuevos",
+                          f"ultimo cambio: {ultimo}"] if distintos else [])
+        if res["al_dia"] or not aplicar:
+            return res
+        if res["es_clon"] and not os.environ.get("NEXUS_FORZAR"):
+            res.update(ok=False, error="esta carpeta es un clon del framework: aplicar encima pisaria "
+                                        "tu trabajo. Las actualizaciones te llegan por git.")
+            return res
+        r = install(claude_dir, source=str(src), role=role, channel=man.get("channel") or "stable",
+                    es_update=True)
+    res.update(aplicado=True, resultado=r, ok=bool(r.get("ok")))
+    return res
+
+
 def publicar(source, destino, version=None, msi=None, notas=None, channel="stable"):
     """Arma una release en `destino` (carpeta local o de red): el zip del framework con su sha256,
     el MSI de la app si se pasa, y el `feed.json` que `update` consume. Se anexa a un feed
@@ -1314,10 +1364,15 @@ def main():
         res = verify(cd)
     elif a.subcomando == "smoke":
         res = smoke(cd)
-    elif a.subcomando == "update" and not (a.source or a.package or a.repo):
-        feed = a.feed or _config(cd).get("feed_url") or FEED_DEFAULT
-        res = actualizar_desde_feed(cd, feed, a.channel if a.channel != "stable" else None,
-                                    a.role, aplicar=not a.solo_consultar)
+    elif a.subcomando == "update" and not (a.source or a.package):
+        cfg = _config(cd)
+        if a.feed or (cfg.get("feed_url") and not a.repo):
+            res = actualizar_desde_feed(cd, a.feed or cfg.get("feed_url"),
+                                        a.channel if a.channel != "stable" else None,
+                                        a.role, aplicar=not a.solo_consultar)
+        else:
+            res = actualizar_desde_repo(cd, a.repo or cfg.get("repo_url") or REPO_DEFAULT, a.role,
+                                        aplicar=not a.solo_consultar)
     elif a.subcomando == "report":
         res = report(cd, a.url, a.solo_si_configurado)
     elif a.subcomando == "log":
