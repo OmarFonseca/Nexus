@@ -174,6 +174,39 @@ mitad.
 **Reglas:** solo lectura; cada afirmación con su cita [E] o marcada como inferencia [I]; nada que
 no esté en los volcados; español neutro.
 
+## 9. Seguimiento: lo construido y la segunda auditoría, 2026-09-11
+
+**Construido.** Decisión 1: la app busca los repositorios con NEXUS en las carpetas de trabajo,
+al abrirse y cada 5 minutos, y los da de alta; en una máquina nueva simulada, los proyectos aparecen
+a los 14 segundos sin tocar nada (`bench/probar_maquina_nueva.py` de la app). Decisión 2: el motor
+actualiza desde el repositorio del equipo con el git de quien lo usa, instala solo lo versionado, y
+las dos copias del motor quedan iguales con un chequeo (B85). Decisión 4: la tarjeta dice un estado
+en vez del porcentaje; «dormido» y «omitido» cuentan como etapa hecha en la bitácora y en la app
+(B86); los símbolos salen de lo que git considera del proyecto; y se corrigieron las cifras de §4.
+Planes: `.nexus/_plan-desktop-entrega.md` y `.nexus/_plan-desktop-senales.md`.
+
+**Segunda auditoría**, con la misma rúbrica, sobre volcados nuevos de las mismas páginas:
+
+| fila de §4 | resultado |
+|---|---|
+| «100 %» en la tarjeta | cambió: hay un estado en palabras; «6 de 6 etapas» todavía se lee como completo con deuda crítica |
+| «Reglas: 581» | sigue: la misma regla cuenta dos veces (decisión 5 y recomendación 6 del anexo) |
+| «73 caminos de 146 comandos» | cambió: el texto ya no sugiere una resta; siguen conviviendo 146 entradas y 143 comandos en dos páginas |
+| «push, slice, consume» | resuelta |
+| «CMD:catalog:089_1» | cambió: dice que va por nombre y sin criticidad; el contenido sigue sin la entrada real |
+| «Aprobados · 1» | resuelta |
+| «0 de 0 casos» | resuelta |
+| «sistema completamente documentado» | sigue: las decisiones no llevan marca de vigencia |
+| alertas «→ /nexus-…» | sigue: se resuelve con la ejecución en segundo plano aprobada |
+
+De lo nuevo que marcó, se corrigió en esta misma tanda: «Verificado contra» pasó a «Analizado
+contra»; un paso pendiente del centinela cuenta como cambio en la tarjeta; el aviso del remoto ya no
+esconde los archivos cambiados; «por resolver» pasó a «para terminar», igual en la app y en la
+sesión; las tarjetas de Corridas dicen qué cuentan. Queda para las decisiones 3 y 5: la tarjeta con
+fecha, cobertura y bugs abiertos; que la marca «verificada» de una regla baje cuando su archivo
+cambia; una sola lista de reglas; las entradas reales en «Por dónde entrar»; y los pendientes
+agrupados como consecuencias.
+
 ---
 
 ## Anexo: reporte del auditor, 2026-09-11
