@@ -41,3 +41,7 @@ nexus/.installed/
 # indice de maquina: DERIVADO de los .nexus/ de esta maquina, lo escribe NEXUS Desktop.
 # Se regenera en segundos y menciona rutas locales: no viaja en el repo (indice.contract.md 1).
 nexus/.indice/
+
+# lo que la app corrio sola en esta maquina: su configuracion, sus corridas y lo detenido.
+# Es estado de esta maquina, no conocimiento del framework (DESIGN_desktop-autonomo.md).
+nexus/.autonomo/
