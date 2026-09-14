@@ -3,8 +3,8 @@
 **Fecha:** 2026-09-14 · **Pide:** architect («arma una auditoría solamente para los datos que se
 muestran dentro de los proyectos, realmente lo que se muestra le ayuda o aporta al usuario? en esa
 pregunta analiza si hay algo que no se muestra que sí debería mostrarse, compara esa información
-con repos de git de proyectos con intenciones similares») · **Estado:** medido; 8 decisiones
-esperan al architect (§5). Antecedente: `nexus/EVAL_desktop-utilidad.md`.
+con repos de git de proyectos con intenciones similares») · **Estado:** medido; 11 decisiones esperan al architect (§5 y §6), y la primera de la
+comparación ya está construida: la cita abre su archivo. Antecedente: `nexus/EVAL_desktop-utilidad.md`.
 
 **Cómo se hizo.** Un auditor independiente, que no construyó la app, recibió el texto exacto y las
 capturas de la tarjeta y de las 12 páginas del atlas de tres proyectos reales: asistente-voz
@@ -84,3 +84,55 @@ desactualiza, y las vistas de panorama agregado que GitHub retiró de Insights p
 **Orden sugerido:** 1 y 2, que agregan lo que falta; luego 3, 4 y 5, que quitan ruido; al final 6,
 7 y 8. Son independientes de las decisiones 3 y 5 de `EVAL_desktop-utilidad.md`, que siguen
 vigentes: la tarjeta con fecha y cobertura, y pasar de 12 páginas a 6.
+
+## 6. Qué muestran las otras herramientas y qué mostramos nosotros
+
+Segunda investigación, pedida por el architect el 2026-09-14: «dime qué muestran los demás repos
+que nosotros hacemos y no hacemos, para evaluar si vale la pena quitar y poner». Comparación por
+capacidad, en la vista de UN proyecto.
+
+| capacidad | ellas | NEXUS Desktop | veredicto |
+|---|---|---|---|
+| Ir al código y abrir el archivo | Sourcegraph: ir a la definición y buscar referencias con precisión de compilador. Sourcetrail mostraba grafo y código lado a lado | citas `archivo:línea` y rutas, como texto | **copiar ya** · hecho el 2026-09-14: la cita abre el archivo |
+| Búsqueda | el producto central de Sourcegraph; el catálogo de dbt busca sobre modelos | no lo tiene | **copiar ya**, pero solo sobre lo extraído: reglas, flujos, bugs y tablas |
+| Dependencias entre componentes | Backstage modela relaciones; Structurizr genera vistas C4 desde un modelo; Doxygen dibuja llamadas | grafo y mapa | **no copiar**: ya es la fortaleza |
+| Dueños y contacto | Backstage lo declara a mano; CodeScene lo deriva del historial de git | «A quién preguntar», derivado de git | **ya está**, y por el camino bueno |
+| Salud o calidad del código | CodeScene calcula salud por archivo y puntos calientes; SonarQube pone puertas de calidad | deuda de conocimiento y «Lo que falta» | **copiar después** solo el punto caliente, para priorizar qué extraer; no la nota de calidad |
+| Seguridad y dependencias | Snyk, Dependabot y Renovate abren avisos y PRs | no lo tiene | **no copiar**: cerca del 85 % de esos PRs nunca se integran |
+| Pruebas y cobertura | SonarQube exige cobertura en el código nuevo | informes de pruebas | **no copiar** el porcentaje; **copiar después** qué regla de negocio tiene prueba y cuál no, que nadie da |
+| Historia del repositorio | GitHub Insights: pulso, contribuciones, frecuencia | «Corridas», que es actividad del framework | **no copiar**: GitHub ya lo da al lado |
+| Documentación y decisiones | Backstage TechDocs junto al código; Swimm mantiene la doc sincronizada con el código | diseños, decisiones y reglas con fecha y motivo | **no copiar** el motor de documentación; **copiar ya** de Swimm la marca de desincronización de una cita |
+| Onboarding guiado | CodeTour graba recorridos; CodeSee los vendía y cerró | «Empieza aquí» | **copiar después**: un recorrido de cinco paradas sobre lo ya extraído |
+| Diagramas | C4 y Structurizr generan desde un modelo | grafo y mapa | **no copiar** la notación |
+| Datos y linaje | el catálogo de dbt da linaje hasta la columna, solo en su versión de pago | tablas con lectores, escritores y claves foráneas | **copiar después** el linaje por columna: es la única brecha clara |
+| Insignias de estado | puertas de calidad como semáforo | estados por regla, bug y diseño | **no copiar**: ya existen por entidad |
+| Lanzar tareas desde la vista | en Backstage, los complementos que dejan actuar se adoptan; los tableros de solo mirar se abandonan | «Lo que falta» muestra el comando, y desde 0.5.0 la app lo corre sola | **ya está**, y es el hallazgo de uso más fuerte |
+
+**Lo que dice la evidencia de uso.** Backstage ronda el 10 % de adopción entre ingenieros fuera de
+Spotify, contra el 99 % adentro, y el 56 % de quienes lo adoptan señalan las actualizaciones como su
+peor dolor. Los catálogos declarativos se pudren: describen el mundo del día en que alguien editó el
+archivo. Sourcetrail cerró en 2021, CodeSee cerró, Sourcegraph quitó su versión gratuita
+autoalojada, y el catálogo viejo de dbt quedó como heredado. El patrón se repite: **lo que solo
+muestra se abandona; lo que deja actuar, o corre solo, sobrevive.**
+
+Fuentes: `sourcegraph.com/docs/code-search/code-navigation` · `backstage.io/docs/features/software-catalog/well-known-relations/`
+· `docs.structurizr.com` · `codescene.com/product/how-it-works` · `docs.sonarsource.com` (puertas de
+calidad) · `docs.snyk.io/scan-fix-and-prevent/prevent/pull-request-checks` ·
+`github.blog/security/application-security/cutting-through-the-noise-how-to-prioritize-dependabot-alerts`
+· `docs.github.com` (Pulse) · `swimm.io/blog/sync-dont-sink-why-we-built-swimm-for-dev-teams` ·
+`github.com/microsoft/codetour` · `docs.getdbt.com/docs/explore/column-level-lineage` ·
+`bex.co/blog/2026/07/12/backstage-adoption-gap-plugin-upgrade-tax` ·
+`riftmap.dev/blog/the-catalog-maintenance-trap/` · `en.wikipedia.org/wiki/Sourcetrail` ·
+`koalr.com/blog/codesee-alternatives` · `sourcegraph.com/changelog/7-0-removals-deprecations`
+
+### Lo que esto agrega a las decisiones de §5
+
+- **Decisión 9 (nueva): buscar texto en el conocimiento del proyecto.** Sube de prioridad: es
+  «copiar ya» en la comparación y ya estaba como la 7.
+- **Decisión 10 (nueva): marcar la cita cuyo archivo cambió después de escribirse.** Es la señal que
+  Swimm vende y la que le falta a NEXUS para que «verificada» no mienta.
+- **Decisión 11 (nueva): un recorrido guiado de cinco paradas** sobre lo ya extraído, y **qué regla
+  tiene prueba y cuál no**. Las dos son huecos que nadie cubre hoy.
+- **Hecho:** abrir el archivo desde la cita o la ruta, que era el primer «copiar ya».
+- **Descartado explícitamente:** avisos de dependencias vulnerables, notas de calidad de código,
+  actividad del repositorio, motor de documentación propio e insignias globales.
